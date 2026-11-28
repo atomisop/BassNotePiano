@@ -40,7 +40,9 @@ export function ScrollTimeline({
     ScrollTrigger.enable();
 
     const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    // Only on wide screens: on a phone the pinned, sideways track cut its text off at the edge and asked people to "keep scrolling"
+    // (audit P2, 2026-11-28), so phones (and reduced motion) get the plain list below instead.
+    mm.add("(prefers-reduced-motion: no-preference) and (min-width: 768px)", () => {
       const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
       const stemsTop = gsap.utils.toArray<HTMLElement>("[data-stem]", track);
       const dots = gsap.utils.toArray<HTMLElement>("[data-dot]", track);
@@ -87,10 +89,26 @@ export function ScrollTimeline({
   }, [steps]);
 
   return (
+    <>
+    {/* Phones and reduced motion: the same four steps as an ordinary list that scrolls with the page. */}
+    <section aria-label={label} className="px-6 py-16 md:hidden motion-reduce:block motion-reduce:md:px-16">
+      <p className="mb-3 text-small uppercase tracking-caps text-cream/60">{label}</p>
+      <h2 className="text-[clamp(2.5rem,12vw,4rem)] font-medium leading-[0.95] tracking-[-0.04em] text-cream">{title}</h2>
+      <ol className="mt-10 grid gap-8 border-l border-amber-400/60 pl-6">
+        {steps.map((step) => (
+          <li key={step.marker} className="relative">
+            <span aria-hidden className="absolute -left-[1.85rem] top-1.5 h-2.5 w-2.5 rounded-full bg-amber-400" />
+            <p className="font-mono text-small text-amber-400">{step.marker}</p>
+            <h3 className="mt-1 text-title font-medium leading-tight text-cream">{step.title}</h3>
+            <p className="mt-2 text-small leading-relaxed text-cream/70">{step.description}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
     <section
       ref={sectionRef}
       aria-label={label}
-      className="relative h-screen w-full p-2 sm:p-3"
+      className="relative hidden h-screen w-full p-2 sm:p-3 md:block motion-reduce:!hidden"
     >
       <div className="relative h-full w-full overflow-hidden rounded-2xl bg-black md:rounded-3xl">
         <div
@@ -152,5 +170,6 @@ export function ScrollTimeline({
         </div>
       </div>
     </section>
+    </>
   );
 }

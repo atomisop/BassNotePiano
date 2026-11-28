@@ -9,7 +9,7 @@
 .su-row { border-radius: 12px; background: var(--ss-ink-2); will-change: transform; }
 .su-row--focus { transition: background 400ms ease; }
 .su-row--focus[data-open='true'] { background: var(--ss-accent-soft); }
-.su-row--fill { opacity: 0.7; }
+.su-row--fill { }
 .su-tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ss-ink-4); color: var(--ss-icon); transition: background 400ms ease, color 400ms ease; }
 .su-tile[data-tone='done'] { background: var(--ss-success-soft); color: var(--ss-success-text); }
 .su-tile[data-tone='open'] { background: var(--ss-accent); color: #1a140e; }

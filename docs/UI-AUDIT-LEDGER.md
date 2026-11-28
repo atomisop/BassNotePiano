@@ -209,3 +209,21 @@ website-design:web-review (and the review-page command), copywriting-kit:copy-di
 design:accessibility-review with axe, intuitive-software-design:decision-support-design (Pricing), vectorlab-ux-skills: anti-slop,
 colour-palette, viewports, motion, errors, labels, uxkin:no-ui-slop. Pending for the fix pass: copy-edit, landing-page (only if Home is
 restructured), ui-ux-behaves walkthrough of sign-up to first lesson.
+
+### Fix pass (2026-11-28, the owner: title in plain cream, Pricing headline kept, new PR)
+
+| # | What changed |
+|---|---|
+| P1 | The sign-in photo is blurred and darkened on phones too (`AuthBackdrop`); the photo and glass card stay. |
+| P2 | "Four steps" is a plain vertical list on phones and with reduced motion; the pinned sideways track runs only from 768px with motion allowed (`ScrollTimeline`). |
+| P3 | The demos' grey placeholder rows are real rows (`DemoLine` in the stageshow kit: practice days, reminder switches, a child's classes, taken times, locked scales), without the 70% fade that made them fail contrast. |
+| P4 | The header is 94% solid once the page scrolls (was 72%). |
+| P5 | Pricing's "Plan length" panel is gone; its two facts are two short lines under the cards. |
+| P6 | "BNP STUDIO" is one title in cream; the cyan glitch is gone. |
+| P7 | The demo switch has a name; the Pricing contrast issue left with the removed panel. axe is now clean on every public page. |
+| P8 | Account locked: a plain lock and "A bill wasn't paid in time, so your account is locked for now. Message us and we'll help you sort it out and get back in." |
+| P9 | The Shop filter rows fade at the edge on phones. |
+| P10 | Not changed: the owner kept the Pricing headline. |
+
+**Measured after:** Home on a phone 12,380 to 11,057px (14 screens); no overflow; axe clean on all public pages. Pictures in
+`docs/ui-audit/evidence/public_*`.

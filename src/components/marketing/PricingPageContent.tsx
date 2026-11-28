@@ -2,11 +2,10 @@
 
 import { motion } from "framer-motion";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
-import { PricingBento } from "@/components/stageshow/scenes/PricingBento";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { PaymentPlanTierGrid } from "@/components/marketing/PaymentPlanTierGrid";
 import { SPRING } from "@/lib/motionTokens";
-import { CLASS_MINUTES, type PricingConfig } from "@/lib/classCreditPricing";
+import { CLASS_MINUTES, DEFAULT_PRICING, type PricingConfig } from "@/lib/classCreditPricing";
 
 const container = {
   hidden: {},
@@ -57,9 +56,12 @@ export function PricingPageContent({ pricing }: { pricing?: PricingConfig }) {
         <h2 className="sr-only">Plans</h2>
         <PaymentPlanTierGrid pricing={pricing} />
 
-        <div className="mx-auto mt-16 max-w-3xl">
-          <PricingBento pricing={pricing} />
-        </div>
+        {/* The plan cards already show every price; the "Plan length" panel under them repeated the same plans and numbers with a large
+            empty box (audit P5, 2026-11-28). The two facts it added are two short lines. */}
+        <ul className="mx-auto mt-10 grid max-w-3xl gap-2 text-center text-small text-slate-400 sm:grid-cols-2">
+          <li>One bill every 28 days pays for exactly 4 classes.</li>
+          <li>Group plans: {Math.round((pricing ?? DEFAULT_PRICING).familyDiscountRate * 100)}% off each person.</li>
+        </ul>
       </motion.section>
       </main>
 

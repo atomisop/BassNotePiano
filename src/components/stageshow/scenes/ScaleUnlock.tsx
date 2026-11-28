@@ -74,14 +74,14 @@ export function ScaleUnlock() {
                     />
                   }
                 />
-                {[0, 1, 2].map((i) => (
+                {['Scale 4', 'Scale 5', 'Scale 6'].map((code, i) => (
                   <Row
-                    key={i}
+                    key={code}
                     className="su-row su-row--fill"
                     lead={<Tile tone="wait"><Icon name="lock" filled size={16} /></Tile>}
-                    title={<Bar w={i === 1 ? 52 : 64} h={7} tone={3} />}
-                    subtitle={<Bar w={i === 2 ? 96 : 120} h={6} tone={2} />}
-                    meta={<Bar w={46} h={20} r={10} tone={1} />}
+                    title={<Text>{code}</Text>}
+                    subtitle={<Text>{['The Melodic Minor Scale', 'Parallel Minor', 'The Chromatic Scale'][i]}</Text>}
+                    meta={<Text>Locked</Text>}
                   />
                 ))}
               </div>

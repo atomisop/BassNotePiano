@@ -1,6 +1,6 @@
 'use client'
 
-import { Bar, Icon, LockScreen, Notification, Phone, Row, Stage, Text, Toggle, Window, WALLPAPER, type Act } from '../kit'
+import { Icon, LockScreen, Notification, Phone, Row, DemoLine, Stage, Text, Toggle, Window, WALLPAPER, type Act } from '../kit'
 import '../bnp-look.css'
 import './reminders.css'
 
@@ -53,12 +53,14 @@ export function PhoneReminders() {
                   <Toggle on={s.on} data-target="switch" data-cursor="pointer" />
                 </Row>
               </div>
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="rm-fill" data-extra={i > 2 || undefined}>
-                  <Bar w={i === 1 ? 52 : 40} h={7} tone={3} />
-                  <Bar w={i === 2 ? 96 : 120} h={7} tone={2} />
-                  <Bar w={44} h={24} r={12} tone={1} style={{ marginLeft: 'auto' }} />
-                </div>
+              {[
+                ['Bills', 'A few days before one is due', 'On'],
+                ['Practice', 'Your daily 10 minutes', 'On'],
+                ['Scales', 'When your teacher opens one', 'On'],
+                ['Friends', 'Requests and nudges', 'On'],
+                ['Studio', 'News from your teacher', 'Off'],
+              ].map(([lead, main, end], i) => (
+                <DemoLine key={lead} className="rm-fill" data-extra={i > 2 || undefined} lead={lead} main={main} end={end} />
               ))}
             </div>
           </Window>
