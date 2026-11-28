@@ -195,6 +195,30 @@ if (!(await prisma.auditLog.count())) {
   await prisma.auditLog.createMany({ data: created.slice(0, 6).map(([u], i) => ({ actorId: owner.id, actorEmail: owner.email, action: ["payment.approve", "plan.pause", "access.grant", "plan.move-time", "pricing.discount.set", "user.ban"][i], targetType: "User", targetId: u.id, detail: `audit seed ${i}`, createdAt: at(-i) })) });
 }
 
+// Student side: lessons for the first scales, friends, notifications, an announcement and a parent with a linked child.
+const byHandle = (h) => created.find(([u]) => u.username === h)[0];
+if (!(await prisma.lesson.count())) {
+  const titles = ["Where the scale sits on the keys", "Fingering, slowly", "Play it with the drone", "Hands together", "Your first melody in it"];
+  for (const sc of scales.slice(0, 4)) {
+    for (let i = 0; i < titles.length; i++) {
+      await prisma.lesson.create({ data: { scaleGroupId: sc.id, order: i + 1, title: titles[i], description: `${sc.title}: ${titles[i].toLowerCase()}.`, type: i % 2 ? "PDF" : "VIDEO", fileUrl: `private:audit/${sc.slug}-${i + 1}`, fileName: `${sc.slug}-${i + 1}.${i % 2 ? "pdf" : "mp4"}`, durationSeconds: i % 2 ? null : 240 + i * 60, uploadedById: owner.id } });
+    }
+  }
+}
+const maya = byHandle("maya"), noah = byHandle("noah"), selam = byHandle("selam"), olivia = byHandle("olivia");
+for (const [a, b, status] of [[maya, noah, "ACCEPTED"], [selam, maya, "PENDING"], [maya, byHandle("kidus"), "ACCEPTED"]]) {
+  await prisma.friendRequest.upsert({ where: { senderId_receiverId: { senderId: a.id, receiverId: b.id } }, update: {}, create: { senderId: a.id, receiverId: b.id, status, respondedAt: status === "ACCEPTED" ? at(-10) : null } });
+}
+if (!(await prisma.notification.count({ where: { userId: maya.id } }))) {
+  await prisma.notification.createMany({ data: [
+    { userId: maya.id, type: "PAYMENT_APPROVED", title: "Payment approved", body: "Your $175.99 payment is in. Your next 4 classes are ready.", href: "/billing/history", createdAt: at(-1) },
+    { userId: maya.id, type: "BADGE_EARNED", title: "New badge: 7 day streak", body: "A week of practice in a row.", href: "/streak", createdAt: at(-2), readAt: at(-1) },
+  ] });
+}
+if (!(await prisma.announcement.count())) await prisma.announcement.create({ data: { title: "No classes on Thanksgiving", body: "The studio is closed Thursday. Your weekly class moves to Friday at the same time.", createdBy: owner.id } });
+const parent = await user("pat@bnp.test", "Pat Chen", "pat_chen", {});
+await prisma.parentLink.upsert({ where: { parentId_childId: { parentId: parent.id, childId: olivia.id } }, update: { status: "ACCEPTED" }, create: { parentId: parent.id, childId: olivia.id, status: "ACCEPTED", respondedAt: at(-20) } });
+
 console.log(`Seeded ${created.length} students. Password for every seeded account (this run only): ${PASSWORD}`);
-console.log("Owner: owner@bnp.test   Staff: staff@bnp.test");
+console.log("Owner: owner@bnp.test   Staff: staff@bnp.test   Parent: pat@bnp.test (Olivia's parent)");
 await prisma.$disconnect();

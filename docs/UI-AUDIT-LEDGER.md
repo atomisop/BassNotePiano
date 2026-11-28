@@ -105,3 +105,46 @@ canceled class) were fixed.
 | ui-ux-behaves:audit | pending | Ratchet at the end of the admin fixes |
 | website-design, copywriting-kit | N/A for admin | Marketing pages only |
 | design:design-handoff, design:user-research, design:research-synthesis, design-skills:ux-research, journey-mapping, ux-strategy, design-ops, intuitive-software-design:behavioral-evaluation | N/A | No separate engineering team, no user research data, or tests the plugin itself |
+
+## Area 2: Student pages (review pass, 2026-11-28)
+
+**How it was checked.** Same local build and seed, with student data added to `scripts/audit/seed-audit.mjs` (20 lessons over 4 scales,
+friends and a waiting request, notifications, an announcement, a parent linked to a child). `scripts/audit/crawl-shots.mjs` (now with
+`CRAWL_EXCLUDE` / `CRAWL_EXTRA`) followed every signed-in student link as **Maya** (6 Month plan, bill opening in 7 days): 22 pages; and 8
+pages each as **Hana** (free trial), **Grace** (trial over, no plan), **Pat** (parent, no plan of their own) and **Olivia** (child linked to
+Pat). Each at 1280, 768, 390 dark and 1280, 390 light, with axe. The browser ran in UTC, which is what exposed S1.
+
+**Measured:** no horizontal overflow on any of the 54 page captures; axe (WCAG 2.2 AA) clean on all of them. The student side is in much
+better shape than the admin was; the problems are repetition and consistency, not breakage.
+
+**Not checked yet:** `/messages` (chat between students was removed), `/support` (404, not linked from anywhere: fine), onboarding, the
+first-plan form filled in (Grace's screen was captured empty), dialogs (book, move, cancel, pause), 320px, keyboard pass.
+
+| # | Screen | Width / theme | Skills | Finding | Severity | Decision |
+|---|---|---|---|---|---|---|
+| S1 | Home, Lessons, sidebar card, Parent mode | all | ui-ux-date, walkthrough (H4 consistency) | **One class, three different times.** Maya's Saturday class reads "4:00 PM ET" on Home, "9:00 PM UTC" in the Lessons band, "Sat, Nov 28, 9:00 PM" (no zone) in the sidebar card and the class list, and the weekly time "Every Monday at 5:00 PM ET". Olivia sees "Mon 11:00 PM" for the class her parent sees as "Mon 6:00 PM ET". Anyone whose device is not on Eastern time (travel, a relative abroad paying, a phone set to UTC) cannot tell when class is. | Must | fix: one rule, every class time in the studio's time (ET) with the zone written, or the viewer's own time with the zone written, never mixed (owner to pick) |
+| S2 | Billing > Plans | all | ui-ux-dialog, ui-ux-active | **The pay sheet opens by itself** over the page whenever a bill is open, even 7 days before it is due (`ZelleUnlockGate startOpen` defaults to true). Pause, Change length and Cancel sit hidden behind it on every visit. | Must | fix: open by itself only for a first payment or a bill that is due or late |
+| S3 | Every signed-in page | 390 | viewports, Hierarchy 10 | **Two banners before every page on a phone**: the announcement and the bill bar take about 240px (more than a third of the first screen) above the page's own title, on every page including the lesson player. | Should | fix: the bill bar becomes one line on phones ("$175.99 due Dec 5 · Pay"); it stays unclosable (owner decision) |
+| S4 | Home | all | dashboard-review, Hierarchy 1 | **"Next class" three times on Home**: the This week card, the Credits tile ("Next class in 5 hours") and the sidebar card ("in 5h 29m"), plus the bill bar's Pay now competing with the hero's Go to practice. | Should | fix: keep the This week card; the Credits tile says credits only; the sidebar card skips "next class" on Home |
+| S5 | Plans, Payment history, bill bar | all | Hierarchy 6 | **Two Pay buttons on one screen**: the bill bar's Pay now plus the page's full-width orange Pay $175.99 (Plans and Payment history). | Should | fix: the bill bar hides on the two pages whose band is the bill |
+| S6 | Streak, Leaderboard, Friends, Profile, Lessons, Payment history | all | anti-slop, colour-palette, Hierarchy 9 | **Every page ends in the same orange-icon tiles** ("Where to next", "Go to", "What do you want to do?") linking to places the sidebar and dock already reach (Leaderboard, Streak, Friends, Settings). With the orange band above them, most pages carry 5 to 11 orange elements before any content. | Should | ask: "Band, sheet and tiles" is an owner decision (2026-11-11). Proposal: keep tiles only where they are actions on that page (Lessons: Book, Weekly time), drop cross-links, quiet icons |
+| S7 | Practice | 1280 | colour-palette | Finger numbers on the exercise are orange (26 orange elements on the page); they are information, not actions. | Nice | fix: cream |
+| S8 | Settings (light) | 390 light | colour-palette | Each settings row has an orange-tinted icon box (six in a column). | Nice | fix: quiet icons |
+| S9 | Lessons (child) | 1280 | walkthrough, Hierarchy 6 | A linked child sees four identical long "Ask my parent to move or skip this" buttons, then the same classes again in the switched-off band below. | Should | fix: one "Ask my parent" per list, the band hidden while the schedule is the parent's |
+| S10 | Roadmap | 390 | Hierarchy 6 | Two "Continue" for the same scale (the band's button and the "You're here" card's link) and orange in band, progress, ring and card border. | Nice | fix: the card shows status, not a second Continue |
+| S11 | Top bar (parent with no plan) | all | A5 | The streak 0 and credits 0 show for a parent who has no plan of their own, like they did for the admin. | Nice | fix: hide both when the account has no plan and no credits |
+| S12 | Profile | 1280 | labels | The row of seven white weekday circles has no label; it is the practice week, but nothing says so. | Nice | fix: a caption ("Practiced this week") |
+| S13 | Pay sheet | all | errors | The Zelle address falls back to `payments@yourplatform.com` in code when `ZELLE_HANDLE` is unset (`billing/plans/page.tsx` and 9 other places); production sets it, so this only showed locally, but a missing variable would tell students to pay a placeholder. | Should | fix: one helper that refuses to show a pay sheet without a real address |
+
+### What already works
+
+Lesson player (outline, player, keyboard diagram), Settings' grouped rows with values under titles, the Friends list, the payment history
+rows, the trial and no-plan Home heroes (one clear next step each), the parent's Home, and the child's "Your schedule is controlled by your
+parent" line.
+
+### Skills run for area 2
+
+ui-design-review:ui-review, ui-ux-behaves:review and :walkthrough (task: "pay my next bill" as Maya, and "move my class" as Olivia),
+intuitive-software-design:decision-support-design (the plan and pay decisions), dashboard-design:dashboard-review (Home),
+vectorlab-ux-skills:ux-audit / colour-palette / anti-slop / viewports, uxkin:no-ui-slop, ux-ui-audit (measured: axe, overflow, orange and
+target counts). Pending for the fix pass, as in area 1.

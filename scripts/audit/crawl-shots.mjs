@@ -11,22 +11,26 @@ const MAX = Number(maxArg ?? 70);
 const base = process.env.E2E_BASE_URL ?? "http://localhost:3101";
 if (!base.includes("localhost")) { console.error("local only"); process.exit(2); }
 const KEEP = new Set(["section", "tab", "filter", "view", "show"]);
+// Optional: CRAWL_EXCLUDE is a regular expression of paths never to follow (the student crawl leaves out /admin, /api and the public site);
+// CRAWL_EXTRA is a comma list of paths to visit even if no link points at them.
+const EXCLUDE = process.env.CRAWL_EXCLUDE ? new RegExp(process.env.CRAWL_EXCLUDE) : null;
+const EXTRA = (process.env.CRAWL_EXTRA ?? "").split(",").filter(Boolean);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 
 function normalize(href) {
   const u = new URL(href, base);
-  if (u.origin !== new URL(base).origin || !u.pathname.startsWith(prefix)) return null;
+  if (u.origin !== new URL(base).origin || !u.pathname.startsWith(prefix) || (EXCLUDE && EXCLUDE.test(u.pathname))) return null;
   const q = [...u.searchParams.entries()].filter(([k]) => KEEP.has(k)).sort();
   // People's own pages: keep the shape, not every id.
-  const shape = u.pathname.replace(/\/c[a-z0-9]{20,}|\/[0-9a-f-]{36}/g, "/:id");
+  const shape = u.pathname.replace(/\/c[a-z0-9]{20,}|\/[0-9a-f-]{36}/g, "/:id").replace(/^\/scales\/[^/]+/, "/scales/:slug");
   return { url: u.pathname + (q.length ? "?" + new URLSearchParams(q) : ""), shape: shape + JSON.stringify(q) };
 }
 
 // 1. Discover.
 const found = [];
 const shapes = new Map();
-const queue = [start];
+const queue = [start, ...EXTRA];
 const seen = new Set();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: `.auth/${session}.json` });
 const page = await ctx.newPage();
@@ -38,7 +42,7 @@ while (queue.length && found.length < MAX) {
   if (!res || res.status() >= 400) { console.log("skip", path, res?.status()); continue; }
   await page.waitForTimeout(1200);
   const finalPath = new URL(page.url()).pathname + new URL(page.url()).search;
-  if (!finalPath.startsWith(prefix)) continue;
+  if (!finalPath.startsWith(prefix) || (EXCLUDE && EXCLUDE.test(new URL(page.url()).pathname))) continue;
   found.push(path);
   // A page that redirects on the client can destroy the context mid-read: skip its links rather than stop the crawl.
   const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href"))).catch(() => []);
