@@ -16,6 +16,14 @@ const statements = sql
   .split(/;\s*\n\s*\n/)
   .map((s) => s.replace(/--[^\n]*\n/g, "").trim().replace(/;$/, ""))
   .filter(Boolean);
+// The migration reads the database clock (step 4 moves only credits that are still live, `expiresAt > now()`). Run it with "now" pinned
+// instead, so these rows, built from fixed dates, give the same answer whatever day the suite runs. The migration file itself is unchanged.
+// It ran in production on its own date; the fixed-date test pins it there.
+const MIGRATION_RAN_AT = new Date(Date.UTC(2026, 10, 6, 12));
+async function runMigration(at: Date) {
+  const pinned = `'${at.toISOString()}'::timestamptz`;
+  for (const statement of statements) await prisma.$executeRawUnsafe(statement.replace(/\bnow\(\)/g, pinned));
+}
 
 afterAll(async () => {
   await prisma.creditGrant.deleteMany({ where: { userId: { in: users } } });
@@ -60,7 +68,7 @@ describe("the billing migration: existing plans move to 28-day cycles", () => {
     const fGrant = await grant(f.u.id, f.p.id, utc(2026, 11, 26));
     // G: a Monthly plan that completed long ago and whose last cycle is over.
 
-    for (const statement of statements) await prisma.$executeRawUnsafe(statement);
+    await runMigration(MIGRATION_RAN_AT);
 
     const due = async (id: string) => iso((await prisma.paymentPlan.findUniqueOrThrow({ where: { id } })).nextDueDate);
     const ends = async (id: string) => iso((await prisma.creditGrant.findUniqueOrThrow({ where: { id } })).expiresAt!);
@@ -98,7 +106,7 @@ describe("the billing migration: existing plans move to 28-day cycles", () => {
   it("leaves access where the student paid for it: a plan in its last paid cycle keeps access through the new end date", async () => {
     const live = await plan("Access", { term: "MONTHLY", status: "COMPLETED", installmentsPaid: 1, nextDueDate: new Date(Date.now() - 20 * DAY) });
     await grant(live.u.id, live.p.id, new Date(Date.now() + 10 * DAY)); // 30-day month, approved 20 days ago
-    for (const statement of statements) await prisma.$executeRawUnsafe(statement);
+    await runMigration(new Date()); // the rows are built from the JS clock, and the access check reads it too
     const moved = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: live.p.id } });
     const g = await prisma.creditGrant.findFirstOrThrow({ where: { paymentPlanId: live.p.id } });
     expect(g.expiresAt!.getTime() - moved.nextDueDate.getTime()).toBe(28 * DAY);
@@ -108,7 +116,7 @@ describe("the billing migration: existing plans move to 28-day cycles", () => {
   it("the follow-up migration rewords the notices already sent, and only those", async () => {
     const a = await plan("Notice", { installmentsPaid: 1, nextDueDate: utc(2026, 11, 12) });
     await grant(a.u.id, a.p.id, utc(2026, 11, 12));
-    for (const statement of statements) await prisma.$executeRawUnsafe(statement);
+    await runMigration(MIGRATION_RAN_AT);
     const other = await prisma.notification.create({ data: { userId: a.u.id, type: "PAYMENT_PLAN_UPDATED", title: "Something else", body: "Plans are now billed in 4-week cycles, so every cycle holds exactly four of your weekly class." } });
     const wording = wordingSql.replace(/--[^\n]*\n/g, "").trim().replace(/;$/, "");
     await prisma.$executeRawUnsafe(wording);
