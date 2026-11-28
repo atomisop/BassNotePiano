@@ -121,12 +121,12 @@ export async function ActivityView(props: { searchParams: Promise<{ q?: string; 
                 {r.targetType === "User" && r.targetId && (
                   <>
                     <span aria-hidden>·</span>
-                    <Link href={`/admin/users/${r.targetId}`} className="tap inline-flex items-center gap-0.5 text-slate-400 hover:text-slate-100">
+                    <Link href={`/admin/users/${r.targetId}`} className="tap inline-flex min-h-6 items-center gap-0.5 text-slate-400 hover:text-slate-100">
                       Open the account
                       <ChevronRight aria-hidden className="h-3 w-3" />
                     </Link>
                     <span aria-hidden>·</span>
-                    <Link href={link({ user: r.targetId, page: 1 })} className="tap inline-flex items-center gap-0.5 text-slate-400 hover:text-slate-100">
+                    <Link href={link({ user: r.targetId, page: 1 })} className="tap inline-flex min-h-6 items-center gap-0.5 text-slate-400 hover:text-slate-100">
                       All changes to it
                       <ChevronRight aria-hidden className="h-3 w-3" />
                     </Link>

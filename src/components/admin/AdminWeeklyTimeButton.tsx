@@ -164,8 +164,8 @@ export function AdminWeeklyTimeButton({ planId, compact = false }: { planId: str
                 </label>
               )}
               {chosen && !asking && chosen.clashes.length > 0 && (
-                <div className="mt-2 grid gap-2 rounded-xl bg-amber-300/10 p-3">
-                  <p className="text-small font-medium text-amber-300">
+                <div className="mt-2 grid gap-2 rounded-xl bg-yellow-300/10 p-3">
+                  <p className="text-small font-medium text-yellow-300">
                     {chosen.clashes.length === 1 ? "Someone has a class on this time. Move it, then the time is free." : "Some people have classes on this time. Move them, then the time is free."}
                   </p>
                   <ul className="grid gap-2">

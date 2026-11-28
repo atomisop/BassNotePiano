@@ -47,6 +47,42 @@ window name ("Sat, 4:00 PM ... Monday evening"), every scale showing "No lessons
 No horizontal overflow on any of the 53 pages at any width; axe is clean everywhere except A15; the payment review card has one clear focal
 point (the amount) and one orange Approve; the People list is real rows with a hairline frame.
 
+### Fix pass (2026-11-28, the owner: "fix them all in that order", one PR)
+
+| # | What changed | Files |
+|---|---|---|
+| A1 | Counts are a cream `CountBadge`; plan eyebrows, time chips, progress bars, day tiles, week dots, Data bars, "First class", "Starts", "No lessons yet" are cream or slate; admin warnings moved from `amber-*` (the accent's own peach) to `yellow-*`; the Overview tiles are drawn with `tone="quiet"`. | `ui/CountBadge.tsx`, `ui/ActionTiles.tsx`, `ui/CardKit.tsx`, `ui/StatusDot.tsx`, admin views |
+| A2 | One number: Needs you on the Overview. The sidebar and the phone section bar show a cream dot, the Do next tiles say their count in words. | `AppSidebar.tsx`, `AdminNav.tsx`, `admin/page.tsx` |
+| A3 | Status filters are one compact "Show: ..." menu (`AdminFilterTabs desktop="compact"`) on Payments, Plans, Inbox and People; pill rows show names only on a phone and fade at the edge when they scroll. | `AdminFilterTabs.tsx` + 4 pages |
+| A4 | Plans are rows (name, plan, weekly time, bills paid; next bill and amount on the right) that open for details; Cancel plan is the last, red item of More. | `PaymentPlanList.tsx` |
+| A5 | The admin's sidebar lists Admin first, then "Student view", then More, with a cream selection instead of solid orange; the top bar no longer shows an admin the streak 0 and credits 0. | `AppSidebar.tsx`, `SlidingPill.tsx`, `TopBar.tsx` |
+| A6 | Settings shows one area at a time beside a list of the areas on a computer (phones unchanged: tiles, then one area). | `SettingsPanel.tsx` |
+| A7 | Only scales someone has open get a card; the rest are one folded line. | `admin/data/_view.tsx` |
+| A8 | All six sections of the student page start open, so the index is the one way around it; facts align at the top (`Fact` is top-aligned in a taller row, app-wide); the quick actions wrap as buttons on a phone. | `CustomerProfile.tsx`, `CardKit.tsx` |
+| A9 | Attendance is one list per group with the time in each row; Move and Cancel are in More (`ClassMoveCancelButtons folded`), also on Today and the support account panel; fully canceled classes are not counted. | `AdminAttendanceRoster.tsx`, `ClassRowActions.tsx`, `today/_view.tsx`, `SupportAccountPanel.tsx` |
+| A10 | Times is seven rows with each day's times written out. | `AdminScheduleManager.tsx` |
+| A11 | Rechecked: a conversation already opens as chat beside the person's account, so no third pane was added; its Move and Cancel were folded (A9). | |
+| A12 | The hero says "3 students in this class · 3 today"; the names are listed once, in Today's classes. Money order unchanged (owner's figures). | `admin/page.tsx` |
+| A13 | Bank names are shown title-cased (`displayName`); the exact spelling stays where it is matched. | `UnmatchedEmailList.tsx` |
+| A14 | Gone with A2 (the admin's sidebar has dots, not a count on the orange pill). | |
+| A15 | `ViewMore inList` makes "View more" an `li`; axe is now clean on all 45 pages. | `ViewMore.tsx`, `UserList.tsx`, `DiscordMembersList.tsx` |
+| A16 | Text links in Activity, Data and Roadmaps rows are at least 24px tall. | |
+| A17 | DESIGN.md "Colour roles" rewritten to the current palette, with the count and warning rules. | `DESIGN.md` |
+| A18, A19 | Not changed: owner decisions (the Notify switch, orange "on" switches). Also left: the clipboard's orange count ("Always orange", an owner instruction in `AdminAttendanceQuickPanel.tsx`) and the bell's, which is shared with students. | |
+
+**Measured after (same seed, same crawler, 1280 dark unless said):** orange elements Overview 38 to 0, Plans 31 to 6, Settings 68 to 14,
+Data 49 to 4, Schedule 19 to 3, Roadmaps 19 to 3; all 1280 pages together 553 to 199. Page length Plans 2,616 to 1,151px (phone 3,245 to
+1,436), Settings 7,000+ to 1,274px, Data 2,943 to 2,100px (phone 5,395 to 3,388), Attendance 1,892 to 1,452px. No horizontal overflow
+anywhere; axe (WCAG 2.2 AA) clean on every page. The crawler reached 45 pages this time (53 before): the Overview tiles no longer carry
+filter links of their own. Before and after pictures are in `docs/ui-audit/evidence/`.
+
+**Checks:** `tsc --noEmit`, `next lint` (no new warnings), `npm test` (882 passed), `npm run build`, `npm run test:db` (657 passed, 1 failed:
+`billing28Migration.test.ts` fails the same way on unchanged `main`, a date-dependent expectation, not this change). An independent review
+of the diff found no correctness or security bugs; its three small points (chevron while a confirmation is open, `aria-controls`, a fully
+canceled class) were fixed.
+
+**Still to do for this area (rule 2):** 320px spot checks, keyboard-only pass, loading and error states, the student page's dialogs.
+
 ## Skills (area 1, review pass)
 
 | Skill | Status | Notes |

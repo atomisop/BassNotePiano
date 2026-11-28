@@ -107,8 +107,7 @@ export default async function AdminPaymentsPage(
       <div className="mt-3">
         <AdminFilterTabs
           label="Payment status"
-          mobile="scroll"
-          iconOnly
+          desktop="compact"
           items={FILTERS.map((filter) => ({
             label: filter.label,
             icon: filter.icon,

@@ -86,7 +86,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
       <div className="md:mt-3">
         <AdminFilterTabs
           label="Show"
-          iconOnly
+          desktop="compact"
           items={[
             { label: "Everyone", icon: <Users />, href: `/admin/users${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`, active: everyone },
             { label: "Next scale", selectLabel: "Ready for the next scale", icon: <CheckCheck />, href: `/admin/users?filter=approval${q}`, active: needsApproval },

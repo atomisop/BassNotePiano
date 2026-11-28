@@ -30,7 +30,7 @@ const todayEt = () => new Date().toLocaleDateString("en-CA", { timeZone: "Americ
 const STATE: Record<TimelineClassState, { label: string; cls: string }> = {
   taught: { label: "taught", cls: "bg-emerald-400/15 text-emerald-300" },
   booked: { label: "booked", cls: "bg-slate-50/8 text-slate-200" },
-  missed: { label: "missed", cls: "bg-amber-400/15 text-amber-300" },
+  missed: { label: "missed", cls: "bg-yellow-400/15 text-yellow-300" },
   unpaid: { label: "not paid yet", cls: "bg-neu-base text-slate-500 shadow-pressed-low" },
 };
 
@@ -358,7 +358,7 @@ export function AdminPlanBuilderButton({ userId }: { userId: string }) {
                   </span>
                 </p>
                 {preview.alreadyMarked.length > 0 && (
-                  <p className="mt-1 text-small text-amber-300">
+                  <p className="mt-1 text-small text-yellow-300">
                     {preview.alreadyMarked.map(dateLabel).join(", ")} is already marked present on the account, so it will not be charged again.
                   </p>
                 )}

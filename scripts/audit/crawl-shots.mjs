@@ -40,7 +40,8 @@ while (queue.length && found.length < MAX) {
   const finalPath = new URL(page.url()).pathname + new URL(page.url()).search;
   if (!finalPath.startsWith(prefix)) continue;
   found.push(path);
-  const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")));
+  // A page that redirects on the client can destroy the context mid-read: skip its links rather than stop the crawl.
+  const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href"))).catch(() => []);
   for (const h of hrefs) {
     const n = h && normalize(h);
     if (!n) continue;

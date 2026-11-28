@@ -5,7 +5,7 @@ type Tone = "default" | "warning" | "danger" | "success";
 
 const FIGURE_TONE: Record<Tone, string> = {
   default: "text-slate-50",
-  warning: "text-amber-300",
+  warning: "text-yellow-300",
   danger: "text-red-400",
   success: "text-emerald-400",
 };

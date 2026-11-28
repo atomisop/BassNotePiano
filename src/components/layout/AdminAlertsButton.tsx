@@ -48,7 +48,7 @@ export function AdminAlertsButton({ cards }: { cards: SidebarCard[] }) {
       >
         <AlertTriangle className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
         {attention > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-signal px-1 text-[0.625rem] font-bold text-slate-950">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-200 px-1 text-caption font-bold leading-none text-slate-950">
             {attention > 9 ? "9+" : attention}
           </span>
         )}

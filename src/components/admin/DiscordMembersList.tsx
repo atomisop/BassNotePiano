@@ -121,7 +121,7 @@ export function DiscordMembersList({
         <EmptyState icon={<Search />} title="No one found" description="Try another name, email or Discord name." />
       ) : (
         <ul className="glass-surface divide-y divide-slate-50/8 px-4">
-          <ViewMore items={visible} initial={15} step={20}>
+          <ViewMore inList items={visible} initial={15} step={20}>
           {(row) => (
             <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
               <div className="min-w-0 flex-1">
@@ -159,7 +159,7 @@ export function DiscordMembersList({
               ) : (
                 <>
                   {/* Not connected is the problem on this list, so it is the coloured word; connected rows need no badge. */}
-                  <span className="shrink-0 text-small font-medium text-amber-300">Not connected</span>
+                  <span className="shrink-0 text-small font-medium text-yellow-300">Not connected</span>
                   {!row.banned && (
                     <button
                       type="button"

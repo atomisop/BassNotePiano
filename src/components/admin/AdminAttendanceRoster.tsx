@@ -3,7 +3,8 @@
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { Avatar } from "@/components/ui/Avatar";
 import { formatEtShort, formatEtEndTime } from "@/lib/classScheduleLabels";
-import { ViewMore } from "@/components/ui/ViewMore";
+import { useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { BookingAttendance } from "@/components/admin/BookingAttendance";
 import { ClassMoveCancelButtons } from "@/components/admin/ClassRowActions";
 import { AdminEmptyState as EmptyState } from "@/components/admin/AdminEmptyState";
@@ -66,60 +67,76 @@ const SECTIONS: { id: Bucket; title: string; hint: string }[] = [
   { id: "done", title: "Done", hint: "Already marked. Newest first." },
 ];
 
-function ClassCard({ occ, onMarkAttendance, onUndoAttendance, onSetInPerson }: { occ: OccurrenceGroup } & Omit<AdminAttendanceRosterProps, "occurrences">) {
+/** One class's students as rows of the group's list: the time leads each row, so a one-student class is one row, not a box (audit A9). */
+function ClassRows({ occ, onMarkAttendance, onUndoAttendance, onSetInPerson }: { occ: OccurrenceGroup } & Omit<AdminAttendanceRosterProps, "occurrences">) {
   // Follows the "Notify students" switch at the top of the roster.
   const [notify] = useNotifyStudent("attendance");
   const active = occ.roster.filter((r) => r.status !== "CANCELED");
   const isFamily = active.length > 0 && active[0]!.familyBookingGroupId !== null;
   return (
-    <div className="overflow-hidden rounded-card bg-neu-base shadow-raised-mid">
-      {/* The class time is the card's heading; what kind of class it is steps back beside it as quiet words, not a raised chip. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pb-2 pt-3">
-        <p className="text-body font-semibold tabular-nums text-slate-50">{formatEtShort(occ.scheduledAt)}</p>
-        <Meta items={[occ.label, active.length > 0 ? (isFamily ? `Family · ${active.length}` : "1:1") : null]} />
-      </div>
-      <ul className="divide-y divide-slate-50/8 border-t border-slate-50/8">
-        {active.map((entry) => {
-          const name = entry.studentName ?? "Student";
-          return (
-            <li key={entry.bookingId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Avatar image={entry.studentImage} label={name} size="sm" className="h-8 w-8" />
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1 truncate text-body font-semibold text-slate-50">
-                    {name}
-                  </p>
-                  {entry.focus.scaleLabel && (
-                    <p className="truncate text-small text-slate-400">
-                      {entry.focus.scaleLabel}
-                      {entry.focus.action ? ` · ${entry.focus.action}` : ""}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <BookingAttendance
-                  bookingId={entry.bookingId}
-                  status={entry.status}
-                  attendance={entry.attendance}
-                  scheduledAt={occ.scheduledAt}
-                  creditsSpent={entry.creditsSpent}
-                  inPerson={entry.inPerson}
-                  onMark={(id, a) => onMarkAttendance(id, a, notify)}
-                  onUndo={(id) => onUndoAttendance(id, notify)}
-                  onSetInPerson={onSetInPerson ? (id, v) => onSetInPerson(id, v, notify) : undefined}
-                />
-                {/* Reschedule and Cancel right here, the same boxes as the student's Scheduler. */}
-                <ClassMoveCancelButtons
-                  notifyPlace="attendance"
-                  row={{ bookingId: entry.bookingId, studentId: entry.studentId, name, scheduledAt: occ.scheduledAt, active: entry.status === "SCHEDULED" }}
+    <>
+      {active.map((entry) => {
+        const name = entry.studentName ?? "Student";
+        return (
+          <li key={entry.bookingId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-50/8 px-4 py-3 first:border-t-0">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Avatar image={entry.studentImage} label={name} size="sm" className="h-8 w-8" />
+              <div className="min-w-0">
+                <p className="truncate text-body font-semibold text-slate-50">{name}</p>
+                <Meta
+                  className="truncate"
+                  items={[
+                    <span key="when" className="tabular-nums text-slate-300">{formatEtShort(occ.scheduledAt)}</span>,
+                    occ.label,
+                    isFamily ? `Family · ${active.length}` : null,
+                    entry.focus.scaleLabel ? `${entry.focus.scaleLabel}${entry.focus.action ? ` · ${entry.focus.action}` : ""}` : null,
+                  ]}
                 />
               </div>
-            </li>
-          );
-        })}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <BookingAttendance
+                bookingId={entry.bookingId}
+                status={entry.status}
+                attendance={entry.attendance}
+                scheduledAt={occ.scheduledAt}
+                creditsSpent={entry.creditsSpent}
+                inPerson={entry.inPerson}
+                onMark={(id, a) => onMarkAttendance(id, a, notify)}
+                onUndo={(id) => onUndoAttendance(id, notify)}
+                onSetInPerson={onSetInPerson ? (id, v) => onSetInPerson(id, v, notify) : undefined}
+              />
+              <ClassMoveCancelButtons
+                folded
+                notifyPlace="attendance"
+                row={{ bookingId: entry.bookingId, studentId: entry.studentId, name, scheduledAt: occ.scheduledAt, active: entry.status === "SCHEDULED" }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
+/** A group's classes as one list, a few at a time. */
+function GroupList({ items, initial, ...props }: { items: OccurrenceGroup[]; initial: number } & Omit<AdminAttendanceRosterProps, "occurrences">) {
+  const [limit, setLimit] = useState(initial);
+  return (
+    <>
+      <ul className="overflow-hidden rounded-card bg-neu-base shadow-raised-low">
+        {items.slice(0, limit).map((occ) => (
+          <ClassRows key={`${occ.scheduleId}:${occ.occurrenceDateMs}`} occ={occ} {...props} />
+        ))}
       </ul>
-    </div>
+      {items.length > limit && (
+        <div className="mt-2 flex justify-center">
+          <button type="button" onClick={() => setLimit((n) => n + 10)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Show {Math.min(10, items.length - limit)} more ({items.length - limit} left)
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -128,7 +145,8 @@ export function AdminAttendanceRoster({ occurrences, onMarkAttendance, onUndoAtt
     return <EmptyState icon={<ClipboardCheck />} title="No classes to mark" description="Classes from the last 60 days show up here for attendance." />;
   }
   const buckets: Record<Bucket, OccurrenceGroup[]> = { needs: [], upcoming: [], done: [] };
-  for (const occ of occurrences) buckets[bucketOf(occ)].push(occ);
+  // A class whose every booking was canceled has no row to show, so it is not counted either.
+  for (const occ of occurrences) if (occ.roster.some((r) => r.status !== "CANCELED")) buckets[bucketOf(occ)].push(occ);
   const time = (o: OccurrenceGroup) => new Date(o.scheduledAt).getTime();
   buckets.needs.sort((a, b) => time(a) - time(b));
   buckets.upcoming.sort((a, b) => time(a) - time(b));
@@ -143,16 +161,12 @@ export function AdminAttendanceRoster({ occurrences, onMarkAttendance, onUndoAtt
           <h2 className="mb-2 flex items-center gap-1.5 px-1 text-caption font-medium uppercase tracking-caps text-slate-500">
             {s.title}
             <span
-              className={`min-w-6 rounded-full px-1.5 py-0.5 text-center text-caption font-semibold normal-case tabular-nums ${s.id === "needs" ? "bg-amber-300/15 text-amber-300" : "bg-slate-50/8 text-slate-300"}`}
+              className={`min-w-6 rounded-full px-1.5 py-0.5 text-center text-caption font-semibold normal-case tabular-nums ${s.id === "needs" ? "bg-yellow-300/15 text-yellow-300" : "bg-slate-50/8 text-slate-300"}`}
             >
               {buckets[s.id].length}
             </span>
           </h2>
-          <div className="space-y-2">
-            <ViewMore items={buckets[s.id]} initial={s.id === "done" ? 4 : 6}>
-              {(occ) => <ClassCard key={`${occ.scheduleId}:${occ.occurrenceDateMs}`} occ={occ} onMarkAttendance={onMarkAttendance} onUndoAttendance={onUndoAttendance} onSetInPerson={onSetInPerson} />}
-            </ViewMore>
-          </div>
+          <GroupList items={buckets[s.id]} initial={s.id === "done" ? 4 : 8} onMarkAttendance={onMarkAttendance} onUndoAttendance={onUndoAttendance} onSetInPerson={onSetInPerson} />
         </section>
       ))}
     </div>

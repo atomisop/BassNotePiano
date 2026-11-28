@@ -14,7 +14,7 @@ export interface AdminFilterItem {
   selectLabel?: string;
   /** An icon for the pill, shown before its name when the control has `iconOnly`. */
   icon?: ReactNode;
-  /** A small orange count on the pill (waiting items). Read out with the label for screen readers. */
+  /** A small count on the pill (waiting items). Read out with the label for screen readers. */
   badge?: number;
 }
 
@@ -36,8 +36,9 @@ export function AdminFilterTabs({
   items: AdminFilterItem[];
   label: string;
   mobile?: "select" | "scroll";
-  /** "select" keeps one dropdown at every width, for long lists where a pill row is a wall of buttons. */
-  desktop?: "pills" | "select";
+  /** "select" keeps one dropdown at every width, for long lists where a pill row is a wall of buttons. "compact" is a small "Show: ..."
+   * menu at every width, for a list's status filter under a row of view pills, so a page never stacks three rows of pills (audit A3). */
+  desktop?: "pills" | "select" | "compact";
   /** Every pill shows its icon before its name (the name is always shown: an icon alone is unguessable). Needs an `icon` on each item. */
   iconOnly?: boolean;
   /** Only the track, at every width, for a caller that puts it in its own sideways-scrolling row next to another control. */
@@ -70,10 +71,11 @@ export function AdminFilterTabs({
         aria-label={item.badge ? `${item.label}, ${item.badge} waiting` : undefined}
         className={showIcon ? `${tabItem(item.active)} sm:px-3.5` : tabItem(item.active)}
       >
-        {showIcon && <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center [&>svg]:h-4 [&>svg]:w-4">{item.icon}</span>}
+        {/* Names only on a phone, so a row of four fits the screen instead of being cut off mid-word (audit A3). */}
+        {showIcon && <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center max-sm:hidden [&>svg]:h-4 [&>svg]:w-4">{item.icon}</span>}
         {item.label}
-        {showIcon && !!item.badge && (
-          <span aria-hidden className="min-w-4 rounded-full bg-signal px-1 text-center text-[10px] font-semibold leading-4 tabular-nums text-white">
+        {!!item.badge && (
+          <span aria-hidden className="min-w-4 rounded-full bg-slate-50/12 px-1 text-center text-caption font-semibold leading-4 tabular-nums text-slate-100">
             {item.badge}
           </span>
         )}
@@ -89,6 +91,30 @@ export function AdminFilterTabs({
           {pills}
         </nav>
       </>
+    );
+  }
+
+  if (desktop === "compact") {
+    return (
+      <label className="relative inline-flex min-h-11 items-center rounded-full bg-neu-base pl-4 pr-3 shadow-raised-low focus-within:ring-2 focus-within:ring-ring">
+        <span className="text-small text-slate-500">Show</span>
+        <select
+          value={current.href}
+          onChange={(e) => router.push(e.target.value)}
+          aria-label={label}
+          className="h-11 cursor-pointer appearance-none bg-transparent pl-2 pr-6 text-body font-medium text-slate-100 outline-none"
+        >
+          {items.map((item) => (
+            <option key={item.href} value={item.href}>
+              {item.selectLabel ?? item.label}
+              {item.badge ? ` (${item.badge})` : ""}
+            </option>
+          ))}
+        </select>
+        <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute right-3.5 h-4 w-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </label>
     );
   }
 
@@ -111,7 +137,8 @@ export function AdminFilterTabs({
       ) : (
         <nav
           aria-label={label}
-          className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
+          // The far edge fades, so a row longer than the screen shows that it scrolls instead of looking cut off.
+          className="-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
         >
           <div className={`${TAB_TRACK} w-max`}>{pills}</div>
         </nav>

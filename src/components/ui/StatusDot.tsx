@@ -5,7 +5,7 @@ type Tone = "success" | "warning" | "danger" | "accent" | "neutral";
 
 const DOT: Record<Tone, string> = {
   success: "bg-emerald-400",
-  warning: "bg-amber-300",
+  warning: "bg-yellow-300",
   danger: "bg-red-400",
   accent: "bg-signal",
   neutral: "bg-slate-500",

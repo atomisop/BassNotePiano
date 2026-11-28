@@ -11,14 +11,13 @@ import { describePaymentPlan } from "@/lib/classCreditPricing";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
 import { isIndefinitePause, isPausedNow } from "@/lib/planPause";
-import { ViewMore } from "@/components/ui/ViewMore";
 import { AdminEmptyState as EmptyState } from "@/components/admin/AdminEmptyState";
-import { CreditCard } from "@/components/ui/appIcons";
+import { ChevronDown, CreditCard } from "@/components/ui/appIcons";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { cn } from "@/lib/utils";
-import { CardFoot, CardHead, Callout, Fact, Facts, Meta } from "@/components/ui/CardKit";
+import { CardFoot, Callout, Meta } from "@/components/ui/CardKit";
 import { toast } from "@/components/ui/Toaster";
-import { ActionMenu } from "@/components/ui/ActionMenu";
+import { ActionMenu, ActionMenuLabel } from "@/components/ui/ActionMenu";
 import { RemindButton } from "@/components/admin/RemindButton";
 import { PlanFixPanel } from "@/components/admin/PlanFixPanel";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
@@ -125,6 +124,8 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
   const [recordError, setRecordError] = useState<string | null>(null);
   const [recordFix, setRecordFix] = useState<{ planId: string; fix: PlanFix } | null>(null);
   const [recordKey, setRecordKey] = useState(() => newIdempotencyKey());
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [limit, setLimit] = useState(20);
   const [billNote, setBillNote] = useState<{ id: string; text: string; ok: boolean } | null>(null);
 
   async function handleRecord(id: string) {
@@ -181,13 +182,14 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
   }
 
   return (
-    <div data-stagger="" className="space-y-3">
+    <div className="space-y-3">
       <AdminListSearch value={query} onChange={setQuery} placeholder="Search student, plan, status" shown={shown.length} total={plans.length} />
       <NotifyToggle on={notify} onChange={setNotify} label="Notify the student" />
       {shown.length === 0 && <p className="text-small text-slate-400">Nothing matches that search.</p>}
       {recordError && <p className="text-small text-red-400">{recordError}</p>}
-      <ViewMore items={shown} initial={8}>
-      {(plan) => {
+      {shown.length > 0 && (
+      <ul className="overflow-hidden rounded-card bg-neu-base shadow-raised-low">
+      {shown.slice(0, limit).map((plan) => {
         const name = plan.user.name ?? plan.user.email;
         const paused = plan.status === "ACTIVE" && isPausedNow(plan, new Date());
         const badge = planBadge(plan);
@@ -207,60 +209,111 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
         const noRecord = needsPaymentRecord(plan);
         // Money that arrived another way can be recorded whenever a bill is open, not only when the plan shows nothing paid.
         const canRecord = !!onRecordPayment && plan.status === "ACTIVE" && (noRecord || !!bill);
+        const open = expandedId === plan.id || recordingId === plan.id || cancelingId === plan.id;
+        const panelId = `plan-${plan.id}`;
+        const late = plan.isOverdue;
+        const nextBill = paused && isIndefinitePause(plan) ? "On resume" : shortDate(plan.nextDueDate);
+        // Everything but the first everyday action lives in More, Cancel plan last and in red (DESIGN.md Hierarchy rule 6, audit A4).
+        const schedule = (
+          <Link key="schedule" href={`/admin/users/${plan.user.id}#scheduler`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Schedule
+          </Link>
+        );
+        const record =
+          canRecord && !noRecord && recordingId !== plan.id ? (
+            <button
+              key="record"
+              type="button"
+              onClick={() => {
+                setRecordError(null);
+                setRecordFix(null);
+                setRecordingId(plan.id);
+              }}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              Record payment
+            </button>
+          ) : null;
+        const resend = onResendBill ? (
+          <button
+            key="resend"
+            type="button"
+            onClick={() => handleResend(plan.id)}
+            disabled={busyId === plan.id}
+            className={buttonVariants({ variant: late ? "ghost" : "secondary", size: "sm" })}
+          >
+            {busyId === plan.id && <MorphingSquare size={14} className="mr-1.5 shrink-0" />}
+            {busyId === plan.id ? "Sending…" : "Resend bill"}
+          </button>
+        ) : null;
+        // The fixed "your payment is overdue" notice, once a day at most, right from the row.
+        const remind = late ? <RemindButton key="remind" kind="overdue" userId={plan.user.id} name={name.split(" ")[0]} /> : null;
+        const lead = remind ?? resend;
+        const rest = [schedule, record, remind ? resend : null].filter(Boolean);
+        const cancel =
+          plan.status === "ACTIVE" ? (
+            <button key="cancel" type="button" onClick={() => setCancelingId(plan.id)} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
+              Cancel plan
+            </button>
+          ) : null;
         return (
-        <article key={plan.id} className={cn("rounded-card bg-neu-base p-4 shadow-raised-mid md:p-5", plan.isOverdue && "ring-1 ring-inset ring-red-400/30")}>
-          <CardHead
-            eyebrow={<span className="text-signal-fg">{describePaymentPlan(plan.cadence, plan.term)}</span>}
-            title={
-              <Link href={`/admin/users/${plan.user.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {name}
-              </Link>
-            }
-            subtitle={plan.familyGroup ? `Group of ${plan.familyGroup._count.plans}, paid by ${plan.familyGroup.payer.name ?? plan.familyGroup.payer.email}` : undefined}
-            status={status}
-          />
+        <li key={plan.id} className={cn("border-t border-slate-50/8 first:border-t-0", late && "bg-red-500/5")}>
+          {/* The row: who, what and when at a glance; the rest one tap away. */}
+          <div className="flex min-h-16 items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <Link href={`/admin/users/${plan.user.id}`} className="tap inline-flex min-w-0 items-center truncate rounded-sm text-body font-semibold text-slate-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {name}
+                </Link>
+                {status}
+              </div>
+              <p className="mt-0.5 truncate text-small text-slate-500">
+                {[
+                  describePaymentPlan(plan.cadence, plan.term).replace(/ plan,.*$/, ""),
+                  slot,
+                  `${plan.installmentsPaid} of ${plan.termMonths} paid`,
+                  plan.familyGroup ? `Group of ${plan.familyGroup._count.plans}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className={cn("text-body font-semibold tabular-nums", late ? "text-red-400" : dueSoon(plan) ? "text-yellow-300" : "text-slate-50")}>{nextBill}</p>
+              <p className="text-caption tabular-nums text-slate-500">{free ? "Scholarship, free" : `${formatUsd(plan.installmentAmountCents)} · ${late ? "was due" : "next bill"}`}</p>
+            </div>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? panelId : undefined}
+              aria-label={`${open ? "Hide" : "Show"} ${name}'s plan details and actions`}
+              onClick={() => {
+                if (open) {
+                  // Closing the row also drops a half-finished Record or Cancel, so the chevron always does what it says.
+                  setExpandedId(null);
+                  if (recordingId === plan.id) setRecordingId(null);
+                  if (cancelingId === plan.id) {
+                    setCancelingId(null);
+                    setNote("");
+                  }
+                } else {
+                  setExpandedId(plan.id);
+                }
+              }}
+              className="tap -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-50/8 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronDown aria-hidden className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+            </button>
+          </div>
 
-          <Facts className="mt-4">
-            {/* The date is the figure this card is about: biggest, and red when late, amber when it is due within three days. */}
-            <Fact
-              hero
-              label={plan.isOverdue ? "Bill was due" : "Next bill"}
-              value={paused && isIndefinitePause(plan) ? "On resume" : shortDate(plan.nextDueDate)}
-              tone={plan.isOverdue ? "danger" : dueSoon(plan) ? "warning" : "default"}
-            />
-            <Fact
-              label="Bills paid"
-              value={
-                <>
-                  <span>{plan.installmentsPaid} of {plan.termMonths}</span>
-                  <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-slate-50/10">
-                    <span className="block h-full rounded-full bg-signal" style={{ width: `${Math.min(100, Math.round((plan.installmentsPaid / Math.max(1, plan.termMonths)) * 100))}%` }} />
-                  </span>
-                </>
-              }
-            />
-            <Fact label={free ? "Scholarship" : "Every 28 days"} value={free ? "Free" : formatUsd(plan.installmentAmountCents)} tone={free ? "success" : "default"} />
-            <Fact
-              label={plan.reservedSchedule?.label ?? "Weekly class"}
-              value={
-                slot ? (
-                  <span className="inline-flex rounded-full bg-signal/16 px-2.5 py-0.5 text-small font-semibold text-signal-fg">{slot}</span>
-                ) : (
-                  "None"
-                )
-              }
-              tone="muted"
-            />
-          </Facts>
-
+          {open && (
+          <div id={panelId} className="px-4 pb-4">
           <Meta
-            className="mt-3"
             items={[
-              startsLater ? (
-                <span className="text-signal-fg">First class {startsLater.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</span>
-              ) : null,
+              startsLater ? `First class ${startsLater.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}` : null,
               `Started ${shortDate(plan.createdAt)}`,
-              <span key="received" className="text-emerald-400/80">{`Received ${formatUsd(receivedCents(plan))}`}</span>,
+              `Received ${formatUsd(receivedCents(plan))}`,
+              plan.familyGroup ? `Paid by ${plan.familyGroup.payer.name ?? plan.familyGroup.payer.email}` : null,
               plan.status === "ACTIVE" && bill && !noRecord ? `Bill of ${formatUsd(bill.amountCents)} ${bill.status === "PENDING_REVIEW" ? "sent in for review" : "open, not paid yet"}` : null,
             ]}
           />
@@ -268,7 +321,6 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
           {plan.status === "CANCELED" && plan.cancellationNote && (
             <Callout tone="neutral" className="mt-3">Canceled: {plan.cancellationNote}</Callout>
           )}
-
           {canRecord && (recordingId === plan.id || noRecord) && (
             <div className="mt-3">
               {recordingId === plan.id ? (
@@ -369,76 +421,33 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
               </div>
             ) : (
               <>
-              <CardFoot className="flex-nowrap justify-between max-[359px]:flex-wrap">
-                {/* The destructive action sits alone at the far end from the everyday ones, quiet, so it is never tapped by mistake. */}
-                <button
-                  type="button"
-                  onClick={() => setCancelingId(plan.id)}
-                  className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2 shrink-0 text-red-300 hover:text-red-200" })}
-                >
-                  Cancel plan
-                </button>
-                {/* One everyday action stays in view (Remind when the bill is late, otherwise Resend bill); with three or more the rest fold
-                    into More, so the foot is always one tidy row: Cancel plan at the left, the everyday actions at the right. */}
-                {(() => {
-                  const schedule = (
-                    <Link key="schedule" href={`/admin/users/${plan.user.id}#scheduler`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                      Schedule
-                    </Link>
-                  );
-                  const record =
-                    canRecord && !noRecord && recordingId !== plan.id ? (
-                      <button
-                        key="record"
-                        type="button"
-                        onClick={() => {
-                          setRecordError(null);
-                          setRecordFix(null);
-                          setRecordingId(plan.id);
-                        }}
-                        className={buttonVariants({ variant: "ghost", size: "sm" })}
-                      >
-                        Record payment
-                      </button>
-                    ) : null;
-                  const resend = onResendBill ? (
-                    <button
-                      key="resend"
-                      type="button"
-                      onClick={() => handleResend(plan.id)}
-                      disabled={busyId === plan.id}
-                      className={buttonVariants({ variant: plan.isOverdue ? "ghost" : "secondary", size: "sm" })}
-                    >
-                      {busyId === plan.id && <MorphingSquare size={14} className="mr-1.5 shrink-0" />}
-                      {busyId === plan.id ? "Sending…" : "Resend bill"}
-                    </button>
-                  ) : null;
-                  // The fixed "your payment is overdue" notice, once a day at most, right from the row.
-                  const remind = plan.isOverdue ? <RemindButton key="remind" kind="overdue" userId={plan.user.id} name={name.split(" ")[0]} /> : null;
-                  const lead = remind ?? resend;
-                  const rest = [schedule, record, remind ? resend : null].filter(Boolean);
-                  const fold = rest.length + (lead ? 1 : 0) > 2;
-                  return (
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
-                      {fold ? (
-                        <ActionMenu label="More" align="right">
-                          {rest}
-                        </ActionMenu>
-                      ) : (
-                        rest
-                      )}
-                      {lead}
-                    </div>
-                  );
-                })()}
+              <CardFoot className="flex-wrap justify-end">
+                {(rest.length > 0 || cancel) && (
+                  <ActionMenu label="More" align="right">
+                    {rest}
+                    {cancel && <ActionMenuLabel>Danger</ActionMenuLabel>}
+                    {cancel}
+                  </ActionMenu>
+                )}
+                {lead}
               </CardFoot>
               {billNote?.id === plan.id && <p className={`mt-2 text-right text-small ${billNote.ok ? "text-slate-300" : "text-red-400"}`}>{billNote.text}</p>}
               </>
             ))}
-        </article>
+          </div>
+          )}
+        </li>
         );
-      }}
-      </ViewMore>
+      })}
+      </ul>
+      )}
+      {shown.length > limit && (
+        <div className="flex justify-center">
+          <button type="button" onClick={() => setLimit((n) => n + 20)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Show {Math.min(20, shown.length - limit)} more ({shown.length - limit} left)
+          </button>
+        </div>
+      )}
     </div>
   );
 }
