@@ -1,5 +1,6 @@
 "use client";
 
+import { displayName } from "@/lib/paymentReceiptRules";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -124,7 +125,8 @@ export function UnmatchedEmailList({
           {/* The focal point: who sent how much. How and when is one quiet line under it. */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-title font-semibold text-slate-50">{row.senderName}</p>
+              {/* Shown the way people write names; the exact bank spelling stays in the "remembers" line below, since that is what is matched. */}
+              <p className="truncate text-title font-semibold text-slate-50">{displayName(row.senderName)}</p>
               <Meta
                 className="mt-0.5"
                 items={[row.method === "VENMO" ? "Venmo" : "Zelle", ago(row.receivedAtMs), row.senderPhoneLast4 ? `Phone ends in ${row.senderPhoneLast4}` : null]}

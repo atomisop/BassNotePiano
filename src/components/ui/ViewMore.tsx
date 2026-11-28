@@ -14,7 +14,10 @@ export function ViewMore<T>({
   step = 10,
   children,
   animateRemovals = false,
+  inList = false,
 }: {
+  /** The rows are `li`s inside a `ul`: the "View more" control is then an `li` too, so the list stays valid for screen readers. */
+  inList?: boolean;
   items: T[];
   /** Let a row that leaves the list (approved, deleted) play its own `exit` animation; each row must then be a keyed motion element. */
   animateRemovals?: boolean;
@@ -24,13 +27,14 @@ export function ViewMore<T>({
   children: (item: T, index: number) => React.ReactNode;
 }) {
   const [shown, setShown] = useState(initial);
+  const Wrap = inList ? "li" : "div";
   const visible = items.slice(0, shown);
   const left = items.length - visible.length;
   return (
     <>
       {animateRemovals ? <AnimatePresence initial={false}>{visible.map((item, i) => children(item, i))}</AnimatePresence> : visible.map((item, i) => children(item, i))}
       {(left > 0 || shown > initial) && (
-        <div className="flex justify-center gap-2 pt-1">
+        <Wrap className="flex justify-center gap-2 pt-1">
           {left > 0 && (
             <button
               type="button"
@@ -46,7 +50,7 @@ export function ViewMore<T>({
               Show less
             </button>
           )}
-        </div>
+        </Wrap>
       )}
     </>
   );

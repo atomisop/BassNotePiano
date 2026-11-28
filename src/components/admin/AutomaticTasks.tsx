@@ -141,7 +141,7 @@ export function AutomaticTasks({ jobs, checkedAt, canPause }: { jobs: TaskRow[];
                       checking
                     </span>
                   )}
-                  {phase === "done" && <span className={isPaused ? "text-amber-300" : bad ? "text-red-300" : "text-slate-500"}>{text}</span>}
+                  {phase === "done" && <span className={isPaused ? "text-yellow-300" : bad ? "text-red-300" : "text-slate-500"}>{text}</span>}
                   {canPause && !isPaused && (
                     <button
                       type="button"

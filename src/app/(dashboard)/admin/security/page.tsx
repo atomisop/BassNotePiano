@@ -111,7 +111,7 @@ async function SystemView() {
           </>
         ) : (
           <>
-            <h2 className="mt-1 text-title font-semibold tabular-nums text-amber-300">
+            <h2 className="mt-1 text-title font-semibold tabular-nums text-yellow-300">
               {realRecent.length} real finding{realRecent.length === 1 ? "" : "s"}
             </h2>
             <p className="mt-1 text-small text-slate-400">
@@ -153,7 +153,7 @@ async function SystemView() {
                     <td className="py-2 pr-3 break-all">{r.page}</td>
                     <td className="py-2 pr-3 tabular-nums">{r.count}</td>
                     <td className="py-2 pr-3 whitespace-nowrap">{when(r.lastSeenAt)}</td>
-                    <td className={`py-2 ${r.noise ? "text-slate-500" : "text-amber-300"}`}>{r.noise ? "Browser extension, ignore" : "Look at this"}</td>
+                    <td className={`py-2 ${r.noise ? "text-slate-500" : "text-yellow-300"}`}>{r.noise ? "Browser extension, ignore" : "Look at this"}</td>
                   </tr>
                 ))}
               </tbody>

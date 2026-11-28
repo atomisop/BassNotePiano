@@ -144,7 +144,7 @@ export function TimeFacts({ holds, waiting, isNew }: { holds: { contactName: str
     <div className="mt-1.5 grid gap-0.5 text-small text-slate-400">
       {isNew && <p>A new weekly time. It is made when you save, and students see it as taken.</p>}
       {mine.length > 0 && <p>Kept for them on Contacts. Saving releases it.</p>}
-      {others.length > 0 && <p className="text-amber-300">Held for {namesList(others.map((h) => h.contactName))} on Contacts.</p>}
+      {others.length > 0 && <p className="text-yellow-300">Held for {namesList(others.map((h) => h.contactName))} on Contacts.</p>}
       {waiting.length > 0 && (
         <p>
           {waiting.length} waiting for this time: {namesList(waiting)}.

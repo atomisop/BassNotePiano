@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarDays, ChevronDown, CreditCard, Inbox, LayoutDashboard, Settings, Users, type AppIcon } from "@/components/ui/appIcons";
 import { Dialog } from "@/components/ui/Dialog";
 import { SharedLayout, SharedLayoutGroup } from "@/components/ui/SharedLayout";
+import { WaitingDot } from "@/components/ui/CountBadge";
 import { ADMIN_HUBS, hubWaiting, locateAdminPage, splitHubPages, type AdminHub, type AdminHubId, type AdminNavBadges } from "@/lib/adminNav";
 
 /**
@@ -25,16 +26,10 @@ export const HUB_ICON: Record<AdminHubId, AppIcon> = {
   setup: Settings,
 };
 
+// Something is waiting in a section: a dot, not a number. The one number is Needs you on the Overview (audit A2, 2026-11-28).
 function Count({ count, className = "" }: { count: number; className?: string }) {
   if (count <= 0) return null;
-  return (
-    <span
-      className={`rounded-full bg-signal/18 px-1.5 text-small font-semibold tabular-nums text-signal-fg ${className}`}
-      aria-label={`${count} waiting`}
-    >
-      {count > 99 ? "99+" : count}
-    </span>
-  );
+  return <WaitingDot label={`${count} waiting`} className={className} />;
 }
 
 /** Where you are: the hub of the current address, or the Overview for an address that is in none. */
@@ -185,7 +180,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
             <li key={page.href} className="min-w-0 flex-auto md:flex-none">
               <Link href={page.href} prefetch aria-current={active ? "page" : undefined} className={tabClass(active)}>
                 <span className="min-w-0 truncate">{page.label}</span>
-                {count > 0 && <span aria-label={`${count} waiting`} className="h-2 w-2 shrink-0 rounded-full bg-signal" />}
+                {count > 0 && <WaitingDot label={`${count} waiting`} />}
                 {active && underline}
               </Link>
             </li>
@@ -196,7 +191,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
             <button type="button" aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((v) => !v)} className={`${tabClass(moreActive)} w-full`}>
               <span className="min-w-0 truncate">{moreActive ? currentPage.label : "More"}</span>
               <ChevronDown aria-hidden className={`h-3.5 w-3.5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
-              {moreWaiting > 0 && <span aria-label={`${moreWaiting} waiting`} className="h-2 w-2 shrink-0 rounded-full bg-signal" />}
+              {moreWaiting > 0 && <WaitingDot label={`${moreWaiting} waiting`} />}
               {moreActive && underline}
             </button>
           </li>
@@ -217,7 +212,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
                   className={`tap flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-small ${page.href === currentPage.href ? "text-signal-fg" : "text-slate-100 hover:bg-slate-50/10"}`}
                 >
                   {page.label}
-                  {(badges[page.href] ?? 0) > 0 && <span aria-label={`${badges[page.href]} waiting`} className="h-2 w-2 rounded-full bg-signal" />}
+                  {(badges[page.href] ?? 0) > 0 && <WaitingDot label={`${badges[page.href]} waiting`} />}
                 </Link>
               </li>
             ))}

@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { reportError } from "@/lib/reportError";
 import { addIgnoredName, isIgnoredSender, normalizeFullName } from "@/lib/ignoredSenders";
 import { getTextSetting, saveSetting } from "@/lib/siteSettings";
@@ -249,7 +250,7 @@ export async function attachReceiptToStudent(input: { receiptId: string; userId:
   let bill = await openBillOf(plan);
   let openedEarly = false;
   if (!bill) {
-    const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+    const zelleHandle = getZelleHandle();
     // A group's next total is only known once its bills open, so the open bills are noted first: if the amounts then differ, everything
     // this opened is put back exactly as it was, and nothing is left open early.
     const before = await openBillRows(plan);

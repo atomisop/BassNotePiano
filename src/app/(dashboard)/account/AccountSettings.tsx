@@ -246,7 +246,7 @@ function MobileSettingsMenu({ onSelect, values }: { onSelect: (tab: TabId) => vo
   // Each category is one quiet card of rows with hairlines between them. A row is the setting's name with its current value under it,
   // so the list can be read without opening anything.
   const row = "tap flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-  const well = "flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-signal/16 text-signal-fg";
+  const well = "flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-slate-50/8 text-slate-200";
   const chevron = <TabIcon icon={TAB_ICONS.chevron} className="h-4 w-4 shrink-0 text-slate-500" />;
   const words = (label: string, value: string) => (
     <span className="min-w-0 flex-1">

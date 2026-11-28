@@ -2,9 +2,8 @@
 
 import { Celebrate } from "@/components/ui/Celebrate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarCheck, Music2, Minus, Pause, Play, Plus, Trophy } from "@/components/ui/appIcons";
+import { Minus, Pause, Play, Plus } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/Tabs";
 import { useMetronome, METRONOME_MAX_BPM, METRONOME_MIN_BPM } from "@/components/scales/useMetronome";
@@ -87,7 +86,7 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
                 }`}
               >
                 <span className="text-small font-semibold leading-none">{step.note}</span>
-                <span className={`mt-1 text-small font-bold leading-none ${lit === i ? "" : "text-signal-fg"}`}>{step.finger}</span>
+                <span className={`mt-1 text-small font-bold leading-none ${lit === i ? "" : "text-slate-300"}`}>{step.finger}</span>
               </span>
             ))}
           </li>
@@ -138,7 +137,7 @@ function GuitarTab({ exercise, activeStep }: { exercise: GuitarExercise; activeS
       <div className="flex flex-wrap gap-1.5">
         {legend.map(([key, name]) => (
           <span key={key} className="inline-flex items-center gap-1.5 rounded-full bg-neu-lift px-3 py-1 text-small text-slate-300">
-            <span className="font-bold text-signal-fg">{key}</span>
+            <span className="font-bold text-slate-100">{key}</span>
             {name}
           </span>
         ))}
@@ -172,7 +171,7 @@ function GuitarTab({ exercise, activeStep }: { exercise: GuitarExercise; activeS
                   )}
                 </div>
               ))}
-              <span className="mt-1 flex h-7 items-center text-small font-bold text-signal-fg">
+              <span className="mt-1 flex h-7 items-center text-small font-bold text-slate-300">
                 {step.finger === 0 ? (step.pickFinger ? "" : "open") : step.finger}
               </span>
             </div>
@@ -491,15 +490,6 @@ export function PracticeClient({
         </details>
       </section>
 
-      {/* Where practice leads, one tap each. At the foot, so the exercise stays right under the timer. */}
-      <ActionTiles
-        title="After practice"
-        items={[
-          { href: nextHref ?? "/roadmap", label: nextHref ? "Your lesson" : "Roadmap", detail: nextHref ? "Pick up where you left off" : "Your scales", icon: <Music2 /> },
-          { href: "/streak", label: "Your streak", detail: `${status.streak} ${status.streak === 1 ? "day" : "days"} in a row`, icon: <CalendarCheck /> },
-          { href: "/leaderboard", label: "Leaderboard", detail: "Minutes this week", icon: <Trophy /> },
-        ]}
-      />
     </div>
   );
 }

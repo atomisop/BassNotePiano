@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { prisma } from "@/lib/prisma";
 import { calculatePaymentPlanRate, discountedPlanPriceCents } from "@/lib/classCreditPricing";
 import { getPricingConfig } from "@/lib/pricing";
@@ -111,7 +112,7 @@ export async function changeGroupPayer(adminId: string, groupId: string, newPaye
   await prisma.familyPlanGroup.update({ where: { id: groupId }, data: { payerId: newPayerId } });
   // An open combined bill belongs to the old payer: close it and open it again for the new one.
   const { syncGroupBundle } = await import("@/lib/paymentBundles");
-  await syncGroupBundle(groupId, process.env.ZELLE_HANDLE ?? "payments@yourplatform.com").catch(() => undefined);
+  await syncGroupBundle(groupId, getZelleHandle()).catch(() => undefined);
   const body = `${choice.name} now pays for the group plan. Only their bank account settles its bills from now on; the plans, weekly times and credits stay the same.`;
   for (const userId of new Set([view.payer.id, newPayerId])) {
     await createNotification({ userId, type: "PAYMENT_PLAN_UPDATED", title: "The group plan has a new payer", body, emailCategory: "payments" }).catch(() => undefined);

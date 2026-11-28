@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountBadge } from "@/components/ui/CountBadge";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -8,16 +9,17 @@ export interface ActionTile {
   /** One quiet line: what it is, or its current value. */
   detail: string;
   icon: ReactNode;
-  /** A small orange count on the tile (things waiting). */
+  /** A small count on the tile (things waiting). */
   badge?: number;
 }
 
 /**
  * A row of tiles for the few things people do from a screen, each one tap (DESIGN.md, "Band, sheet and tiles"): a soft card with a
  * tinted icon, the name bold, one quiet line under it. Two across on a phone, up to four on a computer. Use two to four; more than
- * that belongs in a list.
+ * that belongs in a list. Icons are cream by default (the owner, 2026-11-28: tiles are for actions on the page, not a second menu; orange stays on the one next
+ * action). `tone="accent"` keeps the old orange-tinted icon.
  */
-export function ActionTiles({ title, items, className }: { title: string; items: ActionTile[]; className?: string }) {
+export function ActionTiles({ title, items, className, tone = "quiet" }: { title: string; items: ActionTile[]; className?: string; tone?: "accent" | "quiet" }) {
   if (items.length === 0) return null;
   return (
     <section aria-label={title} className={className}>
@@ -35,7 +37,7 @@ export function ActionTiles({ title, items, className }: { title: string; items:
                 lone && "max-sm:flex-row max-sm:items-center",
               )}
             >
-              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-signal/16 text-signal-fg [&>svg]:h-6 [&>svg]:w-6">
+              <span aria-hidden className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-control [&>svg]:h-6 [&>svg]:w-6", tone === "quiet" ? "bg-slate-50/8 text-slate-200" : "bg-signal/16 text-signal-fg")}>
                 {item.icon}
               </span>
               <span className="min-w-0">
@@ -43,10 +45,7 @@ export function ActionTiles({ title, items, className }: { title: string; items:
                 <span className="mt-0.5 block text-caption text-slate-500">{item.detail}</span>
               </span>
               {!!item.badge && (
-                <span className="absolute right-3 top-3 min-w-6 rounded-full bg-signal px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-white">
-                  {item.badge}
-                  <span className="sr-only"> waiting</span>
-                </span>
+                <CountBadge count={Number(item.badge)} max={99} className="absolute right-3 top-3" />
               )}
             </Link>
           </li>

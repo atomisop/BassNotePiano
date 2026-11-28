@@ -152,7 +152,7 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
                   <span className="text-small font-medium text-slate-50">
                     {money(p.amountCents)} · {PURPOSE[p.purpose] ?? "Payment"}
                   </span>
-                  <span className={cn("block text-small", p.status === "PENDING_REVIEW" ? "text-amber-300" : "text-slate-500")}>
+                  <span className={cn("block text-small", p.status === "PENDING_REVIEW" ? "text-yellow-300" : "text-slate-500")}>
                     {STATUS[p.status]} · {p.code}
                   </span>
                 </Link>
@@ -219,6 +219,7 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   <ClassMoveCancelButtons
+                    folded
                     notifyPlace={PLACE}
                     notifyDefaultOn
                     onDone={() => void load()}

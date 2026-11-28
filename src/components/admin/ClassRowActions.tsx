@@ -140,7 +140,7 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
       }
     >
       {planHold ? (
-        <div className="rounded-xl border border-amber-300/40 bg-neu-base p-4 shadow-pressed-low">
+        <div className="rounded-xl border border-yellow-300/40 bg-neu-base p-4 shadow-pressed-low">
           <p className="text-body font-semibold text-slate-50">This time belongs to a weekly plan</p>
           <p className="mt-1 text-small text-slate-300">
             {planHold === "another student" ? "Another student's" : `${planHold}'s`} plan keeps this weekly time, though nobody has a class in it this week. Move {first}&apos;s class here anyway?
@@ -328,9 +328,12 @@ export function ClassMoveCancelButtons({
   notifyDefaultOn = false,
   onDone,
   onDialogChange,
+  folded = false,
 }: {
   row: ClassActionRow;
   notifyPlace: string;
+  /** Move and Cancel inside one More menu, Cancel last and in red, for long lists where four buttons a row was noise (audit A9). */
+  folded?: boolean;
   /** The same default as the place's switch, so the two agree before anyone has touched it. */
   notifyDefaultOn?: boolean;
   onDone?: () => void;
@@ -360,6 +363,24 @@ export function ClassMoveCancelButtons({
     onDone?.();
     router.refresh();
   };
+  if (folded) {
+    return (
+      <>
+        <ActionMenu label="More" align="right">
+          <button type="button" onClick={() => show("move")} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <ArrowRightLeft aria-hidden className="h-4 w-4" />
+            Move {row.name.split(" ")[0]}&apos;s class
+          </button>
+          <button type="button" onClick={() => show("cancel")} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
+            <X aria-hidden className="h-4 w-4" />
+            Cancel the class
+          </button>
+        </ActionMenu>
+        <RescheduleDialog row={row} open={open === "move"} onClose={() => show(null)} notify={notify} onDone={done} />
+        <CancelDialog row={row} open={open === "cancel"} onClose={() => show(null)} notify={notify} onDone={done} />
+      </>
+    );
+  }
   return (
     <>
       <button type="button" onClick={() => show("move")} aria-label={`Move ${row.name}'s class to another time`} title="Reschedule" className={iconBtn}>

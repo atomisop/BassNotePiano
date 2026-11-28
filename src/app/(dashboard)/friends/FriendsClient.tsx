@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { Avatar as UiAvatar } from "@/components/ui/Avatar";
 import Link from "next/link";
-import { Ban, ChevronDown, Flame, Mail, Trophy, User, UserPlus } from "@/components/ui/appIcons";
+import { Ban, ChevronDown, Mail, UserPlus } from "@/components/ui/appIcons";
 import { useRouter } from "next/navigation";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { useAction } from "@/hooks/useAction";
@@ -308,9 +308,6 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
       <ActionTiles
         title="What do you want to do?"
         items={[
-          { href: "/leaderboard", label: "Leaderboard", detail: "Where you stand", icon: <Trophy /> },
-          { href: "/streak", label: "Streak", detail: "Your practice days", icon: <Flame /> },
-          { href: "/profile", label: "Your profile", detail: "How friends see you", icon: <User /> },
           { href: "/account?tab=account", label: "Invite a friend", detail: "Share your link", icon: <UserPlus /> },
         ]}
       />

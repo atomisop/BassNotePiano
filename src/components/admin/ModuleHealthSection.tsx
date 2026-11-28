@@ -28,7 +28,7 @@ export async function ModuleHealthSection() {
                 aria-label={`${row.code} completion ${rate}%`}
                 className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-50/10"
               >
-                <div className="h-full origin-left rounded-full bg-signal" style={{ transform: `scaleX(${rate / 100})` }} />
+                <div className="h-full origin-left rounded-full bg-slate-200" style={{ transform: `scaleX(${rate / 100})` }} />
               </div>
               <p className="mt-1 text-caption tabular-nums text-slate-500">
                 {row.unlockedCount} unlocked · {row.completedCount} completed

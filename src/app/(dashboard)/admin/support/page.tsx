@@ -81,8 +81,7 @@ async function ChatsView(
         </nav>
         <AdminFilterTabs
           label="Status"
-          iconOnly
-          inline
+          desktop="compact"
           items={FILTERS.map((filter) => ({ label: filter.label, icon: filter.icon, href: hrefFor(filter.value, activeSource), active: activeFilter === filter.value }))}
         />
       </div>

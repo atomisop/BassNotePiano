@@ -4,13 +4,14 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown } from "@/components/ui/appIcons";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { CountBadge } from "@/components/ui/CountBadge";
 
 // The standard secondary button (raised in both themes; flat grey read as switched off on Paper), at the 44px touch height.
 const BUTTON = buttonVariants({ variant: "secondary", className: "min-h-11 cursor-pointer px-4 font-semibold" });
 
 /**
  * The two buttons at the top of the Overview, side by side and alike: Needs you (the jobs waiting right now) and Follow up (the people to
- * nudge). Each has an orange count and drops its list down full width under both buttons; opening one closes the other. Both lists are
+ * nudge). Each has a count and drops its list down full width under both buttons; opening one closes the other. Both lists are
  * drawn by the server and passed in, so they keep their own buttons and reminders.
  */
 export function OverviewMenus({ needsCount, followCount, needs, follow, className }: { needsCount: number; followCount: number; needs: ReactNode; follow: ReactNode; className?: string }) {
@@ -23,7 +24,7 @@ export function OverviewMenus({ needsCount, followCount, needs, follow, classNam
     ) : (
       <button type="button" onClick={() => toggle(which)} aria-expanded={open === which} aria-controls={panelId} data-keep-chrome="" className={BUTTON}>
         {label}
-        <span className="min-w-6 rounded-full bg-signal px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-white">{count}</span>
+        <CountBadge count={count} max={99} />
         <ChevronDown aria-hidden className={cn("h-4 w-4 text-slate-400 transition-transform", open === which && "rotate-180")} />
       </button>
     );

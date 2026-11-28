@@ -1,6 +1,7 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, CreditCard, FileText, Flame } from "@/components/ui/appIcons";
+import { ChevronRight, CreditCard, Flame } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
 import { ActionTiles } from "@/components/ui/ActionTiles";
 import { Meta } from "@/components/ui/CardKit";
@@ -26,7 +27,7 @@ const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "c
 export default async function ParentPage() {
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/parent");
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
   const [children, bills] = await Promise.all([listChildSummaries(session.user.id), listParentBills(session.user.id, zelleHandle)]);
   // The screen's one fact: a bill to pay comes first; with none, the soonest class any child has.
   const firstBill = bills[0] ?? null;
@@ -114,7 +115,6 @@ export default async function ParentPage() {
           title="What do you want to do?"
           items={[
             { href: "/billing/plans?who=parent", label: "Start a plan", detail: "For a child", icon: <CreditCard /> },
-            { href: "/billing/history", label: "Payment history", detail: "Bills and receipts", icon: <FileText /> },
           ]}
         />
       </div>

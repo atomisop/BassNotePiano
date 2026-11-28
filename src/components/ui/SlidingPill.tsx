@@ -48,19 +48,20 @@ export function useActiveRect(navRef: RefObject<HTMLElement | null>, deps: Reado
  * The solid orange pill behind the current menu item. It slides to the new item (a little springy vertically, like a thumb sliding along
  * a rail) and follows the item as its menu opens, closes or scrolls. The menu must be `position: relative` and its items `relative z-10`.
  */
-export function SlidingPill({ rect, radius = 12 }: { rect: PillRect | null; radius?: number }) {
+export function SlidingPill({ rect, radius = 12, tone = "solid" }: { rect: PillRect | null; radius?: number; tone?: "solid" | "soft" }) {
   if (!rect) return null;
+  // "soft" is a cream tint for menus where orange must stay on the page's one next action (the admin's sidebar, audit A1).
   return (
     <span
       aria-hidden
-      className="sliding-pill pointer-events-none absolute z-0 bg-signal"
+      className={`sliding-pill pointer-events-none absolute z-0 ${tone === "soft" ? "bg-slate-50/10" : "bg-signal"}`}
       style={{
         top: rect.top,
         left: rect.left,
         width: rect.width,
         height: rect.height,
         borderRadius: radius,
-        boxShadow: "0 6px 18px -8px rgb(var(--signal) / 0.6)",
+        boxShadow: tone === "soft" ? undefined : "0 6px 18px -8px rgb(var(--signal) / 0.6)",
       }}
     />
   );
