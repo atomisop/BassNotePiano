@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { notFound, redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { WideLayout } from "@/components/layout/PageLayouts";
@@ -26,7 +27,7 @@ export default async function ParentChildPage({ params, searchParams }: { params
   if (!session?.user) redirect(`/login?callbackUrl=${encodeURIComponent(`/parent/${childId}${openMoveFor ? `?move=${openMoveFor}` : ""}`)}`);
   // Anyone who is not this child's linked parent sees nothing, not even that the account exists.
   if (!(await isParentOf(session.user.id, childId))) notFound();
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
   const [view, allBills, friendReviews, childFriends] = await Promise.all([getChildView(session.user.id, childId), listParentBills(session.user.id, zelleHandle), listReviewsForChild(session.user.id, childId), listChildFriends(session.user.id, childId)]);
   // Everything for this child in one place: what is due for them shows here, so the parent never has to go to Billing.
   const bills = allBills.filter((b) => b.childIds.includes(childId));

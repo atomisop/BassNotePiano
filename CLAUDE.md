@@ -547,6 +547,17 @@ Follow the order and coverage list in `docs/UI-AUDIT-RULE.md` and record every s
 either run or marked N/A with a reason, never skipped quietly. Owner decisions in this file and `DESIGN.md` win over any skill's advice:
 log the conflict, do not undo the decision.
 
+## Student pages audit decisions (2026-11-28, the owner)
+
+- **Class times are Eastern, labelled "ET", everywhere** (`DESIGN.md` "Times"). `formatDateTime` / `formatEndTime` now always answer in ET
+  (their time zone argument is ignored), and `viewerZone()` / `viewerLocale()` always return Eastern and US English. This replaces the
+  2026-11-11 choice to show booking times in the viewer's own clock.
+- **Tiles are actions only** (`DESIGN.md` "Band, sheet and tiles" 3): cross-link tiles were removed from Streak, Leaderboard, Profile,
+  Practice, Mail, Payment history, Plans and Parent mode; `ActionTiles` icons are cream by default.
+- The bill bar's friendly reminder is quiet, one line on phones, and steps aside on `/billing/*`; a late bill still shows everywhere.
+  The plan pay sheet opens by itself only for a first or rejected payment.
+- `zelleHandle()` (`src/lib/zelleHandle.ts`) is the only way to read `ZELLE_HANDLE`; there is no placeholder address any more.
+
 ## Design system (added 2026-10-29, `DESIGN.md`)
 
 **Hierarchy (2026-11-10, the owner: "everything looks similar and I can't focus on anything")**: `DESIGN.md` "Hierarchy" has the ten rules

@@ -16,10 +16,10 @@ export interface ActionTile {
 /**
  * A row of tiles for the few things people do from a screen, each one tap (DESIGN.md, "Band, sheet and tiles"): a soft card with a
  * tinted icon, the name bold, one quiet line under it. Two across on a phone, up to four on a computer. Use two to four; more than
- * that belongs in a list. `tone="quiet"` draws the icons in cream: for a screen (the admin Overview) where orange must stay on the one next
- * action.
+ * that belongs in a list. Icons are cream by default (the owner, 2026-11-28: tiles are for actions on the page, not a second menu; orange stays on the one next
+ * action). `tone="accent"` keeps the old orange-tinted icon.
  */
-export function ActionTiles({ title, items, className, tone = "accent" }: { title: string; items: ActionTile[]; className?: string; tone?: "accent" | "quiet" }) {
+export function ActionTiles({ title, items, className, tone = "quiet" }: { title: string; items: ActionTile[]; className?: string; tone?: "accent" | "quiet" }) {
   if (items.length === 0) return null;
   return (
     <section aria-label={title} className={className}>

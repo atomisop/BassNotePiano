@@ -28,7 +28,7 @@ function countdown(target: number, now: number, durationMinutes: number): string
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return `${new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
 }
 
 function Shell({ href, icon: Icon, label, tone = "signal", children, cta }: { href?: string; icon: AppIcon; label: string; tone?: "signal" | "warn"; children: ReactNode; cta?: string }) {
@@ -260,7 +260,7 @@ function rawSlotFor(card: SidebarCard): Slot {
             </Big>
             <Sub>
               {card.next && now !== null
-                ? `Next at ${new Date(card.next).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
+                ? `Next at ${new Date(card.next).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`
                 : card.next
                   ? " "
                   : "None left to start."}
@@ -362,7 +362,8 @@ export function SidebarSpotlight({
 
   const slots: Slot[] = [];
   if (status && !status.discordConnected) slots.push({ id: "discord", node: () => <DiscordCard />, rail: { icon: Plus, label: "Link your Discord", href: "/api/discord/connect", dot: true } });
-  const server = cards.map(slotFor);
+  // Home already shows the next class in its This week card, so the sidebar does not repeat it there (audit S4).
+  const server = cards.filter((c) => !(c.kind === "nextClass" && pathname === "/dashboard")).map(slotFor);
   if (!isAdmin && status && status.credits <= 1) {
     const at = server.findIndex((s) => s.id === "nextClass");
     server.splice(at + 1, 0, creditsSlot(status.credits));

@@ -177,7 +177,8 @@ export default async function HomePage() {
                 icon: <Ticket />,
                 value: formatCredits(data.credits),
                 unit: data.credits === 1 ? "class" : "classes",
-                hint: nextClass ? `Next class ${untilLabel(nextClass.scheduledAt)}` : "None booked",
+                // The next class is the This week card's job; this tile is about credits (audit S4).
+                hint: data.credits > 0 ? "Ready to use" : "None left",
                 alert: data.credits === 0,
               },
             ]}

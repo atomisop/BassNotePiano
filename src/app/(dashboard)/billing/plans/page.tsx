@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { parseAudience, parseParentMode } from "@/lib/planCheckout";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -22,7 +23,7 @@ import { PlanControls } from "./PlanControls";
 import { PlanBillSheet } from "@/components/billing/PlanBillSheet";
 import { planBillState } from "@/components/billing/planBillState";
 import { ActionTiles } from "@/components/ui/ActionTiles";
-import { CalendarClock, CalendarDays, FileText, UserPlus, Users } from "@/components/ui/appIcons";
+import { CalendarClock, UserPlus, Users } from "@/components/ui/appIcons";
 
 export const metadata = { title: "Payment plans" };
 
@@ -45,7 +46,7 @@ export default async function BillingPlansPage(
   }
 
   const firstBillLapseDays = await getNumberSetting("payments.firstBillLapseDays");
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
 
   // Lets a specific tile on the marketing pricing page (PaymentPlanTierGrid,
   // ?cadence=X&term=Y) land the picker already on that combination instead
@@ -244,10 +245,10 @@ export default async function BillingPlansPage(
               <ActionTiles
                 title="What do you want to do?"
                 items={[
-                  { href: "/billing/history", label: "Payment history", detail: "Bills and receipts", icon: <FileText /> },
-                  !activePlan.familyGroupId && activePlan.reservedScheduleId && !parentControlled
-                    ? { href: "/lessons?changeTime=", label: "Weekly time", detail: "Change your day", icon: <CalendarClock /> }
-                    : { href: "/lessons", label: "My classes", detail: "See what is booked", icon: <CalendarDays /> },
+                  // Only actions: tiles that just linked elsewhere (Payment history, My classes) were removed (the owner, 2026-11-28).
+                  ...(!activePlan.familyGroupId && activePlan.reservedScheduleId && !parentControlled
+                    ? [{ href: "/lessons?changeTime=", label: "Weekly time", detail: "Change your day", icon: <CalendarClock /> }]
+                    : []),
                   { href: "/billing/plans?who=parent", label: "For my child", detail: "Pay for their plan", icon: <Users /> },
                   { href: "/account?tab=account", label: "Invite a friend", detail: "Share your link", icon: <UserPlus /> },
                 ]}

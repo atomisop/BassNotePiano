@@ -470,6 +470,7 @@ export function PaymentPlanEnrollmentFlow({
             zelleHandle={zelleHandle}
             paymentId={installment.id}
             onSubmitPayment={submitPlanInstallmentPaymentAction.bind(null, installment.id)}
+            startOpen={plan.installmentsPaid === 0 || installment.status === "REJECTED"}
           />
         ) : (
           // Between bills, on purpose: one payment every 28 days is the actual product, not "pay as many as you want, whenever you

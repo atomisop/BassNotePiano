@@ -151,7 +151,7 @@ export function ChildView({
             <div className="rounded-card bg-neu-base p-5 shadow-raised-low">
               <CardHead as="p" eyebrow="Plan" title={view.plan.name} status={view.plan.paused ? <StatusDot tone="warning">Paused</StatusDot> : undefined} />
               <Facts className="mt-4">
-                <Fact label="Next bill" value={view.plan.paused ? "Paused" : formatDateTime(view.plan.nextBillOn).replace(/, \d+:\d+ [AP]M$/, "")} />
+                <Fact label="Next bill" value={view.plan.paused ? "Paused" : formatDateTime(view.plan.nextBillOn).replace(/, \d+:\d+ [AP]M( ET)?$/, "")} />
                 <Fact label="Bills paid" value={`${view.plan.billsPaid} of ${view.plan.billsTotal}`} />
                 <Fact label="Class credits" value={view.creditsLabel} />
                 <Fact label="Weekly time" value={view.plan.weeklyTime ?? "None (books with credits)"} tone={view.plan.weeklyTime ? "default" : "muted"} />

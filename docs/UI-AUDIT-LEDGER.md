@@ -148,3 +148,28 @@ ui-design-review:ui-review, ui-ux-behaves:review and :walkthrough (task: "pay my
 intuitive-software-design:decision-support-design (the plan and pay decisions), dashboard-design:dashboard-review (Home),
 vectorlab-ux-skills:ux-audit / colour-palette / anti-slop / viewports, uxkin:no-ui-slop, ux-ui-audit (measured: axe, overflow, orange and
 target counts). Pending for the fix pass, as in area 1.
+
+### Fix pass (2026-11-28, the owner: Eastern time labelled ET everywhere; tiles only for actions; same PR)
+
+| # | What changed |
+|---|---|
+| S1 | Every class time is Eastern with "ET": `formatDateTime` / `formatEndTime`, `viewerZone()` / `viewerLocale()`, the Lessons band, the sidebar card. Recorded in `DESIGN.md` "Times" and `CLAUDE.md`. |
+| S2 | The plan pay sheet opens by itself only for a first or rejected payment (`PlanBillSheet`, `PaymentPlanEnrollmentFlow`). |
+| S3 | The bill bar's reminder is quiet (no orange frame), one line on phones ("$175.99 due Dec 5 · Pay now"); a late bill keeps every word. |
+| S4 | Home: the Credits tile says credits ("Ready to use"), and the sidebar card leaves out the next class on Home. |
+| S5 | The reminder steps aside on `/billing/*` when its bill is paid there; a late bill still shows. |
+| S6 | Cross-link tiles removed from Streak, Leaderboard, Profile, Practice, Mail, Payment history, Plans, Parent mode, Friends and Lessons; `ActionTiles` icons are cream. `DESIGN.md` "Band, sheet and tiles" 3 updated. |
+| S7, S8 | Finger numbers and Settings row icons are cream. |
+| S9 | A child's classes are one list with a short "Ask to move" per row. The switched-off screen under it stays (owner decision). |
+| S10 | The current scale's card has no second Continue. |
+| S11 | `LearnerTally` hides the streak and credits for a parent with a linked child and nothing of their own. |
+| S12 | Profile: "Practice this week" over the seven days. |
+| S13 | `zelleHandle()` is the only reader of `ZELLE_HANDLE`, the daily bills job included; no placeholder address remains anywhere. |
+
+**Measured after (Maya, 1280 dark):** orange elements Practice 26 to 5, Lessons 5 to 1, Profile 4 to 0, Friends 4 to 0, Plans 4 to 0,
+all student pages together 133 to 67. Phone lengths: Practice 2,173 to 1,871px, Profile 1,911 to 1,562px, Streak 1,616 to 1,303px, Payment
+history 1,500 to 1,204px. No overflow, axe clean on every page. Before and after pictures in `docs/ui-audit/evidence/student_*`.
+
+**Checks:** `tsc`, eslint on every changed file, `npm test` (882 passed), `npm run build`, `npm run test:db` (657 passed, the same one
+date-dependent failure as on `main`). An independent review found one bug (the daily bills job still read the placeholder address),
+fixed, and one small point (a parent's reminder on billing pages), fixed.

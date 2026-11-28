@@ -76,6 +76,12 @@ Rules that follow from the orange's lightness:
 Contrast: every text token above is 4.5:1 or better on its page and its card in both themes (checked with axe on the admin pages,
 2026-11-28); the orange fill is identified by its espresso label (5.0:1), never by its edge alone.
 
+## Times
+
+Every class time a person reads is the studio's Eastern time with the zone written ("Sat, Nov 28, 4:00 PM ET"), on every screen, for
+students, parents and the studio alike (the owner, 2026-11-28; one class once read as three different times). Use `formatDateTime` /
+`formatEtShort` / `formatEtDateTime` (`src/lib/classScheduleLabels.ts`); never format a class time with the browser's own zone.
+
 ## Shape
 
 | Token | Value | Classes that land on it |
@@ -130,8 +136,11 @@ one tap away.
    (the next class, the amount due, the streak, the count waiting). A figure is `text-hero`; its label is the small line over it. Never
    two bands on a screen, and never a band on a form, a dialog or a detail page that is mostly a list of settings.
 2. **A sheet over the band's edge** holds that fact's controls: one primary button, one or two quiet ones, the rest in More.
-3. **Tiles for what people do next** (`ActionTiles`): two to four soft cards with a tinted icon, a bold name and one quiet line. They
-   replace rows of text links and scattered buttons. More than four choices is a list, not tiles.
+3. **Tiles for what people do next** (`ActionTiles`): two to four soft cards with a cream icon, a bold name and one quiet line, and only
+   for ACTIONS on that page (Book a class, Weekly time, Invite a friend). A tile that only links to another page the sidebar or dock
+   already reaches (Leaderboard, Streak, Friends, Settings, Payment history) is not a tile (the owner, 2026-11-28). More than four choices
+   is a list, not tiles.
+
 4. **Do it again**: where a person repeats something (book the same time, pay the same bill, message the same person), offer the repeat
    as one tap near the top, built from what they last did.
 5. **Filter inside the search**: a list with categories gets one search field with a scope chip or icon pills, not a second row of tabs.

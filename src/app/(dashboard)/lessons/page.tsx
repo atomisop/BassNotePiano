@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { discordLinkState } from "@/lib/discordLinkState";
 import { ParentLockedArea } from "@/components/parent/ParentLockedArea";
 import { hasParentControl } from "@/lib/parentLinks";
@@ -30,7 +31,7 @@ import { getDisplayPricingConfig } from "@/lib/pricing";
 import { MyPlanSummary } from "@/components/billing/MyPlanSummary";
 import { DiscordConnectCard } from "@/components/lessons/DiscordConnectCard";
 import { LessonsTiles } from "@/components/lessons/LessonsTiles";
-import { CalendarClock, CalendarPlus, CreditCard, Flame } from "@/components/ui/appIcons";
+import { CalendarClock, CalendarPlus } from "@/components/ui/appIcons";
 
 /**
  * A student on an active Payment Plan sees two tabs here. "My weekly class" is
@@ -100,7 +101,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
       startPlanWithTime={!activePlan}
       weeklyLimited={weeklyLimited}
       initialCredits={credits}
-      zelleHandle={process.env.ZELLE_HANDLE ?? "payments@yourplatform.com"}
+      zelleHandle={getZelleHandle()}
       cancellationCutoffHours={cancelCutoffHours}
       canCancel={canCancel}
       canReschedule={canReschedule}
@@ -231,8 +232,6 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
               items={[
                 { href: "/lessons?tab=extra", label: "Book a class", detail: booksOwnClasses ? "Pick a time" : "An extra session", icon: <CalendarPlus /> },
                 ...(timeChange === "self" && activePlan.reservedScheduleId ? [{ href: "/lessons?changeTime=", label: "Weekly time", detail: "Change your day", icon: <CalendarClock /> }] : []),
-                { href: "/practice", label: "Practice", detail: "10 minutes today", icon: <Flame /> },
-                { href: "/billing/plans", label: "My plan", detail: "Bills and length", icon: <CreditCard /> },
               ]}
             />
           }

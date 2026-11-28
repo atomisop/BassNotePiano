@@ -2,14 +2,13 @@
 import { useEffect, useState } from "react";
 
 /**
- * Times in the booking screens are shown in the viewer's own clock and language, which the server cannot know. The first paint (the
- * server's, and the browser's matching one) therefore uses the studio's Eastern clock in US English, and the viewer's own take over as
- * soon as the page is alive. Without this the page logged a hydration mismatch for everyone whose clock or language differs from the
- * server's. Format helpers read viewerLocale() and viewerZone(); the screen's root calls useViewerClockReady() so it redraws once.
+ * Class times are always the studio's Eastern time in US English (the owner, 2026-11-28: mixing the viewer's clock with ET showed one class
+ * as two times). These used to switch to the viewer's own clock after the first paint; they now always answer Eastern, which also keeps
+ * the server's and the browser's first paint identical. useViewerClockReady() stays so screens that call it still compile.
  */
 let ready = false;
-export const viewerLocale = (): string | undefined => (ready ? undefined : "en-US");
-export const viewerZone = (): string | undefined => (ready ? undefined : "America/New_York");
+export const viewerLocale = (): string | undefined => "en-US";
+export const viewerZone = (): string | undefined => "America/New_York";
 
 export function useViewerClockReady(): boolean {
   const [isReady, setIsReady] = useState(ready);

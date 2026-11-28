@@ -73,9 +73,9 @@ function AskParentList() {
     <section aria-label="Your next classes" className="mb-6">
       <h2 className="text-title font-semibold text-slate-50">Your next classes</h2>
       <p className="mt-1 text-small text-slate-400">Need another time or a week off? Ask your parent and they can move or skip it for you.</p>
-      <ul className="mt-3 space-y-2">
+      <ul className="mt-3 overflow-hidden rounded-card bg-neu-base shadow-raised-low">
         {classes.map((c) => (
-          <li key={c.id} className="flex flex-col gap-3 rounded-2xl bg-neu-base p-4 shadow-raised-low sm:flex-row sm:items-center sm:justify-between">
+          <li key={c.id} className="flex items-center justify-between gap-3 border-t border-slate-50/8 px-4 py-3 first:border-t-0">
             <div className="min-w-0">
               <p className="text-small font-medium text-slate-100">{formatDateTime(c.scheduledAt)}</p>
               {c.label && <p className="mt-0.5 truncate text-small text-slate-500">{c.label}</p>}
@@ -83,17 +83,19 @@ function AskParentList() {
             {c.asked ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 text-small font-medium text-emerald-400">
                 <Check aria-hidden className="h-4 w-4" />
-                Your parent was asked
+                Asked
               </span>
             ) : (
               <button
                 type="button"
                 disabled={busy !== null}
                 onClick={() => void ask(c.id)}
-                className={buttonVariants({ variant: "secondary", size: "sm", className: "h-auto min-h-9 w-full whitespace-normal py-2 text-center sm:w-auto" })}
+                aria-label={`Ask my parent to move or skip the ${formatDateTime(c.scheduledAt)} class`}
+                className={buttonVariants({ variant: "ghost", size: "sm", className: "shrink-0" })}
               >
                 {busy === c.id ? <MorphingSquare size={12} className="shrink-0" /> : <Send aria-hidden className="h-3.5 w-3.5 shrink-0" />}
-                Ask my parent to move or skip this
+                {/* One short quiet button a row: four long identical buttons read as noise (audit S9); the heading says who is asked. */}
+                Ask to move
               </button>
             )}
           </li>

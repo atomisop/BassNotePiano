@@ -1,5 +1,6 @@
 import type { PaymentPlan, ZellePayment } from "@prisma/client";
 import { schedule } from "@netlify/functions";
+import { zelleHandle as getZelleHandle } from "../../src/lib/zelleHandle";
 import { runJob } from "../../src/lib/jobRun";
 import { addBillingCycles } from "../../src/lib/billingCycle";
 import { prisma } from "../../src/lib/prisma";
@@ -151,7 +152,7 @@ export const runPaymentPlanInstallments = () =>
   const lapseAfterDays = await getNumberSetting("payments.lapseAfterDays");
   const overdueTriggerDays = Array.from({ length: lapseAfterDays - 1 }, (_, i) => i + 1);
   const leadWindowEnd = new Date(now.getTime() + leadDays * 24 * 60 * 60 * 1000);
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
 
   // Full scholarships first, so nothing below can ever treat a covered student as someone who owes: every open $0 bill is settled,
   // and a finished plan whose holder still has a 100% scholarship goes on for another six cycles (scholarshipPlans.ts).

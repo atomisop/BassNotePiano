@@ -50,7 +50,8 @@ export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFr
         const isCurrent = scale.scaleGroup.slug === currentSlug;
         const state = scaleState(scale, isCurrent);
         // A closed scale's state word already says what it is waiting for; only a missing plan gets a line of its own.
-        const cta = locked ? (scale.lockedBecause === "not-yet-approved" ? null : ctaLabel(scale)) : ctaLabel(scale);
+        // The current scale's card adds no second "Continue": the band above already carries it (audit S10). The whole card still opens it.
+        const cta = isCurrent ? null : locked ? (scale.lockedBecause === "not-yet-approved" ? null : ctaLabel(scale)) : ctaLabel(scale);
 
         return (
           <motion.li key={scale.scaleGroup.slug} variants={gridItem} className={cn("deck-card", phoneHiddenFrom !== undefined && index >= phoneHiddenFrom && "max-md:hidden")}>
