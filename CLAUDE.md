@@ -790,7 +790,9 @@ each mounted once in its own slot; the drop rests under the path and moves to wh
 `NAV_SELECTOR` in `src/lib/navSelector.ts` (`"frost"`; `"signal"` is the burnt orange version tried beside it, `"water"` the original)
 drives both bars. A capsule selector turns the WebGL layer and the refraction filter off, so only the frosted pill and the capsule draw.
 Every part of the navbar has `corner-shape: round`: the app-wide squircle rule had made the pill a rounded rectangle under the shader's
-round pill, which showed as a second outline under both bars.
+round pill, which showed as a second outline under both bars. The capsule also bends the light behind it at its rim (`NAV_BEND`, `lib/liquidGlass`
+with `chroma: 0`, so no colour fringe, and no blur): it is drawn ABOVE the icons with taps passing through, so the icons it slides over bend
+at its edge while the one inside stays sharp. Chrome, Edge and Android only; elsewhere it is the same clear capsule.
 
 ## Notify student switch and Reschedule (added 2026-10-31)
 

@@ -52,7 +52,7 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
   // Order on a computer: where you are, your numbers, the tools, then what is waiting for you and your picture last.
   const slots: TopBarSlot[] = [
     // The page path, where the water drop rests between taps. From lg up only, as before.
-    { label: "Where you are", node: <Breadcrumb />, fx: "none", className: "max-lg:hidden!" },
+    { label: "Where you are", node: <Breadcrumb />, fx: "none", className: "max-lg:hidden! px-3!" },
     // A streak and class credits mean nothing to an admin (they were always 0; audit A5). The streak shows on Home on a phone.
     ...(isAdmin
       ? []

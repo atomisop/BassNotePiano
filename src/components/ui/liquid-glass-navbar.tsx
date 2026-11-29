@@ -21,6 +21,7 @@
  */
 
 import * as React from "react"
+import { liquidGlass, type LiquidGlassHandle } from "@/lib/liquidGlass"
 
 export type NimbusFx = "plane" | "drop" | "spin" | "glow" | "wave" | "pop" | "none"
 
@@ -62,6 +63,9 @@ export type LiquidNavbarProps = {
   /** app addition: "water" is the original WebGL drop; "frost" a plain frosted capsule and "signal" a burnt orange one (no WebGL, no
    *  refraction: the shader's own copy of the pill read as a second shape under it). The capsule still stretches toward the next item. */
   selector?: "water" | "frost" | "signal"
+  /** app addition, capsule selectors only: the capsule bends the light behind it (the icons and the bar) at its rim, with no colour
+   *  fringe and no blur (lib/liquidGlass with chroma 0). Real bending in Chrome, Edge and Android; elsewhere it is a clear capsule. */
+  bend?: boolean
 }
 
 /* ---------- icons ---------- */
@@ -153,6 +157,11 @@ const NIMBUS_CSS = `
 .nimbus-nav:not([data-plain]) .nimbus-slot>:is(button,a) :is(svg,span:not([class*="bg-"])),.nimbus-nav:not([data-plain]) .nimbus-slot>:is(div,span)>:is(button,a):first-child :is(svg,span:not([class*="bg-"])){color:inherit!important}
 .nimbus-nav:not([data-plain]) .nimbus-slot>:is(button,a)::after,.nimbus-nav:not([data-plain]) .nimbus-slot>:is(div,span)>:is(button,a):first-child::after{display:none!important}
 .nimbus-nav:not([data-plain]) .nimbus-slot>a :is(.bg-secondary,[class*="bg-foreground/"]){display:none!important}
+/* app addition: a capsule that bends light sits ABOVE the icons (it bends what is behind it, so the icons have to be behind it to show the
+   bend), lets taps through, and keeps only a faint tint and its rim so the icon under it stays clear */
+.nimbus-nav[data-bend][data-selector] .nimbus-drop{z-index:2;background:rgba(255,255,255,.06)}
+.nimbus-nav[data-bend][data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.035)}
+.nimbus-nav[data-bend][data-selector="signal"][data-tone] .nimbus-drop{background:rgba(232,100,30,.16)}
 /* app addition: this app draws every rounded box as a squircle (corner-shape in globals.css), which turned the pill and the selector into
    rounded rectangles, while the water drew a perfectly round pill on top: two outlines that did not meet. Every part here is round. */
 .nimbus-nav,.nimbus-glass,.nimbus-drop,.nimbus-item{corner-shape:round}
@@ -296,6 +305,7 @@ export function LiquidNavbar({
   ariaLabel = "Main",
   plain = false,
   selector = "water",
+  bend = false,
 }: LiquidNavbarProps) {
   const water = selector === "water"
   const [inner, setInner] = React.useState(defaultActive)
@@ -303,6 +313,7 @@ export function LiquidNavbar({
   const navRef = React.useRef<HTMLElement>(null)
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const dropRef = React.useRef<HTMLSpanElement>(null)
+  const lensRef = React.useRef<{ handle: LiquidGlassHandle; w: number; at: number } | null>(null)
   const itemRefs = React.useRef<(HTMLElement | null)[]>([])
   const iconRefs = React.useRef<(HTMLSpanElement | null)[]>([])
   const audio = React.useRef<AudioContext | null>(null)
@@ -351,6 +362,13 @@ export function LiquidNavbar({
       const left = Math.min(s.a.x, s.b.x) - s.q - r - PAD
       const width = sep + 2 * (s.q + r)
       dropRef.current.style.width = `${width}px`
+      // app addition: the bending map follows the capsule's width while it stretches (at most every 40ms)
+      const lens = lensRef.current
+      if (lens && Math.abs(lens.w - width) > 1.5 && performance.now() - lens.at > 40) {
+        lens.w = width
+        lens.at = performance.now()
+        lens.handle.refresh()
+      }
       dropRef.current.style.transform = `translateX(${left}px) scaleY(${s.sy.s})`
     }
   }, [])
@@ -504,6 +522,15 @@ export function LiquidNavbar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loop])
 
+  // app addition: the capsule that bends light (see `bend`)
+  React.useEffect(() => {
+    const el = dropRef.current
+    if (!el || water || !bend || plain) return
+    const handle = liquidGlass(el, { scale: -10, chroma: 0, border: 0.2, blur: 0, saturate: 1.15, fallbackBlur: 0 })
+    lensRef.current = { handle, w: el.offsetWidth, at: 0 }
+    return () => { handle.destroy(); lensRef.current = null }
+  }, [water, bend, plain])
+
   React.useLayoutEffect(() => { measure() }, [measure, items.length, compact])
   const measureRef = React.useRef(measure)
   measureRef.current = measure
@@ -616,6 +643,7 @@ export function LiquidNavbar({
       data-gl={gl}
       data-plain={plain ? "" : undefined}
       data-selector={water ? undefined : selector}
+      data-bend={!water && bend ? "" : undefined}
       data-compact={compact === undefined ? undefined : String(compact)}
       data-refract={refract ? "on" : "off"}
       aria-label={ariaLabel}

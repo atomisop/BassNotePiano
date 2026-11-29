@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { LiquidNavbar, type NimbusFx } from "@/components/ui/liquid-glass-navbar";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { NAV_SELECTOR } from "@/lib/navSelector";
+import { NAV_BEND, NAV_SELECTOR } from "@/lib/navSelector";
 import { themeMode } from "@/lib/themes";
 
 export type TopBarSlot = {
@@ -44,6 +44,7 @@ export function LiquidTopBar({ slots }: { slots: TopBarSlot[] }) {
     <LiquidNavbar
       ariaLabel="Tools"
       selector={NAV_SELECTOR}
+      bend={NAV_BEND}
       className="topbar-nimbus"
       plain={plain}
       tone={themeMode(resolvedTheme) === "dark" ? "dark" : "light"}
