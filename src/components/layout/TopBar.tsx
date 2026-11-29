@@ -52,6 +52,8 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
   // Order on a computer: where you are, your numbers, the tools, then what is waiting for you and your picture last.
   const slots: TopBarSlot[] = [
     // The page path, where the water drop rests between taps. From lg up only, as before.
+    // Phones: the logo is the pill's first item, so the logo and every button sit on one long pill like the dock (2026-11-29, owner).
+    { label: "Home", node: <BrandMark />, fx: "none", className: "md:hidden! topbar-logo-slot" },
     { label: "Where you are", node: <Breadcrumb />, fx: "none", className: "max-lg:hidden! px-3!" },
     // A streak and class credits mean nothing to an admin (they were always 0; audit A5). The streak shows on Home on a phone.
     ...(isAdmin
@@ -92,15 +94,11 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
           page title read as part of the page and the whole strip moves together when you pull to refresh. From md up there is no bar at
           all: the logo and each button float on their own over the page, which scrolls under them. */}
       <div data-glass="" className="pointer-events-auto relative flex min-h-12 w-full flex-wrap items-center justify-between gap-x-2 px-4 md:h-12 md:flex-nowrap md:rounded-full min-[360px]:gap-x-3 min-[360px]:px-4 md:mx-auto md:w-fit md:max-w-full md:justify-start md:gap-5 md:px-3">
-      {/* No bar and no logo: only the controls float. The header ignores the mouse so it never blocks the page; its two groups take it back. */}
-      {/* The logo is shown on phones only; from md up the sidebar's own header (logo and fold button) takes its place. */}
-      <div className="relative z-10 flex items-center gap-2 md:hidden">
-        <BrandMark />
-      </div>
-      {/* Every control in ONE liquid glass navbar (2026-11-29, the owner): the water pill on a computer, drawn plain on a phone so the
-          top strip keeps its look. Each control is mounted once and only its slot is hidden where it does not belong (phones show the
-          credits, Ask AI and the picture; the profile menu opens the panels of the rest), so nothing is counted or opened twice. */}
-      <div className="relative z-10 flex items-center">
+      {/* Every control in ONE liquid glass navbar (2026-11-29, the owner): a pill at every width. On a phone it spans the screen like the
+          dock, with the logo first and the credits, Ask AI and the picture at the far end, and the page shows around it; from md up the
+          sidebar holds the logo and the pill sits centred. Each control is mounted once and only its slot is hidden where it does not
+          belong (the profile menu opens the panels of the rest on a phone), so nothing is counted or opened twice. */}
+      <div className="relative z-10 flex items-center max-md:w-full">
         <LiquidTopBar slots={slots} />
       </div>
       <BarTitle />
