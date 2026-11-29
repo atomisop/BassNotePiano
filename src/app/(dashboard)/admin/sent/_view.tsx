@@ -76,12 +76,12 @@ export async function SentView(props: { searchParams: Promise<{ q?: string; chan
         ))}
       </div>
 
-      <form method="get" action="/admin/support" className="mt-5 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-[1fr_1fr_1fr_auto]" role="search" aria-label="Filter what was sent">
+      <form method="get" action="/admin/support" className="mt-5 grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 sm:gap-3 lg:grid-cols-[1fr_1fr_1fr_auto]" role="search" aria-label="Filter what was sent">
         <input type="hidden" name="section" value="messages" />
         <input type="hidden" name="tab" value="sent" />
         {userId && <input type="hidden" name="user" value={userId} />}
         {view === "messages" && <input type="hidden" name="view" value="messages" />}
-        <div className="col-span-3 lg:col-span-4">
+        <div className="col-span-full">
           <label htmlFor="sent-q" className="text-small font-medium text-slate-200">Search</label>
           <input id="sent-q" name="q" type="search" defaultValue={q} placeholder="A name, an email, a word in the notice" className={`${field} mt-1`} />
         </div>
@@ -110,7 +110,7 @@ export async function SentView(props: { searchParams: Promise<{ q?: string; chan
             ))}
           </select>
         </div>
-        <div className="col-span-3 flex items-end gap-2 lg:col-span-1">
+        <div className="col-span-full flex items-end gap-2 lg:col-span-1">
           <button type="submit" className={buttonVariants({ variant: "primary", size: "sm", className: "h-11 text-black" })}>Search</button>
           {filtered && <Link href={view === "messages" ? "/admin/support?section=messages&tab=sent&view=messages" : "/admin/support?section=messages&tab=sent"} className={buttonVariants({ variant: "secondary", size: "sm", className: "h-11" })}>Clear</Link>}
         </div>

@@ -778,14 +778,14 @@ naming the account), including the rare old curriculum payment that is approved 
 (`HOME_SCREEN_STEPS` in `src/lib/addToHome.ts`; Chrome on Android also gets a one-tap Install button from `beforeinstallprompt`). Phones and tablets only, never when already running standalone, never over the first-visit tour or the "what's new"
 card (it waits for a later visit), and only while the tab is visible. "Maybe later" or the X shows a short note pointing to Settings > Tutorials, where the same steps live permanently ("Add to your Home Screen" card).
 
-The dock (`AppDock`) is also alive: it sits a little higher (clear of the iPhone home bar), the sliding highlight capsule and the tapped icon overshoot on a spring so they wobble, and it tucks into a smaller pill (about 82%) while the page (`<main>`) scrolls
-down and opens again on scrolling up or at the top. Reduced-motion users get none of the springs. **It is an exact copy of Instagram's floating tab bar (rebuilt 2026-10-31 from the owner's screenshots, after the GlassLens version drew as a square
-grey bar):** a 58pt pill 22pt from the screen edges, a dark smoky tint over a heavy CSS frost with a glass rim brightest along the top (`.ig-dock` and
-its `::before` in globals.css; a smoky espresso tint with cream icons on Ink, milky cream with espresso icons on Paper), five slots 10pt in from the ends, an 82 by 50pt light capsule behind the
-current tab that slides, bold 26px coolicons (`coolicons.ts`, copied exactly from coolicons by Kryston Schwarze, CC BY 4.0, through `@iconify-json/ci`; chosen by the owner 2026-10-31, never redrawn by hand; filled on the current tab where the drawing is a closed shape, a bolder line for the map and calendar), and a small red unread dot at the icon's lower right. No GlassLens. Scrolling
-down shrinks the whole pill in both directions (a scale anchored at its bottom). The owner's dock has Admin (a shield) in Messages' place. Keep this look unless the owner asks.
-
-down and opens again on scrolling up or at the top. Reduced-motion users get none of the springs. Its colors come from the theme ramp (`--c-s-*`), so it is a frosted cream pill with espresso icons on Paper and a smoky espresso glass pill with cream icons on Ink; never hard-code dock colors.
+**The dock and the computer's top bar are the liquid glass navbar (2026-11-29, the owner: "exact copy of the looks and mechanics").**
+`src/components/ui/liquid-glass-navbar.tsx` is Nimbus UI's "Waterline" navbar copied as published (WebGL water, the drop that stretches,
+splits and merges, ripples, the cursor's meniscus, each icon's scene, its own blue water, focus ring and font); the additions at its top
+are optional props only (`linkComponent`, `item.render`, `item.attrs`, `item.onSelect`, `ariaLabel`, `plain`). Phones: `AppDock` is the
+pill with the five tabs (icons only under 520px; tour hooks, preloading, tap-current-to-top, shrink on scroll kept). Computers:
+`LiquidTopBar` puts every top bar control (path, streak, credits, search, theme, notes, attendance, bell, alerts, profile) in the pill,
+each mounted once in its own slot; the drop rests under the path and moves to whatever is tapped. Under 768px the top bar's pill is drawn
+`plain`, so the phone strip keeps its look. It replaces the Instagram-style dock (2026-10-31). Keep this look unless the owner asks.
 
 ## Notify student switch and Reschedule (added 2026-10-31)
 

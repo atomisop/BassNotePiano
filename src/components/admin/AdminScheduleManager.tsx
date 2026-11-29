@@ -1,7 +1,7 @@
 "use client";
 
 import { addMinutesToHHmm, classesInWindow, formatEtShort } from "@/lib/classScheduleLabels";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MorphingSquare } from "@/components/ui/morphing-square";
@@ -406,7 +406,7 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
                 type="button"
                 onClick={() => openWindow(day)}
                 aria-label={`${DAY_LABELS[day]}: ${live} ${live === 1 ? "time" : "times"}${booked > 0 ? `, ${booked} booked` : ""}. Open`}
-                className="tap group flex min-h-14 w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="tap group flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left sm:gap-4 transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className={cn("w-24 shrink-0 text-body font-semibold", live > 0 ? "text-slate-50" : "text-slate-500")}>{DAY_LABELS[day]}</span>
                 <span className="min-w-0 flex-1 text-small">
@@ -414,13 +414,21 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
                     <span className="text-slate-500">No classes</span>
                   ) : (
                     <span className="text-slate-300">
-                      {liveRows
-                        .map((r) => `${formatTimeLabel(r.startTime)} to ${formatTimeLabel(endTimeFromDuration(r.startTime, r.durationMin))}${r.seats > 1 ? ` (${r.seats} seats)` : ""}`)
-                        .join(", ")}
+                      {/* Each clock time stays whole ("5:00 PM", never "5:00" and "PM" on two lines); the range itself may wrap at 320px (audit, 2026-11-29). */}
+                      {liveRows.map((r, i) => (
+                        <Fragment key={r.id}>
+                          {i > 0 && ", "}
+                          <span className="whitespace-nowrap">{formatTimeLabel(r.startTime)}</span> to{" "}
+                          <span className="whitespace-nowrap">{formatTimeLabel(endTimeFromDuration(r.startTime, r.durationMin))}</span>
+                          {r.seats > 1 && <span className="whitespace-nowrap">{` (${r.seats} seats)`}</span>}
+                        </Fragment>
+                      ))}
                     </span>
                   )}
+                  {/* On a phone the count sits under the times, so the times get the whole width. */}
+                  {booked > 0 && <span className="block tabular-nums text-slate-500 sm:hidden">{booked} booked</span>}
                 </span>
-                {booked > 0 && <span className="shrink-0 text-small tabular-nums text-slate-500">{booked} booked</span>}
+                {booked > 0 && <span className="hidden shrink-0 text-small tabular-nums text-slate-500 sm:inline">{booked} booked</span>}
                 <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
               </button>
             </li>

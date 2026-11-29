@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import * as Sentry from "@sentry/nextjs";
 import { NarrowLayout } from "@/components/layout/PageLayouts";
@@ -10,7 +11,7 @@ import { Hero } from "@/components/ui/Hero";
 
 /**
  * The one error screen every route boundary renders (signed-in app, auth,
- * onboarding), so a failure looks and behaves the same everywhere.
+ * onboarding, public site), so a failure looks and behaves the same everywhere.
  *
  * `error.message` is deliberately NOT rendered: in production Next replaces
  * it with a generic string anyway, and in development it can carry
@@ -32,6 +33,10 @@ export function ErrorScreen({
   homeHref: string;
   homeLabel: string;
 }) {
+  const router = useRouter();
+  // reset() alone only re-renders what is already in the browser, so a page whose SERVER render failed failed again the same way:
+  // fetch the page from the server again, then reset (audit, 2026-11-29; this is how Next documents recovering from a server error).
+  const retry = () => startTransition(() => { router.refresh(); reset(); });
   useEffect(() => {
     // Server errors are already logged server-side; this catches the ones
     // thrown during client render, which otherwise leave no trace at all.
@@ -50,7 +55,7 @@ export function ErrorScreen({
       </p>
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Button onClick={reset}>Try again</Button>
+        <Button onClick={retry}>Try again</Button>
         <Link href={homeHref} className={buttonVariants({ variant: "secondary" })}>
           {homeLabel}
         </Link>

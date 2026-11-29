@@ -227,3 +227,72 @@ restructured), ui-ux-behaves walkthrough of sign-up to first lesson.
 
 **Measured after:** Home on a phone 12,380 to 11,057px (14 screens); no overflow; axe clean on all public pages. Pictures in
 `docs/ui-audit/evidence/public_*`.
+
+## The checks left open in areas 1 to 3 (2026-11-29, the owner: "do the remaining checks for all three areas")
+
+320px, a keyboard-only pass, loading and error states, and dialogs, for the admin, the student pages and the public site and sign-in
+pages. Local build of `main` at `6c3240e` plus these fixes, same seeded database. New audit tools, all local only:
+
+- `scripts/audit/crawl-shots.mjs` takes `CRAWL_PLAN` (the 320px run used `dark:320:640,light:320:640`) and now lists anything that runs
+  past the right edge outside a box that scrolls sideways on purpose.
+- `scripts/audit/keyboard-pass.mjs` presses Tab from the top of a page and flags a first stop that is not a skip link, a stop with no
+  visible ring, one off screen, covered or with no size, and two stops in a row with the same name.
+- `scripts/audit/dialog-pass.mjs` opens each dialog with the keyboard and checks its name, that focus moves in, Tab stays in, Escape
+  closes it and focus comes back to the button that opened it (or to the menu's button when it was opened from a menu).
+- `scripts/audit/loading-shots.mjs` holds every page request for 6 seconds and shoots what shows while it waits.
+- `scripts/audit/error-shots.mjs` is run with the database STOPPED, so every page that reads it fails for real.
+
+**Coverage.** 320px: 51 admin views, 29 student pages, 13 public and sign-in pages, both themes (186 shots). Keyboard: 7 public, 6 student
+and 7 admin pages, up to 60 stops each. Dialogs: 23 cases (Message, Book a class, Set up plan, Weekly time, Parent links, Message and Set up
+plan at 390, the search window for a student and the owner, Notifications, the pay sheet at 1280 and 390, Atom from the app and the public
+site, the public phone menu). Loading: 14 student and 9 admin pages at 390, and taps on real links at 1280. Errors: 8 public, 6 student
+and 5 admin pages with the database down; the login, sign-up and class forms with wrong or empty input.
+
+### Findings and fixes, most important first
+
+| # | Area | Finding | Fix |
+|---|---|---|---|
+| R1 | All | Escape did not close the search window (Ctrl-K): Escape turns off motion for keyboard actions, which took the closing animation away while it ran, so Radix waited for an end that never came and the window stayed on screen. | The keyboard rule makes the animation 1ms instead of removing it (`globals.css`, `.cmd-window`). |
+| R2 | All | Closing ANY dialog (Message, Book a class, Set up plan, the search window...) left keyboard focus at the top of the page: Radix returns focus only to its own `Dialog.Trigger`, which no caller uses. | `useReturnFocus` (new, `src/hooks/`) remembers what had focus when a dialog opened and gives it back; used by `Dialog` and the search window. A dialog opened from a Plan or Manage menu item goes back to that menu's button. |
+| R3 | Student, admin | With the database down, every signed-in page showed the last-resort "The app failed to start": an error in the signed-in LAYOUT is not caught by that group's own error screen. | `src/app/error.tsx` catches it and shows "This page didn't load" with Try again, inside the normal theme. |
+| R4 | Admin | A keyboard user could not see which quiet admin button was focused: the rule that makes admin buttons quiet removes every shadow, and the focus ring is a shadow. | The same buttons draw the ring as an outline when focused from the keyboard. |
+| R5 | Admin | The actions in a Plan or Manage menu could only be reached by Tab after the whole page: the menu is drawn at the end of the page. | Opening a menu moves focus to its first action, Tab walks the actions, leaving the menu closes it, Escape returns to the button (`ActionMenu`). |
+| R6 | Public | The phone menu covered the screen but was not a dialog: Tab walked the hidden page behind it and focus never came back to the menu button. | It is a modal dialog now (`useDialogFocus` in `MarketingNav`). |
+| R7 | Student, admin | No "Skip to main content" in the signed-in app, and the side menu came after the whole page in Tab order. | A skip link is the first stop; the side menu comes before the page in the code (it is fixed, so nothing moves on screen). |
+| R8 | Public | The instrument gallery's folded panels had invisible "Start" links that still took focus. | Tabbing onto a panel opens it; each link says which instrument. |
+| R9 | All | "Try again" on an error screen re-tried only what was already in the browser, so a page whose server render failed failed again. | It fetches the page from the server again first (`router.refresh`), then resets. |
+| R10 | Public | An error on a public page fell through to "The app failed to start". | `src/app/(marketing)/error.tsx`. |
+| R11 | Admin | Data > Scales at 320px: the figures and the scale cards ran off the screen (a title that never wraps widened its grid column). | Columns clamp to the screen (`grid-cols-1`), the figures wrap their labels. |
+| R12 | Admin | Schedule > Times at 320px: "5:00 PM to 8:00 PM" broke over four lines next to the day. | Each clock time stays whole and on a phone "7 booked" moves under the times. |
+| R13 | Student | Home's three tiles at 320px lost letters and figures ("Stre...", "2 classes" without its 2, "Goal 70 m..."). | Under 360px the tile icon steps aside, the figure never shrinks and the last line may wrap. |
+| R14 | Public, sign-in | On a phone the floating Ask AI on the sign-in and locked pages stretched into a bar across the whole screen. | It stays a pill at the right. |
+| R15 | Student | Payment history at 320px: "Waiting for your payment" kept one line and squeezed the date and plan into a column a word wide. | The status takes at most 45% of the row and wraps. |
+| R16 | Admin | Inbox > Sent at 320px: the three filters cut "Everyone" to "Everyo". | Two filters a row under 380px. |
+| R17 | Public, admin | Several links and buttons shared one name, so a screen reader could not tell them apart: nine "View on Amazon", three "Start plan", a list of "Lock". | Each says what it is for to a screen reader (the product, the plan, the scale). |
+| R18 | Sign-in | After a wrong password, focus fell to the page (the button is switched off while it checks). | Focus goes back to the password box; the error is announced as before. |
+| R19 | Student | Settings > Appearance was three Tab stops for one choice. | One stop; the arrow keys move between Light, Dark and System (the radio pattern). |
+| R20 | Admin | Settings, the student notes box and the payment note had no focus ring. | They have the standard ring. |
+
+### What was checked and is fine
+
+- **Loading:** every signed-in route has a skeleton (`loading.tsx` per page or the group's), and a tap on a real link shows the page at once
+  (it was preloaded) or its skeleton. Pages moved to from code without a link stay on the old page until the new one arrives; no person does
+  that.
+- **Errors:** the public pages keep working with the database down (Pricing says it could not load the latest prices). The sign-up and class
+  forms use the browser's own required-field check, which focuses the first empty field and names it. Wrong password says so in an alert.
+- **Dialogs:** every Radix dialog has a name, keeps Tab inside and closes on Escape; Radix leaves out `aria-modal` and hides the rest of the
+  page from screen readers instead, which does the same job. Add credits, Reject, Pause, Change length and Cancel plan open in place (not as
+  dialogs) and move focus to their first field or keep it on their button, with a visible ring.
+- **Keyboard flags that are not problems:** the Appearance tiles and the admin filter selects draw their ring on the box around them; the
+  Log in page goes Email, then "Forgot?", then Password (the link sits on the password's label row, as on most sign-in pages); the shelves
+  and tab rows that scroll sideways at 320px do so on purpose.
+
+### Skills run for this pass
+
+ui-ux-behaves: ui-ux-dialog, ui-ux-passive, ui-ux-form, ui-ux-tabs; vectorlab-ux-skills: keyboard, viewports, loaders, errors,
+empty-states, reduced-motion, transitions; design:accessibility-review and design-skills:accessibility-audit (WCAG 2.2: 2.1.1, 2.1.2,
+2.4.1, 2.4.3, 2.4.4, 2.4.7, 2.4.11, 1.4.10 reflow at 320px, 4.1.2); ux-ui-audit:ux-ui-audit (focus rings and targets, measured);
+design-skills:interaction-design (the command menu's close, the menu's focus).
+
+**Still open after this pass:** the owner with an empty studio; Plan settings, Group, Mark paid and Fix payment were not opened by the
+dialog script (they need a plan or payment in a state the seed does not give the test student), so they rest on the shared `Dialog` fix.

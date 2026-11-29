@@ -44,7 +44,7 @@ function Row({ def, value, onSave, onReset }: { def: SettingDef; value: SettingV
   }
 
   const inputClass =
-    "rounded-lg bg-neu-base px-3 py-2 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500";
+    "rounded-lg bg-neu-base px-3 py-2 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
@@ -133,7 +133,7 @@ export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Pr
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search settings"
         aria-label="Search settings"
-        className="w-full rounded-xl bg-neu-base px-4 py-2.5 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500"
+        className="w-full rounded-xl bg-neu-base px-4 py-2.5 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
       />
       <div className="flex flex-wrap items-center gap-2">
         <button

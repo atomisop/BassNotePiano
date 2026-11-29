@@ -53,6 +53,17 @@ export function AppearanceTiles({ compact = false }: { compact?: boolean }) {
             type="button"
             role="radio"
             aria-checked={on}
+            // A radio group is one Tab stop; the arrow keys move between the choices (the ARIA radio pattern; audit, 2026-11-29).
+            tabIndex={on || (!CHOICES.some((x) => x.id === theme) && c === CHOICES[0]) ? 0 : -1}
+            onKeyDown={(e) => {
+              const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+              if (!step) return;
+              e.preventDefault();
+              const i = (CHOICES.indexOf(c) + step + CHOICES.length) % CHOICES.length;
+              setTheme(CHOICES[i].id);
+              const buttons = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+              buttons?.[i]?.focus();
+            }}
             onClick={() => setTheme(c.id)}
             className="tap group flex flex-col items-center gap-1.5 focus-visible:outline-none"
           >

@@ -105,6 +105,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
           64px here by sitting in flow. This padding reserves that same
           64px so AnnouncementBanner/main start right below it instead of
           rendering underneath it. */}
+      {/* A plain solid pill, not a glass Button: the glass lens measures its button before it is shown and drew a blob (audit). */}
+      {/* Keyboard: the first Tab lands here and jumps past the menu and the top bar into the page (audit, 2026-11-29). */}
+      <a href="#app-scroll" className="sr-only rounded-full bg-signal text-small font-semibold text-signal-ink focus:not-sr-only focus:px-4! focus:py-2! focus:fixed focus:left-4 focus:top-3 focus:z-[100] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-50">
+        Skip to main content
+      </a>
+      {/* The sidebar comes before the page in the code, so Tab reaches the menu in the order it is drawn (it used to come after the
+          whole page). It is fixed, so where it sits here does not move it on screen. */}
+      <AppSidebar cards={sidebarCards} isAdmin={isAdmin} adminBadges={adminBadges} />
       <div className="app-shell-col shell-lock flex min-w-0 flex-1 flex-col md:pl-52">
         <TopBar isAdmin={isAdmin} isOwner={isOwner} alertCards={isAdmin ? sidebarCards : []} />
         <AnnouncementBanner announcement={activeAnnouncement} />
@@ -132,7 +140,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div className="md:hidden">
         <AppDock isAdmin={isAdmin} />
       </div>
-      <AppSidebar cards={sidebarCards} isAdmin={isAdmin} adminBadges={adminBadges} />
       <CommandMenu isAdmin={isAdmin} isOwner={isOwner} />
             <Suspense fallback={null}>
         <OnboardingTour autoShow={shouldShowTour} />

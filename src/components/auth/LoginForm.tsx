@@ -124,6 +124,9 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       if (result.error === PAYMENT_LOCKED_CODE) return window.location.assign(PAYMENT_LOCKED_PATH);
       setError(result.error);
       setSubmitting(false);
+      // The button was disabled while it checked, so focus had fallen to the page: put it back in the password box to try again
+      // (keyboard pass, audit 2026-11-29). The error itself is read out by its role="alert".
+      requestAnimationFrame(() => document.getElementById("password")?.focus());
       return;
     }
 

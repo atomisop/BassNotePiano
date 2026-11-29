@@ -69,6 +69,8 @@ function ProductCard({ product }: { product: ShopProduct }) {
             className="tap inline-flex items-center gap-1.5 rounded-full bg-cream/10 px-4 py-2 text-small font-semibold text-cream transition-colors hover:bg-cream/16"
           >
             View on Amazon
+            {/* Nine links all called "View on Amazon" told a screen reader nothing about which one (audit, 2026-11-29). */}
+            <span className="sr-only">: {product.name} (opens in a new tab)</span>
             <ArrowUpRight aria-hidden className="h-4 w-4" />
           </a>
         </div>

@@ -6,10 +6,11 @@ import { AdminTopLink } from "./AdminTopLink";
 import { Breadcrumb } from "./Breadcrumb";
 import { FriendsTopLink } from "./FriendsTopLink";
 import { AskAiButton } from "./AskAiButton";
-import { TopBarTools } from "./TopBarTools";
+import { SearchButton, ThemeButton } from "./TopBarTools";
+import { LiquidTopBar, type TopBarSlot } from "./LiquidTopBar";
+import { LearnerCredits, LearnerStreak } from "./LearnerTally";
 import { AdminAlertsButton } from "./AdminAlertsButton";
 import type { SidebarCard } from "@/lib/sidebarCards";
-import { LearnerTally } from "./LearnerTally";
 import { BrandMark } from "./BrandMark";
 import { BarTitle } from "./BarTitle";
 
@@ -48,6 +49,40 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
   //
   // `(dashboard)/layout.tsx` adds `pt-16` to this header's old flex parent
   // to reserve the 64px this now paints over instead of occupying in flow.
+  // Order on a computer: where you are, your numbers, the tools, then what is waiting for you and your picture last.
+  const slots: TopBarSlot[] = [
+    // The page path, where the water drop rests between taps. From lg up only, as before.
+    { label: "Where you are", node: <Breadcrumb />, fx: "none", className: "max-lg:hidden!" },
+    // A streak and class credits mean nothing to an admin (they were always 0; audit A5). The streak shows on Home on a phone.
+    ...(isAdmin
+      ? []
+      : [
+          { label: "Streak", node: <LearnerStreak />, fx: "glow" as const, className: "max-md:hidden!" },
+          { label: "Credits", node: <LearnerCredits />, fx: "pop" as const },
+        ]),
+    // Ask AI lives at the foot of the sidebar on a computer; when the admin's sidebar is too tall it comes back here (html[data-atom-top]).
+    { label: "Ask AI", node: <AskAiButton />, fx: "pop", className: "topbar-atom-slot" },
+    { label: "Search", node: <SearchButton />, fx: "spin", className: "max-lg:hidden!" },
+    { label: "Theme", node: <ThemeButton />, fx: "spin", className: "max-lg:hidden!" },
+    // Owner only: the teacher's notes on each student, and quick Present / No-show for today's classes.
+    ...(isOwner
+      ? [
+          { label: "Student notes", node: <StudentNotesPanel />, fx: "wave" as const, className: "max-md:hidden!" },
+          { label: "Attendance", node: <AdminAttendanceQuickPanel />, fx: "drop" as const, className: "max-md:hidden!" },
+        ]
+      : []),
+    // An admin's Friends and Admin shortcuts are reached from the sidebar and the profile menu; they stay mounted for that menu only.
+    ...(isAdmin
+      ? [
+          { label: "Friends", node: <FriendsTopLink />, fx: "none" as const, className: "hidden!" },
+          { label: "Admin", node: <AdminTopLink />, fx: "none" as const, className: "hidden!" },
+        ]
+      : []),
+    { label: "Notifications", node: <NotificationBell />, fx: "wave", className: "max-md:hidden!" },
+    ...(isAdmin ? [{ label: "Alerts", node: <AdminAlertsButton cards={alertCards} />, fx: "pop" as const, className: "max-md:hidden!" }] : []),
+    { label: "Profile", node: <DockProfile isAdmin={isAdmin} placement="down" />, fx: "pop" },
+  ];
+
   return (
     <>
     {/* The floating card behind the phone top bar (and, in the admin, behind the section bar and tabs too). */}
@@ -58,69 +93,15 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
           all: the logo and each button float on their own over the page, which scrolls under them. */}
       <div data-glass="" className="pointer-events-auto relative flex min-h-12 w-full flex-wrap items-center justify-between gap-x-2 px-4 md:h-12 md:flex-nowrap md:rounded-full min-[360px]:gap-x-3 min-[360px]:px-4 md:mx-auto md:w-fit md:max-w-full md:justify-start md:gap-5 md:px-3">
       {/* No bar and no logo: only the controls float. The header ignores the mouse so it never blocks the page; its two groups take it back. */}
-      <div className="relative z-10 flex items-center gap-2">
-        {/* The logo is shown on phones only; from md up the sidebar's own header (logo and fold button) takes its place. */}
-        <div className="md:hidden">
-          <BrandMark />
-        </div>
-        <Breadcrumb />
+      {/* The logo is shown on phones only; from md up the sidebar's own header (logo and fold button) takes its place. */}
+      <div className="relative z-10 flex items-center gap-2 md:hidden">
+        <BrandMark />
       </div>
-      <div className="relative z-10 flex items-center gap-1.5 min-[360px]:gap-2 md:gap-3">
-        {/* Leftmost of the right-hand cluster: Ask AI, admin, attendance, bell, profile. */}
-        {/* Phones (under 768px) show only the credit badge, Ask AI and the profile picture: every other button is in the profile
-            menu there (ProfileMenu appExtras). Tablets and computers show them all. The hidden buttons stay mounted
-            (md:contents just removes their wrapper from the layout), so their panels still open from the menu and keep counting. */}
-        {/* Phones keep the bar to the logo, credits, Ask AI and the picture (Hick's law); the streak shows on Home there. */}
-        {/* A streak and class credits mean nothing to an admin (they were always 0 and took two of ten buttons; audit A5). */}
-        {!isAdmin && <LearnerTally />}
-        {/* Ask AI lives at the foot of the sidebar on a computer; search and the light/dark switch take its place here. When the admin's
-            sidebar is too tall for the screen it comes back here instead (html[data-atom-top], set by AppSidebar; see .topbar-atom). */}
-        <span className="topbar-atom contents md:hidden">
-          <AskAiButton />
-        </span>
-        <TopBarTools />
-        {/* Owner only: the teacher's permanent notes on each student, right beside Ask AI. */}
-        {isOwner && (
-          <div className="hidden md:contents">
-            <StudentNotesPanel />
-          </div>
-        )}
-        {/* Moved here from AppDock's own row of icons, by direct
-            instruction, it was the one dock item that wasn't an everyday
-            destination for every signed-in visitor (just the single admin
-            account), so it reads better as a utility icon next to
-            notifications than as a sixth, role-gated tab sitting among
-            Home/Lessons/Friends/Messages/Settings. Same `h-9 w-9 rounded-lg`
-            treatment as the bell right next to it, so the two read as one
-            matched pair of icon buttons rather than two different styles. */}
-        {/* Buttons sit in one pressed-in tray so they read as raised keys set into the bar. */}
-        <div className="flex items-center gap-1.5">
-        <div className="hidden md:contents">
-        {/* Friends is in a student's dock. An admin's dock has Admin in its place, so Friends stays here for them on tablets (from md the
-            sidebar has it; on phones the profile menu does). No live classes button: Lessons is already in the dock and the sidebar. */}
-        {isAdmin && (
-          <span className="contents md:hidden">
-            <FriendsTopLink />
-          </span>
-        )}
-        {/* From md the sidebar lists the admin sections, so the shortcut is only for phones. */}
-        {isAdmin && (
-          <span className="contents md:hidden">
-            <AdminTopLink />
-          </span>
-        )}
-        {/* Owner only. Quick Present/No-show from anywhere, by direct instruction, the
-            full roster at Schedule → Attendance still exists for
-            history/cancellation, this is just the fast path for the one
-            everyday action (mark today's classes) without a full admin-page
-            navigation first. */}
-        {isOwner && <AdminAttendanceQuickPanel />}
-        <NotificationBell />
-        {/* The admin's alerts (Discord, stopped jobs, what is waiting), right before the profile picture. */}
-        {isAdmin && <AdminAlertsButton cards={alertCards} />}
-        </div>
-        <DockProfile isAdmin={isAdmin} placement="down" />
-        </div>
+      {/* Every control in ONE liquid glass navbar (2026-11-29, the owner): the water pill on a computer, drawn plain on a phone so the
+          top strip keeps its look. Each control is mounted once and only its slot is hidden where it does not belong (phones show the
+          credits, Ask AI and the picture; the profile menu opens the panels of the rest), so nothing is counted or opened twice. */}
+      <div className="relative z-10 flex items-center">
+        <LiquidTopBar slots={slots} />
       </div>
       <BarTitle />
       {/* The admin's section bar and tabs are moved in here on phones (AdminBarSlot.tsx). */}

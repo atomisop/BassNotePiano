@@ -4,6 +4,7 @@ import { GlassLens } from "@/components/ui/GlassLens";
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { useReturnFocus } from "@/hooks/useReturnFocus";
 import { cn } from "@/lib/utils";
 import { Search } from "@/components/ui/appIcons";
 
@@ -49,12 +50,14 @@ function CommandDialog({
     el.style.setProperty("--cmd-dy", `${Math.round(fromY - (el.offsetTop + el.offsetHeight / 2))}px`);
   }, []);
 
+  const returnFocus = useReturnFocus(open);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="cmd-scrim fixed inset-0 z-50" />
         <DialogPrimitive.Content
           ref={place}
+          onCloseAutoFocus={returnFocus}
           className="cmd-window fixed left-1/2 top-[18%] z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 rounded-[1.25rem] p-0 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]"
           aria-label="Command menu"
         >

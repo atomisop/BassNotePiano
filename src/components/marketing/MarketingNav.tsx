@@ -16,6 +16,7 @@ import { EASE_IOS } from "@/lib/motionTokens";
 import { startNavigation } from "@/lib/navigationState";
 import { useSessionHint } from "@/components/marketing/SessionHint";
 import { X } from "@/components/ui/appIcons";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 /**
  * The homepage header.
@@ -127,16 +128,9 @@ export function MarketingNav() {
     return () => setFullscreenNavOpen(false);
   }, [menuOpen]);
 
-  // Escape closes, because a full-screen overlay that only has a visual
-  // close button is a keyboard trap.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
+  // The phone menu covers the whole screen, so it is a modal dialog: focus moves into it, Tab stays inside, Escape closes it and
+  // focus goes back to the menu button (audit, 2026-11-29: Tab used to walk the hidden page behind it).
+  const menuRef = useDialogFocus<HTMLDivElement>(menuOpen, () => setMenuOpen(false));
 
   const primary = isLoggedIn
     ? { label: "Dashboard", href: "/dashboard" }
@@ -320,6 +314,11 @@ export function MarketingNav() {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            ref={menuRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            tabIndex={-1}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}

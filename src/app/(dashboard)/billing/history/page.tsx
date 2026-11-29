@@ -148,7 +148,9 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
             <p className="mt-0.5 truncate text-small text-slate-300">{title}</p>
             <Meta className="mt-0.5" items={[date, eyebrow, freeCycle(payment) ? null : (METHOD_LABEL[payment.method] ?? null), payment.referenceCode && <span className="font-mono">{payment.referenceCode}</span>]} />
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+          {/* At most 45% of the row: on a 320px phone "Waiting for your payment" kept its one line and squeezed the date and plan into a
+              column a word wide (audit, 2026-11-29); now the status wraps instead. */}
+          <div className="flex max-w-[45%] items-center justify-end gap-1.5 pt-0.5 text-right">
             {freeCycle(payment) ? null : tone ? <StatusDot tone={tone}>{STATUS_LABEL[payment.status]}</StatusDot> : <span className="text-small text-slate-500">{STATUS_LABEL[payment.status]}</span>}
             {paid && <ChevronRight aria-hidden className="h-4 w-4 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-slate-300" />}
           </div>
