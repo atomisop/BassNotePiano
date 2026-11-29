@@ -6,12 +6,11 @@ import { SPRING } from "@/lib/motionTokens";
 import { Megaphone } from "@/components/ui/appIcons";
 
 /**
- * The studio's announcement, a glass card floating at the top right of the app (under the top bar on a phone) with the page scrolling
- * behind it (`.floating-notices` in globals.css). It stays until the studio ends the announcement; nobody can close or swipe it away
+ * The studio's announcement, in its own card in the page (NoticesSlot.tsx, `.page-notices` in globals.css). It stays until the studio ends the announcement; nobody can close or swipe it away
  * (2026-11-29, owner). The bell entry the same announcement creates keeps its own read state.
  */
 export function AnnouncementBanner({ announcement }: { announcement: ActiveAnnouncement | null }) {
-  // It cannot be closed or swiped away any more (2026-11-29, owner): it floats at the top right until the studio ends it.
+  // It cannot be closed or swiped away any more (2026-11-29, owner): it stays until the studio ends it.
   if (!announcement) return null;
   return (
     <AnimatePresence>

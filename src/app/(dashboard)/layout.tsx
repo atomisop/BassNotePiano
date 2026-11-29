@@ -27,7 +27,7 @@ import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
 import { phoneVerifyMode } from "@/lib/phoneVerification";
 import { TopBanners } from "@/components/ui/TopBanners";
 import { BillBar } from "@/components/billing/BillBar";
-import { FloatingNotices } from "@/components/layout/FloatingNotices";
+import { NoticesSlot } from "@/components/layout/NoticesSlot";
 import { MeStatusProvider } from "@/components/layout/MeStatusProvider";
 import { getMeStatus } from "@/lib/meStatus";
 import { getSidebarCards } from "@/lib/sidebarCards";
@@ -117,12 +117,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <AppSidebar cards={sidebarCards} isAdmin={isAdmin} adminBadges={adminBadges} />
       <div className="app-shell-col shell-lock flex min-w-0 flex-1 flex-col md:pl-52">
         <TopBar isAdmin={isAdmin} isOwner={isOwner} alertCards={isAdmin ? sidebarCards : []} />
-        {/* The announcement and the open bill float at the top right (under the top bar on a phone) and the page scrolls behind them
-            (globals.css .floating-notices). Neither can be closed. */}
-        <FloatingNotices>
-          <AnnouncementBanner announcement={activeAnnouncement} />
-          <BillBar />
-        </FloatingNotices>
         {/* How far down the page you are, in place of a scrollbar (see .scroll-progress in globals.css). */}
         <div aria-hidden className="status-bar-fill" />
         <div aria-hidden className="scroll-progress scroll-progress-app" />
@@ -133,7 +127,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
             chaining up to the body once it hits the top/bottom, without
             it, an iOS overscroll bounce here could visibly tug at the fixed
             shell around it, the same "things move weird" complaint. */}
-        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-32 md:px-6 md:pb-8 lg:px-8"><NavPendingGate>{children}</NavPendingGate></PullToRefreshMain>
+        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-32 md:px-6 md:pb-8 lg:px-8">
+          {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
+              while a page loads. Neither can be closed. */}
+          <NoticesSlot>
+            <AnnouncementBanner announcement={activeAnnouncement} />
+            <BillBar />
+          </NoticesSlot>
+          <NavPendingGate>{children}</NavPendingGate>
+        </PullToRefreshMain>
       </div>
       <SwipeBack />
       <AutoRefresh />

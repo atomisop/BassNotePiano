@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The bill bar under the top bar on every signed-in screen, from the day a renewal bill opens until it is sent. It cannot be
- * closed. A friendly reminder up to the due day, red once it is late, then a countdown to the non-payment lock (paymentLock.ts).
+ * closed. Red from the first day (a friendly reminder up to the due day, firmer words once it is late), then a countdown to the non-payment lock (paymentLock.ts).
  * Read from the live status (billDue), so paying takes it down at once.
  */
 export function BillBar() {
@@ -32,16 +32,16 @@ export function BillBar() {
     <div
       role={urgent ? "alert" : "status"}
       className={cn(
-        "bill-bar mx-4 flex shrink-0 items-center gap-3 rounded-2xl border p-3 md:mx-6 lg:mx-8",
-        // A reminder is news, not the next action, so it is quiet; only its Pay button is orange (audit S3, DESIGN.md Colour roles).
-        urgent ? "border-red-500/50 bg-red-500/12" : "border-slate-50/12 bg-neu-base",
+        // Red at every stage (2026-11-29, the owner: "bill reminder (which should be red btw)"); only the words grow firmer once it is late.
+        // A red wash over the card's own frost, so its words stay readable over the photo behind it.
+        "bill-bar flex shrink-0 items-center gap-3 rounded-2xl border border-red-500/50 bg-neu-base bg-[linear-gradient(rgb(var(--c-rd-500)/0.16),rgb(var(--c-rd-500)/0.16))] p-3",
       )}
     >
-      <Icon aria-hidden className={cn("h-5 w-5 shrink-0", urgent ? "text-red-400" : "text-slate-300")} />
+      <Icon aria-hidden className={"h-5 w-5 shrink-0 text-red-400"} />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-small font-semibold", urgent ? "text-red-300" : "text-slate-50", !urgent && "max-md:hidden")}>{text.title}</p>
+        <p className={cn("text-small font-semibold text-red-300", !urgent && "max-md:hidden")}>{text.title}</p>
         {!urgent && (
-          <p className="text-small font-semibold text-slate-50 md:hidden">
+          <p className="text-small font-semibold text-red-300 md:hidden">
             ${(bill.amountCents / 100).toFixed(2)} due{" "}
             {new Date(bill.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}
           </p>
@@ -50,7 +50,7 @@ export function BillBar() {
         <p className={cn("mt-0.5 text-small text-slate-300", !urgent && "max-md:hidden")}>{text.body}</p>
       </div>
       {pathname !== bill.href && (
-        <Link href={bill.href} className={cn(buttonVariants({ variant: urgent ? "danger" : "primary", size: "sm" }), "shrink-0")}>
+        <Link href={bill.href} className={cn(buttonVariants({ variant: "danger", size: "sm" }), "shrink-0")}>
           Pay now
         </Link>
       )}

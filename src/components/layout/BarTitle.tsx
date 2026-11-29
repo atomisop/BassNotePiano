@@ -6,6 +6,11 @@ import { usePathname } from "next/navigation";
 /** How far the page scrolls while the title shrinks to its small form, and its smallest size against its full size (as on a computer). */
 const SHRINK_SPAN = 90;
 const TITLE_MIN = 0.72;
+/**
+ * Off since 2026-11-29 (the owner: "the greeting should not be on any card or blurry stuff... just text that vanishes when scrolled up"):
+ * the page's heading stays in the page on phones too and scrolls away with it. Set to true to move the title into the top bar again.
+ */
+const TITLE_IN_BAR = false;
 
 /**
  * The page title, on phones, as the second row of the top card (logo, credits, Ask AI and profile are the first), so the title and the
@@ -32,7 +37,7 @@ export function BarTitle() {
       frame = 0;
       if (!main) return;
       const root = document.documentElement;
-      if (!phone.matches) {
+      if (!TITLE_IN_BAR || !phone.matches) {
         root.removeAttribute("data-bar-title");
         setTitle("");
         setEyebrow("");

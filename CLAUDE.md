@@ -546,10 +546,11 @@ same day: it looked broken with the page scrolling in it) and scrolls straight o
 photo has no veil (owner: "remove the cloudy stuff"); the dark one keeps a soft scrim. Every card and panel is frosted (`--neu-alpha`
 0.5 dark, 0.64 light, a 16px blur), and `GlassCards.tsx` gives every glass surface on the screen (cards, banners, the sidebar and its
 cards) the dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most 40 at once). The phone dock is back at its old size
-(full width up to 26rem, 58px, `.dock-nimbus`) and still shrinks while the page scrolls down. On a computer a page heading with a title scrolls away with the page and
-has no strip behind it (owner, same day); a toolbar heading with no title still stays put. The announcement and the bill notice float at
-the top right (under the top bar on a phone) and cannot be closed; the page scrolls behind them (`FloatingNotices.tsx`,
-`.floating-notices`, denser glass at `--neu-alpha` 0.86); on a phone the page starts below them (`--notices-h`). A sideways row (`Shelf`)
+(full width up to 26rem, 58px, `.dock-nimbus`) and still shrinks while the page scrolls down. A page heading with a title is plain text that scrolls away with the page at every width, with no card, strip or blur
+behind it (owner, same day; on phones it no longer moves into the top bar, `TITLE_IN_BAR = false` in `BarTitle.tsx`); a toolbar heading with
+no title still stays put. The announcement and the bill notice are their own cards IN the page, never over it (`NoticesSlot.tsx`,
+`.page-notices`): from lg up in the page's right column when it marks one with `data-notices-slot` (Home, above This week), otherwise at
+the top of the page (on the right from lg up). Neither can be closed, and the bill notice is red at every stage. A sideways row (`Shelf`)
 blurs the edge that still has more cards (`.shelf-edge`). The Solid surfaces setting and reduced transparency
 keep solid fills. The CSS is "The glass app" at the end of globals.css.
 

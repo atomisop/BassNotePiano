@@ -1,0 +1,53 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+
+/** Wide enough for a page's right column to sit beside its main one (Home's grid splits at lg). */
+const WIDE = "(min-width: 1024px)";
+
+/**
+ * Where the announcement and the open bill sit: in their own cards, in the page, never over it (2026-11-29, the owner: "in their own
+ * card on the right side of the screen above the content on the right side. no more placing them over the things").
+ *
+ * A page with a right column marks its top with `data-notices-slot` (Home), and from lg up the cards go there, above that column's
+ * content. Everywhere else, and on narrower screens (where a right column falls below the main one), they sit at the top of the page,
+ * on the right from lg up (`.page-notices[data-inline]`, globals.css). Neither card can be closed.
+ */
+export function NoticesSlot({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const main = document.getElementById("app-scroll");
+    if (!main) return;
+    const wide = window.matchMedia(WIDE);
+    let frame = 0;
+    const find = () => {
+      frame = 0;
+      const slot = wide.matches ? main.querySelector<HTMLElement>("[data-notices-slot]") : null;
+      setTarget((current) => (current === slot ? current : slot));
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(find);
+    };
+    find();
+    // A page streams in after the shell, so the slot can appear (or go) later.
+    const observer = new MutationObserver(queue);
+    observer.observe(main, { childList: true, subtree: true });
+    wide.addEventListener("change", queue);
+    return () => {
+      observer.disconnect();
+      wide.removeEventListener("change", queue);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [pathname]);
+
+  if (target) return createPortal(<div className="page-notices">{children}</div>, target);
+  return (
+    <div className="page-notices" data-inline="">
+      {children}
+    </div>
+  );
+}
