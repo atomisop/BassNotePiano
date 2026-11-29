@@ -563,6 +563,9 @@ uxkin, website-design, copywriting-kit) over the WHOLE app, rendered in a browse
 Follow the order and coverage list in `docs/UI-AUDIT-RULE.md` and record every skill and screen in `docs/UI-AUDIT-LEDGER.md`: a skill is
 either run or marked N/A with a reason, never skipped quietly. Owner decisions in this file and `DESIGN.md` win over any skill's advice:
 log the conflict, do not undo the decision.
+**Fixes need no questions (2026-11-29, the owner):** once a review pass is in the ledger, fix every finding one by one in order without
+asking, deciding open points yourself as `docs/UI-AUDIT-RULE.md` "Fixing without asking" says (keep the owner's decision, change only what
+the fix needs, write the reason in the ledger). Money, sign-in, access and data rules are not design findings. Merging still waits for the owner.
 
 ## Student pages audit decisions (2026-11-28, the owner)
 

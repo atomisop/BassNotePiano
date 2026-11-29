@@ -88,6 +88,23 @@ plugin itself), `design-skills:journey-mapping`, `design-skills:ux-strategy`, `d
 `website-design:landing-page` and `website-design:design-system` (only for a new marketing page or a new design direction),
 `copywriting-kit:brand-voice` and `copy-proof-check` (only with the owner's samples or evidence).
 
+## Fixing without asking (the owner, 2026-11-29: "fix all one by one without asking me any questions and full approval")
+
+Once an audit's review pass is in the ledger, the owner's approval for the fixes is already given. Do not stop to ask.
+
+1. **Fix every finding, one by one, in the ledger's order** (most serious first), each as its own commit, until the list is done. Do not
+   pause between findings for a go-ahead, and do not end the job with a list of questions.
+2. **Decide open questions yourself.** Where a finding touches an owner decision (the glass, the photo, the notices column, the navbar,
+   the plan colours), choose the fix that keeps what the owner asked for and removes the problem (readable text, nothing squeezed or
+   overlapped, nothing broken), and write the choice and the reason in the ledger row. Never undo an owner decision wholesale; change
+   only as much of it as the fix needs.
+3. **Still bound by the house rules and the safety rules**: `DESIGN.md`, rule 5 above, no em dashes, the normal gates (`tsc`, lint,
+   tests, build) and a before and after screenshot for each fix. Money, sign-in, access and data rules in `CLAUDE.md` are not "design
+   findings": a finding that would change them is logged as "needs the owner" and skipped, not decided.
+4. **Shipping**: push the fixes to the session's branch and open or update the PR. Merging and releasing still happen only when the owner
+   says so.
+5. **Report once, at the end**: what was fixed (with screenshots), what was decided and why, and anything skipped and why.
+
 ## Coverage list (every route)
 
 **Public**: `/`, `/classes`, `/pricing`, `/shop`, `/terms`, `/privacy`, offline page.
