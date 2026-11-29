@@ -586,21 +586,25 @@ Card grids (Roadmap's scales, the admin overview) keep normal scrolling on a com
 
 ## Releases (added 2026-11-11, `docs/RELEASES.md`)
 
+**Where production deploys from today (checked by the owner in Netlify, 2026-11-28): Netlify's Production branch is still `main`.** Every merge to `main` deploys at once (15 credits each), a migration reaches the live database when its PR merges, and the `Release to production` workflow only moves the `release` branch, which nothing builds from yet. The rest of this section is the planned setup for once that setting is switched to `release`; update this line when it is.
+
 Netlify bills 15 credits per production deploy, and merging 50 times in nine days used three quarters of a month's 1,000 credits ($9 plan, $5 per top-up). So production deploys from the **`release` branch**, not `main`: the
 `Release to production` workflow (`.github/workflows/release.yml`, `scripts/release-to-production.sh`, tested in `tests/releaseScript.test.ts`) fast-forwards `release` to `main` once a day at 08:17 UTC, only to a commit whose CI passed,
 and does nothing when nothing is new. The owner ships something at once from Actions > Release to production > Run workflow. Pull requests keep their free Netlify preview. A migration reaches the live database when the release builds, not when
 the PR merges. Never push to `release` by hand and never force it; the script refuses a `release` that holds anything `main` lacks. The one-time Netlify settings (Production branch `release`, Branch deploys only for `staging`, Deploy Previews for all pull
 requests) are in the doc: until they are set, Netlify still deploys `main` and the workflow is harmless.
 
-**Netlify builds need a bigger Node heap (2026-11-12).** Every production build from #413 to #420 failed on Netlify with "JavaScript heap out of memory" (Node exit 134, which Netlify prints as "non-zero exit code: 2") while CI, whose machine has more memory, passed, so the live site stayed on #414 for a day. `netlify.toml` now sets `NODE_OPTIONS = "--max-old-space-size=4096"` under `[build.environment]`. A failed Netlify build with exit code 2 is not proof the code is wrong: open the deploy log first. As of this date Netlify's Production branch was still `main` (each merge deployed at once; the `release` branch existed but nothing built from it); update this line when that setting is switched.
+**Netlify builds need a bigger Node heap (2026-11-12).** Every production build from #413 to #420 failed on Netlify with "JavaScript heap out of memory" (Node exit 134, which Netlify prints as "non-zero exit code: 2") while CI, whose machine has more memory, passed, so the live site stayed on #414 for a day. `netlify.toml` now sets `NODE_OPTIONS = "--max-old-space-size=4096"` under `[build.environment]`. A failed Netlify build with exit code 2 is not proof the code is wrong: open the deploy log first. For which branch production builds from, see the first line of "Releases" above.
 
 ## Workflow this session (and prior Claude sessions in this repo) actually follow
 
 1. Branch per unit of work, PR against `main`, `subscribe_pr_activity`,
    watch CI (Netlify's own deploy-preview check is typically the only
-   status check), merge (squash) once green and mergeable. **Merging does
-   not put it live** (see "Releases" below): never tell the owner it is
-   live just because it merged.
+   status check), merge (squash) once green and mergeable. **Today merging
+   puts it live**, because Netlify's Production branch is still `main` (see
+   the first line of "Releases" above), so merge only what is ready to ship.
+   Once that setting is `release`, merging no longer puts it live: then never
+   tell the owner it is live just because it merged.
 2. If the assigned branch's PR was already merged, **restart it from the
    latest `main`** (`git fetch origin main && git checkout -B <branch>
    origin/main`) and cherry-pick only the genuinely new commits forward,
