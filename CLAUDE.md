@@ -786,6 +786,13 @@ pill with the five tabs (icons only under 520px; tour hooks, preloading, tap-cur
 `LiquidTopBar` puts every top bar control (path, streak, credits, search, theme, notes, attendance, bell, alerts, profile) in the pill,
 each mounted once in its own slot; the drop rests under the path and moves to whatever is tapped. Under 768px the top bar's pill is drawn
 `plain`, so the phone strip keeps its look. It replaces the Instagram-style dock (2026-10-31). Keep this look unless the owner asks.
+**The selector is a frosted round capsule, not the water drop (2026-11-29, the owner: the white water "doesn't go with the theme").**
+`NAV_SELECTOR` in `src/lib/navSelector.ts` (`"frost"`; `"signal"` is the burnt orange version tried beside it, `"water"` the original)
+drives both bars. A capsule selector turns the WebGL layer and the refraction filter off, so only the frosted pill and the capsule draw.
+Every part of the navbar has `corner-shape: round`: the app-wide squircle rule had made the pill a rounded rectangle under the shader's
+round pill, which showed as a second outline under both bars. The capsule also bends the light behind it at its rim (`NAV_BEND`, `lib/liquidGlass`
+with `chroma: 0`, so no colour fringe, and no blur): it is drawn ABOVE the icons with taps passing through, so the icons it slides over bend
+at its edge while the one inside stays sharp. The pill behind the items bends the page at its own rim the same way (no colour fringe, a light 3px frost). Chrome, Edge and Android only; elsewhere a clear capsule on a frosted pill.
 
 ## Notify student switch and Reschedule (added 2026-10-31)
 

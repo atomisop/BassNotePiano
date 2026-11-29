@@ -21,6 +21,7 @@
  */
 
 import * as React from "react"
+import { liquidGlass, type LiquidGlassHandle } from "@/lib/liquidGlass"
 
 export type NimbusFx = "plane" | "drop" | "spin" | "glow" | "wave" | "pop" | "none"
 
@@ -59,6 +60,13 @@ export type LiquidNavbarProps = {
   ariaLabel?: string
   /** app addition: no glass, water or drop, and no animation loop */
   plain?: boolean
+  /** app addition: "water" is the original WebGL drop; "frost" a plain frosted capsule and "signal" a burnt orange one (no WebGL, no
+   *  refraction: the shader's own copy of the pill read as a second shape under it). The capsule still stretches toward the next item. */
+  selector?: "water" | "frost" | "signal"
+  /** app addition, capsule selectors only: the capsule bends the light behind it (the icons and the bar) at its rim, with no colour
+   *  fringe and no blur, and the pill bends the page behind its own rim and stays frosted (lib/liquidGlass with chroma 0). Real bending
+   *  in Chrome, Edge and Android; elsewhere a clear capsule on a frosted pill. */
+  bend?: boolean
 }
 
 /* ---------- icons ---------- */
@@ -150,6 +158,23 @@ const NIMBUS_CSS = `
 .nimbus-nav:not([data-plain]) .nimbus-slot>:is(button,a) :is(svg,span:not([class*="bg-"])),.nimbus-nav:not([data-plain]) .nimbus-slot>:is(div,span)>:is(button,a):first-child :is(svg,span:not([class*="bg-"])){color:inherit!important}
 .nimbus-nav:not([data-plain]) .nimbus-slot>:is(button,a)::after,.nimbus-nav:not([data-plain]) .nimbus-slot>:is(div,span)>:is(button,a):first-child::after{display:none!important}
 .nimbus-nav:not([data-plain]) .nimbus-slot>a :is(.bg-secondary,[class*="bg-foreground/"]){display:none!important}
+/* app addition: a capsule that bends light sits ABOVE the icons (it bends what is behind it, so the icons have to be behind it to show the
+   bend), lets taps through, and keeps only a faint tint and its rim so the icon under it stays clear */
+.nimbus-nav[data-bend][data-selector] .nimbus-drop{z-index:2;background:rgba(255,255,255,.06)}
+.nimbus-nav[data-bend][data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.035)}
+.nimbus-nav[data-bend][data-selector="signal"][data-tone] .nimbus-drop{background:rgba(232,100,30,.16)}
+/* app addition: this app draws every rounded box as a squircle (corner-shape in globals.css), which turned the pill and the selector into
+   rounded rectangles, while the water drew a perfectly round pill on top: two outlines that did not meet. Every part here is round. */
+.nimbus-nav,.nimbus-glass,.nimbus-drop,.nimbus-item{corner-shape:round}
+/* app addition: the plain capsule selectors (selector="frost" | "signal"): no water, so the CSS drop is the selector */
+.nimbus-nav[data-selector] .nimbus-drop{display:block;background:rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08)}
+.nimbus-nav[data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(11,19,43,.06)}
+.nimbus-nav[data-selector="signal"] .nimbus-drop,.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-drop{background:rgba(232,100,30,.24);
+  box-shadow:inset 0 1px 0 rgba(255,200,160,.25),inset 0 0 0 1px rgba(232,100,30,.4)}
+.nimbus-nav[data-selector="signal"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#F08A4B}
+.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#B84A12}
 .nimbus-nav[data-plain]{padding:0;gap:inherit;isolation:auto;font-family:inherit;user-select:auto}
 .nimbus-nav[data-plain] .nimbus-glass,.nimbus-nav[data-plain] .nimbus-water,.nimbus-nav[data-plain] .nimbus-drop{display:none!important}
 .nimbus-nav[data-plain] .nimbus-item{height:auto;padding:0;color:inherit}
@@ -280,12 +305,17 @@ export function LiquidNavbar({
   linkComponent: LinkC = "a",
   ariaLabel = "Main",
   plain = false,
+  selector = "water",
+  bend = false,
 }: LiquidNavbarProps) {
+  const water = selector === "water"
   const [inner, setInner] = React.useState(defaultActive)
   const current = active ?? inner
   const navRef = React.useRef<HTMLElement>(null)
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const dropRef = React.useRef<HTMLSpanElement>(null)
+  const glassRef = React.useRef<HTMLSpanElement>(null)
+  const lensRef = React.useRef<{ handle: LiquidGlassHandle; w: number; at: number } | null>(null)
   const itemRefs = React.useRef<(HTMLElement | null)[]>([])
   const iconRefs = React.useRef<(HTMLSpanElement | null)[]>([])
   const audio = React.useRef<AudioContext | null>(null)
@@ -334,6 +364,13 @@ export function LiquidNavbar({
       const left = Math.min(s.a.x, s.b.x) - s.q - r - PAD
       const width = sep + 2 * (s.q + r)
       dropRef.current.style.width = `${width}px`
+      // app addition: the bending map follows the capsule's width while it stretches (at most every 40ms)
+      const lens = lensRef.current
+      if (lens && Math.abs(lens.w - width) > 1.5 && performance.now() - lens.at > 40) {
+        lens.w = width
+        lens.at = performance.now()
+        lens.handle.refresh()
+      }
       dropRef.current.style.transform = `translateX(${left}px) scaleY(${s.sy.s})`
     }
   }, [])
@@ -419,7 +456,8 @@ export function LiquidNavbar({
       draw()
       const busy = s.moving || s.rips.length || s.sats.length || s.mouse.s > 0.01
       // ambient water keeps moving while visible; reduced-motion only animates on change
-      if (s.visible && !s.plain && (!s.reduce || busy)) s.raf = requestAnimationFrame(tick)
+      // app addition: the capsule selectors have no water to keep moving, so they only animate while something changes
+      if (s.visible && !s.plain && ((!s.reduce && s.glc) || busy)) s.raf = requestAnimationFrame(tick)
       else s.raf = 0
     }
     s.raf = requestAnimationFrame(tick)
@@ -464,11 +502,11 @@ export function LiquidNavbar({
   }, [current, loop])
 
   React.useEffect(() => {
-    setRefract(supportsRefraction())
+    setRefract(water && supportsRefraction())
     const s = st.current
     s.reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     const cv = canvasRef.current
-    s.glc = cv ? initGL(cv) : null
+    s.glc = cv && water ? initGL(cv) : null
     if (!s.glc) setGl("off")
     const lost = (e: Event) => { e.preventDefault(); s.glc = null; setGl("off") }
     cv?.addEventListener("webglcontextlost", lost)
@@ -483,7 +521,20 @@ export function LiquidNavbar({
       cancelAnimationFrame(s.raf)
       s.raf = 0
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loop])
+
+  // app addition: the capsule that bends light (see `bend`)
+  React.useEffect(() => {
+    const el = dropRef.current
+    if (!el || water || !bend || plain) return
+    const handle = liquidGlass(el, { scale: -10, chroma: 0, border: 0.2, blur: 0, saturate: 1.15, fallbackBlur: 0 })
+    lensRef.current = { handle, w: el.offsetWidth, at: 0 }
+    // The pill itself bends the page behind its rim the same way, with no colour fringe, and stays frosted (the owner, 2026-11-29).
+    const glass = glassRef.current
+    const pill = glass ? liquidGlass(glass, { scale: -60, chroma: 0, border: 0.32, blur: 3, saturate: 1.25, fallbackBlur: 10 }) : null
+    return () => { handle.destroy(); pill?.destroy(); lensRef.current = null }
+  }, [water, bend, plain])
 
   React.useLayoutEffect(() => { measure() }, [measure, items.length, compact])
   const measureRef = React.useRef(measure)
@@ -596,6 +647,8 @@ export function LiquidNavbar({
       data-tone={tone}
       data-gl={gl}
       data-plain={plain ? "" : undefined}
+      data-selector={water ? undefined : selector}
+      data-bend={!water && bend ? "" : undefined}
       data-compact={compact === undefined ? undefined : String(compact)}
       data-refract={refract ? "on" : "off"}
       aria-label={ariaLabel}
@@ -613,8 +666,8 @@ export function LiquidNavbar({
           <feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      <span className="nimbus-glass" aria-hidden="true" />
-      <canvas className="nimbus-water" ref={canvasRef} aria-hidden="true" />
+      <span className="nimbus-glass" ref={glassRef} aria-hidden="true" />
+      {water && <canvas className="nimbus-water" ref={canvasRef} aria-hidden="true" />}
       <span className="nimbus-drop" ref={dropRef} aria-hidden="true" />
       {items.map((it, i) => {
         const kind = it.fx ?? "pop"
