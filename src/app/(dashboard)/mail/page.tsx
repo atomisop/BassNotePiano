@@ -1,13 +1,11 @@
 import type { CSSProperties } from "react";
 import { PageBack } from "@/components/ui/BackLink";
-import { Bell, Coins, CreditCard } from "@/components/ui/appIcons";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { listMail } from "@/lib/mail";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
 import { Meta } from "@/components/ui/CardKit";
 import { buttonVariants } from "@/components/ui/button";
 import { MarkAllReadButton } from "./MarkAllReadButton";
@@ -52,14 +50,6 @@ export default async function MailPage() {
         <HeroBand eyebrow="Inbox" title="You're all caught up" meta={<Meta items={[`${mail.length} read`, `Newest ${formatDate(mail[0].createdAt)}`]} />} />
       )}
 
-      <ActionTiles
-        title="Related"
-        items={[
-          { href: "/billing/history", label: "Payments", detail: "Bills and receipts", icon: <Coins /> },
-          { href: "/billing/plans", label: "My plan", detail: "Length and next bill", icon: <CreditCard /> },
-          { href: "/account?tab=notifications", label: "Notifications", detail: "What we email you", icon: <Bell /> },
-        ]}
-      />
 
       {mail.length > 0 && (
         // One list of rows: unread mail stands out by weight and its dot, read mail steps back, and the date is the quietest part.

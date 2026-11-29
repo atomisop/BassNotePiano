@@ -1,10 +1,10 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import type { CSSProperties } from "react";
 import { COVERED_BY_SCHOLARSHIP, NOTHING_TO_PAY, isCoveredPlan } from "@/lib/scholarshipWording";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CalendarDays, CreditCard } from "@/components/ui/appIcons";
+import { CreditCard } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import type { PaymentPlanCadence, PaymentPlanTerm } from "@prisma/client";
@@ -96,7 +96,7 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
   if (!session?.user) redirect(`/login?callbackUrl=${encodeURIComponent(pay ? payAgainPath(pay) : "/billing/history")}`);
 
   const payments = await getUserPaymentHistory(session.user.id);
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
   // Unpaid and rejected bills can be paid right here, except a group member's own bill: the group's payer pays that one
   // (the server refuses it from anyone else too).
   const openIds = payments.filter((p) => p.status === "AWAITING_TRANSFER" || p.status === "REJECTED").map((p) => p.id);
@@ -248,13 +248,6 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
             </HeroBand>
           )}
 
-          <ActionTiles
-            title="What do you want to do?"
-            items={[
-              { href: "/billing/plans", label: "My plan", detail: "Your plan and its length", icon: <CreditCard /> },
-              { href: "/lessons", label: "My classes", detail: "See what is booked", icon: <CalendarDays /> },
-            ]}
-          />
 
           {/* One list of rows, not a pile of boxes: the amount and its state first, what it was for and when quiet under it. */}
           <section aria-label="All payments">

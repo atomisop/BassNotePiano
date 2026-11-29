@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import type { ClassSchedule, PaymentPlan, PaymentPlanTerm, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addBillingCycles } from "@/lib/billingCycle";
@@ -129,7 +130,7 @@ const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "c
 const ymdOf = (d: Date) => d.toISOString().slice(0, 10);
 const etYmd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const longDate = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
-const zelleHandle = () => process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+const zelleHandle = () => getZelleHandle();
 const SETUP_TERMS: PaymentPlanTerm[] = ["MONTHLY", "TERM_3", "TERM_6"];
 const PLAN_NAME: Record<PaymentPlanTerm, string> = { MONTHLY: "1 Month plan", TERM_3: "3 Month plan", TERM_6: "6 Month plan", TERM_12: "Yearly plan" };
 
@@ -521,7 +522,7 @@ export async function applyPlanSetup(adminId: string, input: PlanSetupInput): Pr
               reservedScheduleId: scheduleId,
               reservedChunkIndex: chunkIndex,
               installmentPayments: {
-                create: [{ userId, purpose: "PAYMENT_PLAN_INSTALLMENT", amountCents: r.priceCents, zelleHandle: zelleHandle(), lessonQuantity: r.creditsPerInstallment, installmentNumber: 1, status: "AWAITING_TRANSFER" }],
+                create: [{ userId, purpose: "PAYMENT_PLAN_INSTALLMENT", amountCents: r.priceCents, zelleHandle: getZelleHandle(), lessonQuantity: r.creditsPerInstallment, installmentNumber: 1, status: "AWAITING_TRANSFER" }],
               },
             },
             include: { installmentPayments: { select: { id: true } } },
@@ -561,7 +562,7 @@ export async function applyPlanSetup(adminId: string, input: PlanSetupInput): Pr
             open?.id ??
             (
               await tx.zellePayment.create({
-                data: { userId, purpose: "PAYMENT_PLAN_INSTALLMENT", paymentPlanId: plan.id, amountCents: r.priceCents, zelleHandle: zelleHandle(), lessonQuantity: plan.creditsPerInstallment, installmentNumber: 1, status: "AWAITING_TRANSFER" },
+                data: { userId, purpose: "PAYMENT_PLAN_INSTALLMENT", paymentPlanId: plan.id, amountCents: r.priceCents, zelleHandle: getZelleHandle(), lessonQuantity: plan.creditsPerInstallment, installmentNumber: 1, status: "AWAITING_TRANSFER" },
                 select: { id: true },
               })
             ).id;
@@ -606,7 +607,7 @@ export async function applyPlanSetup(adminId: string, input: PlanSetupInput): Pr
   // the weekly classes). Quiet: the one notice below says it all. A running plan's covered bill that is due settles the usual way.
   let covered = false;
   if (firstBillId && r.priceCents === 0) covered = await settleFreeBill(firstBillId, { quiet: true });
-  else if (r.mode === "running" && r.priceCents === 0) await getOrCreateOpenInstallmentPayment(planId, zelleHandle()).catch(() => undefined);
+  else if (r.mode === "running" && r.priceCents === 0) await getOrCreateOpenInstallmentPayment(planId, getZelleHandle()).catch(() => undefined);
   await bookReservedWindowForPlan(planId);
 
   const started = r.mode === "running" || covered;

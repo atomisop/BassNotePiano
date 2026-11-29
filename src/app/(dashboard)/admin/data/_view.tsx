@@ -75,11 +75,31 @@ async function ScalesView() {
         <div>
           <h2 id="by-scale" className="text-title font-semibold text-slate-50">Progress by scale</h2>
         </div>
+        {/* Only the scales someone has open get a card; the rest are one folded line, not eight cards of "None" (audit A7). */}
         <div className="grid gap-3 lg:grid-cols-2">
-          {report.scales.map((s) => (
-            <ScaleCard key={s.id} scale={s} />
-          ))}
+          {report.scales
+            .filter((s) => s.unlocked > 0)
+            .map((s) => (
+              <ScaleCard key={s.id} scale={s} />
+            ))}
         </div>
+        {report.scales.some((s) => s.unlocked === 0) && (
+          <details className="group rounded-card bg-neu-base px-4 py-3 shadow-raised-low">
+            <summary className="tap flex cursor-pointer list-none items-center gap-1.5 text-small font-medium text-slate-300 hover:text-slate-100 [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90" />
+              {report.scales.filter((s) => s.unlocked === 0).length} scales nobody has opened yet
+            </summary>
+            <ul className="mt-2 grid gap-1 text-small text-slate-400 sm:grid-cols-2">
+              {report.scales
+                .filter((s) => s.unlocked === 0)
+                .map((s) => (
+                  <li key={s.id} className="truncate">
+                    <span className="text-slate-500">{s.code}</span> {s.title}
+                  </li>
+                ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section aria-labelledby="who-where" className="grid gap-3">
@@ -159,7 +179,7 @@ function ScaleCard({ scale: s }: { scale: ScaleReportRow }) {
             <li key={step.label} className="grid grid-cols-[7rem_minmax(0,1fr)_4.5rem] items-center gap-3 text-small">
               <span className="text-slate-400">{step.label}</span>
               <span className="h-2 overflow-hidden rounded-full bg-neu-lift" aria-hidden>
-                <span className={`block h-full origin-left rounded-full ${i === steps.length - 1 ? "bg-signal" : "bg-slate-400"}`} style={{ transform: `scaleX(${s.unlocked ? step.value / s.unlocked : 0})` }} />
+                <span className={`block h-full origin-left rounded-full ${i === steps.length - 1 ? "bg-slate-100" : "bg-slate-400"}`} style={{ transform: `scaleX(${s.unlocked ? step.value / s.unlocked : 0})` }} />
               </span>
               <span className="text-right tabular-nums text-slate-200">
                 {step.value} <span className="text-slate-500">({pct(step.value, s.unlocked)}%)</span>
@@ -203,8 +223,8 @@ const CELL_LABEL: Record<CellState, string> = { done: "finished", working: "work
 
 function Cell({ state, label }: { state: CellState; label: string }) {
   const look: Record<CellState, string> = {
-    done: "bg-signal",
-    working: "bg-signal/35",
+    done: "bg-slate-100",
+    working: "bg-slate-50/40",
     open: "border border-slate-500",
     locked: "bg-neu-lift",
   };
@@ -322,7 +342,7 @@ async function PeopleView({ q }: { q: string }) {
                 {rows.map((p) => (
                   <tr key={p.id} className="hover:bg-neu-lift/60">
                     <th scope="row" className="sticky left-0 z-10 bg-neu-base px-4 py-2.5 text-left font-normal">
-                      <Link href={`/admin/users/${p.id}`} className="block max-w-52 truncate font-medium text-slate-100 hover:underline">
+                      <Link href={`/admin/users/${p.id}`} className="block min-h-6 max-w-52 truncate py-0.5 font-medium text-slate-100 hover:underline">
                         {p.name}
                       </Link>
                       <span className="block max-w-52 truncate text-slate-500">{p.email}</span>
@@ -410,7 +430,7 @@ async function CollectedView() {
 
 const TONE: Record<Insight["tone"], { label: string; chip: string }> = {
   fix: { label: "To fix", chip: "bg-red-400/15 text-red-300" },
-  watch: { label: "Worth a look", chip: "bg-amber-300/15 text-amber-300" },
+  watch: { label: "Worth a look", chip: "bg-yellow-300/15 text-yellow-300" },
   good: { label: "Going well", chip: "bg-emerald-400/15 text-emerald-400" },
 };
 const TONE_DOT: Record<Insight["tone"], "danger" | "warning" | "success"> = { fix: "danger", watch: "warning", good: "success" };

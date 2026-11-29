@@ -160,7 +160,7 @@ export function AdminReservations({
                   />
                 </label>
               ) : (
-                <div className="rounded-control bg-amber-300/10 p-4 ring-1 ring-inset ring-amber-300/20">
+                <div className="rounded-control bg-yellow-300/10 p-4 ring-1 ring-inset ring-yellow-300/20">
                   <p className="text-small text-slate-200">{offDayQuestion(date)}</p>
                   <button type="button" onClick={() => setOffDayOk(true)} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-3" })}>
                     Yes, use it

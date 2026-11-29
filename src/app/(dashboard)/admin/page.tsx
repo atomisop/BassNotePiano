@@ -74,7 +74,7 @@ function MiniBars({ values, label }: { values: number[]; label: string }) {
       {values.map((v, i) => (
         <span
           key={i}
-          className={cn("block flex-1 rounded-sm", i === at ? "bg-signal" : v > 0 ? "bg-signal/40" : "bg-slate-50/10")}
+          className={cn("block flex-1 rounded-sm", i === at ? "bg-slate-200" : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
           style={{ height: `${Math.max(12, Math.round((v / max) * 100))}%` }}
         />
       ))}
@@ -138,8 +138,9 @@ export default async function AdminOverviewPage() {
   // that there is none.
   const upcomingStarted = upcoming ? upcoming.startsAt.getTime() <= Date.now() : false;
   const heroTitle = upcoming ? (upcomingStarted ? "In class now" : "Next class") : classesToday > 0 ? "Today's classes are done" : "No classes today";
+  // The names are listed once, in Today's classes right under the hero; the hero keeps the count (audit A12).
   const heroDetail = upcoming
-    ? `${upcoming.students.map((s) => s.name).join(", ")} · ${classesToday} ${classesToday === 1 ? "student" : "students"} today`
+    ? `${upcoming.students.length} ${upcoming.students.length === 1 ? "student" : "students"} in this class · ${classesToday} today`
     : classesToday > 0
       ? "Mark anyone you have not marked yet."
       : nextDay
@@ -152,7 +153,7 @@ export default async function AdminOverviewPage() {
       <h1 className="sr-only">Overview</h1>
 
       {/* Needs you (the jobs waiting right now, each row leading with its count and opening in place) and Follow up (the people to nudge,
-          one-tap reminders): two alike buttons with an orange count, each dropping its list down. */}
+          one-tap reminders): two alike buttons with a count, each dropping its list down. */}
       <OverviewMenus
         className="mb-6"
         needsCount={needsYou.reduce((n, row) => n + row.count, 0)}
@@ -177,25 +178,24 @@ export default async function AdminOverviewPage() {
             </div>
           </HeroBand>
 
-          {/* The jobs done most from here, one tap each; a count shows on the ones with something waiting. */}
+          {/* The jobs done most from here, one tap each. The count is in the words, not a bubble: Needs you above is the one number (audit A2). */}
           <ActionTiles
+            tone="quiet"
             title="Do next"
             items={[
               {
                 href: adminPaymentsHref({}),
                 label: "Payments",
-                detail: waiting("payments") > 0 ? `${formatUsdShort(stats.pendingRevenueCents)} to approve` : "Nothing to approve",
+                detail: waiting("payments") > 0 ? `${waiting("payments")} to approve · ${formatUsdShort(stats.pendingRevenueCents)}` : "Nothing to approve",
                 icon: <CreditCard />,
-                badge: waiting("payments"),
               },
               {
                 href: "/admin/schedule?view=ATTENDANCE",
                 label: "Attendance",
-                detail: waiting("unmarked") > 0 ? "Classes still to mark" : "Everyone is marked",
+                detail: waiting("unmarked") > 0 ? `${waiting("unmarked")} ${waiting("unmarked") === 1 ? "class" : "classes"} to mark` : "Everyone is marked",
                 icon: <CalendarCheck />,
-                badge: waiting("unmarked"),
               },
-              { href: "/admin/support", label: "Inbox", detail: waiting("support") > 0 ? "Waiting for a reply" : "No one is waiting", icon: <Inbox />, badge: waiting("support") },
+              { href: "/admin/support", label: "Inbox", detail: waiting("support") > 0 ? `${waiting("support")} waiting for a reply` : "No one is waiting", icon: <Inbox /> },
               { href: messageComposeHref([]), label: "Message", detail: "Write to a student", icon: <Send /> },
             ]}
           />
@@ -250,16 +250,16 @@ export default async function AdminOverviewPage() {
                     aria-label={`${d.weekday} ${d.day}: ${d.students} ${d.students === 1 ? "class" : "classes"}`}
                     className={cn(
                       "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      i === 0 ? "bg-signal/16" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid",
+                      i === 0 ? "bg-neu-lift ring-1 ring-inset ring-slate-50/20" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid",
                     )}
                   >
-                    <span className={cn("text-caption font-medium", i === 0 ? "text-signal-fg" : "text-slate-500")}>{d.weekday}</span>
+                    <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>
                     <span className={cn("text-body font-semibold tabular-nums", d.students > 0 || i === 0 ? "text-slate-50" : "text-slate-500")}>{d.day}</span>
                     <span aria-hidden className="flex h-1.5 items-center gap-0.5">
                       {d.students === 0 ? (
                         <span className="h-1 w-1 rounded-full bg-slate-50/15" />
                       ) : (
-                        Array.from({ length: Math.min(d.students, 4) }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-full bg-signal" />)
+                        Array.from({ length: Math.min(d.students, 4) }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-full bg-slate-300" />)
                       )}
                     </span>
                   </Link>
@@ -326,7 +326,7 @@ export default async function AdminOverviewPage() {
                   label={
                     stats.pendingRevenueCents > 0 ? (
                       <>
-                        All time, approved · <span className="text-amber-300">{formatUsd(stats.pendingRevenueCents)} waiting for review</span>
+                        All time, approved · <span className="text-yellow-300">{formatUsd(stats.pendingRevenueCents)} waiting for review</span>
                       </>
                     ) : (
                       "All time, approved"

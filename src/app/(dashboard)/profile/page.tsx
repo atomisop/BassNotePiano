@@ -10,9 +10,7 @@ import { ProfileEditButton } from "./ProfileEditButton";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { PageBack } from "@/components/ui/BackLink";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
 import { Meta } from "@/components/ui/CardKit";
-import { Flame, Settings, Trophy, Users } from "@/components/ui/appIcons";
 
 export const metadata = { title: "Profile" };
 
@@ -90,6 +88,8 @@ export default async function ProfilePage() {
         <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           {/* The same practice streak as Home and the Streak page (one number everywhere, 2026-10-30). */}
           <div className="w-full min-w-0 max-w-sm sm:flex-1">
+            {/* The seven letters had no words of their own; this says what they are (audit S12). */}
+            <p className="text-caption text-slate-500">Practice this week</p>
             <StreakDots currentStreak={practice.streak} />
           </div>
           <ProfileEditButton
@@ -107,15 +107,6 @@ export default async function ProfilePage() {
         </div>
       </HeroBand>
 
-      <ActionTiles
-        title="Go to"
-        items={[
-          { href: "/streak", label: "Streak", detail: "Your practice days", icon: <Flame /> },
-          { href: "/leaderboard", label: "Leaderboard", detail: "Where you stand", icon: <Trophy /> },
-          { href: "/friends", label: "Friends", detail: "Practice together", icon: <Users /> },
-          { href: "/account", label: "Settings", detail: "Email, phone, sign-in", icon: <Settings /> },
-        ]}
-      />
 
       <section aria-label="Badges" className="rounded-card bg-neu-base p-5 shadow-raised-low sm:p-6">
         <div className="flex items-baseline justify-between gap-3">

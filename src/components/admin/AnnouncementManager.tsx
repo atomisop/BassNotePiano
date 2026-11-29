@@ -110,7 +110,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
       {error && <p className="mt-2 text-small text-red-400">{error}</p>}
 
       {confirmingEmail ? (
-        <div className="mt-4 space-y-2 rounded-control bg-amber-300/10 p-3 ring-1 ring-inset ring-amber-300/20">
+        <div className="mt-4 space-y-2 rounded-control bg-yellow-300/10 p-3 ring-1 ring-inset ring-yellow-300/20">
           <p className="text-small text-slate-50">
             This will email all {totalUsers} account{totalUsers === 1 ? "" : "s"}. Send it?
           </p>

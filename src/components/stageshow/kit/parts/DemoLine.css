@@ -1,0 +1,4 @@
+.ss-demoline { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 13px; line-height: 1.2; }
+.ss-demoline__lead { flex: none; min-width: 34px; color: var(--ss-text-strong); font-weight: 600; }
+.ss-demoline__main { min-width: 0; overflow: hidden; color: var(--ss-text); text-overflow: ellipsis; white-space: nowrap; }
+.ss-demoline__end { flex: none; margin-left: auto; padding: 3px 10px; border-radius: 999px; background: var(--ss-ink-3, rgba(255, 255, 255, 0.08)); color: var(--ss-text); font-size: 12px; }

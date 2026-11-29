@@ -278,7 +278,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
           <p className="text-small text-slate-500">Loading…</p>
         ) : ctx.blocked ? (
           <div className="grid gap-3">
-            <p role="alert" className="text-small text-amber-300">
+            <p role="alert" className="text-small text-yellow-300">
               {ctx.blocked}
             </p>
             {ctx.fix?.kind === "resume" && (
@@ -333,7 +333,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
                 Now: {ctx.plan.label}, {ctx.plan.priceCents === 0 ? "$0.00" : `${usd(ctx.plan.priceCents)} every 28 days`}, {ctx.plan.installmentsPaid} of {ctx.plan.termMonths} bills paid.
               </p>
             )}
-            {wantedNote && <p className="text-small text-amber-300">{wantedNote}</p>}
+            {wantedNote && <p className="text-small text-yellow-300">{wantedNote}</p>}
 
             <div>
               <label className="block">
@@ -393,8 +393,8 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
             )}
 
             {slot && !askingTime && blocking.length > 0 && (
-              <div className="grid gap-2 rounded-xl bg-amber-300/10 p-3">
-                <p className="text-small font-medium text-amber-300">
+              <div className="grid gap-2 rounded-xl bg-yellow-300/10 p-3">
+                <p className="text-small font-medium text-yellow-300">
                   {blocking.length === 1 ? "Someone has a class on this time from that week on." : "Some people have classes on this time from that week on."}
                 </p>
                 {clearDate && (
@@ -440,7 +440,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
                 </label>
               )}
               {lowering && (
-                <label className="mt-1.5 flex items-center gap-2 text-small text-amber-300">
+                <label className="mt-1.5 flex items-center gap-2 text-small text-yellow-300">
                   <input type="checkbox" checked={replaceScholarship} onChange={(e) => setReplaceScholarship(e.target.checked)} className="h-4 w-4 accent-signal" />
                   End the current {current}% and give {Number(percent)}%
                 </label>

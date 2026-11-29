@@ -39,59 +39,48 @@ Marketing pages may use larger display sizes for their hero only.
 
 ## Colour roles
 
-The palette is three colours used 60 / 30 / 10 (owner, 2026-11-11). Every neutral is warm: no blue-gray, no pure gray.
+Updated 2026-11-28 to the palette the owner chose on 2026-11-12 (this section still described the older Linen and Espresso one). Values
+are the tokens in `src/app/globals.css` and `src/app/themes.css`; those files win if this table drifts.
 
-| Colour | Share | Values | Where it goes |
+The dark theme (id `ink`, the default) is pitch black with warm near-black cards and cream text; the light theme (id `paper`) is a gray
+page with white cards and near-black text. There is ONE accent, Burnt Orange `#E8641E`, and it means "the next thing to do": the primary
+button, the current tab, progress the person is making. It is never a status and never a count.
+
+| Role | Class | Paper (light) | Ink (dark) |
 |---|---|---|---|
-| Cream Linen | 60% | `#EFE8DC` (239 232 220), lighter `#FAF6EE` (250 246 238) | Linen: the page and the cards. Espresso: all text. |
-| Espresso Bean | 30% | `#3B2F2A` (59 47 42), deepest `#241C18` (36 28 24) | Linen: all text, hairlines, shadows. Espresso: the page, cards (`#2F2520`), the lift and dock (`#3B2F2A`). |
-| Burnt Orange | 10% | `#E8641E` (232 100 30) | The one accent: the primary button, the current tab, the next step, progress. |
+| Page | `bg-ground`, `bg-slate-950` | `#EBEBEF` | `#000000` |
+| Card | `bg-neu-base` (via `Card`) | `#FFFFFF` | `#14110F` |
+| Card inside a card, hover | `bg-neu-lift` | `#FFFFFF` | `#201C19` |
+| Text | `text-slate-50` | `#1A150F` | `#FAF6EE` |
+| Secondary text | `text-slate-300` / `text-slate-400` | `#3A342D` / `#443D35` | `#CFC5B6` / `#BAAE9F` |
+| Labels and meta | `text-slate-500` (never below it for text) | `#50483F` | `#AA9E8F` |
+| Accent fill | `bg-signal` + `text-signal-ink` | `#E8641E` + `#1A140E` | the same |
+| Accent text | `text-signal-fg` | `#9C3612` | `#F4884A` |
+| Warning ("check this") | `text-yellow-300` | `#854D0E` | `#FDE047` |
+| Danger (late, failed) | `text-red-400`, `bg-red-500` + white | `#B32318`, `#C2321F` | `#F87171`, `#DC2626` |
+| Success | `text-emerald-400` | `#1F7A45` | `#4ADE80` |
+| A count of things waiting | `CountBadge` (`bg-slate-50/12 text-slate-100`) | cream chip | cream chip |
 
-The light theme (id `paper`) is **Linen**; the dark theme (id `ink`, the default) is **Espresso**. The ids and the default did not change.
-
-| Role | Class | Linen (light) | Espresso (dark) |
-|---|---|---|---|
-| Page | `bg-ground`, `bg-slate-950` | `#EFE8DC` | `#241C18` |
-| Card | `bg-neu-base` (via `Card`) | `#FAF6EE` | `#2F2520` |
-| Card inside a card, hover | `bg-neu-lift` | `#FFFCF7` | `#3B2F2A` |
-| Text | `text-slate-50` | `#241C18` | `#FAF6EE` |
-| Secondary text | `text-slate-300` / `text-slate-400` | `#3B2F2A` / `#483B34` | `#CFC5B6` / `#BAAE9F` |
-| Labels and meta | `text-slate-500` (never below it for text) | `#56473F` | `#AA9E8F` |
-| Hairline | `border-slate-800` | `#DED4C4` | `#42352F` |
-| Accent fill | `bg-signal` + `text-signal-ink` | `#E8641E` + espresso `#241C18` | the same |
-| Accent text | `text-signal-fg` | `#96320A` | `#F4884A` |
-| Warning | `text-amber-300` | `#8C3C0E` | `#F5A472` |
-| Danger | `text-red-400`, `bg-red-500` + white | `#A8162E`, `#BE223A` | `#FA707A`, `#D62C3E` |
-| Success | `emerald-400` (ink or paper inside the app, where green is not a second accent) | `#266E3E` | `#6ECF82` |
+`amber-*` is the accent's own ramp (peach in the dark theme), so it reads as orange: do not use it for warnings in new code; use
+`yellow-*` (admin screens were moved over on 2026-11-28).
 
 Rules that follow from the orange's lightness:
 
 - **The label on an orange fill is espresso** (`text-signal-ink`, 5.0:1). Cream on `#E8641E` is 3.1:1 and white 3.3:1, so neither is ever
   the label; globals.css turns a stray `text-white` / `text-slate-950` / `text-black` on `bg-signal` into the ink.
 - **Orange text is `text-signal-fg`**, never the accent itself: the accent is about 3:1 on cream and under 4.5:1 on a brown card.
-- **Red is crimson** (hue about 350) and the accent is hue 21, so a late bill never reads as "tap this".
+- **Red is a true red and warnings are yellow**, so neither a late bill nor a warning reads as "tap this" orange.
 - `white` and `black` in Tailwind classes are a cream white (`#FFFCF7`) and an espresso black (`#140E0B`).
 - The roadmap artwork gradients (`ROADMAP_ARTWORKS`), the drawn piano keys and fretboard, photos and logo files keep their own colours.
 
-Contrast (WCAG 2, text needs 4.5:1, large figures and edges 3:1), page / card:
+Contrast: every text token above is 4.5:1 or better on its page and its card in both themes (checked with axe on the admin pages,
+2026-11-28); the orange fill is identified by its espresso label (5.0:1), never by its edge alone.
 
-| Pair | Linen | Espresso |
-|---|---|---|
-| `slate-50` text | 13.8 / 15.5 | 15.5 / 13.9 |
-| `slate-300` text | 10.6 / 12.0 | 9.8 / 8.8 |
-| `slate-400` text | 8.8 / 10.0 | 7.7 / 6.9 |
-| `slate-500` text | 7.3 / 8.2 | 6.4 / 5.7 |
-| `slate-600` (the faintest text tone) | 5.9 / 6.6 | 5.2 / 4.6 |
-| `signal-fg` text | 6.3 / 7.1 | 6.8 / 6.0 |
-| `signal-fg` on an orange-tinted card (`bg-signal/16`) | 5.9 | 4.9 |
-| `red-400` text | 6.1 / 6.9 | 6.1 / 5.5 |
-| `amber-300` warning text | 6.2 / 7.0 | 8.3 / 7.4 |
-| espresso label on `bg-signal` | 5.0 | 5.0 |
-| white label on `bg-red-500` | 5.9 | 4.8 |
-| the orange fill against its ground (an edge, 3:1) | 2.8 / 3.1 | 5.0 / 4.5 |
+## Times
 
-The one figure under its bar is the orange fill on the Linen page (2.8:1 as a shape): a filled button there is always identified by its
-5.0:1 label, never by its edge alone.
+Every class time a person reads is the studio's Eastern time with the zone written ("Sat, Nov 28, 4:00 PM ET"), on every screen, for
+students, parents and the studio alike (the owner, 2026-11-28; one class once read as three different times). Use `formatDateTime` /
+`formatEtShort` / `formatEtDateTime` (`src/lib/classScheduleLabels.ts`); never format a class time with the browser's own zone.
 
 ## Shape
 
@@ -147,8 +136,11 @@ one tap away.
    (the next class, the amount due, the streak, the count waiting). A figure is `text-hero`; its label is the small line over it. Never
    two bands on a screen, and never a band on a form, a dialog or a detail page that is mostly a list of settings.
 2. **A sheet over the band's edge** holds that fact's controls: one primary button, one or two quiet ones, the rest in More.
-3. **Tiles for what people do next** (`ActionTiles`): two to four soft cards with a tinted icon, a bold name and one quiet line. They
-   replace rows of text links and scattered buttons. More than four choices is a list, not tiles.
+3. **Tiles for what people do next** (`ActionTiles`): two to four soft cards with a cream icon, a bold name and one quiet line, and only
+   for ACTIONS on that page (Book a class, Weekly time, Invite a friend). A tile that only links to another page the sidebar or dock
+   already reaches (Leaderboard, Streak, Friends, Settings, Payment history) is not a tile (the owner, 2026-11-28). More than four choices
+   is a list, not tiles.
+
 4. **Do it again**: where a person repeats something (book the same time, pay the same bill, message the same person), offer the repeat
    as one tap near the top, built from what they last did.
 5. **Filter inside the search**: a list with categories gets one search field with a scope chip or icon pills, not a second row of tabs.

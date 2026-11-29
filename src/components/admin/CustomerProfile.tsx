@@ -156,7 +156,7 @@ function NotesSection({ studentId }: { studentId: string }) {
 
 const PRACTICE_DOT: Record<"done" | "partial" | "missed", string> = {
   done: "bg-emerald-400",
-  partial: "bg-amber-400/70",
+  partial: "bg-yellow-400/70",
   missed: "bg-slate-700",
 };
 
@@ -171,7 +171,7 @@ function PracticeStrip({ practice }: { practice: CustomerProfileData["practice"]
   return (
     <div>
       <div className="flex items-baseline gap-2">
-        <p className={`text-headline font-semibold tabular-nums ${idle ? "text-amber-300" : "text-slate-50"}`}>{practice.doneLast7}/7</p>
+        <p className={`text-headline font-semibold tabular-nums ${idle ? "text-yellow-300" : "text-slate-50"}`}>{practice.doneLast7}/7</p>
         <p className="text-small text-slate-400">days this week</p>
       </div>
       <Facts columns={3} className="mt-3">
@@ -256,7 +256,9 @@ export function CustomerProfile({
   // One long page, six sections. Each opens and closes on its own header; every section stays mounted (hidden, not removed), so a
   // half-typed credit amount or an open confirmation survives closing it. The section in the address (#money) opens and scrolls to
   // it, so a link or a refresh returns there. The index above follows what is on screen.
-  const [openSections, setOpenSections] = useState<Set<ProfileTab>>(() => new Set<ProfileTab>(["overview"]));
+  // All six start open: one scroll with the index as the only way around it. Starting with five closed made the index and the closed
+  // headers two controls for the same six parts (audit A8); a header still folds its section away.
+  const [openSections, setOpenSections] = useState<Set<ProfileTab>>(() => new Set<ProfileTab>(PROFILE_TABS.map((t) => t.id)));
   const [tab, setTab] = useState<ProfileTab>("overview");
   const isOpen = (id: ProfileTab) => openSections.has(id);
   const toggleSection = (id: ProfileTab) =>
@@ -528,7 +530,7 @@ export function CustomerProfile({
 
       {/* The jobs done most from this page, one tap away whichever tab is open: no hunting through tabs. */}
       <div
-        className="grid grid-cols-2 gap-2 max-sm:[&>.relative>button]:w-full max-sm:[&>.relative>button]:border max-sm:[&>.relative>button]:border-slate-50/12 max-sm:[&>.relative]:w-full max-sm:[&>button]:w-full max-sm:[&>button]:border max-sm:[&>button]:border-slate-50/12 sm:flex sm:flex-wrap sm:items-center"
+        className="flex flex-wrap items-center gap-2"
         role="group"
         aria-label="Quick actions"
       >
@@ -564,7 +566,7 @@ export function CustomerProfile({
           <CreditCard aria-hidden className="h-4 w-4" />
           Money
         </button>
-        <NotifyToggle on={notify} onChange={setNotify} label={`Notify ${(user.name ?? "student").split(" ")[0]} when I change something`} className="col-span-2 px-1 pt-1 sm:ml-auto sm:p-0" />
+        <NotifyToggle on={notify} onChange={setNotify} label={`Notify ${(user.name ?? "student").split(" ")[0]} when I change something`} className="px-1 pt-1 max-sm:basis-full sm:ml-auto sm:p-0" />
       </div>
 
       {/* The index: jumps to a section and opens it. It stays under the top while the page scrolls. */}
@@ -659,7 +661,7 @@ export function CustomerProfile({
             <Meta
               className="mt-3"
               items={[
-                user.emailVerified ? "Email verified" : <span className="text-amber-300">Email not verified</span>,
+                user.emailVerified ? "Email verified" : <span className="text-yellow-300">Email not verified</span>,
                 user.passwordChangedAt ? `Password changed ${formatDate(user.passwordChangedAt)}` : "Password never changed",
               ]}
             />

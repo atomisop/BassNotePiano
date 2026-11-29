@@ -1,3 +1,4 @@
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { lockForNonPayment } from "@/lib/paymentLock";
 import { countLivePlanHolders, findFullInstant } from "@/lib/seatLoad";
 import { addBillingCycles } from "@/lib/billingCycle";
@@ -1099,7 +1100,7 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
   if (plan.installmentAmountCents === 0 && !plan.familyGroupId) {
     const { settleCoveredPlanBills } = await import("@/lib/scholarshipPlans");
     await settleCoveredPlanBills(plan.id);
-    await getOrCreateOpenInstallmentPayment(plan.id, process.env.ZELLE_HANDLE ?? "payments@yourplatform.com").catch((err) => console.error(`Covered bill for plan ${plan.id} could not be settled (non-blocking):`, err));
+    await getOrCreateOpenInstallmentPayment(plan.id, getZelleHandle()).catch((err) => console.error(`Covered bill for plan ${plan.id} could not be settled (non-blocking):`, err));
     return false;
   }
   const inReview = await prisma.zellePayment.findFirst({

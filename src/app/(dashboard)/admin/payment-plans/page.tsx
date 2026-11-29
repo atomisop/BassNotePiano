@@ -52,8 +52,7 @@ async function PlansView(props: { searchParams: Promise<{ status?: string }> }) 
         <div className="mt-3">
           <AdminFilterTabs
             label="Plan status"
-            mobile="scroll"
-            iconOnly
+            desktop="compact"
             items={FILTERS.map((filter) => ({
               label: filter.label,
               icon: filter.icon,
@@ -86,8 +85,7 @@ async function PlansView(props: { searchParams: Promise<{ status?: string }> }) 
       <div className="mt-3">
         <AdminFilterTabs
           label="Plan status"
-          mobile="scroll"
-          iconOnly
+          desktop="compact"
           items={FILTERS.map((filter) => ({
             label: filter.label,
             icon: filter.icon,

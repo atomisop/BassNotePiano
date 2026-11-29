@@ -124,7 +124,7 @@ export function SlotCalendarPicker({
       {!day && <p className="mt-2 text-small text-slate-500">Tap a day.</p>}
       {day && (
         <div className="mt-3">
-          {offDay && <p className="mb-2 text-small text-amber-300">You don&apos;t usually teach {DAY_NAMES[weekdayOf(day) ?? 0]}s.</p>}
+          {offDay && <p className="mb-2 text-small text-yellow-300">You don&apos;t usually teach {DAY_NAMES[weekdayOf(day) ?? 0]}s.</p>}
           {daySlots.length > 0 && (
             <>
               <p className="mb-1.5 text-caption font-medium text-slate-500">Open times</p>
@@ -132,7 +132,7 @@ export function SlotCalendarPicker({
                 {daySlots.map((s) => {
                   const active = picked ? slotKey(picked) === slotKey(s) : false;
                   // A time kept for this student, or a contact's soft hold, says so on the chip itself.
-                  const tint = s.reservedForThem ? "bg-signal/16 text-signal-fg" : s.heldFor ? "bg-amber-300/10 text-amber-200" : "bg-neu-base text-slate-50 shadow-raised-low";
+                  const tint = s.reservedForThem ? "bg-signal/16 text-signal-fg" : s.heldFor ? "bg-yellow-300/10 text-yellow-300" : "bg-neu-base text-slate-50 shadow-raised-low";
                   return (
                     <button
                       key={slotKey(s)}
@@ -171,7 +171,7 @@ export function SlotCalendarPicker({
                         onPick(s);
                         onOwnTime("");
                       }}
-                      className={`tap rounded-lg px-3 py-1.5 text-small font-medium tabular-nums transition ${active ? "bg-amber-300 text-slate-950" : "bg-amber-300/10 text-amber-200"}`}
+                      className={`tap rounded-lg px-3 py-1.5 text-small font-medium tabular-nums transition ${active ? "bg-yellow-300 text-slate-950" : "bg-yellow-300/10 text-yellow-300"}`}
                     >
                       {timeOf(s.scheduledAt)} · {(s.heldBy ?? "").split(" ")[0]}
                       {namedHolds ? "'s weekly time" : ""}
@@ -199,7 +199,7 @@ export function SlotCalendarPicker({
               <p className="mb-1.5 flex items-center gap-1 text-caption font-medium text-slate-500">
                 {daySlots.length > 0 ? "Or any start time" : "Start time (Eastern)"}
               </p>
-              {clash && <p className="mb-1.5 text-small text-amber-300">That overlaps {clash.name.split(" ")[0]}&apos;s class at {timeOf(clash.scheduledAt)}.</p>}
+              {clash && <p className="mb-1.5 text-small text-yellow-300">That overlaps {clash.name.split(" ")[0]}&apos;s class at {timeOf(clash.scheduledAt)}.</p>}
               <input
                 type="time"
                 aria-label="Start time"

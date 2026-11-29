@@ -1,4 +1,5 @@
 "use server";
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -84,7 +85,7 @@ export async function createFamilyBundlePaymentAction(
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/billing/lessons");
 
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
 
   try {
     const payment = await createFamilyBundlePayment({
@@ -126,7 +127,7 @@ export async function createExtraClassPaymentAction(
   // A linked child's schedule is their parent's to change, and an extra class books itself on approval.
   if (await hasParentControl(session.user.id)) return { ok: false, id: null, status: null, amountCents: null, error: PARENT_CONTROL_MESSAGE };
 
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
   try {
     const payment = await createExtraClassPayment(session.user.id, scheduleId, occurrenceDateMs, chunkIndex, zelleHandle);
     revalidatePath("/lessons");
@@ -142,7 +143,7 @@ export async function createFifthClassPaymentAction(): Promise<ExtraClassPayment
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/lessons");
 
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
   try {
     const payment = await createFifthClassPayment(session.user.id, zelleHandle);
     revalidatePath("/lessons");

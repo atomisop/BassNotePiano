@@ -38,15 +38,18 @@ export function formatEtEndTime(scheduledAtIso: string, credits: number): string
   return end.toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" });
 }
 
-/** In the viewer's own clock. `timeZone` is only for a first paint that must match the server's (see ScheduleClient). */
-export function formatDateTime(iso: string, timeZone?: string) {
-  return new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone });
+/**
+ * "Sat, Nov 28, 4:00 PM ET". Every class time a person reads is in the studio's Eastern time with the zone written (the owner, 2026-11-28:
+ * one class once read as "4:00 PM ET", "9:00 PM UTC" and "9:00 PM" on three screens). `_timeZone` is ignored and kept so older callers
+ * still compile.
+ */
+export function formatDateTime(iso: string, _timeZone?: string) {
+  return `${formatEtShort(iso)} ET`;
 }
 
-/** The clock time a booking that spent `credits` ends at: a class (CREDITS_PER_CLASS credits) runs CLASS_MINUTES. */
-export function formatEndTime(scheduledAtIso: string, credits: number, timeZone?: string): string {
-  const end = new Date(new Date(scheduledAtIso).getTime() + (credits / CREDITS_PER_CLASS) * CLASS_MINUTES * 60_000);
-  return end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone });
+/** The Eastern clock time a booking that spent `credits` ends at: a class (CREDITS_PER_CLASS credits) runs CLASS_MINUTES. */
+export function formatEndTime(scheduledAtIso: string, credits: number, _timeZone?: string): string {
+  return formatEtEndTime(scheduledAtIso, credits);
 }
 
 /**

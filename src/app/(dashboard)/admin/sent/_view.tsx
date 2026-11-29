@@ -22,10 +22,10 @@ const CHANNEL_LABEL = { bell: "Bell", mail: "Mail", email: "Email" } as const;
 function deliveryTone(status: string): string {
   if (status === "OPENED" || status === "CLICKED" || status === "DELIVERED") return "text-slate-400";
   if (status === "BOUNCED" || status === "COMPLAINED" || status === "FAILED") return "font-medium text-red-300";
-  return "text-amber-300";
+  return "text-yellow-300";
 }
 /** A small quiet link at the end of a meta line (no underline: it is not inside a sentence). */
-const metaLink = "tap inline-flex items-center gap-0.5 text-slate-400 hover:text-slate-100";
+const metaLink = "tap inline-flex min-h-6 items-center gap-0.5 text-slate-400 hover:text-slate-100";
 
 /** Admin > Inbox > Sent: which notice went to whom, from the bell, Mail and email, and whether they got it. */
 export async function SentView(props: { searchParams: Promise<{ q?: string; channel?: string; who?: string; days?: string; user?: string; view?: string; page?: string }> }) {

@@ -5,8 +5,6 @@ import { getWeeklyLeaderboard } from "@/lib/leaderboard";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { Eyebrow } from "@/components/ui/Card";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
-import { CalendarCheck, Flame, Users } from "@/components/ui/appIcons";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { LeaderSpot, LeaderboardRows } from "@/components/home/LeaderboardRows";
@@ -87,15 +85,6 @@ export default async function LeaderboardPage() {
           />
         )}
 
-        <ActionTiles
-          title="Where to next"
-          items={[
-            { href: "/practice", label: "Practice", detail: "Add minutes today", icon: <Flame /> },
-            { href: "/streak", label: "Your streak", detail: mine ? `${mine.streak} ${mine.streak === 1 ? "day" : "days"} in a row` : "Days in a row", icon: <CalendarCheck /> },
-            { href: "/friends", label: "Friends", detail: "Practice together", icon: <Users /> },
-          ]}
-          className="py-2"
-        />
 
         <section aria-label="The board" className={cn(QUIET_CARD, "p-4 md:p-5")}>
           <div className="flex items-center justify-between gap-3 px-2.5 pb-3">

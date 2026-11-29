@@ -1,6 +1,6 @@
 'use client'
 
-import { Avatar, Badge, Bar, Button, Icon, LockScreen, Notification, Phone, Roll, Row, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
+import { Avatar, Badge, Button, Icon, LockScreen, Notification, Phone, Roll, Row, DemoLine, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
 import '../bnp-look.css'
 import './parent.css'
 
@@ -80,12 +80,15 @@ export function ParentPair() {
               </div>
 
               <div className="pp-list">
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="pp-fill" data-extra={i > 2 || undefined}>
-                    <Bar w={i === 1 ? 52 : 40} h={7} tone={3} />
-                    <Bar w={i === 2 ? 96 : 120} h={7} tone={2} />
-                    <Bar w={52} h={24} r={12} tone={1} style={{ marginLeft: 'auto' }} />
-                  </div>
+                {[
+                  ['Tue', '4:00 PM ET', 'Booked'],
+                  ['Sat', '3:00 PM ET', 'Booked'],
+                  ['Tue', '4:00 PM ET', 'Booked'],
+                  ['Sat', '3:00 PM ET', 'Booked'],
+                  ['Tue', '4:00 PM ET', 'Booked'],
+                  ['Sat', '3:00 PM ET', 'Booked'],
+                ].map(([lead, main, end], i) => (
+                  <DemoLine key={i} className="pp-fill" data-extra={i > 2 || undefined} lead={lead} main={main} end={end} />
                 ))}
               </div>
             </div>

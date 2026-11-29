@@ -9,8 +9,7 @@ import { AskAiButton } from "./AskAiButton";
 import { TopBarTools } from "./TopBarTools";
 import { AdminAlertsButton } from "./AdminAlertsButton";
 import type { SidebarCard } from "@/lib/sidebarCards";
-import { CreditsBadge } from "./CreditsBadge";
-import { StreakBadge } from "./StreakBadge";
+import { LearnerTally } from "./LearnerTally";
 import { BrandMark } from "./BrandMark";
 import { BarTitle } from "./BarTitle";
 
@@ -72,10 +71,8 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
             menu there (ProfileMenu appExtras). Tablets and computers show them all. The hidden buttons stay mounted
             (md:contents just removes their wrapper from the layout), so their panels still open from the menu and keep counting. */}
         {/* Phones keep the bar to the logo, credits, Ask AI and the picture (Hick's law); the streak shows on Home there. */}
-        <span className="hidden md:contents">
-          <StreakBadge />
-        </span>
-        <CreditsBadge />
+        {/* A streak and class credits mean nothing to an admin (they were always 0 and took two of ten buttons; audit A5). */}
+        {!isAdmin && <LearnerTally />}
         {/* Ask AI lives at the foot of the sidebar on a computer; search and the light/dark switch take its place here. When the admin's
             sidebar is too tall for the screen it comes back here instead (html[data-atom-top], set by AppSidebar; see .topbar-atom). */}
         <span className="topbar-atom contents md:hidden">
@@ -133,3 +130,4 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
     </>
   );
 }
+

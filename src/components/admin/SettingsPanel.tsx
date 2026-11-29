@@ -122,6 +122,9 @@ export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Pr
     [defs, q, onlyChanged, initial],
   );
   const changedCount = defs.filter((d) => (initial[d.key] ?? d.default) !== d.default).length;
+  const withRows = categories.filter((c) => defs.some((d) => d.category === c.id));
+  // From md up one area shows at a time beside a list of areas, instead of 73 controls on one 7,000px page (audit A6).
+  const current = active ?? withRows[0]?.id ?? null;
 
   return (
     <div className="space-y-6">
@@ -141,12 +144,6 @@ export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Pr
         >
           Only what I changed ({changedCount})
         </button>
-        {/* From md up the whole list shows, with these to jump around it. */}
-        {categories.map((c) => (
-          <a key={c.id} href={`#settings-${c.id}`} className="tap hidden items-center rounded-full px-3 py-1 text-small text-slate-400 hover:bg-slate-50/6 hover:text-slate-100 md:inline-flex">
-            {c.label}
-          </a>
-        ))}
       </div>
       {browsing && active === null && (
         <div className="grid grid-cols-2 gap-3 md:hidden">
@@ -177,11 +174,37 @@ export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Pr
           All settings
         </button>
       )}
+      <div className={browsing ? "md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-6" : ""}>
+      {browsing && (
+        <nav aria-label="Settings areas" className="sticky top-0 hidden md:block">
+          <ul className="grid gap-0.5">
+            {withRows.map((c) => {
+              const count = defs.filter((d) => d.category === c.id).length;
+              const here = current === c.id;
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    aria-current={here ? "page" : undefined}
+                    onClick={() => setActive(c.id)}
+                    className={`tap flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-small font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${here ? "bg-slate-50/10 text-slate-50" : "text-slate-400 hover:bg-slate-50/6 hover:text-slate-100"}`}
+                  >
+                    <span className="truncate">{c.label}</span>
+                    <span className="shrink-0 tabular-nums text-slate-500">{count}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+      <div className="space-y-6">
       {categories.map((c) => {
         const rows = shown.filter((d) => d.category === c.id);
         if (rows.length === 0) return null;
+        const visibility = browsing ? `${active === c.id ? "" : "hidden"} ${current === c.id ? "md:block" : "md:hidden"}` : "";
         return (
-          <section key={c.id} id={`settings-${c.id}`} className={`glass-surface p-5 ${browsing && active !== c.id ? "hidden md:block" : ""}`}>
+          <section key={c.id} id={`settings-${c.id}`} className={`glass-surface p-5 ${visibility}`}>
             <h2 className="text-title font-semibold text-slate-50">{c.label}</h2>
             <p className="text-small text-slate-500">{c.blurb}</p>
             <div className="mt-2 divide-y divide-slate-50/8">
@@ -193,6 +216,8 @@ export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Pr
         );
       })}
       {shown.length === 0 && <p className="text-small text-slate-500">No settings match that search.</p>}
+      </div>
+      </div>
     </div>
   );
 }

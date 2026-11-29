@@ -8,7 +8,7 @@
 .pp-card { margin-bottom: 12px; border-radius: 12px; background: var(--ss-accent-soft); }
 .pp-cal { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ss-accent); color: #1a140e; }
 .pp-list { display: flex; flex-direction: column; gap: 8px; }
-.pp-fill { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 12px; background: var(--ss-ink-2); opacity: 0.7; }
+.pp-fill { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 12px; background: var(--ss-ink-2); }
 .pp-fill[data-extra] { display: none; }
 .pp .ss-stage[data-layout='compact'] .pp-fill[data-extra] { display: flex; }
 .pp-phone { position: absolute; top: 96px; right: var(--gutter); box-shadow: var(--ss-shadow-satellite); }

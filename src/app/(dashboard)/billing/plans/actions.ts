@@ -1,4 +1,5 @@
 "use server";
+import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 
 import { runOnce } from "@/lib/idempotency";
 import bcrypt from "bcryptjs";
@@ -174,7 +175,7 @@ async function enrollSolo(
   expectedFirstPaymentCents?: number,
 ): Promise<EnrollPaymentPlanResult> {
 
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
 
   try {
     const plan = await createPaymentPlan(userId, cadence, term, zelleHandle, reservedScheduleId, reservedChunkIndex, typeof expectedFirstPaymentCents === "number" ? expectedFirstPaymentCents : undefined);
@@ -245,7 +246,7 @@ async function enrollFamily(
     throw error;
   }
 
-  const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+  const zelleHandle = getZelleHandle();
   try {
     const { plans, startPayment } = await createFamilyPlans({
       payerId: userId,
@@ -312,7 +313,7 @@ export async function enrollParentPlanAction(
       payerId: session.user.id,
       cadence: OFFERED_PLAN_CADENCE,
       term,
-      zelleHandle: process.env.ZELLE_HANDLE ?? "payments@yourplatform.com",
+      zelleHandle: getZelleHandle(),
       children: children.map((c) => ({ email: c.email, scheduleId: c.scheduleId, chunkIndex: c.chunkIndex })),
       includeSelf: Boolean(includeSelf),
       selfSlot: includeSelf && selfSlot ? { scheduleId: selfSlot.scheduleId, chunkIndex: selfSlot.chunkIndex } : null,
@@ -380,7 +381,7 @@ export async function confirmSwitchToFamilyAction(
 
   try {
     await consumeRateLimit(prisma, `family-plan:${session.user.id}`, { windowMinutes: 60, max: 8, message: "Too many tries. Please wait a while and try again." });
-    const zelleHandle = process.env.ZELLE_HANDLE ?? "payments@yourplatform.com";
+    const zelleHandle = getZelleHandle();
     const { plans, startPayment } = await createFamilyPlans({
       payerId: session.user.id,
       cadence: OFFERED_PLAN_CADENCE,

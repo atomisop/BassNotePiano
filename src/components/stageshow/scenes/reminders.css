@@ -5,7 +5,7 @@
 .rm-card { margin-bottom: 12px; border-radius: 12px; background: var(--ss-ink-2); transition: background 400ms ease; }
 .rm-card[data-on] { background: var(--ss-accent-soft); }
 .rm-tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ss-accent); color: #1a140e; }
-.rm-fill { display: flex; align-items: center; gap: 14px; height: 48px; margin-bottom: 8px; padding: 0 14px; border-radius: 12px; background: var(--ss-ink-2); opacity: 0.7; }
+.rm-fill { display: flex; align-items: center; gap: 14px; height: 48px; margin-bottom: 8px; padding: 0 14px; border-radius: 12px; background: var(--ss-ink-2); }
 .rm-fill[data-extra] { display: none; }
 .rm .ss-stage[data-layout='compact'] .rm-fill[data-extra] { display: flex; }
 .rm-phone { position: absolute; top: 96px; right: var(--gutter); box-shadow: var(--ss-shadow-satellite); }

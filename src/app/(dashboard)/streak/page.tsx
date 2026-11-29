@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, Map, Trophy, Video } from "@/components/ui/appIcons";
+import { Check } from "@/components/ui/appIcons";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DAILY_GOAL_SECONDS, etDayKey, getFingerPracticeStatus } from "@/lib/fingerPractice";
@@ -9,7 +9,6 @@ import { WideLayout } from "@/components/layout/PageLayouts";
 import { Eyebrow } from "@/components/ui/Card";
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PageBack } from "@/components/ui/BackLink";
@@ -90,15 +89,6 @@ export default async function StreakPage() {
             </div>
           </HeroBand>
 
-          <ActionTiles
-            title="Where to next"
-            items={[
-              { href: "/leaderboard", label: "Leaderboard", detail: "Minutes this week", icon: <Trophy /> },
-              { href: "/roadmap", label: "Roadmap", detail: "Your scales", icon: <Map /> },
-              { href: "/lessons", label: "Classes", detail: "Your live lessons", icon: <Video /> },
-            ]}
-            className="py-2"
-          />
 
           {/* Every practiced day: a column per week, Sunday at the top, today ringed. */}
           <section aria-label="Practice days" className={cn(QUIET_CARD, "p-5 md:p-6")}>

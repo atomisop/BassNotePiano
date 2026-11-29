@@ -44,6 +44,9 @@ export function PlanBillSheet({
           zelleHandle={zelleHandle}
           paymentId={installment.id}
           onSubmitPayment={submitPlanInstallmentPaymentAction.bind(null, installment.id)}
+          // The sheet opens by itself only for a first payment or one that came back rejected; a renewal that is simply open waits for
+          // the Pay button, so Pause, Change length and Cancel are not hidden behind it on every visit (audit S2).
+          startOpen={waitingForFirstPayment || installment.status === "REJECTED"}
           compact
         />
       ) : (

@@ -391,7 +391,7 @@ export function ContactSessions({
               <div className="min-w-0">
                 <p className={`text-body font-medium tabular-nums ${session.attended ? "text-slate-50" : "text-slate-400"}`}>
                   {session.day}
-                  {session.attended ? "" : <span className="text-amber-300"> (missed)</span>}
+                  {session.attended ? "" : <span className="text-yellow-300"> (missed)</span>}
                 </p>
                 {session.note && <p className="truncate text-small text-slate-500">{session.note}</p>}
               </div>

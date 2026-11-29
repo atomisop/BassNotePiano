@@ -153,7 +153,7 @@ export function MarketingNav() {
       <header
         className={[
           "fixed inset-x-0 top-0 z-40 transition-colors duration-500",
-          lifted ? "border-b border-slate-50/10 bg-slate-950/72 backdrop-blur-[20px] backdrop-saturate-[1.8]" : "border-b border-transparent",
+          lifted ? "border-b border-slate-50/10 bg-slate-950/94 backdrop-blur-[20px] backdrop-saturate-[1.8]" : "border-b border-transparent",
         ].join(" ")}
       >
         {/* HOMEPAGE REPLACEMENT: header-2's own "compact state on scroll" is

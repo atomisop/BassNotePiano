@@ -13,7 +13,7 @@ const VALUE_TONE: Record<Tone, string> = {
   default: "text-slate-100",
   muted: "text-slate-400",
   success: "text-emerald-400",
-  warning: "text-amber-300",
+  warning: "text-yellow-300",
   danger: "text-red-400",
   accent: "text-signal-fg",
 };
@@ -77,7 +77,7 @@ export function Fact({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col-reverse", className)}>
+    <div className={cn("flex min-w-0 flex-col-reverse justify-end", className)}>
       <dt className="mt-0.5 text-caption text-slate-500">{label}</dt>
       <dd className={cn("truncate font-medium tabular-nums", hero ? "text-headline font-semibold" : "text-body", VALUE_TONE[tone])}>{value}</dd>
     </div>
@@ -101,7 +101,7 @@ export function Meta({ items, className }: { items: (ReactNode | null | undefine
 }
 
 const CALLOUT_TONE = {
-  warning: "bg-amber-300/10 text-amber-200 ring-amber-300/20",
+  warning: "bg-yellow-300/10 text-yellow-300 ring-yellow-300/20",
   danger: "bg-red-400/10 text-red-300 ring-red-400/20",
   neutral: "bg-slate-50/5 text-slate-300 ring-slate-50/10",
 } as const;

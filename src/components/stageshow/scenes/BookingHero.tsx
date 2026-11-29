@@ -1,6 +1,6 @@
 'use client'
 
-import { Bar, Button, Collapse, Icon, LockScreen, Notification, Phone, Roll, Row, Stage, Text, Window, WALLPAPER, type Act } from '../kit'
+import { Bar, Button, Collapse, Icon, LockScreen, Notification, Phone, Roll, Row, DemoLine, Stage, Text, Window, WALLPAPER, type Act } from '../kit'
 import '../bnp-look.css'
 import './booking.css'
 
@@ -75,11 +75,7 @@ export function BookingHero() {
                 {SLOTS.map((slot) => (
                   <div key={slot.day} className="bh-slot" data-target={slot.target ? 'slot' : undefined}>
                     {slot.filler ? (
-                      <>
-                        <Bar w={34} h={7} tone={3} />
-                        <Bar w={58} h={7} tone={2} />
-                        <Bar w={52} h={24} r={12} tone={1} style={{ marginLeft: 'auto' }} />
-                      </>
+                      <DemoLine lead={slot.day} main={slot.time} end="Taken" style={{ flex: 1 }} />
                     ) : (
                       <>
                         <span className="bh-day">{slot.day}</span>
@@ -98,11 +94,12 @@ export function BookingHero() {
                     )}
                   </div>
                 ))}
-                {[0, 1].map((i) => (
-                  <div key={`f${i}`} className="bh-slot bh-slot--fill">
-                    <Bar w={34} h={7} tone={2} />
-                    <Bar w={i ? 46 : 62} h={7} tone={1} />
-                    <Bar w={52} h={24} r={12} tone={1} style={{ marginLeft: 'auto' }} />
+                {[
+                  ['Mon', '6:00 PM'],
+                  ['Wed', '5:00 PM'],
+                ].map(([day, time]) => (
+                  <div key={day} className="bh-slot bh-slot--fill">
+                    <DemoLine lead={day} main={time} end="Taken" style={{ flex: 1 }} />
                   </div>
                 ))}
               </div>

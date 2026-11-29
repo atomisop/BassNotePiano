@@ -42,7 +42,7 @@ const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_Yor
 export const metadata = { title: "Admin: Student" };
 
 type FactTone = "default" | "muted" | "warning" | "danger";
-const FACT_TONE: Record<FactTone, string> = { default: "text-slate-100", muted: "text-slate-400", warning: "text-amber-300", danger: "text-red-400" };
+const FACT_TONE: Record<FactTone, string> = { default: "text-slate-100", muted: "text-slate-400", warning: "text-yellow-300", danger: "text-red-400" };
 
 /**
  * A `Fact` (value over its label) with one more quiet line under the label that belongs to it. Badges and buttons under a fact are
@@ -145,7 +145,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
         scholarshipPercent > 0 && plan.term === "TERM_6" ? `Scholarship ${scholarshipPercent}%` : null,
         discountPercent > 0 ? `Discount ${discountPercent}%` : null,
         // Not started yet is news, so it keeps the accent.
-        startsLater && plan.startsAt ? <span className="text-signal-fg">Starts {when(plan.startsAt).replace(/, \d+:\d+ [AP]M$/, "")}</span> : null,
+        startsLater && plan.startsAt ? <span className="text-slate-200">Starts {when(plan.startsAt).replace(/, \d+:\d+ [AP]M$/, "")}</span> : null,
       ]
     : [];
   const facts: { label: string; value: string; tone: FactTone; wide?: boolean; extra?: ReactNode }[] = [

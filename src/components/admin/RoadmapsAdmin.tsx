@@ -133,7 +133,7 @@ function RoadmapCard({ roadmap: r, first, last }: { roadmap: AdminRoadmap; first
               {/* One tap to this scale's lessons, to add the first ones or change them. */}
               <Link
                 href={`/admin/lessons?scale=${s.slug}`}
-                className={`tap inline-flex items-center text-caption underline underline-offset-4 hover:text-slate-200 ${s.lessons === 0 ? "text-signal-fg" : "text-slate-500"}`}
+                className={`tap inline-flex min-h-6 items-center text-caption underline underline-offset-4 hover:text-slate-200 ${s.lessons === 0 ? "text-slate-300" : "text-slate-500"}`}
               >
                 {s.lessons === 0 ? "No lessons yet, add them" : `${s.lessons} lesson${s.lessons === 1 ? "" : "s"}`}
               </Link>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ArrowRight } from "@/components/ui/appIcons";
+import { ArrowRight, ChevronRight } from "@/components/ui/appIcons";
 import { toast } from "@/components/ui/Toaster";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
@@ -141,7 +141,7 @@ function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }
       )}
       {preview.plans.length === 0 && preview.classes.length === 0 && <p className="text-small text-slate-400">Nobody is on this time any more. It just moves.</p>}
       {blocked && (
-        <ul className="grid gap-1 text-small text-amber-300">
+        <ul className="grid gap-1 text-small text-yellow-300">
           {preview.problems.map((p) => (
             <li key={p}>{p}</li>
           ))}
@@ -392,44 +392,42 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
 
   return (
     <div className="space-y-4">
-      {/* The week as seven days: tap one to open its window, where its times are turned off, edited or added. */}
-      <ul className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      {/* The week as seven rows, each day's times written out, so the schedule is readable without opening anything (audit A10). A tap
+          opens the day, where its times are turned off, edited or added. */}
+      <ul className="overflow-hidden rounded-card bg-neu-base shadow-raised-low">
         {WEEK_ORDER.map((day) => {
           const dayRows = rowsOf(day);
-          const live = dayRows.filter((r) => r.active).length;
+          const liveRows = dayRows.filter((r) => r.active);
+          const live = liveRows.length;
           const booked = dayRows.reduce((n, r) => n + r.upcomingBookings, 0);
           return (
-            <li key={day}>
+            <li key={day} className="border-t border-slate-50/8 first:border-t-0">
               <button
                 type="button"
                 onClick={() => openWindow(day)}
                 aria-label={`${DAY_LABELS[day]}: ${live} ${live === 1 ? "time" : "times"}${booked > 0 ? `, ${booked} booked` : ""}. Open`}
-                className={cn(
-                  "tap flex w-full flex-col items-center gap-1.5 rounded-control py-3 ring-1 ring-inset transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  live > 0 ? "bg-signal/10 ring-signal/25 hover:bg-signal/16" : "bg-slate-50/4 ring-slate-50/8 hover:bg-slate-50/7",
-                )}
+                className="tap group flex min-h-14 w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <span className={cn("text-caption font-medium", live > 0 ? "text-signal-fg" : "text-slate-500")}>{DAY_LABELS[day].slice(0, 3)}</span>
-                <span className={cn("text-title font-semibold tabular-nums", live > 0 ? "text-slate-50" : "text-slate-600")}>{live}</span>
-                <span aria-hidden className="flex h-1.5 items-center gap-0.5">
+                <span className={cn("w-24 shrink-0 text-body font-semibold", live > 0 ? "text-slate-50" : "text-slate-500")}>{DAY_LABELS[day]}</span>
+                <span className="min-w-0 flex-1 text-small">
                   {live === 0 ? (
-                    <span className="h-1 w-1 rounded-full bg-slate-50/15" />
+                    <span className="text-slate-500">No classes</span>
                   ) : (
-                    <>
-                      {Array.from({ length: Math.min(live, 4) }, (_, k) => (
-                        <span key={k} className="h-1.5 w-1.5 rounded-full bg-signal" />
-                      ))}
-                      {/* Four dots at most: a plus says there are more than the dots show. */}
-                      {live > 4 && <span className="text-[10px] font-semibold leading-none text-signal-fg">+</span>}
-                    </>
+                    <span className="text-slate-300">
+                      {liveRows
+                        .map((r) => `${formatTimeLabel(r.startTime)} to ${formatTimeLabel(endTimeFromDuration(r.startTime, r.durationMin))}${r.seats > 1 ? ` (${r.seats} seats)` : ""}`)
+                        .join(", ")}
+                    </span>
                   )}
                 </span>
+                {booked > 0 && <span className="shrink-0 text-small tabular-nums text-slate-500">{booked} booked</span>}
+                <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="px-1 text-small text-slate-500">Tap a day to see its times, turn one off, edit it or add a weekly time.</p>
+      <p className="px-1 text-small text-slate-500">Tap a day to turn a time off, edit it or add a weekly time.</p>
 
       <Dialog
         open={openDay !== null}

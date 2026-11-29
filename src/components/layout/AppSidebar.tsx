@@ -14,6 +14,7 @@ import { ADMIN_HUBS, hubWaiting, locateAdminPage, type AdminNavBadges, type Admi
 import { HUB_ICON } from "@/components/admin/AdminNav";
 import { atomHiddenOn, openAtom } from "@/lib/atomTrigger";
 import { SlidingPill, useActiveRect } from "@/components/ui/SlidingPill";
+import { WaitingDot } from "@/components/ui/CountBadge";
 import { SidebarToggle } from "@/components/layout/SidebarToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useLinkedChildren } from "@/components/parent/useLinkedChildren";
@@ -67,9 +68,10 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
   const base = kids.length > 0 ? withParentMode(GROUPS) : GROUPS;
   // The admin's six sections sit under Website as one more group, so the admin pages need no second menu of their own on a computer.
   const adminHub = pathname.startsWith("/admin") ? locateAdminPage(pathname)?.hub.id ?? "overview" : null;
+  // The admin's own sections come first; the student screens (still useful to see what a student sees) sit under them as one quiet
+  // group, so the owner's sidebar is not a student app with the admin tacked on (audit A5, 2026-11-28).
   const groups: { title: string; items: Item[] }[] = isAdmin
     ? [
-        ...base,
         {
           title: "Admin",
           items: ADMIN_HUBS.map((hub) => ({
@@ -81,6 +83,8 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
             flyout: hub.pages.length > 1 ? { title: hub.label, pages: hub.pages } : undefined,
           })),
         },
+        { title: "Student view", items: base.filter((g) => g.title !== "More").flatMap((g) => g.items) },
+        ...base.filter((g) => g.title === "More"),
       ]
     : base;
   useEffect(() => setMounted(true), []);
@@ -202,7 +206,7 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
         </Link>
         <SidebarToggle />
       </div>
-      <SlidingPill rect={sel} />
+      <SlidingPill rect={sel} tone={isAdmin ? "soft" : "solid"} />
       {groups.map((group) => (
         <div key={group.title} className="sb-group relative z-10">
           <p className="sb-group-title px-2.5 pb-1.5 text-small font-medium text-slate-500">{group.title}</p>
@@ -241,7 +245,9 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                     className={`sb-item group/sb press-soft relative flex h-10 items-center gap-3 rounded-xl px-3 text-small font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       active
                         ? // Until the pill has been measured (the server's first paint) the open page carries its own orange fill, so its dark label is never alone on the dark ground.
-                          `text-signal-ink ${sel ? "" : "bg-signal"}`
+                          isAdmin
+                          ? `text-slate-50 ${sel ? "" : "bg-slate-50/10"}`
+                          : `text-signal-ink ${sel ? "" : "bg-signal"}`
                         : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100"
                     }`}
                   >
@@ -253,7 +259,11 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                         <Kbd keys={goKeysFor(item.href) ?? []} className="opacity-0 transition-opacity group-hover/sb:opacity-100 group-focus-visible/sb:opacity-100" />
                       </span>
                     )}
-                    {badge > 0 && (
+                    {badge > 0 && isAdmin && (
+                      // One number lives on the Overview (Needs you); the menu only says that something is waiting (audit A2).
+                      <WaitingDot label={`${badge} waiting`} className="sb-badge sb-dot ml-auto" />
+                    )}
+                    {badge > 0 && !isAdmin && (
                       <span className={`sb-badge ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-small font-bold ${active ? "bg-[rgb(var(--signal-ink))] text-slate-50" : "bg-signal text-slate-950"}`}>
                         {badge > 9 ? "9+" : badge}
                       </span>

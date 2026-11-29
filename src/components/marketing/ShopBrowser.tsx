@@ -87,14 +87,14 @@ export function ShopBrowser({ products }: { products: ShopProduct[] }) {
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="group" aria-label="Type" className="-m-3 flex gap-2 overflow-x-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Type" className="-m-3 flex gap-2 overflow-x-auto p-3 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] sm:[mask-image:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {CATEGORIES.map((c) => (
             <Chip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>
               {c.label}
             </Chip>
           ))}
         </div>
-        <div role="group" aria-label="Price" className="-m-3 flex gap-2 overflow-x-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Price" className="-m-3 flex gap-2 overflow-x-auto p-3 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] sm:[mask-image:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {PRICE_BANDS.map((b) => (
             <Chip key={b.id} active={band === b.id} onClick={() => setBand(b.id)}>
               {b.label}

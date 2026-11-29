@@ -50,12 +50,12 @@ function formatTimeLabel(hhmm: string): string {
 /** Later classes shown before "Show N more" (DESIGN.md, Hierarchy 9). */
 const LATER_SHOWN = 3;
 
-/** The hero's two big parts: "Wednesday, Nov 12" and "6:00 PM", in the viewer's own clock like formatDateTime. */
-function classDay(iso: string, timeZone?: string) {
-  return new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", timeZone });
+/** The hero's two big parts: "Wednesday, Nov 12" and "6:00 PM ET", in the studio's Eastern time like formatDateTime. */
+function classDay(iso: string, _timeZone?: string) {
+  return new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/New_York" });
 }
-function classTime(iso: string, timeZone?: string) {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" });
+function classTime(iso: string, _timeZone?: string) {
+  return `${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
 }
 
 /**
