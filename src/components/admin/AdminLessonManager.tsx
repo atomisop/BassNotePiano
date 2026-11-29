@@ -432,7 +432,8 @@ export function AdminLessonManager({
                     type="button"
                     onClick={() => setDeletingId(lesson.id)}
                     aria-label={`Delete ${lesson.title}`}
-                    className={buttonVariants({ variant: "ghost", size: "iconSm", className: "text-red-300 hover:text-red-200" })}
+                    // Quiet until pointed at (audit G16, DESIGN.md "destructive quiet"): five red bins down the list drew the eye first.
+                    className={buttonVariants({ variant: "ghost", size: "iconSm", className: "text-slate-500 hover:text-red-300 focus-visible:text-red-300" })}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

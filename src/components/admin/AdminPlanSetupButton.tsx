@@ -247,7 +247,8 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
 
   const field = "min-h-11 w-full min-w-0 rounded-xl bg-neu-base px-3.5 py-2 text-body text-slate-100 shadow-pressed-low";
   // Chips turn solid orange when picked; data-no-lens keeps the glass lens (attached while they are plain) from painting over that.
-  const chip = (on: boolean) => `tap rounded-lg px-3 py-2 text-small font-medium ${on ? "bg-signal text-slate-950" : "bg-neu-base text-slate-200 shadow-raised-low"}`;
+  // A picked chip is cream-ringed, not orange: orange stays for the one "Set up plan" button (audit G19: four orange fills at once).
+  const chip = (on: boolean) => `tap rounded-lg px-3 py-2 text-small font-medium ${on ? "bg-slate-50/12 text-slate-50 ring-2 ring-inset ring-slate-50/70" : "bg-neu-base text-slate-200 shadow-raised-low"}`;
   const byDay = DAYS.map((day, i) => ({ day, items: slots.filter((s) => s.dayOfWeek === i) })).filter((g) => g.items.length > 0);
   const laterDates = slot?.dates.slice(4) ?? [];
   const ready = Boolean(preview) && !busy && !ctx?.blocked && (!heldForOther || takeHeld) && (!lowering || replaceScholarship);
@@ -455,7 +456,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
                 <div className="flex gap-1.5">
                   {ctx.terms.map((t) => (
                     <button key={t.term} type="button" data-no-lens="" aria-pressed={term === t.term} onClick={() => setTerm(t.term)} className={`${chip(term === t.term)} flex-1`}>
-                      {t.term === "MONTHLY" ? "1 mo" : t.term === "TERM_3" ? "3 mo" : "6 mo"}
+                      {t.term === "MONTHLY" ? "1 Month" : t.term === "TERM_3" ? "3 Months" : "6 Months"}
                     </button>
                   ))}
                 </div>

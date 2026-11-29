@@ -10,7 +10,7 @@ import { locateAdminPage } from "@/lib/adminNav";
 const SECTION_NAMES: Record<string, string> = {
   dashboard: "Home",
   practice: "Practice",
-  lessons: "Online lessons",
+  lessons: "Lessons", // the same word as the page title and the menu (audit G18)
   friends: "Friends",
   messages: "Messages",
   account: "Settings",

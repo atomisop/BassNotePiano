@@ -229,7 +229,12 @@ export function ClassBookingClient({
   }
 
   const occurrenceGroups = useMemo(() => groupOccurrencesByWeek(displayRows), [displayRows]);
-  const upcoming = useMemo(() => bookings.filter((b) => b.status === "SCHEDULED").sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)), [bookings]);
+  // A class still marked scheduled after it ended (nobody marked it yet) is not upcoming (audit G18: last week's classes were listed and
+  // counted). One in progress stays for its hour.
+  const upcoming = useMemo(() => {
+    const since = Date.now() - 60 * 60 * 1000;
+    return bookings.filter((b) => b.status === "SCHEDULED" && new Date(b.scheduledAt).getTime() > since).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  }, [bookings]);
   const history = useMemo(() => bookings.filter((b) => b.status !== "SCHEDULED"), [bookings]);
   const historyGroups = useMemo(() => groupByMonth(history), [history]);
 

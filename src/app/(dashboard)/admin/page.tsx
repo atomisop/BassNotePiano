@@ -88,6 +88,7 @@ function MoneyFigure({ href, value, label, hint, bars }: { href: string; value: 
     <li className="min-w-0">
       <Link
         href={href}
+        data-no-lens
         className="press group flex h-full min-w-0 flex-col rounded-card bg-neu-base p-3 shadow-raised-low transition hover:shadow-raised-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
       >
         <span className="truncate text-headline font-bold leading-none tabular-nums text-slate-50">{value}</span>

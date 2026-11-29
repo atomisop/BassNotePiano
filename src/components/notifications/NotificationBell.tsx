@@ -643,7 +643,9 @@ export function NotificationBell() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={FADE}
-                  className="absolute inset-0 bg-scrim/40"
+                  // A dark scrim in both themes (audit G17: the light scrim washed the page behind to grey); the panel is the app's own
+                  // card surface, nearly solid as a dialog, instead of a flat grey sheet.
+                  className="absolute inset-0 bg-black/35"
                   onClick={() => setOpen(false)}
                   aria-hidden
                 />
@@ -658,7 +660,7 @@ export function NotificationBell() {
                   aria-modal="true"
                   aria-label="Inbox"
                   style={{ willChange: "transform" }}
-                  className="relative flex h-full w-[94%] max-w-md flex-col border-l border-ink/10 bg-surface min-[420px]:w-[86%]"
+                  className="relative flex h-full w-[94%] max-w-md flex-col border-l border-ink/10 bg-neu-base shadow-raised-high min-[420px]:w-[86%]"
                 >
                 <div className="flex items-center gap-4 border-b border-ink/10 px-6 py-5">
                   <button

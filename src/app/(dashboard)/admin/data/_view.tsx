@@ -9,7 +9,7 @@ import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/admin
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
 
-// Each view is an icon, the chosen one with its word (the same control as Payments and Schedule).
+// The four views, picked from a small "Show:" menu (the same control as a list's status filter).
 const TABS = [
   { value: "scales", label: "Scales", icon: <Music2 /> },
   { value: "people", label: "People", icon: <Users /> },
@@ -40,7 +40,8 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
       <h1 className="sr-only">Data</h1>
 
       <div className="mt-3">
-        <AdminFilterTabs label="Data views" iconOnly items={TABS.map((t) => ({ label: t.label, icon: t.icon, href: `/admin/security?section=data&tab=${t.value}`, active: tab === t.value }))} />
+        {/* A "Show:" menu, not a third row of tabs under Setup's and System's (audit G15, ADMIN-PATTERN.md). */}
+        <AdminFilterTabs label="Data views" desktop="compact" mobile="select" items={TABS.map((t) => ({ label: t.label, icon: t.icon, href: `/admin/security?section=data&tab=${t.value}`, active: tab === t.value }))} />
       </div>
 
       <div className="mt-4">

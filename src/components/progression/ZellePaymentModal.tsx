@@ -12,6 +12,7 @@ import { normalizePhone, PHONE_HELP } from "@/lib/phone";
 import { checkPaymentPhoneAction, getPaymentPhoneStateAction, saveNumberToAccountAction, savePaymentPhoneAction } from "@/app/(dashboard)/billing/payment-phone-actions";
 import type { PaymentPhoneCheck } from "@/lib/paymentPhone";
 import { buttonVariants } from "@/components/ui/button";
+import { MISSING_ZELLE_HANDLE } from "@/lib/zelleHandleText";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { toast } from "@/components/ui/Toaster";
 import { Check, X } from "@/components/ui/appIcons";
@@ -90,6 +91,7 @@ export function ZellePaymentModal({
   onPrecheck,
   onSubmit,
 }: ZellePaymentModalProps) {
+  const noHandle = zelleHandle === MISSING_ZELLE_HANDLE;
   const [step, setStep] = useState<Step>(paymentId ? "loading" : "instructions");
   const [phoneInput, setPhoneInput] = useState("");
   // The account has no number yet: typed twice, like a password, and saved to the account as well.
@@ -465,17 +467,20 @@ export function ZellePaymentModal({
 
                     <div className="mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 bg-neu-base shadow-raised-low">
                       <div className="min-w-0">
-                        <p className="truncate font-mono text-body text-slate-100">{zelleHandle}</p>
-                        <p className="text-caption text-slate-500">Send to this Zelle email or phone</p>
+                        <p className={`truncate text-body text-slate-100 ${noHandle ? "" : "font-mono"}`}>{zelleHandle}</p>
+                        {!noHandle && <p className="text-caption text-slate-500">Send to this Zelle email or phone</p>}
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleCopyHandle}
-                        aria-label="Copy the Zelle email or phone"
-                        className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0 text-slate-50" })}
-                      >
-                        {copied ? "Copied" : "Copy"}
-                      </button>
+                      {/* Nothing to copy when the studio's address is not set (audit G19): the row says so, with no Copy button. */}
+                      {!noHandle && (
+                        <button
+                          type="button"
+                          onClick={handleCopyHandle}
+                          aria-label="Copy the Zelle email or phone"
+                          className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0 text-slate-50" })}
+                        >
+                          {copied ? "Copied" : "Copy"}
+                        </button>
+                      )}
                     </div>
 
 

@@ -179,17 +179,14 @@ function PracticeStrip({ practice }: { practice: CustomerProfileData["practice"]
         <Fact label="Streak" value={`${practice.streak} ${practice.streak === 1 ? "day" : "days"}`} tone={practice.streak > 0 ? "default" : "muted"} />
         <Fact label="Last full day" value={practice.lastDoneDay ? formatPracticeDay(practice.lastDoneDay) : "Never"} tone={practice.lastDoneDay ? "default" : "muted"} />
       </Facts>
-      <ul className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-50/8 pt-4" aria-label="Daily practice, last 30 days, oldest first">
+      {/* The dots are a picture for the eye; a screen reader gets the sentence under them, not 30 lines of "missed" (audit G19). */}
+      <ul aria-hidden className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-50/8 pt-4">
         {practice.strip.map((d) => (
           <li
             key={d.day}
             title={`${formatPracticeDay(d.day)}: ${d.state === "done" ? "10 minutes done" : d.state === "partial" ? `${Math.floor(d.seconds / 60)} min` : "no practice"}`}
             className={`h-4 w-4 rounded-full ${PRACTICE_DOT[d.state]}`}
-          >
-            <span className="sr-only">
-              {formatPracticeDay(d.day)} {d.state}
-            </span>
-          </li>
+          />
         ))}
       </ul>
       <p className="mt-2 text-caption text-slate-500">

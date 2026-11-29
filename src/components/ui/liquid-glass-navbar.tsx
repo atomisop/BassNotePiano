@@ -528,7 +528,8 @@ export function LiquidNavbar({
   React.useEffect(() => {
     const el = dropRef.current
     if (!el || water || !bend || plain) return
-    const handle = liquidGlass(el, { scale: -10, chroma: 0, border: 0.2, blur: 0, saturate: 1.15, fallbackBlur: 0 })
+    // A gentle bend (audit G11): at -10 the rim drew bright dashed arcs at both ends of the capsule, like brackets around the path.
+    const handle = liquidGlass(el, { scale: -5, chroma: 0, border: 0.12, blur: 0, saturate: 1.15, fallbackBlur: 0 })
     lensRef.current = { handle, w: el.offsetWidth, at: 0 }
     // The pill itself bends the page behind its rim the same way, with no colour fringe, and stays frosted (the owner, 2026-11-29).
     const glass = glassRef.current

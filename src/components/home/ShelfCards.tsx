@@ -20,7 +20,9 @@ export function PathCard({ step, code, title, done, open, current, slug }: { ste
       className={cn(
         SHELF_CARD_CLASS,
         "min-h-36",
-        current && "bg-signal/10 ring-2 ring-inset ring-signal/50 hover:bg-signal/14",
+        // The orange tint goes over the card's own frost, never instead of it (audit G19: a bare 10% tint let the photo through, so the
+        // step you are on was the least readable card in the row).
+        current && "bg-[linear-gradient(rgb(var(--signal)/0.12),rgb(var(--signal)/0.12))] ring-2 ring-inset ring-signal/50",
       )}
     >
       <span

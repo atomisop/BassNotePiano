@@ -111,24 +111,29 @@ export default async function ParentPage() {
           </section>
         )}
 
-        <ActionTiles
-          title="What do you want to do?"
-          items={[
-            { href: "/billing/plans?who=parent", label: "Start a plan", detail: "For a child", icon: <CreditCard /> },
-          ]}
-        />
+        {/* Paying for a child comes once a child is linked (audit G13: the page offered a plan before anyone was there to pay for). */}
+        {children.length > 0 && (
+          <ActionTiles
+            title="What do you want to do?"
+            items={[{ href: "/billing/plans?who=parent", label: "Start a plan", detail: "For a child", icon: <CreditCard /> }]}
+          />
+        )}
       </div>
 
-      {/* Two columns from lg (children beside the link form), so a computer screen is not one narrow strip (2026-11-02 audit). */}
+      {children.length === 0 ? (
+        // No child yet: the link form IS the page, one card in one column (audit G13: a 140px empty card beside the form looked broken).
+        <section className="mt-6 max-w-xl rounded-card bg-neu-base p-5 shadow-raised-low md:p-6" aria-label="Add a child">
+          <h2 className="mb-4 text-title font-semibold text-slate-50">Link your child&apos;s account</h2>
+          <ParentLinksPanel />
+        </section>
+      ) : (
+      // Two columns from lg (children beside the link form), so a computer screen is not one narrow strip (2026-11-02 audit).
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8">
       <section className="mt-6" aria-label="Your children">
         <h2 className="flex items-center gap-1 px-1 text-caption font-medium text-slate-500">
           <span className="uppercase tracking-caps">Your children</span>
         </h2>
-        {children.length === 0 ? (
-          <p className="mt-3 rounded-card bg-neu-base p-5 text-small text-slate-500 shadow-raised-low">No linked children yet. Add one with the form.</p>
-        ) : (
-          // One row per child: the name and the one fact that matters (their next class), the rest a quiet line, the whole row opens them.
+        {/* One row per child: the name and the one fact that matters (their next class), the rest a quiet line, the whole row opens them. */}
           <ul className="mt-3 divide-y divide-slate-50/8 overflow-hidden rounded-card bg-neu-base shadow-raised-low">
             {children.map((c) => {
               const owes = bills.some((b) => b.childIds.includes(c.childId) && b.status !== "PENDING_REVIEW");
@@ -164,7 +169,6 @@ export default async function ParentPage() {
               );
             })}
           </ul>
-        )}
       </section>
 
       <section className="mt-8 rounded-card bg-neu-base p-5 shadow-raised-low lg:mt-6" aria-label="Add or manage children">
@@ -172,6 +176,7 @@ export default async function ParentPage() {
         <ParentLinksPanel />
       </section>
       </div>
+      )}
     </WideLayout>
   );
 }

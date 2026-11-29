@@ -328,10 +328,16 @@ export function ScheduleClient({
           {nextState.confirming && nextState.canChange ? (
             skipConfirm(next, nextState.busy)
           ) : (
-            <CardFoot className="mt-0 justify-between border-t-0 pt-3">
-              {/* The rare jobs (asking support, skipping) sit in one quiet menu, Skip last and red, so the row fits on a phone and the
-                  everyday buttons on the right stay the obvious ones. */}
-              <ActionMenu label="More">
+            <CardFoot className="mt-0 border-t-0 pt-3">
+              {/* One row on the right: the everyday button (Add to calendar, or Join when it is time) and one quiet More menu holding
+                  Move, asking support and Skip (last and red), the same menu every later class has (audit G19: More, a bare Move and
+                  a pill were three button styles in one row). */}
+              <ActionMenu label="More" align="right">
+                {nextState.canChange && canReschedule && (
+                  <Link href={`/lessons?tab=extra&move=${next.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                    Move this week
+                  </Link>
+                )}
                 <MessageSupportButton
                   bookingId={next.id}
                   onError={(message) => setSupportError(message ? { id: next.id, message } : null)}
@@ -343,21 +349,14 @@ export function ScheduleClient({
                   </button>
                 )}
               </ActionMenu>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {nextState.canChange && canReschedule && (
-                  <Link href={`/lessons?tab=extra&move=${next.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                    Move
-                  </Link>
-                )}
-                {nextState.calendarHref && (
-                  <a href={nextState.calendarHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                    Add to calendar
-                  </a>
-                )}
-                {nextState.joinNow && (
-                  <JoinClassButton href={next.discordUrl ?? DISCORD_INVITE_URL} bookingId={next.id} className={buttonVariants({ variant: "primary", size: "sm" })} />
-                )}
-              </div>
+              {nextState.calendarHref && (
+                <a href={nextState.calendarHref} className={buttonVariants({ variant: nextState.joinNow ? "secondary" : "primary", size: "sm" })}>
+                  Add to calendar
+                </a>
+              )}
+              {nextState.joinNow && (
+                <JoinClassButton href={next.discordUrl ?? DISCORD_INVITE_URL} bookingId={next.id} className={buttonVariants({ variant: "primary", size: "sm" })} />
+              )}
               {supportError?.id === next.id && <p role="alert" className="basis-full text-right text-small text-red-400">{supportError.message}</p>}
             </CardFoot>
           )}

@@ -119,7 +119,15 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
   // An old unpaid or rejected bill on a plan the scholarship now covers in full is not owed any more: no Pay, no Resubmit.
   const noLongerOwed = (p: Payment) =>
     (p.status === "AWAITING_TRANSFER" || p.status === "REJECTED") && p.purpose === "PAYMENT_PLAN_INSTALLMENT" && isCoveredPlan(p.paymentPlan?.installmentAmountCents);
-  const dateOf = (payment: Payment) => new Date(payment.createdAt).toLocaleDateString("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric" });
+  // The date a person cares about (audit G18): a paid bill shows the day it was paid, the same day its receipt says; an open plan bill
+  // shows when it is due ("Due Dec 5"), not the day it opened, which read as already late; anything else the day it was made.
+  const day = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric" });
+  const dateOf = (payment: Payment) => {
+    if (payment.status === "VERIFIED") return day(payment.reviewedAt ?? payment.updatedAt);
+    const open = payment.status === "AWAITING_TRANSFER" || payment.status === "REJECTED";
+    if (open && payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlan?.nextDueDate) return `Due ${day(payment.paymentPlan.nextDueDate)}`;
+    return day(payment.createdAt);
+  };
 
   // The screen's one fact, in this order: a bill this person can pay right now (Pay is then one tap, at the top), a payment
   // we are still checking, or else the last thing they paid, with its receipt.

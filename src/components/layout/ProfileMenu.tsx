@@ -92,7 +92,6 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
       <button
         ref={triggerRef}
         type="button"
-        aria-label={appExtras && phoneBadge > 0 ? `Your account, ${phoneBadge} new` : "Your account"}
         aria-expanded={open}
         data-tour="nav-profile"
         onClick={() => setOpen((v) => !v)}
@@ -104,6 +103,10 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
               } ${triggerClassName ?? ""}`
         }
       >
+        {/* The name is text, so "new" can be said on phones only, where the menu really holds the bell (audit G19: a computer heard
+            "1 new" while its menu had nothing new). */}
+        <span className="sr-only">Your account</span>
+        {appExtras && phoneBadge > 0 && <span className="sr-only md:hidden">, {phoneBadge} new</span>}
         <span className="block h-full w-full overflow-hidden rounded-full bg-slate-50/10 shadow-pressed-low">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- data URI, next/image can't optimize it

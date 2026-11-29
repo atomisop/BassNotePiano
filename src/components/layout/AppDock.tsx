@@ -113,8 +113,15 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
 
   function isActive(item: { href: string }) {
     const at = pendingHref ?? pathname;
-    // A scale's page belongs to the Roadmap tab.
-    return at === item.href || (item.href === "/roadmap" && at.startsWith("/scales/")) || (item.href === "/admin" && at.startsWith("/admin/"));
+    // Each page lights the tab it belongs to (audit G19: on Plans, receipts and Practice the dock said Home). A scale's page and Practice
+    // are the Roadmap's; the leaderboard is Friends'; billing, the profile, mail and parent mode live under Settings.
+    const under = (prefixes: string[]) => prefixes.some((p) => at === p || at.startsWith(`${p}/`));
+    if (at === item.href) return true;
+    if (item.href === "/roadmap") return under(["/scales", "/practice", "/streak"]);
+    if (item.href === "/friends") return under(["/leaderboard", "/messages"]);
+    if (item.href === "/account") return under(["/billing", "/profile", "/mail", "/parent", "/about", "/support"]);
+    if (item.href === "/admin") return at.startsWith("/admin/");
+    return false;
   }
   const active = items.findIndex(isActive);
 
@@ -160,7 +167,7 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
           defaultActive={Math.max(active, 0)}
           tone={themeMode(resolvedTheme) === "dark" ? "dark" : "light"}
           linkComponent={Link}
-          ariaLabel="Primary"
+          ariaLabel="Tabs"
           selector={NAV_SELECTOR}
           bend={NAV_BEND}
         />

@@ -4092,3 +4092,25 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 [role="alertdialog"] {
   --neu-alpha: 0.96;
 }
+
+/* The computer's top bar in light mode (audit G11): at the navbar's own 14% tint, words scrolling under the pill and the photo's black
+   ceiling lamps read through the path. A denser tint keeps the pill's frost and bend, and what is under it stays out of the way. */
+.topbar-nimbus[data-tone="light"]:not([data-plain]) {
+  --n-tint: rgba(255, 255, 255, 0.72);
+}
+.topbar-nimbus[data-tone="dark"]:not([data-plain]) {
+  --n-tint: rgba(12, 10, 9, 0.62);
+}
+
+/* The sign-in card's corners (audit G12): the app's squircle rule shaped its fill while its rim highlight followed a round corner, so a
+   second outline floated at each corner. Round everywhere on the card, as on the navbar. */
+[data-auth-card],
+[data-auth-card] * {
+  corner-shape: round;
+}
+
+/* On a scale picture the orange "You're here" sat on bright guitar strings (audit G19). Words on a picture are cream with their shadow;
+   the dot beside them keeps the orange. */
+.scale-art-card .text-signal-fg {
+  color: rgb(250 246 238);
+}

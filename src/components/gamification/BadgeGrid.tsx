@@ -69,10 +69,23 @@ const lockedTileVariants = {
 export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
   const prefersReducedMotion = useReducedMotion();
   const [selected, setSelected] = useState<string | null>(null);
+  // Show a few, fold the rest (DESIGN.md, Hierarchy; audit G19: 18 identical padlocks): each category shows what was earned and the next
+  // one to earn, and "Show all" opens the rest.
+  const [all, setAll] = useState(false);
+  const hiddenCount = all
+    ? 0
+    : CATEGORY_ORDER.reduce((sum, category) => {
+        const badges = BADGES.filter((b) => b.category === category);
+        const firstLocked = badges.findIndex((b) => !earnedCodes.has(b.code));
+        return sum + badges.filter((b, i) => !earnedCodes.has(b.code) && i !== firstLocked).length;
+      }, 0);
   return (
     <div className="space-y-3">
       {CATEGORY_ORDER.map((category) => {
-        const badges = BADGES.filter((b) => b.category === category);
+        const inCategory = BADGES.filter((b) => b.category === category);
+        const firstLocked = inCategory.findIndex((b) => !earnedCodes.has(b.code));
+        const badges = all ? inCategory : inCategory.filter((b, i) => earnedCodes.has(b.code) || i === firstLocked);
+        if (badges.length === 0) return null;
         const shown = badges.find((b) => b.code === selected) ?? null;
         return (
           <div key={category}>
@@ -132,6 +145,16 @@ export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
           </div>
         );
       })}
+      {(all || hiddenCount > 0) && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          className="tap inline-flex items-center text-small font-semibold text-slate-300 hover:text-slate-50"
+        >
+          {all ? "Show fewer" : `Show all badges (${hiddenCount} more to earn)`}
+        </button>
+      )}
     </div>
   );
 }
