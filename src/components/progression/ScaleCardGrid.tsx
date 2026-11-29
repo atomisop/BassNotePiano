@@ -67,9 +67,11 @@ export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFr
               )}
             >
               {artBase && <ScaleArt src={`${artBase}/${scale.scaleGroup.slug}.jpg`} locked={locked} />}
-              <div className="flex items-start justify-between gap-3">
-                <p className="pt-0.5 text-caption font-medium uppercase tracking-caps text-slate-500">{scale.scaleGroup.code}</p>
-                {state && <ScaleStateLabel state={state} className="shrink-0" />}
+              {/* When the card is too narrow for both on one line (four columns beside the notices column), the state drops under the
+                  scale number instead of being cut off. */}
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <p className="whitespace-nowrap pt-0.5 text-caption font-medium uppercase tracking-caps text-slate-500">{scale.scaleGroup.code}</p>
+                {state && <ScaleStateLabel state={state} className="whitespace-nowrap" />}
               </div>
 
               <h3 className={cn("mt-1 text-title font-semibold text-balance", locked ? "text-slate-400" : "text-slate-50")}>
