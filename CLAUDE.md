@@ -792,7 +792,7 @@ drives both bars. A capsule selector turns the WebGL layer and the refraction fi
 Every part of the navbar has `corner-shape: round`: the app-wide squircle rule had made the pill a rounded rectangle under the shader's
 round pill, which showed as a second outline under both bars. The capsule also bends the light behind it at its rim (`NAV_BEND`, `lib/liquidGlass`
 with `chroma: 0`, so no colour fringe, and no blur): it is drawn ABOVE the icons with taps passing through, so the icons it slides over bend
-at its edge while the one inside stays sharp. Chrome, Edge and Android only; elsewhere it is the same clear capsule.
+at its edge while the one inside stays sharp. The pill behind the items bends the page at its own rim the same way (no colour fringe, a light 3px frost). Chrome, Edge and Android only; elsewhere a clear capsule on a frosted pill.
 
 ## Notify student switch and Reschedule (added 2026-10-31)
 

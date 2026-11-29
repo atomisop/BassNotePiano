@@ -64,7 +64,8 @@ export type LiquidNavbarProps = {
    *  refraction: the shader's own copy of the pill read as a second shape under it). The capsule still stretches toward the next item. */
   selector?: "water" | "frost" | "signal"
   /** app addition, capsule selectors only: the capsule bends the light behind it (the icons and the bar) at its rim, with no colour
-   *  fringe and no blur (lib/liquidGlass with chroma 0). Real bending in Chrome, Edge and Android; elsewhere it is a clear capsule. */
+   *  fringe and no blur, and the pill bends the page behind its own rim and stays frosted (lib/liquidGlass with chroma 0). Real bending
+   *  in Chrome, Edge and Android; elsewhere a clear capsule on a frosted pill. */
   bend?: boolean
 }
 
@@ -313,6 +314,7 @@ export function LiquidNavbar({
   const navRef = React.useRef<HTMLElement>(null)
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const dropRef = React.useRef<HTMLSpanElement>(null)
+  const glassRef = React.useRef<HTMLSpanElement>(null)
   const lensRef = React.useRef<{ handle: LiquidGlassHandle; w: number; at: number } | null>(null)
   const itemRefs = React.useRef<(HTMLElement | null)[]>([])
   const iconRefs = React.useRef<(HTMLSpanElement | null)[]>([])
@@ -528,7 +530,10 @@ export function LiquidNavbar({
     if (!el || water || !bend || plain) return
     const handle = liquidGlass(el, { scale: -10, chroma: 0, border: 0.2, blur: 0, saturate: 1.15, fallbackBlur: 0 })
     lensRef.current = { handle, w: el.offsetWidth, at: 0 }
-    return () => { handle.destroy(); lensRef.current = null }
+    // The pill itself bends the page behind its rim the same way, with no colour fringe, and stays frosted (the owner, 2026-11-29).
+    const glass = glassRef.current
+    const pill = glass ? liquidGlass(glass, { scale: -60, chroma: 0, border: 0.32, blur: 3, saturate: 1.25, fallbackBlur: 10 }) : null
+    return () => { handle.destroy(); pill?.destroy(); lensRef.current = null }
   }, [water, bend, plain])
 
   React.useLayoutEffect(() => { measure() }, [measure, items.length, compact])
@@ -661,7 +666,7 @@ export function LiquidNavbar({
           <feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      <span className="nimbus-glass" aria-hidden="true" />
+      <span className="nimbus-glass" ref={glassRef} aria-hidden="true" />
       {water && <canvas className="nimbus-water" ref={canvasRef} aria-hidden="true" />}
       <span className="nimbus-drop" ref={dropRef} aria-hidden="true" />
       {items.map((it, i) => {
