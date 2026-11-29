@@ -538,6 +538,14 @@ its buttons and fields get the source's glass from the `[data-auth-card]` block 
 The app-wide liquid glass and the studio photo backgrounds were tried on 2026-11-14 and reverted by the owner on 2026-11-15 (including
 Home's dark studio photo): the rest of the app keeps the look it had before. Other auth pages keep the plain background.
 
+**The glass app, second go (2026-11-29, the owner: "make the whole app glassmorphism").** Every signed-in screen sits on the studio
+photo (`public/app/studio-dark.webp`, graded to the espresso look, and `studio-light.webp`, under a scrim; `.app-photo` on the shell).
+From md up the screen is two islands: the sidebar, a frosted rounded panel, and the page, a tinted rounded panel that is NEVER blurred
+(a backdrop filter on it would be the backdrop for every card inside, which would then show a blur of a blur instead of the photo).
+Every card and panel is frosted (`--neu-alpha` 0.5 dark, 0.64 light, a 16px blur), and `GlassCards.tsx` gives each card on screen the
+dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most 30 at once). The Solid surfaces setting and reduced transparency
+keep solid fills. The CSS is "The glass app" at the end of globals.css.
+
 ## UI and UX audits use every design skill (rule, added 2026-11-28, `docs/UI-AUDIT-RULE.md`)
 
 The owner's standing rule: any UI or UX audit, revamp, polish or "make it premium" job runs EVERY installed design skill
