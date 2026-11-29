@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge, Bar, Button, Icon, LockScreen, Notification, Phone, Roll, Row, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
+import { Badge, Button, Icon, LockScreen, Notification, Phone, Roll, Row, DemoLine, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
 import '../bnp-look.css'
 import './streak.css'
 
@@ -77,12 +77,13 @@ export function PracticeStreak() {
                   }
                 />
               </div>
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="ps-fill" data-extra={i > 0 || undefined}>
-                  <Bar w={46} h={7} tone={3} />
-                  <Bar w={i === 1 ? 96 : 120} h={7} tone={2} />
-                  <Bar w={52} h={24} r={12} tone={1} style={{ marginLeft: 'auto' }} />
-                </div>
+              {[
+                ['Fri', 'Skipping fingers', '10 min'],
+                ['Thu', 'C major scale, one octave', '10 min'],
+                ['Wed', 'Hanon No. 1', '10 min'],
+                ['Tue', 'Five-finger position', '10 min'],
+              ].map(([lead, main, end], i) => (
+                <DemoLine key={lead} className="ps-fill" data-extra={i > 0 || undefined} lead={lead} main={main} end={end} />
               ))}
             </div>
           </Window>

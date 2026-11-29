@@ -173,3 +173,57 @@ history 1,500 to 1,204px. No overflow, axe clean on every page. Before and after
 **Checks:** `tsc`, eslint on every changed file, `npm test` (882 passed), `npm run build`, `npm run test:db` (657 passed, the same one
 date-dependent failure as on `main`). An independent review found one bug (the daily bills job still read the placeholder address),
 fixed, and one small point (a parent's reminder on billing pages), fixed.
+
+## Area 3: Public site and sign-in pages (review pass, 2026-11-28)
+
+**How it was checked.** `main` at `0d304e0` (#435 merged), signed out. `crawl-shots.mjs` covered 16 pages (`/`, `/classes`, `/pricing`,
+`/shop`, `/terms`, `/privacy`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/verify-phone`,
+`/account-locked`, `/wrong-account`, `/unsubscribe`, `/offline.html`) at 1280, 768, 390 dark and 1280, 390 light, with axe. The home page
+is built from screen-height, scroll-driven sections, which the "grow the window" capture distorts, so it was re-shot one screen at a time
+with the new `scripts/audit/scroll-frames.mjs` (15 phone screens, 13 desktop screens).
+
+**Measured:** no horizontal overflow; axe finds 2 serious issues (P7). Home is 12,380px on a phone (15 screens) and 10,005px on a computer.
+
+| # | Screen | Width | Skills | Finding | Severity | Decision |
+|---|---|---|---|---|---|---|
+| P1 | Log in, Create account | 390 | accessibility-review, labels, web-review (Accessibility) | **On a phone the form sits over a sharp, busy photo.** The desktop backdrop is blurred and darkened (`md:blur-[14px]`), the phone one is not, so guitars and an orange body show through the see-through fields; "Email", "Password", "Forgot?", "Email me a code instead" and the terms line are hard to read. axe cannot measure text over a photo, so it passed. | Must | fix: blur and darken the photo on phones too; the photo and the glass card (owner decision, 2026-11-15) stay |
+| P2 | Home | 390, 1280 | web-review (Layout), motion, viewports | **15 screens on a phone, and a scroll-jacked "Four steps" section**: it pins and slides sideways, so text is cut at the left edge ("OW IT WORKS", "eep scrolling", "our teacher / week") and it asks the visitor to "Keep scrolling". | Should | fix: the four steps become a plain vertical list on phones (and with reduced motion) |
+| P3 | Home, "See it work" | all | anti-slop, web-review (Generic look) | The app demos are mostly grey placeholder bars (skeleton rows under one real row), which reads as a page still loading. | Should | fix: fill the demo rows with real-looking content, or show fewer rows |
+| P4 | Home, every public page | all | colour-palette, web-review | The header is see-through while scrolling: section titles and text show through behind the nav ("The source", "The coverage" overlapping the menu). | Should | fix: a near-solid header background once the page scrolls |
+| P5 | Pricing | all | decision-support-design, Hierarchy 9 | **The prices are shown twice**: the three plan cards, then a "Plan length" block that repeats the same plans and prices with a large empty panel. | Should | fix: keep the cards; fold the "One bill" and "Group plan" facts under them as two short lines |
+| P6 | Home hero | all | anti-slop, colour-palette | "STUDIO" is drawn in a cyan glitch effect: a second accent colour and decoration on the one line every visitor reads first. | Should | ask: it may be a deliberate brand moment |
+| P7 | Home, Pricing | 1280 | axe | A switch on Home (`.ss-toggle`) has no name for screen readers; the unselected "Group (2+ students)" tab on Pricing fails text contrast. | Must | fix |
+| P8 | Account locked | all | errors, ux-copy, anti-slop | A red cartoon face with crossed-out eyes and "Your account has been flagged ... all access to your BNP account is taken away". It reads as punishment; the person needs to know why and the one way back. | Should | fix: a plain icon and wording that says what happened and how to get back in (facts kept: non-payment, contact support) |
+| P9 | Shop | 390 | viewports | The price filter row is cut off at the screen edge ("O...") with no sign it scrolls. | Nice | fix: the same edge fade as the admin pills |
+| P10 | Pricing | all | copy-diagnose (Positioning) | The headline leads with the tool ("Learn live with us on Discord.") rather than what the visitor gets; Discord is how, not what. | Nice | ask: copy change, owner's words |
+
+### What already works
+
+The hero says what it is and for whom ("Ethiopian music, taught live. Piano, guitar and bass lessons with a real teacher") with one main
+action; the class form is short and labelled; the FAQ answers billing and cancellation before sign-up; Forgot password, the offline page and
+the "link is not valid" page each give one clear way forward; the plan cards state the full price of each plan.
+
+### Skills run for area 3
+
+website-design:web-review (and the review-page command), copywriting-kit:copy-diagnose (Home and Pricing), ui-design-review:ui-review,
+design:accessibility-review with axe, intuitive-software-design:decision-support-design (Pricing), vectorlab-ux-skills: anti-slop,
+colour-palette, viewports, motion, errors, labels, uxkin:no-ui-slop. Pending for the fix pass: copy-edit, landing-page (only if Home is
+restructured), ui-ux-behaves walkthrough of sign-up to first lesson.
+
+### Fix pass (2026-11-28, the owner: title in plain cream, Pricing headline kept, new PR)
+
+| # | What changed |
+|---|---|
+| P1 | The sign-in photo is blurred and darkened on phones too (`AuthBackdrop`); the photo and glass card stay. |
+| P2 | "Four steps" is a plain vertical list on phones and with reduced motion; the pinned sideways track runs only from 768px with motion allowed (`ScrollTimeline`). |
+| P3 | The demos' grey placeholder rows are real rows (`DemoLine` in the stageshow kit: practice days, reminder switches, a child's classes, taken times, locked scales), without the 70% fade that made them fail contrast. |
+| P4 | The header is 94% solid once the page scrolls (was 72%). |
+| P5 | Pricing's "Plan length" panel is gone; its two facts are two short lines under the cards. |
+| P6 | "BNP STUDIO" is one title in cream; the cyan glitch is gone. |
+| P7 | The demo switch has a name; the Pricing contrast issue left with the removed panel. axe is now clean on every public page. |
+| P8 | Account locked: a plain lock and "A bill wasn't paid in time, so your account is locked for now. Message us and we'll help you sort it out and get back in." |
+| P9 | The Shop filter rows fade at the edge on phones. |
+| P10 | Not changed: the owner kept the Pricing headline. |
+
+**Measured after:** Home on a phone 12,380 to 11,057px (14 screens); no overflow; axe clean on all public pages. Pictures in
+`docs/ui-audit/evidence/public_*`.
