@@ -540,10 +540,13 @@ Home's dark studio photo): the rest of the app keeps the look it had before. Oth
 
 **The glass app, second go (2026-11-29, the owner: "make the whole app glassmorphism").** Every signed-in screen sits on the studio
 photo (`public/app/studio-dark.webp`, graded to the espresso look, and `studio-light.webp`, under a scrim; `.app-photo` on the shell).
-From md up the screen is two islands: the sidebar, a frosted rounded panel, and the page, a tinted rounded panel that is NEVER blurred
-(a backdrop filter on it would be the backdrop for every card inside, which would then show a blur of a blur instead of the photo).
-Every card and panel is frosted (`--neu-alpha` 0.5 dark, 0.64 light, a 16px blur), and `GlassCards.tsx` gives each card on screen the
-dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most 30 at once). The Solid surfaces setting and reduced transparency
+From md up the sidebar is an island, a frosted rounded panel held off the screen edges; the page has NO island of its own (owner,
+same day: it looked broken with the page scrolling in it) and scrolls straight over the photo. Never blur anything that holds cards
+(a backdrop filter is the backdrop for everything inside it, so the cards would show a blur of a blur instead of the photo). The light
+photo has no veil (owner: "remove the cloudy stuff"); the dark one keeps a soft scrim. Every card and panel is frosted (`--neu-alpha`
+0.5 dark, 0.64 light, a 16px blur), and `GlassCards.tsx` gives every glass surface on the screen (cards, banners, the sidebar and its
+cards) the dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most 40 at once). The phone dock is back at its old size
+(full width up to 26rem, 58px, `.dock-nimbus`) and still shrinks while the page scrolls down. The Solid surfaces setting and reduced transparency
 keep solid fills. The CSS is "The glass app" at the end of globals.css.
 
 ## UI and UX audits use every design skill (rule, added 2026-11-28, `docs/UI-AUDIT-RULE.md`)
