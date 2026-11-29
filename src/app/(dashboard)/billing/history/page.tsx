@@ -172,9 +172,10 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
         {paid ? (
           <Link
             href={`/billing/receipt/${payment.id}`}
-            aria-label={`Receipt, ${amountOf(payment)}, ${title}, ${date}`}
             className="group -mx-2 block rounded-control px-2 py-0.5 transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
+            {/* Named by what it shows, with "Receipt" said first (a separate label left out the visible "Paid", axe). */}
+            <span className="sr-only">Receipt: </span>
             {body}
           </Link>
         ) : (

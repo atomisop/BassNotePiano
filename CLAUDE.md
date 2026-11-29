@@ -550,9 +550,11 @@ cards) the dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most
 behind it (owner, same day; on phones it no longer moves into the top bar, `TITLE_IN_BAR = false` in `BarTitle.tsx`); a toolbar heading with
 no title still stays put. The announcement and the bill notice are their own cards IN the page, never over it (`NoticesSlot.tsx`,
 `.page-notices`): from lg up in the page's right column when it marks one with `data-notices-slot` (Home, above This week), on any other
-page in a right column of their own beside the page from lg up (`.page-frame`; the page never moves down for them), and at the top of
-the page below lg. Neither can be closed, and the bill notice is red at every stage. They are left off the Roadmap and the lesson player (`QUIET_PATHS`, owner). Scale pictures on the Roadmap are clear, with no wash over them: `ScaleArt` gives each its own colour-free glass rim (the card is the backdrop root, so the lens bends the picture) and the card's words carry a text shadow. A sideways row (`Shelf`)
-blurs the edge that still has more cards (`.shelf-edge`). The Solid surfaces setting and reduced transparency
+page in a right column of their own beside the page from 1440px up (`.page-frame`), and below that side by side in one short row at the
+top (audit G1: between 1024 and 1440 the column squeezed Settings, Streak and the admin to a sliver). Never on admin pages. Neither can be closed, and the bill notice is red at every stage. They are left off the Roadmap and the lesson player (`QUIET_PATHS`, owner). Scale pictures on the Roadmap are clear, with no wash over them: `ScaleArt` gives each its own colour-free glass rim (the card is the backdrop root, so the lens bends the picture) and the card's words carry a text shadow. A sideways row (`Shelf`)
+blurs the edge that still has more cards (`.shelf-edge`). Light mode: grey text outside any card is drawn in the darkest ink with a soft wide white halo on its letters (no veil over the
+photo); dialogs, sheets, the side summary and warning callouts are nearly solid (`.surface-solid`, `--neu-alpha` 0.96); the photos are the
+`-v2` files with the wall's wordmark and slogan removed (audit G2, G3, G4, G7). The Solid surfaces setting and reduced transparency
 keep solid fills. The CSS is "The glass app" at the end of globals.css.
 
 ## UI and UX audits use every design skill (rule, added 2026-11-28, `docs/UI-AUDIT-RULE.md`)
