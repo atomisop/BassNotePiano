@@ -346,3 +346,31 @@ accessibility-review, dashboard-review, no-ui-slop, anti-slop, surfaces, decisio
 loading each. Public and shell reviewer loaded no-ui-slop, web-review and ux-audit, and applied the rest as criteria. N/A this pass: journeys
 (walkthroughs, multi-role, connected experience: need real sent email), motion rendered (static shots), `ui-design-review:compare` (UXKIN
 server failed to connect), research, handoff and ops skills (no data or team), fixing skills (review only).
+
+### Fix pass (2026-11-29, the owner: "fix all one by one without asking me any questions and full approval")
+
+Done under the new rule in `docs/UI-AUDIT-RULE.md` ("Fixing without asking"): every finding in order, open points decided here with the
+reason. Checked rendered at 1280 (and 1024, 390, 320 where the finding was about width) in both themes; `tsc`, lint, 882 tests and the
+build pass; axe (WCAG 2.2 AA) is clean on every changed screen in both themes.
+
+| # | What was done | Decision and reason |
+|---|---|---|
+| G1 | The notices' own column only from 1440px; below that the two cards sit side by side in one short row at the top. Not shown on admin pages. | Keeps the owner's "own cards, never over the page" and "content keeps its place" where there is room; between 1024 and 1440 the column was what broke Settings, Streak, Lessons and the admin. The announcement is written to students and the studio has no bill, so the admin does not show them. |
+| G2 | Light mode: grey text outside any card is drawn in the darkest ink with a soft, wide white halo on its letters. Re-checked at 2x: "This week", "Studio", Notify rows and titles read over the amp and the monitor. | No veil (the owner removed it); the fix is on the letters only. |
+| G3 | Dialogs, sheets, the pay sheet and the side summary are nearly solid (`.surface-solid`, sheet tint 0.95/0.96). | Glass stays on cards; anything floating over the page has to be read on its own. |
+| G4 | `Callout` keeps its tint over the card's own fill. | Same reason. |
+| G5 | Practice: picker and instructions on one card; white keys white in both themes. | |
+| G6 | Phones: 192px under the last content, so it clears the dock and the two scroll buttons. | |
+| G7 | New `studio-dark-v2.webp` / `studio-light-v2.webp`: the wall's wordmark and slogan filled with the wall around them; the logo, room and grade unchanged. | The photo is the owner's; only the lettering that read as page text went. New names so no browser keeps the old one. |
+| G8 | Fixed by G1 (the booking column has its width back); the day list no longer stacks "4:00 / PM". | Not rebuilt further: with room, the screen reads as designed. |
+| G9 | `HeroBand`'s button strip joins the band's foot as one card instead of overlapping it. | DESIGN.md's "sheet over the band" read as two cards colliding once both were glass. |
+| G10 | The alerts badge is the sum of its own list (today's classes, which are news, add nothing); counts in the panel are cream. | One number per list. The other counts (Needs you, Follow up, attendance, bell) count different things and stay. |
+| G11 | Selector bend softened (-5, border 0.12); the computer's top bar pill is denser (light 72%, dark 62%). | The navbar look is the owner's; only the arcs and the read-through went. |
+| G12 | `corner-shape: round` on the sign-in card and everything in it. | Same fix as the navbar. |
+| G13 | Parent page before a child: only the link form, one card, one column; "Start a plan" once a child is linked. | |
+| G14 | The glass lens skips menu rows (`[role=menu]`) and cards marked `data-no-lens` (the money figures). | Bars stay unlabelled: the figure above each states the value; the knob came from the lens. |
+| G15 | Data views as a "Show:" menu; Security reports show 8, the rest folded, long cells truncated with the full text on hover. | |
+| G16 | Lesson bins and the thread's Delete are quiet grey until pointed at or focused, then red. | DESIGN.md "destructive quiet"; both still sit behind their confirm. |
+| G17 | Bell panel on the card surface with a dark scrim; the missing-email pages have a heading, a sentence and a button; Shop, Privacy, Account locked, Wrong account and Unsubscribe join the always-dark signed-out pages. | The offline page keeps following the app's theme on purpose (signed-in people see it). |
+| G18 | Upcoming lists only classes not yet over; history shows the paid day (same as the receipt) and an open bill's due date; Roadmap shows Home's progress figure; breadcrumb, tab title and shortcut say "Lessons". | |
+| G19 | Next-class row: More (Move, support, Skip) then one primary Add to calendar; a single action tile spans the row; practiced days orange (as on Streak); "You're here" cream on pictures; the current path card keeps its frost under the tint; badges show what is earned plus the next one per category ("Show all"); no Copy without a Zelle address; each page lights its own dock tab; Shop photos blend into the well; demo lock screen in espresso and burnt orange; Four steps fades at its edges; landmarks "Main menu" and "Tabs"; "Back to homepage" single space; Set up plan says 1 Month / 3 Months / 6 Months with cream-ringed chips; the practice strip is one sentence to a screen reader; Atom's chip asks "How much are classes?"; the admin sidebar folds the six student pages into one "Student view" row with a flyout; the avatar says "new" only on phones; long admin pill rows wrap on a computer; three axe name mismatches fixed. | Not changed, with reasons: Pricing's phone carousel opens on 6 Months (deliberate, `FEATURED_INDEX`); the 6 Months colour and its stars (`COLORED_TERMS`, owner decision); the drum frame in the home video and the "Classes" nav label (the owner's content); the Friends Search button is grey only while the field is empty (disabled); "Edit profile" stays in the practice strip; the "Book a class" Escape problem no longer reproduces (re-tested: Escape closes it). |
