@@ -4,6 +4,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 
+/**
+ * Screens that show no notices (2026-11-29, the owner: everywhere "except the screen where they see the lessons"): the Roadmap's scale
+ * cards and the lesson player. The bell and Home still carry them.
+ */
+const QUIET_PATHS = /^\/(roadmap|scales)(\/|$)/;
+
 /** Wide enough for a page's right column to sit beside its main one (Home's grid splits at lg). */
 const WIDE = "(min-width: 1024px)";
 
@@ -14,7 +20,7 @@ const WIDE = "(min-width: 1024px)";
  * A page with a right column marks its top with `data-notices-slot` (Home), and from lg up the cards go there, above that column's
  * content. On any other page they get a right column of their own from lg up, beside the page (`.page-frame`, globals.css), so the
  * page itself never moves down for them. On narrower screens (where a right column falls below the main one) they sit at the top of
- * the page. Neither card can be closed.
+ * the page. Neither card can be closed. The Roadmap and the lesson player show neither (QUIET_PATHS).
  */
 export function NoticesSlot({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -45,6 +51,7 @@ export function NoticesSlot({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
+  if (QUIET_PATHS.test(pathname)) return null;
   if (target) return createPortal(<div className="page-notices">{children}</div>, target);
   return (
     <div className="page-notices" data-inline="">

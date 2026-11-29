@@ -551,7 +551,7 @@ behind it (owner, same day; on phones it no longer moves into the top bar, `TITL
 no title still stays put. The announcement and the bill notice are their own cards IN the page, never over it (`NoticesSlot.tsx`,
 `.page-notices`): from lg up in the page's right column when it marks one with `data-notices-slot` (Home, above This week), on any other
 page in a right column of their own beside the page from lg up (`.page-frame`; the page never moves down for them), and at the top of
-the page below lg. Neither can be closed, and the bill notice is red at every stage. A sideways row (`Shelf`)
+the page below lg. Neither can be closed, and the bill notice is red at every stage. They are left off the Roadmap and the lesson player (`QUIET_PATHS`, owner). Scale pictures on the Roadmap are clear, with no wash over them: `ScaleArt` gives each its own colour-free glass rim (the card is the backdrop root, so the lens bends the picture) and the card's words carry a text shadow. A sideways row (`Shelf`)
 blurs the edge that still has more cards (`.shelf-edge`). The Solid surfaces setting and reduced transparency
 keep solid fills. The CSS is "The glass app" at the end of globals.css.
 
