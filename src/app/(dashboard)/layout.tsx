@@ -120,14 +120,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {/* How far down the page you are, in place of a scrollbar (see .scroll-progress in globals.css). */}
         <div aria-hidden className="status-bar-fill" />
         <div aria-hidden className="scroll-progress scroll-progress-app" />
-        {/* pb-32 at every width (the bottom padding used to be overridden by md:py-10, which left only 40px under the last content on a desktop, so the always-on dock covered it), the floating AppDock now
-            covers phone widths too (fixed, not in flow), so this reserved
-            clearance is no longer a desktop-only concern. overscroll-contain
+        {/* pb-48 on phones: the last content clears the floating dock and the two scroll buttons above it (audit G6). md:pb-8 from md
+            up, where the dock is gone and the top bar holds the controls. overscroll-contain
             stops this scroll area's own momentum/rubber-banding from
             chaining up to the body once it hits the top/bottom, without
             it, an iOS overscroll bounce here could visibly tug at the fixed
             shell around it, the same "things move weird" complaint. */}
-        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-32 md:px-6 md:pb-8 lg:px-8">
+        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-48 md:px-6 md:pb-8 lg:px-8">
           {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
               while a page loads. Neither can be closed. On a computer they take a right column of their own beside the page
               (.page-frame in globals.css), so nothing moves down to make room for them. */}

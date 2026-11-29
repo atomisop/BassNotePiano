@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * The app's hero band (DESIGN.md, "Band, sheet and tiles"): one colored sky over piano keys carrying the screen's one big fact, with a
- * quiet sheet sliding up over its lower edge for the controls. At most one per screen. The band is the same in both themes, so its
- * text is always light; a dark veil keeps that text above 4.5:1.
+ * quiet sheet joined to its foot for the controls. At most one per screen. The band is the same in both themes, so its
+ * text is always light; a dark veil keeps that text above 4.5:1. The sheet joins the band's foot as one card.
  *
  * `title` is a sentence ("Nothing booked yet"). Give `figure` as well when the fact is a figure (a time, an amount, a count): then
  * `title` is the small line over it and the figure is the biggest thing on the screen.
@@ -46,7 +46,7 @@ export function HeroBand({
             <RoadmapKeys />
           </div>
         )}
-        <div className={cn("relative px-6 pt-6 md:px-8 md:pt-8", hasSheet ? "pb-12 md:pb-14" : "pb-6 md:pb-8")}>
+        <div className={cn("relative px-6 pt-6 md:px-8 md:pt-8", "pb-6 md:pb-8")}>
           <p className="text-small font-medium text-white/90">{eyebrow}</p>
           {figure !== undefined && figure !== null ? (
             <>
@@ -59,7 +59,9 @@ export function HeroBand({
           {meta && <div className="mt-3 text-small text-white/95 [&_*]:!text-white/95">{meta}</div>}
         </div>
       </div>
-      {hasSheet && <div className="relative -mt-6 rounded-sheet bg-neu-base px-5 pb-4 pt-1 sm:px-6">{children}</div>}
+      {/* The sheet joins the band's foot as one card (audit G9): with frosted glass, a sheet drawn half over the band let the band show
+          through it, which read as two cards colliding. */}
+      {hasSheet && <div className="relative rounded-b-sheet border-t border-white/10 bg-neu-base px-5 pb-4 pt-3 sm:px-6">{children}</div>}
     </section>
   );
 }

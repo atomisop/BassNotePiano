@@ -2431,10 +2431,10 @@ html[data-kb-motion="off"] .cmd-window {
 
 /* The body color of sheets, dialogs and the search window: glass that stays readable (mostly opaque; the lens still bends the edge). */
 :root {
-  --lg-sheet-tint: rgb(10 9 8 / 0.8);
+  --lg-sheet-tint: rgb(10 9 8 / 0.95);
 }
 [data-mode="light"] {
-  --lg-sheet-tint: rgb(250 246 238 / 0.8);
+  --lg-sheet-tint: rgb(250 246 238 / 0.96);
 }
 
 /* ---------------------------------------------------------------------------
@@ -3998,16 +3998,26 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 .page-notices[data-inline] {
   margin-bottom: 1.5rem;
 }
-/* From lg up, a page with no right column of its own gets one for the notices (2026-11-29, owner: the content beside them must not
-   move down; only what is in the right column does). The page keeps the left, the notices sit at the top of the right. */
-@media (min-width: 1024px) {
+/* Below the width where a column fits, the two cards sit side by side in one short row at the top, so the page moves down by one card's
+   height at most. */
+@media (min-width: 768px) {
+  .page-notices[data-inline] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+}
+/* A page with no right column of its own gets one for the notices (2026-11-29, owner: the content beside them must not move down), but
+   only where the page keeps room beside it: from 1440px up. Between lg and 1440 the column squeezed pages that have their own columns
+   (Settings' menu, Streak's deck, Lessons' booking) to a sliver (audit G1), so there they sit in the short row above instead. */
+@media (min-width: 1440px) {
   .page-frame:has(> .page-notices[data-inline]:not(:empty)) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 24rem;
-    column-gap: 2.5rem;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    column-gap: 2rem;
     align-items: start;
   }
   .page-frame > .page-notices[data-inline] {
+    display: flex;
     grid-column: 2;
     grid-row: 1;
     margin-bottom: 0;
@@ -4041,3 +4051,44 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 }
 
 
+
+/* Light mode: text that sits straight on the daylight photo (audit G2, 2026-11-29). The photo has no veil (owner: "remove the cloudy
+   stuff"), so titles, labels and Back links landed on guitars and the black monitor at about 1.04:1. Two things, both on the letters
+   only, never a layer over the photo: grey text outside any card is drawn in the darkest ink, and every such letter gets a soft wide
+   white halo (wide rather than tight, so thin 12px letters keep their dark strokes). Anything with its own surface (cards, glass,
+   coloured bands, buttons, fields, dialogs) is left as it was, since its text already reads. */
+[data-mode="light"] [data-surface="app"] #app-scroll {
+  text-shadow:
+    0 0 4px rgb(255 255 255 / 0.95),
+    0 0 9px rgb(255 255 255 / 0.9),
+    0 0 18px rgb(255 255 255 / 0.85),
+    0 0 28px rgb(255 255 255 / 0.6);
+}
+[data-mode="light"] [data-surface="app"] #app-scroll
+  [class*="text-slate-"]:not(
+    :is(
+        .bg-neu-base, .bg-neu-lift, [class*="bg-neu-base/"], [class*="bg-neu-lift/"], .glass-surface, .glass-surface-subtle,
+        .glass-surface-elevated, .glass-pill, .glass-menu, .color-tile, [class*="bg-signal"], [class*="bg-red-"], [class*="bg-emerald-"],
+        [class*="bg-yellow-"], [class*="bg-amber-"], [class*="bg-white"], button, [role="dialog"]
+      )
+      *
+  ):not(button, a[class*="bg-"]) {
+  color: rgb(var(--c-s-50));
+}
+[data-mode="light"] [data-surface="app"] #app-scroll
+  :is(
+    .bg-neu-base, .bg-neu-lift, [class*="bg-neu-base/"], [class*="bg-neu-lift/"], .glass-surface, .glass-surface-subtle,
+    .glass-surface-elevated, .glass-pill, .glass-menu, .color-tile, [class*="bg-signal"], [class*="bg-red-"], [class*="bg-emerald-"],
+    [class*="bg-yellow-"], [class*="bg-amber-"], [class*="bg-white"], button, input, textarea, select, [role="dialog"]
+  ) {
+  text-shadow: none;
+}
+
+/* Things that float over the page or carry a warning are nearly solid (audit G3 and G4, 2026-11-29): the pay sheet showed the page's
+   "$175.99" through its own amount and code, and the side summary and the warning callouts let the photo through. Cards stay glass. */
+.surface-solid,
+.glass-surface-modal,
+[role="dialog"],
+[role="alertdialog"] {
+  --neu-alpha: 0.96;
+}

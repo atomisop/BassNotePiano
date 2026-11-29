@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 
 /**
  * Screens that show no notices (2026-11-29, the owner: everywhere "except the screen where they see the lessons"): the Roadmap's scale
- * cards and the lesson player. The bell and Home still carry them.
+ * cards and the lesson player. Not the admin either: the announcement is written to students and the studio has no bill of its own
+ * (audit G1, 2026-11-29). The bell and Home still carry them.
  */
-const QUIET_PATHS = /^\/(roadmap|scales)(\/|$)/;
+const QUIET_PATHS = /^\/(roadmap|scales|admin)(\/|$)/;
 
 /** Wide enough for a page's right column to sit beside its main one (Home's grid splits at lg). */
 const WIDE = "(min-width: 1024px)";
@@ -18,9 +19,8 @@ const WIDE = "(min-width: 1024px)";
  * card on the right side of the screen above the content on the right side. no more placing them over the things").
  *
  * A page with a right column marks its top with `data-notices-slot` (Home), and from lg up the cards go there, above that column's
- * content. On any other page they get a right column of their own from lg up, beside the page (`.page-frame`, globals.css), so the
- * page itself never moves down for them. On narrower screens (where a right column falls below the main one) they sit at the top of
- * the page. Neither card can be closed. The Roadmap and the lesson player show neither (QUIET_PATHS).
+ * content. On any other page they get a right column of their own from 1440px up, beside the page (`.page-frame`, globals.css); below
+ * that they sit side by side in one short row at the top of the page, so a page with its own columns is never squeezed (audit G1). Neither card can be closed. The Roadmap and the lesson player show neither (QUIET_PATHS).
  */
 export function NoticesSlot({ children }: { children: ReactNode }) {
   const pathname = usePathname();
