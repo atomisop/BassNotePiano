@@ -8,6 +8,7 @@ import { SCROLL_TOP_EVENT } from "@/components/layout/ScrollAssist";
 import { NAV_PENDING_EVENT } from "@/components/layout/NavPendingGate";
 import { LiquidNavbar, NimbusIcons, type LiquidNavItem, type NimbusFx } from "@/components/ui/liquid-glass-navbar";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { NAV_SELECTOR } from "@/lib/navSelector";
 import { themeMode } from "@/lib/themes";
 
 /** Each tab's icon and the little scene it plays when tapped (the liquid navbar's own icons and scenes, 2026-11-29). */
@@ -157,6 +158,7 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
           tone={themeMode(resolvedTheme) === "dark" ? "dark" : "light"}
           linkComponent={Link}
           ariaLabel="Primary"
+          selector={NAV_SELECTOR}
         />
       </div>
     </div>

@@ -59,6 +59,9 @@ export type LiquidNavbarProps = {
   ariaLabel?: string
   /** app addition: no glass, water or drop, and no animation loop */
   plain?: boolean
+  /** app addition: "water" is the original WebGL drop; "frost" a plain frosted capsule and "signal" a burnt orange one (no WebGL, no
+   *  refraction: the shader's own copy of the pill read as a second shape under it). The capsule still stretches toward the next item. */
+  selector?: "water" | "frost" | "signal"
 }
 
 /* ---------- icons ---------- */
@@ -150,6 +153,18 @@ const NIMBUS_CSS = `
 .nimbus-nav:not([data-plain]) .nimbus-slot>:is(button,a) :is(svg,span:not([class*="bg-"])),.nimbus-nav:not([data-plain]) .nimbus-slot>:is(div,span)>:is(button,a):first-child :is(svg,span:not([class*="bg-"])){color:inherit!important}
 .nimbus-nav:not([data-plain]) .nimbus-slot>:is(button,a)::after,.nimbus-nav:not([data-plain]) .nimbus-slot>:is(div,span)>:is(button,a):first-child::after{display:none!important}
 .nimbus-nav:not([data-plain]) .nimbus-slot>a :is(.bg-secondary,[class*="bg-foreground/"]){display:none!important}
+/* app addition: this app draws every rounded box as a squircle (corner-shape in globals.css), which turned the pill and the selector into
+   rounded rectangles, while the water drew a perfectly round pill on top: two outlines that did not meet. Every part here is round. */
+.nimbus-nav,.nimbus-glass,.nimbus-drop,.nimbus-item{corner-shape:round}
+/* app addition: the plain capsule selectors (selector="frost" | "signal"): no water, so the CSS drop is the selector */
+.nimbus-nav[data-selector] .nimbus-drop{display:block;background:rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08)}
+.nimbus-nav[data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(11,19,43,.06)}
+.nimbus-nav[data-selector="signal"] .nimbus-drop,.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-drop{background:rgba(232,100,30,.24);
+  box-shadow:inset 0 1px 0 rgba(255,200,160,.25),inset 0 0 0 1px rgba(232,100,30,.4)}
+.nimbus-nav[data-selector="signal"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#F08A4B}
+.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#B84A12}
 .nimbus-nav[data-plain]{padding:0;gap:inherit;isolation:auto;font-family:inherit;user-select:auto}
 .nimbus-nav[data-plain] .nimbus-glass,.nimbus-nav[data-plain] .nimbus-water,.nimbus-nav[data-plain] .nimbus-drop{display:none!important}
 .nimbus-nav[data-plain] .nimbus-item{height:auto;padding:0;color:inherit}
@@ -280,7 +295,9 @@ export function LiquidNavbar({
   linkComponent: LinkC = "a",
   ariaLabel = "Main",
   plain = false,
+  selector = "water",
 }: LiquidNavbarProps) {
+  const water = selector === "water"
   const [inner, setInner] = React.useState(defaultActive)
   const current = active ?? inner
   const navRef = React.useRef<HTMLElement>(null)
@@ -419,7 +436,8 @@ export function LiquidNavbar({
       draw()
       const busy = s.moving || s.rips.length || s.sats.length || s.mouse.s > 0.01
       // ambient water keeps moving while visible; reduced-motion only animates on change
-      if (s.visible && !s.plain && (!s.reduce || busy)) s.raf = requestAnimationFrame(tick)
+      // app addition: the capsule selectors have no water to keep moving, so they only animate while something changes
+      if (s.visible && !s.plain && ((!s.reduce && s.glc) || busy)) s.raf = requestAnimationFrame(tick)
       else s.raf = 0
     }
     s.raf = requestAnimationFrame(tick)
@@ -464,11 +482,11 @@ export function LiquidNavbar({
   }, [current, loop])
 
   React.useEffect(() => {
-    setRefract(supportsRefraction())
+    setRefract(water && supportsRefraction())
     const s = st.current
     s.reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     const cv = canvasRef.current
-    s.glc = cv ? initGL(cv) : null
+    s.glc = cv && water ? initGL(cv) : null
     if (!s.glc) setGl("off")
     const lost = (e: Event) => { e.preventDefault(); s.glc = null; setGl("off") }
     cv?.addEventListener("webglcontextlost", lost)
@@ -483,6 +501,7 @@ export function LiquidNavbar({
       cancelAnimationFrame(s.raf)
       s.raf = 0
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loop])
 
   React.useLayoutEffect(() => { measure() }, [measure, items.length, compact])
@@ -596,6 +615,7 @@ export function LiquidNavbar({
       data-tone={tone}
       data-gl={gl}
       data-plain={plain ? "" : undefined}
+      data-selector={water ? undefined : selector}
       data-compact={compact === undefined ? undefined : String(compact)}
       data-refract={refract ? "on" : "off"}
       aria-label={ariaLabel}
@@ -614,7 +634,7 @@ export function LiquidNavbar({
         </filter>
       </svg>
       <span className="nimbus-glass" aria-hidden="true" />
-      <canvas className="nimbus-water" ref={canvasRef} aria-hidden="true" />
+      {water && <canvas className="nimbus-water" ref={canvasRef} aria-hidden="true" />}
       <span className="nimbus-drop" ref={dropRef} aria-hidden="true" />
       {items.map((it, i) => {
         const kind = it.fx ?? "pop"
