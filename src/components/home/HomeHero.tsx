@@ -37,9 +37,10 @@ export function HomeHero({
         {progress && (
           <Link
             href="/roadmap"
-            aria-label={`Open your roadmap, ${progress.name}. ${progress.percent}% done.`}
             className="group mt-auto block pt-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
+            {/* Named by what it shows, "Open your roadmap" said first (a separate label left out the scale name, axe). */}
+            <span className="sr-only">Open your roadmap: </span>
             <span className="flex items-center justify-between gap-3 text-small text-white/75">
               <span className="min-w-0 truncate">
                 <span className="font-medium text-white/90">{progress.name}</span>

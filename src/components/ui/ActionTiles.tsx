@@ -28,13 +28,15 @@ export function ActionTiles({ title, items, className, tone = "quiet" }: { title
         {items.map((item, index) => {
           // On a phone (two across) an odd last tile would leave a hole beside it: it takes the whole row instead, laid out sideways.
           const lone = items.length % 2 === 1 && index === items.length - 1;
+          // A single tile is the whole row at every width, laid out sideways (audit G19: alone it filled half a row beside a hole).
+          const only = items.length === 1;
           return (
-          <li key={item.label} className={cn(lone && "col-span-2 sm:col-span-1")}>
+          <li key={item.label} className={cn(lone && "col-span-2", lone && !only && "sm:col-span-1")}>
             <Link
               href={item.href}
               className={cn(
                 "tap press group relative flex h-full flex-col gap-3 rounded-card bg-neu-base p-4 shadow-raised-low transition hover:shadow-raised-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                lone && "max-sm:flex-row max-sm:items-center",
+                only ? "flex-row items-center" : lone && "max-sm:flex-row max-sm:items-center",
               )}
             >
               <span aria-hidden className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-control [&>svg]:h-6 [&>svg]:w-6", tone === "quiet" ? "bg-slate-50/8 text-slate-200" : "bg-signal/16 text-signal-fg")}>

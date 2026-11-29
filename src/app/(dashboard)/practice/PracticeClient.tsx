@@ -98,7 +98,8 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
           <div
             key={i}
             className={`relative flex flex-1 items-end justify-center rounded-b-md pb-1 text-small font-bold transition ${
-              litKey === i ? "bg-signal text-signal-ink" : "bg-slate-200/90 text-slate-500"
+              // White keys are white in both themes (a theme token turned them dark grey in light mode and hid the letters, audit G5).
+              litKey === i ? "bg-signal text-signal-ink" : "bg-[#F7F3EC] text-[#5A5048]"
             }`}
           >
             {litKey === i ? litFinger : "CDEFGAB"[i % 7]}
@@ -431,6 +432,8 @@ export function PracticeClient({
       {/* ---- Exercises ---- */}
       <section aria-labelledby="exercise-heading" className="min-w-0 space-y-3 md:space-y-4">
         <h2 id="exercise-heading" className="text-title font-semibold text-slate-50">The exercise</h2>
+        {/* The picker and the instructions sit on one card: on the studio photo, bare pills and lines could not be read (audit G5). */}
+        <div className="space-y-3 rounded-card bg-neu-base p-4 shadow-raised-low md:p-5">
         <Tabs<Instrument>
           label="Instrument"
           value={instrument}
@@ -441,7 +444,7 @@ export function PracticeClient({
           ]}
         />
 
-        <div className="-mx-4 flex touch-pan-x snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-4 flex touch-pan-x snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] md:-mx-5 md:px-5 [&::-webkit-scrollbar]:hidden">
           {exercises.map((e) => (
             <button
               key={e.id}
@@ -461,6 +464,7 @@ export function PracticeClient({
         <div>
           <p className="text-body text-slate-200">{exercise.summary}</p>
           <p className="mt-0.5 text-small tabular-nums text-slate-500">Start at {exercise.bpm} BPM, then speed up once it is even.</p>
+        </div>
         </div>
 
         {instrument === "PIANO" ? (

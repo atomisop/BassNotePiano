@@ -539,7 +539,7 @@ The app-wide liquid glass and the studio photo backgrounds were tried on 2026-11
 Home's dark studio photo): the rest of the app keeps the look it had before. Other auth pages keep the plain background.
 
 **The glass app, second go (2026-11-29, the owner: "make the whole app glassmorphism").** Every signed-in screen sits on the studio
-photo (`public/app/studio-dark.webp`, graded to the espresso look, and `studio-light.webp`, under a scrim; `.app-photo` on the shell).
+photo (`public/app/studio-dark-v2.webp`, graded to the espresso look, and `studio-light-v2.webp`, under a scrim; `.app-photo` on the shell).
 From md up the sidebar is an island, a frosted rounded panel held off the screen edges; the page has NO island of its own (owner,
 same day: it looked broken with the page scrolling in it) and scrolls straight over the photo. Never blur anything that holds cards
 (a backdrop filter is the backdrop for everything inside it, so the cards would show a blur of a blur instead of the photo). The light
@@ -550,9 +550,11 @@ cards) the dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most
 behind it (owner, same day; on phones it no longer moves into the top bar, `TITLE_IN_BAR = false` in `BarTitle.tsx`); a toolbar heading with
 no title still stays put. The announcement and the bill notice are their own cards IN the page, never over it (`NoticesSlot.tsx`,
 `.page-notices`): from lg up in the page's right column when it marks one with `data-notices-slot` (Home, above This week), on any other
-page in a right column of their own beside the page from lg up (`.page-frame`; the page never moves down for them), and at the top of
-the page below lg. Neither can be closed, and the bill notice is red at every stage. They are left off the Roadmap and the lesson player (`QUIET_PATHS`, owner). Scale pictures on the Roadmap are clear, with no wash over them: `ScaleArt` gives each its own colour-free glass rim (the card is the backdrop root, so the lens bends the picture) and the card's words carry a text shadow. A sideways row (`Shelf`)
-blurs the edge that still has more cards (`.shelf-edge`). The Solid surfaces setting and reduced transparency
+page in a right column of their own beside the page from 1440px up (`.page-frame`), and below that side by side in one short row at the
+top (audit G1: between 1024 and 1440 the column squeezed Settings, Streak and the admin to a sliver). Never on admin pages. Neither can be closed, and the bill notice is red at every stage. They are left off the Roadmap and the lesson player (`QUIET_PATHS`, owner). Scale pictures on the Roadmap are clear, with no wash over them: `ScaleArt` gives each its own colour-free glass rim (the card is the backdrop root, so the lens bends the picture) and the card's words carry a text shadow. A sideways row (`Shelf`)
+blurs the edge that still has more cards (`.shelf-edge`). Light mode: grey text outside any card is drawn in the darkest ink with a soft wide white halo on its letters (no veil over the
+photo); dialogs, sheets, the side summary and warning callouts are nearly solid (`.surface-solid`, `--neu-alpha` 0.96); the photos are the
+`-v2` files with the wall's wordmark and slogan removed (audit G2, G3, G4, G7). The Solid surfaces setting and reduced transparency
 keep solid fills. The CSS is "The glass app" at the end of globals.css.
 
 ## UI and UX audits use every design skill (rule, added 2026-11-28, `docs/UI-AUDIT-RULE.md`)
@@ -563,6 +565,9 @@ uxkin, website-design, copywriting-kit) over the WHOLE app, rendered in a browse
 Follow the order and coverage list in `docs/UI-AUDIT-RULE.md` and record every skill and screen in `docs/UI-AUDIT-LEDGER.md`: a skill is
 either run or marked N/A with a reason, never skipped quietly. Owner decisions in this file and `DESIGN.md` win over any skill's advice:
 log the conflict, do not undo the decision.
+**Fixes need no questions (2026-11-29, the owner):** once a review pass is in the ledger, fix every finding one by one in order without
+asking, deciding open points yourself as `docs/UI-AUDIT-RULE.md` "Fixing without asking" says (keep the owner's decision, change only what
+the fix needs, write the reason in the ledger). Money, sign-in, access and data rules are not design findings. Merging still waits for the owner.
 
 ## Student pages audit decisions (2026-11-28, the owner)
 

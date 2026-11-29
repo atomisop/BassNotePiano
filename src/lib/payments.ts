@@ -566,7 +566,8 @@ export async function markPaymentChecked(paymentId: string) {
 const paymentWithScaleInclude = {
   scaleGroup: { select: { slug: true, code: true, title: true } },
   // installmentAmountCents: a plan a full scholarship covers (price 0) shows no amount, bill count or Pay in the history.
-  paymentPlan: { select: { cadence: true, term: true, termMonths: true, installmentAmountCents: true } },
+  // nextDueDate: an open bill's row shows when it is due, not the day it opened (audit G18).
+  paymentPlan: { select: { cadence: true, term: true, termMonths: true, installmentAmountCents: true, nextDueDate: true } },
 } satisfies Prisma.ZellePaymentInclude;
 
 export type UserPaymentRecord = Prisma.ZellePaymentGetPayload<{ include: typeof paymentWithScaleInclude }>;

@@ -83,8 +83,24 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
             flyout: hub.pages.length > 1 ? { title: hub.label, pages: hub.pages } : undefined,
           })),
         },
-        { title: "Student view", items: base.filter((g) => g.title !== "More").flatMap((g) => g.items) },
-        ...base.filter((g) => g.title === "More"),
+        // The student screens fold into one row with a flyout (audit G19: six more links made 17 choices before any work). It opens
+        // Home; hovering lists the rest, and the command menu still reaches every one.
+        ...base.filter((g) => g.title === "More").map((g) => {
+          const student = base.filter((x) => x.title !== "More").flatMap((x) => x.items);
+          return {
+            ...g,
+            items: [
+              {
+                href: "/dashboard",
+                label: "Student view",
+                icon: Home,
+                isActive: (p: string) => student.some((i) => p === i.href || (i.match ?? []).some((m) => p.startsWith(m))),
+                flyout: { title: "Student view", pages: student.map((i) => ({ href: i.href, label: i.label })) },
+              },
+              ...g.items,
+            ],
+          };
+        }),
       ]
     : base;
   useEffect(() => setMounted(true), []);
@@ -191,7 +207,7 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
     <>
     <nav
       ref={navRef}
-      aria-label="Primary"
+      aria-label="Main menu"
       onMouseOver={onPoint}
       onMouseLeave={onLeave}
       onFocus={onPoint}

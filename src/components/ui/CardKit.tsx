@@ -100,10 +100,12 @@ export function Meta({ items, className }: { items: (ReactNode | null | undefine
   );
 }
 
+// A tint over the card's own fill, never a bare tint: over the studio photo a bare 10% tint let the logo and guitars show through the
+// warning and its title fell to 1.49:1 in light mode (audit G4). `.surface-solid` keeps the fill nearly opaque.
 const CALLOUT_TONE = {
-  warning: "bg-yellow-300/10 text-yellow-300 ring-yellow-300/20",
-  danger: "bg-red-400/10 text-red-300 ring-red-400/20",
-  neutral: "bg-slate-50/5 text-slate-300 ring-slate-50/10",
+  warning: "bg-neu-base bg-[linear-gradient(rgb(var(--c-ye-300)/0.14),rgb(var(--c-ye-300)/0.14))] text-yellow-300 ring-yellow-300/30",
+  danger: "bg-neu-base bg-[linear-gradient(rgb(var(--c-rd-400)/0.14),rgb(var(--c-rd-400)/0.14))] text-red-300 ring-red-400/30",
+  neutral: "bg-neu-base text-slate-300 ring-slate-50/12",
 } as const;
 
 /**
@@ -122,7 +124,7 @@ export function Callout({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-control px-3 py-2.5 text-small ring-1 ring-inset", CALLOUT_TONE[tone], className)}>
+    <div className={cn("surface-solid flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-control px-3 py-2.5 text-small ring-1 ring-inset", CALLOUT_TONE[tone], className)}>
       <div className="min-w-0 flex-1">{children}</div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

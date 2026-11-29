@@ -14,6 +14,7 @@ import { HeroBand } from "@/components/ui/HeroBand";
 import { buttonVariants } from "@/components/ui/button";
 import { ArrowRight } from "@/components/ui/appIcons";
 import { ctaLabel } from "@/lib/ctaLabel";
+import { summariseProgress } from "@/lib/next-step";
 
 /**
  * The Roadmap screen: the course itself and nothing else. A plain header (the roadmap's name), the band carrying the scale you are
@@ -40,7 +41,8 @@ export default async function RoadmapView({ roadmapSlug }: { roadmapSlug?: strin
   const doneCount = roadmap.filter((s) => s.status === "COMPLETED").length;
   const current = roadmap.find((s) => s.canAccess && s.status !== "COMPLETED") ?? null;
   const upNext = current ?? roadmap.find((s) => s.status !== "COMPLETED") ?? null;
-  const percent = roadmap.length > 0 ? Math.round((doneCount / roadmap.length) * 100) : 0;
+  // The same figure Home shows (checklist steps done), so "Scales 22%" on Home and here never disagree (audit G18).
+  const percent = summariseProgress(roadmap).percent;
   const doneLine = `${doneCount} of ${roadmap.length} scales done`;
   const waitsForPrevious = selectedLocked && selectedIndex > 0;
 

@@ -292,7 +292,7 @@ export function AdminPlanBuilderButton({ userId }: { userId: string }) {
                           aria-pressed={term === t.term}
                           className={buttonVariants({ variant: term === t.term ? "secondary" : "ghost", size: "sm", className: `flex-1 ${term === t.term ? "text-signal-fg hover:text-signal-fg" : ""}` })}
                         >
-                          {t.cycles === 1 ? "1 mo" : `${t.cycles} mo`}
+                          {t.cycles === 1 ? "1 Month" : `${t.cycles} Months`}
                         </button>
                       ))}
                     </div>

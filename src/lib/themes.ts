@@ -118,6 +118,13 @@ export const LOGGED_OUT_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  // Added 2026-11-29 (audit G17 and G19): the rest of the public and signed-out pages, so sibling pages no longer mix black, grey and
+  // beige in the light theme, and the public header's menu button no longer turns light grey on Shop and Privacy.
+  "/shop",
+  "/privacy",
+  "/account-locked",
+  "/wrong-account",
+  "/unsubscribe",
 ] as const;
 
 export function isLoggedOutPath(pathname: string | null | undefined): boolean {

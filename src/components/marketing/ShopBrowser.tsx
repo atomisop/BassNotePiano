@@ -51,7 +51,8 @@ function ProductCard({ product }: { product: ShopProduct }) {
           src={product.image}
           alt={`${product.brand} ${product.name}`}
           sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
-          className="object-contain p-6"
+          // Multiply, so each product photo's own white box melts into the well instead of showing as a rectangle (audit G19).
+          className="object-contain p-6 mix-blend-multiply"
         />
       </div>
       {/* What it is (brand eyebrow, name), one quiet line on why, then the price as the one figure and a quiet way out to

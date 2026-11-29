@@ -28,7 +28,8 @@ export const GLASS_SELECTOR = [
   `a[class*="shadow-raised-low"][class*="h-9"]${SOLID_FILL}`,
 ].join(", ");
 
-const SKIP = "[data-glass], [data-glass] *, [data-no-lens], .hit-slop";
+// Menu rows stay flat (audit G14: the lens drew 4 of 13 Plan menu rows as raised pills, which read as pressed).
+const SKIP = '[data-glass], [data-glass] *, [data-no-lens], .hit-slop, [role="menu"] *, [role="menuitem"], [data-menu-panel] *';
 const MAX_FILTERS = 160;
 const SVG_NS = "http://www.w3.org/2000/svg";
 

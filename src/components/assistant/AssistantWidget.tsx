@@ -82,7 +82,7 @@ const ESCALATION_ID_KEY = "bnp-atom-escalation-id";
 const SUPPORT_POLL_MS = 2500;
 
 const SUGGESTIONS = [
-  "How much does the curriculum cost?",
+  "How much are classes?",
   "How do I book a class?",
   "What's the refund policy?",
   "I need help with my account",

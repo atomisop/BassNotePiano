@@ -242,7 +242,7 @@ function rawSlotFor(card: SidebarCard): Slot {
                 <li key={item.href + item.label}>
                   <Link href={item.href} prefetch className="tap flex items-center justify-between gap-2 rounded-control px-1.5 py-1 text-small text-slate-200 hover:bg-slate-800/50">
                     <span className="truncate">{item.label}</span>
-                    <span className="rounded-full bg-signal/14 px-2 font-semibold tabular-nums text-signal-fg">{item.count}</span>
+                    <span className="rounded-full bg-slate-50/10 px-2 font-semibold tabular-nums text-slate-100">{item.count}</span>
                   </Link>
                 </li>
               ))}
@@ -309,7 +309,7 @@ export function SidebarSpotlight({
   isAdmin: boolean;
   /** "carousel": one card at a time at the foot of the sidebar. "list": every card stacked (the admin's alerts window in the top bar). */
   mode?: "carousel" | "list";
-  /** How many cards need attention (a count, a dot or a warning): the badge on the admin's alerts button. */
+  /** How many things in the list need the owner (the counts added up): the badge on the admin's alerts button. */
   onAttention?: (count: number) => void;
 }) {
   const pathname = usePathname();
@@ -371,7 +371,9 @@ export function SidebarSpotlight({
   slots.push(...server);
   // Most urgent first, so what needs attention is never hidden behind a gentler card.
   slots.sort((a, b) => (RANK[a.id] ?? 99) - (RANK[b.id] ?? 99));
-  const attention = slots.filter((s) => s.rail && ((s.rail.count ?? 0) > 0 || s.rail.dot || s.rail.warn)).length;
+  // The badge equals the list it opens (audit G10): the things waiting on the owner added up, each card with a count adding its count
+  // and one without adding 1. Today's classes are news, not work, so they add nothing.
+  const attention = slots.reduce((sum, s) => (!s.rail || !(s.rail.warn || s.rail.dot) ? sum : sum + Math.max(1, s.rail.count ?? 0)), 0);
   useEffect(() => onAttention?.(attention), [attention, onAttention]);
 
   if (mode === "list") {

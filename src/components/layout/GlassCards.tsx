@@ -55,7 +55,8 @@ export function GlassCards() {
     const scan = () => {
       frame = 0;
       main.querySelectorAll<HTMLElement>(CARD_SELECTOR).forEach((el) => {
-        if (seen.has(el) || el.closest(".nimbus-nav")) return;
+        // A card marked data-no-lens keeps its frost without the bent rim (a chart along its edge would bend into a knob, audit G14).
+        if (seen.has(el) || el.closest(".nimbus-nav") || el.closest("[data-no-lens]")) return;
         seen.add(el);
         view.observe(el);
       });

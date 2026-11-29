@@ -202,7 +202,9 @@ export function AdminAttendanceQuickPanel() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label="Class bookings and attendance"
+        // The count is part of the name, and the badge is hidden from it, so the spoken name holds what the button shows (axe
+        // label-content-name-mismatch, audit G19).
+        aria-label={`Class bookings and attendance${rows.length > 0 ? `, ${rows.length} active booking${rows.length === 1 ? "" : "s"}${readyCount > 0 ? `, ${readyCount} ready for attendance` : ""}` : ""}`}
         title="Class bookings and attendance"
         aria-expanded={open}
         className={`tap press relative flex h-9 w-9 items-center justify-center rounded-full bg-neu-base ${
@@ -216,8 +218,8 @@ export function AdminAttendanceQuickPanel() {
           // Total active bookings, from the moment each is made until it is
           // marked present, absent or canceled. Always orange, 9+ past nine.
           <span
+            aria-hidden
             className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-signal px-1 text-small font-bold text-slate-950"
-            aria-label={`${rows.length} active booking${rows.length === 1 ? "" : "s"}${readyCount > 0 ? `, ${readyCount} ready for attendance` : ""}`}
           >
             {rows.length > 9 ? "9+" : rows.length}
           </span>

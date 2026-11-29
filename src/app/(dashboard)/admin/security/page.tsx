@@ -133,34 +133,57 @@ async function SystemView() {
         {rows.length === 0 ? (
           <p className="mt-2 text-small text-slate-500">Nothing yet.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto" role="region" aria-label="Reports table" tabIndex={0}>
-            <table className="w-full min-w-[40rem] text-left text-small">
-              <thead>
-                <tr className="text-slate-500">
-                  <th scope="col" className="py-1 pr-3 font-medium">Rule</th>
-                  <th scope="col" className="py-1 pr-3 font-medium">What was blocked</th>
-                  <th scope="col" className="py-1 pr-3 font-medium">On page</th>
-                  <th scope="col" className="py-1 pr-3 font-medium">Times</th>
-                  <th scope="col" className="py-1 pr-3 font-medium">Last seen</th>
-                  <th scope="col" className="py-1 font-medium">Verdict</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50/10 text-slate-200">
-                {classified.map((r) => (
-                  <tr key={r.id}>
-                    <td className="py-2 pr-3 font-mono">{r.directive}</td>
-                    <td className="py-2 pr-3 break-all">{r.blocked}</td>
-                    <td className="py-2 pr-3 break-all">{r.page}</td>
-                    <td className="py-2 pr-3 tabular-nums">{r.count}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">{when(r.lastSeenAt)}</td>
-                    <td className={`py-2 ${r.noise ? "text-slate-500" : "text-yellow-300"}`}>{r.noise ? "Browser extension, ignore" : "Look at this"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          // The first few in full, the rest folded (audit G15: 42 rows made the page 3,095px). The table scrolls inside its frame, so
+          // "Last seen" is never cut at the card's edge.
+          <>
+            <ReportsTable rows={classified.slice(0, REPORTS_SHOWN)} label="Reports table" />
+            {classified.length > REPORTS_SHOWN && (
+              <details className="group mt-2">
+                <summary className="tap inline-flex cursor-pointer list-none items-center text-small font-semibold text-slate-300 hover:text-slate-50 [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">Show {classified.length - REPORTS_SHOWN} more</span>
+                  <span className="hidden group-open:inline">Show fewer</span>
+                </summary>
+                <ReportsTable rows={classified.slice(REPORTS_SHOWN)} label="More reports" />
+              </details>
+            )}
+          </>
         )}
       </section>
+    </div>
+  );
+}
+
+const REPORTS_SHOWN = 8;
+
+type ReportRow = { id: string; directive: string; blocked: string; page: string; count: number; lastSeenAt: Date; noise: boolean };
+
+function ReportsTable({ rows, label }: { rows: ReportRow[]; label: string }) {
+  return (
+    <div className="mt-3 max-w-full overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
+      <table className="w-full min-w-[40rem] text-left text-small">
+        <thead>
+          <tr className="text-slate-500">
+            <th scope="col" className="py-1 pr-3 font-medium">Rule</th>
+            <th scope="col" className="py-1 pr-3 font-medium">What was blocked</th>
+            <th scope="col" className="py-1 pr-3 font-medium">On page</th>
+            <th scope="col" className="py-1 pr-3 font-medium">Times</th>
+            <th scope="col" className="py-1 pr-3 font-medium">Last seen</th>
+            <th scope="col" className="py-1 font-medium">Verdict</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-50/10 text-slate-200">
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td className="py-2 pr-3 font-mono">{r.directive}</td>
+              <td className="max-w-[16rem] truncate py-2 pr-3" title={r.blocked}>{r.blocked}</td>
+              <td className="max-w-[14rem] truncate py-2 pr-3" title={r.page}>{r.page}</td>
+              <td className="py-2 pr-3 tabular-nums">{r.count}</td>
+              <td className="py-2 pr-3 whitespace-nowrap">{when(r.lastSeenAt)}</td>
+              <td className={`py-2 ${r.noise ? "text-slate-500" : "text-yellow-300"}`}>{r.noise ? "Browser extension, ignore" : "Look at this"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

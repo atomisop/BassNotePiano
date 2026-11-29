@@ -144,7 +144,8 @@ export function AdminFilterTabs({
         </nav>
       )}
       {desktop === "pills" && (
-        <nav aria-label={label} className={`${TAB_TRACK} max-sm:hidden`}>
+        // From sm up a long row wraps onto a second line instead of being cut mid-word with no sign it scrolls (audit G19).
+        <nav aria-label={label} className={cn(TAB_TRACK, "flex-wrap rounded-[1.375rem] max-sm:hidden")}>
           {pills}
         </nav>
       )}

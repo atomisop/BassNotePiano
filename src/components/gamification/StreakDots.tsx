@@ -33,7 +33,7 @@ export function StreakDots({ currentStreak }: { currentStreak: number }) {
             {isMilestone && !prefersReducedMotion && (
               <motion.span
                 aria-hidden
-                className="absolute inset-0 rounded-full bg-slate-50"
+                className="absolute inset-0 rounded-full bg-signal"
                 initial={{ opacity: 0.5, scale: 1 }}
                 animate={{ opacity: 0, scale: 1.7 }}
                 transition={{ duration: 1, repeat: 2, repeatDelay: 0.3, ease: "easeOut" }}
@@ -44,7 +44,7 @@ export function StreakDots({ currentStreak }: { currentStreak: number }) {
               aria-label={`${day.isToday ? "Today" : day.name}: ${day.isFilled ? "practiced" : "not practiced"}`}
               className={`relative flex h-8 w-8 items-center justify-center rounded-full text-small font-semibold ${
                 day.isFilled
-                  ? "bg-slate-50 text-slate-950"
+                  ? "bg-signal text-signal-ink" // the Streak page's colour for a practiced day (audit G19: black circles in light mode)
                   : `border text-slate-500 ${day.isToday ? "border-slate-300" : "border-ink/10"}`
               }`}
             >

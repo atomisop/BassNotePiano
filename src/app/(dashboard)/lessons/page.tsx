@@ -41,7 +41,7 @@ import { CalendarClock, CalendarPlus } from "@/components/ui/appIcons";
  * teacher on top of that, paid with credits at $55 each. Everyone else (no
  * active plan, between plans) goes straight to the booking calendar.
  */
-export const metadata = { title: "Online lessons" };
+export const metadata = { title: "Lessons" };
 
 export default async function LessonsPage(props: { searchParams: Promise<{ tab?: string; discord?: string; changeTime?: string; join?: string }> }) {
   const searchParams = await props.searchParams;

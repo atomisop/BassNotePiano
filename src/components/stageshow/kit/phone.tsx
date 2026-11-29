@@ -254,11 +254,12 @@ export interface LockScreenProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode
 }
 
-/** The default lock screen wallpaper: a soft blue to lilac gradient with a
- * faint light at the top, after the iPhone's own defaults. Quiet enough to
- * sit behind any demo; white type and frosted banners read on it. */
+/** The default lock screen wallpaper: the app's own espresso deepening into
+ * a burnt orange glow, with a faint light at the top (audit G19: the iPhone's
+ * blue to lilac default added a second accent the design system does not have).
+ * White type and frosted banners read on it. */
 export const WALLPAPER =
-  'radial-gradient(120% 70% at 25% 0%, rgba(255, 255, 255, 0.3), transparent 65%), linear-gradient(172deg, #8ea9d6 0%, #9aa1d4 50%, #aca3cf 100%)'
+  'radial-gradient(120% 70% at 25% 0%, rgba(255, 255, 255, 0.16), transparent 65%), linear-gradient(172deg, #2a1d16 0%, #5a3220 55%, #a8501f 100%)'
 
 /** The iOS lock screen: date, large clock, notifications stacked at the bottom. Put it inside a Phone with `dark` and a `wallpaper`. */
 export function LockScreen({ date = 'Tuesday, October 21', time = '9:41', controls = true, stack = 'bottom', size = 'full', clock = true, className, children, ...rest }: LockScreenProps) {

@@ -6,6 +6,7 @@ import { PasswordStrength } from "@/components/ui/password-strength";
 import { BANNED_ERROR_CODE, BANNED_MESSAGE } from "@/lib/ban";
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { motion } from "framer-motion";
@@ -107,13 +108,12 @@ function ResetPasswordForm() {
         animate="visible"
         className="w-full glass-surface-elevated p-6 text-center sm:p-7"
       >
-        <p className="text-small text-slate-400">
-          Missing email.{" "}
-          <Link href="/forgot-password" className="font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 transition hover:text-slate-50">
-            Start over
-          </Link>
-          .
-        </p>
+        {/* A heading, one sentence and one button (audit G17: "Missing email. Start over." alone looked like a broken page). */}
+        <h1 className="text-title font-semibold text-slate-50">This link is missing your email</h1>
+        <p className="mt-2 text-small text-slate-400">Open the newest email we sent you, or ask for a new reset code.</p>
+        <Link href="/forgot-password" className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-4" })}>
+          Send a new code
+        </Link>
       </motion.div>
     );
   }

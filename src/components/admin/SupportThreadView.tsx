@@ -243,11 +243,12 @@ export function SupportThreadView({ initial, admins, currentAdminId, backHref }:
             ) : (
               <StatusDot tone="success">Resolved</StatusDot>
             )}
-            {/* Delete is quiet, red and last, behind the confirm below. */}
+            {/* Delete is quiet and last, behind the confirm below; red only when pointed at (audit G16: a red Delete beside Mark resolved
+                drew the eye before the job). */}
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}
-              className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}
+              className={buttonVariants({ variant: "ghost", size: "sm", className: "text-slate-500 hover:text-red-300 focus-visible:text-red-300" })}
             >
               Delete
             </button>

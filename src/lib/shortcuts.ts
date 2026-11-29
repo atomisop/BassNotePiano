@@ -13,7 +13,7 @@ export const GO_SHORTCUTS: GoShortcut[] = [
   { key: "h", href: "/dashboard", label: "Home" },
   { key: "r", href: "/roadmap", label: "Roadmap" },
   { key: "p", href: "/practice", label: "Practice" },
-  { key: "l", href: "/lessons", label: "Online lessons" },
+  { key: "l", href: "/lessons", label: "Lessons" },
   { key: "f", href: "/friends", label: "Friends" },
   { key: "u", href: "/profile", label: "Profile" },
   { key: "s", href: "/account", label: "Settings" },

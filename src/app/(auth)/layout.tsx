@@ -70,7 +70,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             apart. Shortening the label is the fix, not more clearance,
             adding vertical space back here would undo the point of trimming
             this shell down to begin with. */}
-        Back<span className="hidden sm:inline">&nbsp;to homepage</span>
+        {/* One flex item, so the link's gap does not add a second space before "to homepage" (audit G19). */}
+        <span>
+          Back<span className="hidden sm:inline">&nbsp;to homepage</span>
+        </span>
       </Link>
       </nav>
       {/* header, not a bare <a>: axe's "region" check flagged this brand

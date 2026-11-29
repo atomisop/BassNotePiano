@@ -6,8 +6,9 @@
  * screen now shows a sentence nobody can pay, and the error is reported once, so the owner hears about it.
  */
 import { reportError } from "@/lib/reportError";
+import { MISSING_ZELLE_HANDLE } from "@/lib/zelleHandleText";
 
-export const MISSING_ZELLE_HANDLE = "Ask the studio for its Zelle address";
+export { MISSING_ZELLE_HANDLE };
 
 let reported = false;
 
