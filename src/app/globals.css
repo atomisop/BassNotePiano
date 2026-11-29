@@ -4120,3 +4120,35 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 .top-card {
   display: none;
 }
+
+/* The phone's top bar is one long pill, like the dock (2026-11-29, the owner: "let everything on top bar sit on one long pill that is
+   exactly like the dock and it should just bend light without the refraction colors"): the same navbar glass and colour-free bend as on a
+   computer, spanning the screen, the logo at its start and the credits, Ask AI and the picture at its end. The page shows around it. */
+@media (max-width: 767px) {
+  .topbar-nimbus.nimbus-nav {
+    display: flex;
+    width: 100%;
+  }
+  .topbar-nimbus .topbar-logo-slot {
+    margin-right: auto;
+  }
+}
+/* The logo is a masked shape filled with the text colour; the navbar's own reset left its fill transparent inside the pill. */
+.nimbus-nav.topbar-nimbus:not([data-plain]) .topbar-logo-slot a > span[aria-hidden] {
+  background-color: currentColor !important;
+}
+/* The pill's items sit close on a phone (the navbar pads each 13 to 16px a side, which pushed the picture past the end at 320px). */
+@media (max-width: 767px) {
+  .topbar-nimbus .nimbus-item {
+    padding: 0 4px !important;
+  }
+  /* Room on both sides of the logo, so the selector's bent rim never runs over its letters. */
+  .topbar-nimbus .topbar-logo-slot {
+    padding: 0 0.75rem !important;
+  }
+}
+@media (max-width: 359px) {
+  .topbar-nimbus .topbar-logo-slot {
+    padding: 0 0.375rem !important;
+  }
+}

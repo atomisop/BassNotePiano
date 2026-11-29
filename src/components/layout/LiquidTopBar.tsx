@@ -22,23 +22,26 @@ export type TopBarSlot = {
  * the bell, the admin's alerts and the profile picture. The water drop rests under the page path and moves to whichever control is
  * tapped, splitting on long jumps, and that control's icon plays its scene; a new page puts it back under the path.
  *
- * Under 768px it is drawn plain (no glass, water or drop, no animation loop), so the phone's top strip keeps its look while every control
- * stays mounted once (the profile menu opens the panels of the ones hidden on a phone).
+ * On a phone it is the same pill, spanning the screen like the dock, with the logo as its first item (2026-11-29, the owner: "let
+ * everything on top bar sit on one long pill that is exactly like the dock"); every control stays mounted once (the profile menu opens the
+ * panels of the ones hidden on a phone).
  */
 export function LiquidTopBar({ slots }: { slots: TopBarSlot[] }) {
   const { resolvedTheme } = useTheme();
   const pathname = usePathname();
-  const [active, setActive] = useState(0);
-  useEffect(() => setActive(0), [pathname]);
-  // Plain until we know the width: the first paint on a phone must never flash the pill.
-  const [plain, setPlain] = useState(true);
+  // Phones and computers rest the selector on a different first item: the logo on a phone (the path is hidden there), the path on a
+  // computer (the logo is in the sidebar there). A new page puts it back.
+  const [phone, setPhone] = useState(false);
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setPlain(query.matches);
+    const update = () => setPhone(query.matches);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+  const home = phone ? 0 : 1;
+  const [active, setActive] = useState(1);
+  useEffect(() => setActive(home), [pathname, home]);
 
   return (
     <LiquidNavbar
@@ -46,7 +49,6 @@ export function LiquidTopBar({ slots }: { slots: TopBarSlot[] }) {
       selector={NAV_SELECTOR}
       bend={NAV_BEND}
       className="topbar-nimbus"
-      plain={plain}
       tone={themeMode(resolvedTheme) === "dark" ? "dark" : "light"}
       active={active}
       onChange={(i) => setActive(i)}
