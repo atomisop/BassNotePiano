@@ -3406,24 +3406,30 @@ html[data-kb-motion="off"] .tab-in { animation: none !important; }
 :root {
   --card-top: max(0.5rem, env(safe-area-inset-top, 0px));
 }
+/* The phone's top bar sits on a frosted strip that is part of the page, the same as a pinned heading on a computer (2026-11-29, owner:
+   "do the same on phone too"; it was a solid rounded card): edge to edge from the top of the screen, the page's own colour at 86% with a
+   24px blur, fading out under the bar. Its height follows the title as it shrinks (--bar-band, BarTitle.tsx). */
 .top-card {
   position: fixed;
   z-index: 39;
-  top: var(--card-top);
-  inset-inline: 10px;
-  height: calc(var(--bar-h, calc(var(--card-top) + 4rem)) - var(--card-top) - 0.5rem);
-  border-radius: 16px;
-  background: rgb(var(--neu-base, 20 17 15));
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--bar-band, var(--bar-h, calc(var(--card-top) + 4rem))) + 1.25rem);
+  background: rgb(var(--ground) / 0.86);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
   pointer-events: none;
 }
-/* The strip above the card (status bar and the gap over the card) is solid ground, so scrolled content never shows there. It travels with the card. */
-.top-card::before {
-  content: "";
-  position: absolute;
-  inset-inline: -10px;
-  bottom: 100%;
-  height: var(--card-top);
-  background: rgb(var(--ground));
+/* The title row's shrink: the date fades and rises, the title slides up into its place and gets smaller. */
+[data-bar-title-row] h1 {
+  transform-origin: left top;
+  transform: translateY(calc(var(--bar-lift, 0px) * var(--hp, 0) * -1)) scale(calc(1 - 0.28 * var(--hp, 0)));
+}
+[data-bar-title-row] [data-bar-above] {
+  opacity: calc(1 - 1.6 * var(--hp, 0));
+  transform: translateY(calc(var(--hp, 0) * -0.4rem));
 }
 @media (min-width: 768px) {
   .top-card {
