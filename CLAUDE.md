@@ -539,7 +539,7 @@ The app-wide liquid glass and the studio photo backgrounds were tried on 2026-11
 Home's dark studio photo): the rest of the app keeps the look it had before. Other auth pages keep the plain background.
 
 **The glass app, second go (2026-11-29, the owner: "make the whole app glassmorphism").** Every signed-in screen sits on the studio
-photo (`public/app/studio-dark.webp`, graded to the espresso look, and `studio-light.webp`, under a scrim; `.app-photo` on the shell).
+photo (`public/app/studio-dark-v2.webp`, graded to the espresso look, and `studio-light-v2.webp`, under a scrim; `.app-photo` on the shell).
 From md up the sidebar is an island, a frosted rounded panel held off the screen edges; the page has NO island of its own (owner,
 same day: it looked broken with the page scrolling in it) and scrolls straight over the photo. Never blur anything that holds cards
 (a backdrop filter is the backdrop for everything inside it, so the cards would show a blur of a blur instead of the photo). The light

@@ -3868,10 +3868,10 @@ html[data-atom-top] .topbar-atom {
      at each card's rim (lib/liquidGlass with chroma 0, the dock's glass: no colour fringe) in Chrome, Edge and Android.
    =================================================================== */
 .app-photo {
-  background: #000 url(/app/studio-dark.webp) center / cover no-repeat;
+  background: #000 url(/app/studio-dark-v2.webp) center / cover no-repeat;
 }
 [data-mode="light"] .app-photo {
-  background: #ebebef url(/app/studio-light.webp) center / cover no-repeat;
+  background: #ebebef url(/app/studio-light-v2.webp) center / cover no-repeat;
 }
 .app-photo::before {
   content: "";
