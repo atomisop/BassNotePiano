@@ -24,6 +24,18 @@ const users = {
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 const contexts = {};
 const pages = {};
+const signInFailures = {};
+
+// What the sign-in page shows when it did not let us in, in one line: the error under the form, the authenticator step,
+// or, when nothing appeared, the page address and whether the button is still busy.
+async function describeStuckSignIn(page, outcome) {
+  const alert = await page.locator('form [role="alert"]').first().innerText({ timeout: 2000 }).catch(() => "");
+  if (alert.trim()) return `the page said "${alert.trim().replace(/\s+/g, " ")}"`;
+  if (outcome === "second-step") return "the account asks for an authenticator code (two-step sign-in is on for it)";
+  const busy = await page.locator('form button[type="submit"][disabled], form button[type="submit"][aria-busy="true"]').count().catch(() => 0);
+  const path = new URL(page.url()).pathname;
+  return `no error and no redirect after 90s (still on ${path}${busy ? ", the button still busy" : ""})`;
+}
 const ctx = {
   base,
   users,
@@ -35,16 +47,32 @@ const ctx = {
   },
   async signIn(key) {
     if (contexts[key]) return;
+    // A sign-in that already failed fails again at once with the same reason, instead of waiting out another two minutes
+    // in every check that needs this account (which used to push the whole run past the workflow's time limit).
+    if (signInFailures[key]) throw new Error(signInFailures[key]);
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     context.setDefaultTimeout(120000);
     const page = await context.newPage();
-    await page.goto(`${base}/login`, { waitUntil: "domcontentloaded", timeout: 120000 });
-    await page.waitForTimeout(4000);
-    await page.getByRole("button", { name: "Accept all" }).click().catch(() => undefined);
-    await page.fill('input[type="email"]', users[key].email);
-    await page.fill('input[type="password"]', password);
-    await page.click('form button[type="submit"]');
-    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 120000 });
+    try {
+      await page.goto(`${base}/login`, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await page.waitForTimeout(4000);
+      await page.getByRole("button", { name: "Accept all" }).click().catch(() => undefined);
+      await page.fill('input[type="email"]', users[key].email);
+      await page.fill('input[type="password"]', password);
+      await page.click('form button[type="submit"]');
+      // Whichever comes first: the app opens, the form shows an error, or it asks for the authenticator code.
+      const outcome = await Promise.race([
+        page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 90000 }).then(() => "signed-in"),
+        page.locator('form [role="alert"]').first().waitFor({ state: "visible", timeout: 90000 }).then(() => "error"),
+        page.locator("#second-step").waitFor({ state: "visible", timeout: 90000 }).then(() => "second-step"),
+      ]).catch(() => "timeout");
+      if (outcome !== "signed-in") throw new Error(await describeStuckSignIn(page, outcome));
+    } catch (err) {
+      const reason = `sign-in as ${key} failed: ${String(err?.message ?? err).split("\n")[0]}`;
+      signInFailures[key] = reason;
+      await context.close().catch(() => undefined);
+      throw new Error(reason);
+    }
     contexts[key] = context;
     pages[key] = page;
   },

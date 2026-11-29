@@ -9,8 +9,10 @@ suite.step("a wrong password is refused with a message", async (ctx) => {
   await page.fill('input[type="email"]', ctx.users.student.email);
   await page.fill('input[type="password"]', "definitely-wrong-password!");
   await page.click('form button[type="submit"]');
-  await page.waitForTimeout(4000);
+  const alert = page.locator('form [role="alert"]').first();
+  const shown = await alert.waitFor({ state: "visible", timeout: 30000 }).then(() => true, () => false);
   assert(/\/login/.test(page.url()), "a wrong password still signed in");
+  assert(shown, "no error message appeared under the form");
   await page.close();
 });
 for (const key of ["student", "admin", "parent", "child"]) {
