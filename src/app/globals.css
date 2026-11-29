@@ -4114,3 +4114,9 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 .scale-art-card .text-signal-fg {
   color: rgb(250 246 238);
 }
+
+/* The phone's top strip is gone (2026-11-29, the owner: "remove the top blur please"): the logo, Ask AI and the profile picture sit
+   straight on the page, which scrolls under them. The buttons keep their own fills. */
+.top-card {
+  display: none;
+}
