@@ -3978,3 +3978,76 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
   width: 24px;
   height: 24px;
 }
+
+/* Page headings scroll away with the page on a computer (2026-11-29, owner: "the greeting can be scrolled... so remove the blurry bar that
+   the greeting is sitting on"). A heading with a title (h1) is no longer pinned and has no strip behind it; a toolbar heading with no
+   title (the lesson player's tab row) still stays put under the top bar. Phones keep the title in the top bar (BarTitle.tsx). */
+@media (min-width: 768px) {
+  [data-surface="app"] .deck-header:has(h1) {
+    position: relative;
+    top: auto;
+  }
+  [data-surface="app"] .deck-header:has(h1)::after {
+    content: none;
+  }
+}
+
+/* The announcement and the bill notice float at the top right and the page scrolls behind them (2026-11-29, owner: "floating cards on
+   the top right that can't be removed and everything else can freely scroll behind them"). Under the top bar on a phone. */
+.floating-notices {
+  position: fixed;
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+  top: calc(var(--bar-h, calc(max(0.375rem, env(safe-area-inset-top)) + 3rem)) + 0.5rem);
+  left: 0.75rem;
+  right: 0.75rem;
+}
+/* Denser than other glass: the page moves behind these, and their words must stay readable over it. */
+.floating-notices {
+  --neu-alpha: 0.86;
+}
+.floating-notices > * {
+  pointer-events: auto;
+  margin: 0 !important;
+  box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.65);
+}
+@media (min-width: 768px) {
+  .floating-notices {
+    top: calc(max(0.375rem, env(safe-area-inset-top)) + 3.75rem);
+    left: auto;
+    right: 1.25rem;
+    width: min(24rem, calc(100vw - 20rem));
+  }
+}
+
+/* The blur at a shelf's edge (Shelf.tsx): a band that blurs the cards passing under it, strongest at the very edge. */
+.shelf-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0.25rem;
+  width: 3.5rem;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: opacity 200ms var(--ease-ios);
+}
+.shelf-edge-end {
+  right: 0;
+  -webkit-mask-image: linear-gradient(to left, #000 20%, transparent);
+  mask-image: linear-gradient(to left, #000 20%, transparent);
+}
+.shelf-edge-start {
+  left: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 20%, transparent);
+  mask-image: linear-gradient(to right, #000 20%, transparent);
+}
+
+/* On a phone the page starts below the floating notices, then scrolls up behind them (FloatingNotices.tsx reports --notices-h). */
+@media (max-width: 767.98px) {
+  [data-surface="app"] .app-scroll-under-bar {
+    padding-top: calc(var(--bar-h, calc(max(0.375rem, env(safe-area-inset-top)) + 3rem)) + 1rem + var(--notices-h, 0px));
+  }
+}

@@ -27,6 +27,7 @@ import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
 import { phoneVerifyMode } from "@/lib/phoneVerification";
 import { TopBanners } from "@/components/ui/TopBanners";
 import { BillBar } from "@/components/billing/BillBar";
+import { FloatingNotices } from "@/components/layout/FloatingNotices";
 import { MeStatusProvider } from "@/components/layout/MeStatusProvider";
 import { getMeStatus } from "@/lib/meStatus";
 import { getSidebarCards } from "@/lib/sidebarCards";
@@ -116,9 +117,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <AppSidebar cards={sidebarCards} isAdmin={isAdmin} adminBadges={adminBadges} />
       <div className="app-shell-col shell-lock flex min-w-0 flex-1 flex-col md:pl-52">
         <TopBar isAdmin={isAdmin} isOwner={isOwner} alertCards={isAdmin ? sidebarCards : []} />
-        <AnnouncementBanner announcement={activeAnnouncement} />
-        {/* An open renewal bill, until it is sent: cannot be closed (BillBar.tsx). */}
-        <BillBar />
+        {/* The announcement and the open bill float at the top right (under the top bar on a phone) and the page scrolls behind them
+            (globals.css .floating-notices). Neither can be closed. */}
+        <FloatingNotices>
+          <AnnouncementBanner announcement={activeAnnouncement} />
+          <BillBar />
+        </FloatingNotices>
         {/* How far down the page you are, in place of a scrollbar (see .scroll-progress in globals.css). */}
         <div aria-hidden className="status-bar-fill" />
         <div aria-hidden className="scroll-progress scroll-progress-app" />

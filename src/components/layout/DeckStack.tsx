@@ -54,7 +54,8 @@ export function DeckStack() {
       const floor = main.clientHeight - DOCK_SPACE - padTop;
       // Headings that stay put (Home's greeting; the Scales heading and its tabs row): each sticks under the one before, and the
       // deck starts just under the last.
-      const headers = headerEls.filter((h) => h.offsetHeight > 0);
+      // Only headings that are really pinned count (on a computer a heading with a title scrolls away with the page).
+      const headers = headerEls.filter((h) => h.offsetHeight > 0 && getComputedStyle(h).position === "sticky");
       let start = START;
       if (headers.length > 0) {
         let edge = HEADER_TOP;
