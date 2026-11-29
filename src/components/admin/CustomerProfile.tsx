@@ -784,7 +784,7 @@ export function CustomerProfile({
                   onChange={(e) => setBanReason(e.target.value)}
                   maxLength={500}
                   rows={2}
-                  className="mt-1 w-full rounded-lg bg-neu-base px-3 py-2 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500"
+                  className="mt-1 w-full rounded-lg bg-neu-base px-3 py-2 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
                   placeholder="Why, so you remember"
                 />
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
@@ -842,6 +842,8 @@ export function CustomerProfile({
                       className={buttonVariants({ variant: locked ? "secondary" : "ghost", size: "sm", className: "shrink-0" })}
                     >
                       {locked ? "Unlock" : "Lock"}
+                      {/* A list of buttons all called "Lock" did not say which scale to a screen reader (audit, 2026-11-29). */}
+                      <span className="sr-only"> {scale.scaleGroup.kinitName ?? scale.scaleGroup.title}</span>
                     </button>
                   </li>
                 );

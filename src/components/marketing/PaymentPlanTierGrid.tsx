@@ -290,12 +290,15 @@ export function PaymentPlanTierGrid({
                 return (
                   <button type="button" aria-pressed={chosen} onClick={() => select.onSelect(option.value)} className={`${ctaBase} ${chosen ? primaryCta : quietCta}`}>
                     {chosen ? "Selected" : "Choose this plan"}
+                    <span className="sr-only">: {option.label}</span>
                   </button>
                 );
               }
               return (
                 <Link href={`/billing/plans?term=${option.value}&who=${isFamily ? "family" : "solo"}`} className={`${ctaBase} ${colored ? primaryCta : quietCta}`}>
                   {isFamily ? "Bundle & save" : "Start plan"}
+                  {/* Three links with one name read the same to a screen reader: say which plan (audit, 2026-11-29). */}
+                  <span className="sr-only">: {option.label}</span>
                 </Link>
               );
             })()}

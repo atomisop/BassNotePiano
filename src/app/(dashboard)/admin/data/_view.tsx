@@ -64,19 +64,21 @@ async function ScalesView() {
   const stalled = report.scales.reduce((n, s) => n + s.stalled, 0);
 
   return (
-    <div className="grid gap-6">
-      <dl className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 gap-6">
+      {/* min-w-0: at 320px the three figures widened the whole page past the screen (audit, 2026-11-29); now a long label wraps instead. */}
+      <dl className="grid grid-cols-3 gap-3 [&>*]:min-w-0">
         <Figure label="Students on a scale" value={learning} />
         <Figure label="Scales finished" value={finished} />
         <Figure label={`Stuck ${STALL_DAYS}+ days`} value={stalled} />
       </dl>
 
-      <section aria-labelledby="by-scale" className="grid gap-3">
+      {/* grid-cols-1 is minmax(0, 1fr): a scale title that never wraps made the column as wide as the whole title at 320px. */}
+      <section aria-labelledby="by-scale" className="grid grid-cols-1 gap-3">
         <div>
           <h2 id="by-scale" className="text-title font-semibold text-slate-50">Progress by scale</h2>
         </div>
         {/* Only the scales someone has open get a card; the rest are one folded line, not eight cards of "None" (audit A7). */}
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {report.scales
             .filter((s) => s.unlocked > 0)
             .map((s) => (
@@ -102,7 +104,7 @@ async function ScalesView() {
         )}
       </section>
 
-      <section aria-labelledby="who-where" className="grid gap-3">
+      <section aria-labelledby="who-where" className="grid grid-cols-1 gap-3">
         <div>
           <h2 id="who-where" className="text-title font-semibold text-slate-50">Who is where</h2>
         </div>
@@ -155,7 +157,7 @@ function ScaleCard({ scale: s }: { scale: ScaleReportRow }) {
     { label: "Finished", value: s.completed },
   ];
   return (
-    <Card className="grid gap-4">
+    <Card className="grid grid-cols-1 gap-4">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-slate-500">
@@ -174,7 +176,7 @@ function ScaleCard({ scale: s }: { scale: ScaleReportRow }) {
       {s.unlocked === 0 ? (
         <p className="text-small text-slate-500">Nobody has this scale open yet.</p>
       ) : (
-        <ul className="grid gap-2.5" aria-label={`${s.code} checklist`}>
+        <ul className="grid grid-cols-1 gap-2.5" aria-label={`${s.code} checklist`}>
           {steps.map((step, i) => (
             <li key={step.label} className="grid grid-cols-[7rem_minmax(0,1fr)_4.5rem] items-center gap-3 text-small">
               <span className="text-slate-400">{step.label}</span>
@@ -292,7 +294,7 @@ const GROUPS: { title: string; cols: { label: string; value: (p: PersonRow) => s
 async function PeopleView({ q }: { q: string }) {
   const rows = await getPeopleRows(q);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <form action="/admin/security" className="flex max-w-md gap-2">
         <input type="hidden" name="section" value="data" />
         <input type="hidden" name="tab" value="people" />
@@ -361,10 +363,10 @@ async function PeopleView({ q }: { q: string }) {
           </Card>
 
           {/* Phones: one card per student, the same four groups stacked. */}
-          <ul className="grid gap-3 md:hidden">
+          <ul className="grid grid-cols-1 gap-3 md:hidden">
             {rows.map((p) => (
               <li key={p.id}>
-                <Card className="grid gap-3">
+                <Card className="grid grid-cols-1 gap-3">
                   <Link href={`/admin/users/${p.id}`} className="min-w-0">
                     <span className="block truncate text-body font-semibold text-slate-50">{p.name}</span>
                     <span className="block truncate text-small text-slate-500">{p.email}</span>
@@ -399,9 +401,9 @@ async function PeopleView({ q }: { q: string }) {
 async function CollectedView() {
   const groups = await getCollectedInventory();
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <p className="max-w-2xl text-small text-slate-400">Every kind of record the app keeps about people, grouped, with how many there are right now.</p>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {groups.map((g) => (
           <Card key={g.title} className="grid content-start gap-3">
             <h2 className="text-title font-semibold text-slate-50">{g.title}</h2>
@@ -441,7 +443,7 @@ async function InsightsView() {
   const groups = (["fix", "watch", "good"] as const).map((tone) => ({ tone, items: insights.filter((i) => i.tone === tone) })).filter((g) => g.items.length > 0);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <p className="max-w-2xl text-small text-slate-400">
         The app reads your own numbers (scale progress, quizzes, practice, classes, Atom ratings, trials and bills) and writes down what stands out. Nothing leaves your
         server. A check needs at least {MIN_SAMPLE} people before it says anything.
@@ -451,7 +453,7 @@ async function InsightsView() {
         <Card className="text-small text-slate-400">Nothing stands out yet. As more students use the app, findings appear here.</Card>
       ) : (
         groups.map((g) => (
-          <section key={g.tone} aria-labelledby={`insights-${g.tone}`} className="grid gap-3">
+          <section key={g.tone} aria-labelledby={`insights-${g.tone}`} className="grid grid-cols-1 gap-3">
             {/* The group carries the tone once (a dot and its word, with the count), so each finding below can lead with its own title. */}
             <h2 id={`insights-${g.tone}`} className="flex items-center gap-2 text-title font-semibold text-slate-50">
               <StatusDot tone={TONE_DOT[g.tone]} className="text-title font-semibold text-slate-50">
@@ -459,7 +461,7 @@ async function InsightsView() {
               </StatusDot>
               <span className={`rounded-full px-2 py-0.5 text-small font-semibold tabular-nums ${TONE[g.tone].chip}`}>{g.items.length}</span>
             </h2>
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {g.items.map((i) => (
                 <Card key={i.id} className="grid content-start gap-2">
                   <h3 className="text-body font-semibold text-slate-50">{i.title}</h3>

@@ -22,6 +22,7 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   // Where the panel sits on the screen (fixed), and whether it opened upward.
@@ -70,19 +71,38 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      // Escape from inside the panel gives focus back to the button that opened it.
+      if (panel.current?.contains(document.activeElement)) button.current?.focus({ preventScroll: true });
     };
+    // Keyboard (audit, 2026-11-29): the panel lives at the end of <body>, so Tab from the button used to skip it and reach the actions
+    // only after the whole page. Opening now moves focus to the first action; Tab walks the actions; leaving the panel closes it.
+    const raf = requestAnimationFrame(() => {
+      const first = panel.current?.querySelector<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      first?.focus({ preventScroll: true });
+    });
+    const onFocusOut = (e: FocusEvent) => {
+      const next = e.relatedTarget as Node | null;
+      if (!next || panel.current?.contains(next) || root.current?.contains(next)) return;
+      setOpen(false);
+    };
+    const el = panel.current;
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
+    el?.addEventListener("focusout", onFocusOut);
     return () => {
+      cancelAnimationFrame(raf);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
+      el?.removeEventListener("focusout", onFocusOut);
     };
   }, [open]);
 
   return (
     <div ref={root} className={cn("relative", className)}>
       <button
+        ref={button}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -102,6 +122,7 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
             ref={panel}
             style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, maxHeight: pos?.maxHeight }}
             aria-hidden={!open}
+            data-menu-panel=""
             data-open={open && pos ? "" : undefined}
             // A tap on any action closes the panel on the next turn, after that action's own click has run.
             onClick={(e) => {

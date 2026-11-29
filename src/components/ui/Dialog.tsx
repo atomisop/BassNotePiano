@@ -2,6 +2,7 @@
 
 import { GlassLens } from "@/components/ui/GlassLens";
 import { useEffect, useState, type ReactNode } from "react";
+import { useReturnFocus } from "@/hooks/useReturnFocus";
 import { motion, useDragControls, useReducedMotion } from "framer-motion";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "@/components/ui/appIcons";
@@ -44,6 +45,7 @@ export function Dialog({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+  const returnFocus = useReturnFocus(open);
   const grab = (e: React.PointerEvent) => {
     if (phone) controls.start(e);
   };
@@ -52,7 +54,10 @@ export function Dialog({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-(--z-overlay) bg-scrim/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-200" />
-        <DialogPrimitive.Content asChild>
+        <DialogPrimitive.Content
+          asChild
+          onCloseAutoFocus={returnFocus}
+        >
         <motion.div
           // Swipe down on the handle or the title to dismiss; the content below keeps scrolling normally. Let go past a third of the way
           // or with a quick flick and it closes; otherwise it springs back, and a new touch mid-spring takes over.

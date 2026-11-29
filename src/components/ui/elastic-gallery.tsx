@@ -33,6 +33,8 @@ export function ElasticGallery({ items, className }: { items: ElasticItem[]; cla
             key={item.id}
             onMouseEnter={() => setActiveId(item.id)}
             onClick={() => setActiveId(item.id)}
+            // Keyboard: Tab onto a folded panel's link opens that panel, or the focus would sit on an invisible link (audit, 2026-11-29).
+            onFocusCapture={() => setActiveId(item.id)}
             className={cn(
               "relative cursor-pointer overflow-hidden rounded-2xl bg-neu-base shadow-raised-low",
               "transition-[flex,filter] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]",
@@ -65,7 +67,8 @@ export function ElasticGallery({ items, className }: { items: ElasticItem[]; cla
                 <h3 className="font-hero text-4xl font-bold leading-none text-white md:text-6xl">{item.title}</h3>
                 <Link href={item.href} className="tap inline-flex w-fit items-center gap-2 text-small font-semibold text-white/90 transition hover:text-white">
                   Start
-                  <ArrowUpRight className="h-4 w-4" />
+                  <span className="sr-only"> {item.title}</span>
+                  <ArrowUpRight aria-hidden className="h-4 w-4" />
                 </Link>
               </div>
 

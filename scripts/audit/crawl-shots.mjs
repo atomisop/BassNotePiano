@@ -59,7 +59,10 @@ await ctx.close();
 console.log(`found ${found.length} pages`);
 
 // 2. Capture.
-const plan = [["dark", 1280, 900], ["dark", 768, 1024], ["dark", 390, 844], ["light", 1280, 900], ["light", 390, 844]];
+// CRAWL_PLAN overrides the widths, as "theme:width:height" items separated by commas (the 320px spot check uses "dark:320:640,light:320:640").
+const plan = process.env.CRAWL_PLAN
+  ? process.env.CRAWL_PLAN.split(",").map((s) => { const [t, w, h] = s.split(":"); return [t, Number(w), Number(h)]; })
+  : [["dark", 1280, 900], ["dark", 768, 1024], ["dark", 390, 844], ["light", 1280, 900], ["light", 390, 844]];
 const manifest = [];
 for (const path of found) {
   const name = (path.replace(/^\//, "").replace(/[\/?=&]+/g, "_") || "home").slice(0, 80);
@@ -84,7 +87,16 @@ for (const path of found) {
       const buttons = [...main.querySelectorAll("button, a[role=button], a[class*=btn], [data-slot=button]")].filter(vis);
       const orange = [...main.querySelectorAll("*")].filter((el) => vis(el) && /bg-signal|text-signal-fg|border-signal/.test(el.className?.toString?.() ?? "")).length;
       const small = [...main.querySelectorAll("button, a")].filter((el) => { const r = el.getBoundingClientRect(); return vis(el) && (r.height < 24 || r.width < 24); }).length;
-      return { overflow: document.documentElement.scrollWidth > innerWidth + 1, height: document.documentElement.scrollHeight, buttons: buttons.length, orangeElements: orange, tinyTargets: small, words: (main.innerText || "").split(/\s+/).length };
+      // Elements that run past the right edge of the screen, outside any box that scrolls sideways on purpose (a carousel, a table).
+      const scrollsX = (el) => { for (let n = el.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowX; if (o === "auto" || o === "scroll") return true; } return false; };
+      const offscreen = [...document.querySelectorAll("body *")].filter((el) => {
+        if (!vis(el) || el.children.length > 0 && !el.textContent?.trim()) return false;
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        if (cs.position === "fixed" || cs.visibility === "hidden" || r.right <= innerWidth + 1 || r.left >= innerWidth) return false;
+        return !scrollsX(el);
+      }).slice(0, 8).map((el) => `${el.tagName.toLowerCase()}.${(el.className?.toString?.() ?? "").split(" ").slice(0, 3).join(".")} "${(el.textContent ?? "").trim().slice(0, 30)}" right=${Math.round(el.getBoundingClientRect().right)}`);
+      return { overflow: document.documentElement.scrollWidth > innerWidth + 1, offscreen, height: document.documentElement.scrollHeight, buttons: buttons.length, orangeElements: orange, tinyTargets: small, words: (main.innerText || "").split(/\s+/).length };
     });
     let axe = null;
     if (theme === "dark" && w === 1280) {
@@ -92,7 +104,7 @@ for (const path of found) {
       axe = r?.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes[0]?.target?.join(" ") }));
     }
     manifest.push({ path, theme, width: w, file, ...facts, axe });
-    console.log(Date.now() - t0, "ms", file, facts.overflow ? "OVERFLOW" : "", `btn:${facts.buttons} orange:${facts.orangeElements} tiny:${facts.tinyTargets}`);
+    console.log(Date.now() - t0, "ms", file, facts.overflow ? "OVERFLOW" : "", facts.offscreen.length ? "OFFSCREEN " + facts.offscreen.join(" | ") : "", `btn:${facts.buttons} orange:${facts.orangeElements} tiny:${facts.tinyTargets}`);
     await c.close();
   }
   writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));

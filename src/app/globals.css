@@ -2347,9 +2347,13 @@ html[data-theme-fade] *::after {
 .cmd-window[data-state="closed"] {
   animation: cmd-out 140ms var(--ease-ios) both;
 }
+/* Near-instant, not `animation: none`: Radix keeps the window on screen until its closing animation ENDS, and Escape sets this mark
+   while that animation is already running. Taking the animation away mid-way meant it never ended, so Escape left the search window
+   open on screen (audit, 2026-11-29). A 1ms animation still ends. */
 html[data-kb-motion="off"] .cmd-scrim,
 html[data-kb-motion="off"] .cmd-window {
-  animation: none;
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
 }
 @keyframes cmd-in {
   from {
@@ -3446,6 +3450,13 @@ html[data-kb-motion="off"] .tab-in { animation: none !important; }
 [data-admin-page] :is(button, a)[data-quiet]:hover {
   color: rgb(var(--c-s-50));
   background: rgb(var(--c-s-50) / 0.06) !important;
+}
+/* The rule above takes away every shadow, and the focus ring is a shadow (`focus-visible:ring-2`), so a keyboard user could not see which
+   quiet button they were on (audit, 2026-11-29). An outline is not a shadow: draw the same cream ring as one. */
+[data-admin-page] :is(button, a):is(.liquid, .lg-glass, .shadow-raised-low, .shadow-raised-mid):not(.liquid-signal):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-signal"]):not([role="tab"]):not([role="switch"]):not([aria-current]):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-expanded="true"]):not([data-keep-chrome]):focus-visible,
+[data-admin-page] :is(button, a)[data-quiet]:focus-visible {
+  outline: 2px solid rgb(var(--c-s-50));
+  outline-offset: 2px;
 }
 
 /* ===================================================================

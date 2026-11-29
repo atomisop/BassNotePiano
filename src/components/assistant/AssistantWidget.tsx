@@ -512,7 +512,19 @@ export function AssistantWidget() {
     { enabled: Boolean(activeEscalationId && open), resetKey: activeEscalationId },
   );
 
+  // Keyboard (audit, 2026-11-29): closing the chat used to leave focus at the top of the page. Remember what had focus when it opened
+  // (the Ask AI button) and go back to it when it closes, unless the person has already moved on to something else.
+  const returnTo = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open) return;
+    const back = returnTo.current;
+    returnTo.current = null;
+    const active = document.activeElement;
+    if (back?.isConnected && (!active || active === document.body || active.closest(".atom-panel"))) back.focus({ preventScroll: true });
+  }, [open]);
+
   function openPanel() {
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) returnTo.current = document.activeElement;
     setOpen(true);
     setTimeout(() => inputRef.current?.focus(), 250);
   }
@@ -1072,7 +1084,13 @@ export function AssistantWidget() {
         )}
       </AnimatePresence>
 
-      {!open && !hasTopBarTrigger && <AtomButton onClick={openPanel} label="Ask AI: chat with Atom, your personal assistant" />}
+      {/* On a phone the column stretches its children for the sheet, which stretched this pill into a bar across the whole screen
+          (audit, 2026-11-29): keep it a pill at the right, as on a computer. */}
+      {!open && !hasTopBarTrigger && (
+        <div className="max-md:mr-4 max-md:self-end max-md:mb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <AtomButton onClick={openPanel} label="Ask AI: chat with Atom, your personal assistant" />
+        </div>
+      )}
     </div>
     </>,
     document.body,
