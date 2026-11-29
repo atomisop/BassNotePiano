@@ -12,8 +12,9 @@ const WIDE = "(min-width: 1024px)";
  * card on the right side of the screen above the content on the right side. no more placing them over the things").
  *
  * A page with a right column marks its top with `data-notices-slot` (Home), and from lg up the cards go there, above that column's
- * content. Everywhere else, and on narrower screens (where a right column falls below the main one), they sit at the top of the page,
- * on the right from lg up (`.page-notices[data-inline]`, globals.css). Neither card can be closed.
+ * content. On any other page they get a right column of their own from lg up, beside the page (`.page-frame`, globals.css), so the
+ * page itself never moves down for them. On narrower screens (where a right column falls below the main one) they sit at the top of
+ * the page. Neither card can be closed.
  */
 export function NoticesSlot({ children }: { children: ReactNode }) {
   const pathname = usePathname();

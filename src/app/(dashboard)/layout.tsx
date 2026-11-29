@@ -129,12 +129,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
             shell around it, the same "things move weird" complaint. */}
         <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-32 md:px-6 md:pb-8 lg:px-8">
           {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
-              while a page loads. Neither can be closed. */}
-          <NoticesSlot>
-            <AnnouncementBanner announcement={activeAnnouncement} />
-            <BillBar />
-          </NoticesSlot>
-          <NavPendingGate>{children}</NavPendingGate>
+              while a page loads. Neither can be closed. On a computer they take a right column of their own beside the page
+              (.page-frame in globals.css), so nothing moves down to make room for them. */}
+          <div className="page-frame">
+            <NoticesSlot>
+              <AnnouncementBanner announcement={activeAnnouncement} />
+              <BillBar />
+            </NoticesSlot>
+            <div className="page-body min-w-0">
+              <NavPendingGate>{children}</NavPendingGate>
+            </div>
+          </div>
         </PullToRefreshMain>
       </div>
       <SwipeBack />

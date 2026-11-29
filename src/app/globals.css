@@ -4009,10 +4009,23 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 .page-notices[data-inline] {
   margin-bottom: 1.5rem;
 }
+/* From lg up, a page with no right column of its own gets one for the notices (2026-11-29, owner: the content beside them must not
+   move down; only what is in the right column does). The page keeps the left, the notices sit at the top of the right. */
 @media (min-width: 1024px) {
-  .page-notices[data-inline] {
-    width: 24rem;
-    margin-left: auto;
+  .page-frame:has(> .page-notices[data-inline]:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+  .page-frame > .page-notices[data-inline] {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 0;
+  }
+  .page-frame > .page-body {
+    grid-column: 1;
+    grid-row: 1;
   }
 }
 
