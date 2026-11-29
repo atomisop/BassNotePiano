@@ -64,9 +64,15 @@ export function Shelf({ title, aside, children, className, label }: { title?: st
           </div>
         </div>
       )}
-      <ul ref={ref} className="shelf -mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 md:mx-0 md:scroll-px-0 md:px-0">
-        {children}
-      </ul>
+      {/* A soft blur over the edge that still has more cards (2026-11-29, owner: the row "scrolls sideways into nothing"), so the row
+          clearly carries on past it. It fades in and out with the scroll and never takes a tap. */}
+      <div className="relative -mx-4 mt-3 md:mx-0">
+        <ul ref={ref} className="shelf flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 md:scroll-px-0 md:px-0">
+          {children}
+        </ul>
+        <span aria-hidden className={cn("shelf-edge shelf-edge-start", edges.start && "opacity-0")} />
+        <span aria-hidden className={cn("shelf-edge shelf-edge-end", edges.end && "opacity-0")} />
+      </div>
     </section>
   );
 }

@@ -198,6 +198,8 @@ export default async function HomePage() {
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-8">
+          {/* The announcement and the bill notice land here on a computer, above this column (NoticesSlot.tsx). */}
+          <div data-notices-slot className="contents" />
           <HomeRows title="This week">
             <li>
               <HomeRow

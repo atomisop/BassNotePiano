@@ -2,6 +2,7 @@ import { practiceBannerAllowed } from "@/lib/emailPreferences";
 import { PullToRefreshMain } from "@/components/layout/PullToRefreshMain";
 import { ScrollAssist } from "@/components/layout/ScrollAssist";
 import { DeckStack } from "@/components/layout/DeckStack";
+import { GlassCards } from "@/components/layout/GlassCards";
 import { AutoRefresh } from "@/components/layout/AutoRefresh";
 import { PreloadPages } from "@/components/layout/PreloadPages";
 import { Suspense } from "react";
@@ -26,6 +27,7 @@ import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
 import { phoneVerifyMode } from "@/lib/phoneVerification";
 import { TopBanners } from "@/components/ui/TopBanners";
 import { BillBar } from "@/components/billing/BillBar";
+import { NoticesSlot } from "@/components/layout/NoticesSlot";
 import { MeStatusProvider } from "@/components/layout/MeStatusProvider";
 import { getMeStatus } from "@/lib/meStatus";
 import { getSidebarCards } from "@/lib/sidebarCards";
@@ -87,7 +89,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <MeStatusProvider initial={meStatus}>
     <PricingProvider pricing={pricing} personalDiscountPercent={personalDiscount.percent} scholarshipPercent={personalDiscount.scholarshipPercent}>
     <WhatsNewProvider entry={LATEST_ENTRY} showInitially={showWhatsNew}>
-    <div data-surface="app" className="pad-safe-x shell-lock fixed inset-0 flex bg-ground">
+    <div data-surface="app" className="app-photo pad-safe-x shell-lock fixed inset-0 flex bg-ground">
       {/* Plain ground, no photo or colored wallpaper behind the app (the owner's choice, 2026-10-29). */}
       {/* fixed inset-0, not a viewport-unit height: the shell is pinned to the
           visible viewport edges, so it can never be taller or shorter than
@@ -115,9 +117,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <AppSidebar cards={sidebarCards} isAdmin={isAdmin} adminBadges={adminBadges} />
       <div className="app-shell-col shell-lock flex min-w-0 flex-1 flex-col md:pl-52">
         <TopBar isAdmin={isAdmin} isOwner={isOwner} alertCards={isAdmin ? sidebarCards : []} />
-        <AnnouncementBanner announcement={activeAnnouncement} />
-        {/* An open renewal bill, until it is sent: cannot be closed (BillBar.tsx). */}
-        <BillBar />
         {/* How far down the page you are, in place of a scrollbar (see .scroll-progress in globals.css). */}
         <div aria-hidden className="status-bar-fill" />
         <div aria-hidden className="scroll-progress scroll-progress-app" />
@@ -128,7 +127,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
             chaining up to the body once it hits the top/bottom, without
             it, an iOS overscroll bounce here could visibly tug at the fixed
             shell around it, the same "things move weird" complaint. */}
-        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-32 md:px-6 md:pb-8 lg:px-8"><NavPendingGate>{children}</NavPendingGate></PullToRefreshMain>
+        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-32 md:px-6 md:pb-8 lg:px-8">
+          {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
+              while a page loads. Neither can be closed. On a computer they take a right column of their own beside the page
+              (.page-frame in globals.css), so nothing moves down to make room for them. */}
+          <div className="page-frame">
+            <NoticesSlot>
+              <AnnouncementBanner announcement={activeAnnouncement} />
+              <BillBar />
+            </NoticesSlot>
+            <div className="page-body min-w-0">
+              <NavPendingGate>{children}</NavPendingGate>
+            </div>
+          </div>
+        </PullToRefreshMain>
       </div>
       <SwipeBack />
       <AutoRefresh />
@@ -137,6 +149,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <ScrollAssist />
       </Suspense>
       <DeckStack />
+      <GlassCards />
       <div className="md:hidden">
         <AppDock isAdmin={isAdmin} />
       </div>

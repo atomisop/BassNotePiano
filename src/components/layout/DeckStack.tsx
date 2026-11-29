@@ -11,6 +11,10 @@ const MAX_TIPS = 5;
 const START = -8;
 /** Where a page heading that stays put stops (its own top padding sits above the bar's edge). */
 const HEADER_TOP = -16;
+/** How far the page scrolls, after a heading pins, while it shrinks to its small form. */
+const SHRINK_SPAN = 90;
+/** The pinned title's smallest size, against its full size. */
+const TITLE_MIN = 0.64;
 /** Room kept clear above the dock. */
 const DOCK_SPACE = 104;
 
@@ -50,7 +54,8 @@ export function DeckStack() {
       const floor = main.clientHeight - DOCK_SPACE - padTop;
       // Headings that stay put (Home's greeting; the Scales heading and its tabs row): each sticks under the one before, and the
       // deck starts just under the last.
-      const headers = headerEls.filter((h) => h.offsetHeight > 0);
+      // Only headings that are really pinned count (on a computer a heading with a title scrolls away with the page).
+      const headers = headerEls.filter((h) => h.offsetHeight > 0 && getComputedStyle(h).position === "sticky");
       let start = START;
       if (headers.length > 0) {
         let edge = HEADER_TOP;
@@ -93,15 +98,45 @@ export function DeckStack() {
 
     // A heading that stays put is marked `data-stuck` while it is pinned, so globals.css fills the strip above it (under the
     // see-through top bar) only then. Filled all the time, it would cover whatever sits above the heading before you scroll.
+    // While pinned it also shrinks with the scroll (2026-11-29, owner: "interactive with the scroll ... smaller and stay on top as part of
+    // the page"): over the first SHRINK_SPAN px after it pins, what sits above the title (Back, the small label, the date) fades away,
+    // the title slides up into its place and scales to TITLE_MIN, and the frosted strip behind it (globals.css, --deck-band) follows the
+    // heading's shrinking height. --hp is that progress, 0 to 1. A heading with more under its title (a line of text, buttons) keeps its
+    // size and only gets the frosted strip, so nothing under the title is ever covered.
+    const pinnedAt = new WeakMap<HTMLElement, number>();
     let stuckFrame = 0;
     const markStuck = () => {
       stuckFrame = 0;
       const top = main.getBoundingClientRect().top + (parseFloat(getComputedStyle(main).paddingTop) || 0);
       main.querySelectorAll<HTMLElement>("[data-deck-header]").forEach((h) => {
         const stop = parseFloat(h.style.getPropertyValue("--deck-top")) || HEADER_TOP;
-        const pinned = main.scrollTop > 0 && h.getBoundingClientRect().top <= top + stop + 1;
+        const rectTop = h.getBoundingClientRect().top;
+        const pinned = main.scrollTop > 0 && rectTop <= top + stop + 1;
         if (pinned) h.dataset.stuck = "";
-        else delete h.dataset.stuck;
+        else {
+          delete h.dataset.stuck;
+          // Where in the scroll it will pin, read while it still sits in its own place.
+          pinnedAt.set(h, main.scrollTop + rectTop - (top + stop));
+        }
+        const title = h.querySelector<HTMLElement>("h1");
+        const fullHeight = h.offsetHeight;
+        if (!title || hasContentAfter(h, title)) {
+          h.style.setProperty("--hp", "0");
+          h.style.setProperty("--deck-band", `${fullHeight}px`);
+          return;
+        }
+        const above = markAbove(h, title);
+        const p = pinned ? Math.min(Math.max((main.scrollTop - (pinnedAt.get(h) ?? 0)) / SHRINK_SPAN, 0), 1) : 0;
+        // The title's own place inside the heading, before any shrink (offsets ignore transforms).
+        const titleTop = offsetWithin(title, h);
+        const padTop = parseFloat(getComputedStyle(h).paddingTop) || 0;
+        const lift = above ? Math.max(titleTop - padTop, 0) : 0;
+        const titleHeight = title.offsetHeight;
+        const compact = padTop + titleHeight * TITLE_MIN + 12;
+        h.style.setProperty("--hp", p.toFixed(3));
+        h.style.setProperty("--deck-lift", `${lift}px`);
+        h.style.setProperty("--deck-band", `${Math.round(fullHeight + (compact - fullHeight) * p)}px`);
+        h.toggleAttribute("data-shrunk", p >= 0.62);
       });
     };
     const onScroll = () => {
@@ -121,4 +156,40 @@ export function DeckStack() {
   }, [pathname]);
 
   return null;
+}
+
+/** Distance from the top of `ancestor` to the top of `el`, ignoring transforms. */
+function offsetWithin(el: HTMLElement, ancestor: HTMLElement): number {
+  let y = 0;
+  let node: HTMLElement | null = el;
+  while (node && node !== ancestor) {
+    y += node.offsetTop;
+    const parent: Element | null = node.offsetParent;
+    if (!(parent instanceof HTMLElement) || !ancestor.contains(parent)) break;
+    node = parent;
+  }
+  return y;
+}
+
+/** Marks everything drawn above the title inside the heading (Back, the small label, the date) as `data-deck-above`; says if any is shown. */
+function markAbove(header: HTMLElement, title: HTMLElement): boolean {
+  let any = false;
+  for (let node: HTMLElement | null = title; node && node !== header; node = node.parentElement) {
+    for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      if (!(sib instanceof HTMLElement)) continue;
+      sib.setAttribute("data-deck-above", "");
+      if (sib.offsetHeight > 0) any = true;
+    }
+  }
+  return any;
+}
+
+/** Whether the heading shows anything after its title (a line of text, buttons). */
+function hasContentAfter(header: HTMLElement, title: HTMLElement): boolean {
+  for (let node: HTMLElement | null = title; node && node !== header; node = node.parentElement) {
+    for (let sib = node.nextElementSibling; sib; sib = sib.nextElementSibling) {
+      if (sib instanceof HTMLElement && sib.offsetHeight > 0) return true;
+    }
+  }
+  return false;
 }

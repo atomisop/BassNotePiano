@@ -149,9 +149,12 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
           transformOrigin: "50% 100%",
           transition: reduceMotion ? undefined : "transform 420ms cubic-bezier(0.32, 0.72, 0, 1)",
         }}
-        className="pointer-events-auto"
+        // As wide as the old Instagram-style dock (2026-11-29, owner: "make the dock larger like before"): the pill spans the screen
+        // up to 26rem, five equal slots, 58px tall (.dock-nimbus in globals.css).
+        className="pointer-events-auto w-full max-w-[26rem]"
       >
         <LiquidNavbar
+          className="dock-nimbus"
           items={navItems}
           active={active === -1 ? undefined : active}
           defaultActive={Math.max(active, 0)}
@@ -159,7 +162,7 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
           linkComponent={Link}
           ariaLabel="Primary"
           selector={NAV_SELECTOR}
-      bend={NAV_BEND}
+          bend={NAV_BEND}
         />
       </div>
     </div>
