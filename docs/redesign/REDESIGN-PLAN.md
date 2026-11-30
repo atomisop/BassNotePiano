@@ -123,10 +123,11 @@ same PR. Merging to `main` puts it live (Netlify Production branch is still `mai
 Prices, plan names, billing words ("every 28 days"), money, sign-in, access and data rules, the owner's own marketing claims, ET times,
 the nine admin pages, the one remaining "i" hint, Nunito and Baloo 2. A design reason to change any of these comes to the owner as a question.
 
-## 6. Open decisions for the owner
+## 6. Decisions (the owner, 2026-11-30)
 
-1. **Glass or neumorphism?** (a) "Stage" above: glass floating layer, solid content, neumorphism retired (recommended);
-   (b) liquid glass everywhere, cards included; (c) keep neumorphism and use the new component only on the dock and top bar.
-2. **Light theme**: keep both themes through the redesign, or design dark first and bring light after?
-3. **A photo behind sign-in again?** Glass needs something behind it; the old `public/auth/login-bg.jpg` is still in the repo.
-4. **The signature piano keys**: yes to making them the progress language across Home, Streak, Lessons and the scale unlock?
+1. **Direction: Stage.** Glass for the floating layer only, solid content, neumorphism retired.
+2. **Themes: both together.** Every phase ships working in dark and light.
+3. **Sign-in photo: yes.** A real photo behind Log in and Create account again, the glass card over it.
+4. **Piano keys: yes.** The keyboard becomes the progress language (scale unlock, streak, class countdown).
+
+Building starts with phase 0.
