@@ -1082,17 +1082,18 @@
     --knob-stretch: 1.12; /* rule 5 */
   }
 
-  /* The base surfaces and the two shadow colors, per mode (the palette is in themes.css: Space Black, Mellow White, Burnt Orange).
-     Dark (Espresso) is a deep brown page with cards a step lighter; light (Linen) is a cream page with warm off-white cards. */
+  /* The base surfaces, the hairline and the shadow colour, per mode (the palette is in themes.css: Space Black, Mellow White, Burnt Orange).
+     Dark: a black page with surfaces one step lighter; light: a Mellow White page with pure white surfaces. */
   [data-mode="dark"] {
     --ground: 0 0 0; /* #000000, Space Black */
-    --neu-base: 12 12 12; /* surfaces, one breath above the page so the shade has somewhere to fall */
-    --neu-lift: 20 20 20;
+    --neu-base: 16 16 16; /* content surfaces, one step above the page (Stage) */
+    --neu-lift: 26 26 26;
+    --neu-well: rgb(0 0 0 / 0.42);
     /* Buttons, chips, toggles AND cards share one soft light-and-shade depth (see --neu-raised-*). */
     --neu-hi: rgb(254 255 250 / 0.16);
-    --neu-lo: rgb(0 0 0 / 0.95);
-    --neu-top: rgb(254 255 250 / 0.14);
-    --neu-edge: rgb(254 255 250 / 0.12);
+    --neu-lo: rgb(0 0 0 / 0.9);
+    --neu-top: rgb(254 255 250 / 0.05);
+    --neu-edge: rgb(254 255 250 / 0.1);
     /* A text field's outline: strong enough to read as a field (3:1 against the card it sits on, WCAG 1.4.11). */
     --field-edge: rgb(254 255 250 / 0.36);
     --signal: 210 58 0; /* #D23A00, Burnt Orange */
@@ -1116,12 +1117,13 @@
 
   [data-mode="light"] {
     --ground: 254 255 250; /* #FEFFFA, Mellow White */
-    --neu-base: 254 255 250; /* surfaces are the page's own colour, shaped by light and shade */
-    --neu-lift: 254 255 250;
+    --neu-base: 255 255 255; /* content surfaces are pure white on the Mellow White page (Stage) */
+    --neu-lift: 255 255 255;
+    --neu-well: rgb(0 0 0 / 0.035);
     --neu-hi: rgb(255 255 255 / 1);
-    --neu-lo: rgb(60 62 52 / 0.2);
+    --neu-lo: rgb(28 26 18 / 0.2);
     --neu-top: rgb(255 255 255 / 0.9);
-    --neu-edge: rgb(0 0 0 / 0.16);
+    --neu-edge: rgb(0 0 0 / 0.08);
     --field-edge: rgb(0 0 0 / 0.45);
     --signal: 210 58 0; /* #D23A00, Burnt Orange */
     --signal-ink: 254 255 250; /* Mellow White on the orange, 4.8:1 */
@@ -1141,26 +1143,24 @@
     --tint-yellow-fg: rgb(111 84 16);
   }
 
-  /* Shapes are two shadows: light from the top-left, shade to the
-     bottom-right. Offsets are the depth.
+  /* Stage surfaces outside the signed-in app (sign-in, public pages): a hairline edge and a soft shadow that only separates (the app's own
+     recipe is in the [data-surface="app"] block). "Pressed" is a slightly deeper well.
      These are declared on every element that sets a mode, not only on :root.
      A custom property that points at other variables is resolved where it is
      declared, so a shadow resolved once on :root keeps the visitor's own
      light or dark colors even inside a section that pins its mode (the
-     public pages are always dark): dark surfaces with a bright white glow.
-     Re-declaring them next to --neu-hi and --neu-lo makes every such section
-     resolve its own. */
+     public pages are always dark). Re-declaring them next to --neu-edge and
+     --neu-lo makes every such section resolve its own. */
   :root,
   [data-mode="dark"],
   [data-mode="light"] {
-    --neu-raised-low: -2px -2px 5px var(--neu-hi), 2px 2px 6px var(--neu-lo), inset 0 1px 0 var(--neu-top);
-    --neu-raised-mid: -4px -4px 10px var(--neu-hi), 4px 4px 11px var(--neu-lo), inset 0 1px 0 var(--neu-top);
-    --neu-raised-high: -6px -6px 16px var(--neu-hi), 7px 7px 18px var(--neu-lo), inset 0 1px 0 var(--neu-top);
-    /* Floating depth for the dock: one long ambient shadow under a hairline. */
-    --neu-float: var(--neu-raised-high), inset 0 1px 0 var(--neu-edge), 0 22px 36px -14px var(--neu-lo);
-    --neu-pressed-low: inset -1px -1px 3px var(--neu-hi), inset 2px 2px 4px var(--neu-lo);
-    --neu-pressed-mid: inset -2px -2px 6px var(--neu-hi), inset 3px 3px 7px var(--neu-lo);
-    --neu-pressed-high: inset -3px -3px 8px var(--neu-hi), inset 4px 4px 10px var(--neu-lo);
+    --neu-raised-low: inset 0 0 0 1px var(--neu-edge), 0 1px 2px var(--neu-lo);
+    --neu-raised-mid: inset 0 0 0 1px var(--neu-edge), 0 12px 32px -18px var(--neu-lo);
+    --neu-raised-high: inset 0 0 0 1px var(--neu-edge), 0 24px 48px -20px var(--neu-lo);
+    --neu-float: inset 0 0 0 1px var(--neu-edge), 0 18px 40px -16px var(--neu-lo);
+    --neu-pressed-low: inset 0 0 0 100vmax var(--neu-well), inset 0 0 0 1px var(--neu-edge);
+    --neu-pressed-mid: inset 0 0 0 100vmax var(--neu-well), inset 0 0 0 1px var(--neu-edge);
+    --neu-pressed-high: inset 0 0 0 100vmax var(--neu-well), inset 0 0 0 1px var(--neu-edge);
 
     /* Existing plane tokens now read from the neumorphic ones, so every
        card and button that used them follows without editing call sites. */
@@ -2553,41 +2553,46 @@ html[data-kb-motion="off"] .cmd-window {
 }
 
 /* ---------------------------------------------------------------------------
-   The card material inside the app: neumorphism (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism").
-   Every card, panel, button and field still uses the same classes (bg-neu-base, shadow-raised-*, shadow-pressed-*, glass-surface*); only
-   what those mean changes here. A surface is the page's own colour, shaped by light from the top left and shade to the bottom right:
-     - dark (Space Black): the page is #000000 and surfaces one breath above it (#0C0C0C), so the shade still has somewhere to fall; the
-       light is a faint Mellow White glow on the top left edge and a hairline rim along the top;
-     - light (Mellow White): the page and every surface are #FEFFFA; a white glow on the top left and a soft grey shade on the bottom right;
-     - "raised" lifts off the page, "pressed" (fields, wells, a held control) sinks into it with the same two lights inside.
-   Nothing is see-through, nothing blurs, nothing bends light.
+   The card material inside the app: "Stage" (2026-11-30, the owner, docs/redesign/REDESIGN-PLAN.md; it replaces the neumorphism of earlier
+   the same day). Every card, panel, button and field still uses the same classes (bg-neu-base, shadow-raised-*, shadow-pressed-*,
+   glass-surface*); only what those mean changes here. Two layers, never mixed:
+     - CONTENT (cards, rows, fields, tables): solid. One step lighter than the page (#101010 on Space Black, pure white on Mellow White),
+       a hairline edge and a soft shadow that only separates. "Pressed" (fields, wells, a held control) is a slightly deeper well.
+     - FLOATING (dock, top bar, sheets, menus, toasts, Atom, the one main button over art): liquid glass through `Glass`
+       (src/components/ui/Glass.tsx), or `.stage-float` where glass is not drawn.
    --------------------------------------------------------------------------- */
 [data-surface="app"],
 body:has([data-surface="app"]) {
+  /* Stage (2026-11-30): a content surface is one step lighter than the black page with a hairline edge; the soft shadow only separates.
+     The token names keep "neu" so every card, field and tab follows without touching call sites: raised = a lifted surface, pressed = a well. */
   --ground: 0 0 0;
-  --neu-base: 12 12 12;
-  --neu-lift: 20 20 20;
+  --neu-base: 16 16 16;
+  --neu-lift: 26 26 26;
   --neu-alpha: 1;
   --card-wash: transparent;
-  --card-shade: rgb(0 0 0 / 0.5);
-  --card-line: rgb(254 255 250 / 0.07);
-  /* The light edge is what separates a card from the black page (the shade has nothing darker to fall on): at 7% a card read as 1.07:1
-     (audit S5-6), so the top-left glow is 16% and the top rim 14%. */
-  --glass-hi: rgb(254 255 250 / 0.16);
-  --glass-lo: rgb(0 0 0 / 0.95);
-  --glass-rim: rgb(254 255 250 / 0.14);
+  --card-shade: rgb(0 0 0 / 0.42);
+  --card-line: rgb(254 255 250 / 0.09);
+  --stage-hair: rgb(254 255 250 / 0.1);
+  --stage-hair-strong: rgb(254 255 250 / 0.16);
+  --stage-top: rgb(254 255 250 / 0.05);
+  --stage-drop: rgb(0 0 0 / 0.9);
+  --stage-glass-veil: rgb(0 0 0 / 0.28);
+  --stage-float-shadow: inset 0 0 0 1px var(--stage-hair-strong), 0 18px 40px -16px rgb(0 0 0 / 0.95);
+  --glass-hi: var(--stage-top);
+  --glass-lo: var(--stage-drop);
+  --glass-rim: var(--stage-top);
   --glass-floor: rgb(0 0 0 / 0.6);
   --glass-sheen: none;
   --glass-edge3d: inset 0 1px 0 var(--glass-rim);
   --neu-hi: var(--glass-hi);
   --neu-lo: var(--glass-lo);
-  --neu-raised-low: inset 0 1px 0 var(--glass-rim), -2px -2px 5px var(--glass-hi), 3px 3px 6px var(--glass-lo);
-  --neu-raised-mid: inset 0 1px 0 var(--glass-rim), -5px -5px 12px var(--glass-hi), 6px 6px 14px var(--glass-lo);
-  --neu-raised-high: inset 0 1px 0 var(--glass-rim), -8px -8px 18px var(--glass-hi), 10px 10px 24px var(--glass-lo);
-  --neu-float: var(--neu-raised-high);
-  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 2px 2px 5px var(--glass-lo), inset -2px -2px 4px var(--glass-hi);
-  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 3px 3px 7px var(--glass-lo), inset -3px -3px 6px var(--glass-hi);
-  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 4px 4px 10px var(--glass-lo), inset -3px -3px 8px var(--glass-hi);
+  --neu-raised-low: inset 0 0 0 1px var(--stage-hair), 0 1px 2px rgb(0 0 0 / 0.6);
+  --neu-raised-mid: inset 0 0 0 1px var(--stage-hair), inset 0 1px 0 var(--stage-top), 0 12px 32px -18px var(--stage-drop);
+  --neu-raised-high: inset 0 0 0 1px var(--stage-hair-strong), inset 0 1px 0 var(--stage-top), 0 24px 48px -20px var(--stage-drop);
+  --neu-float: var(--stage-float-shadow);
+  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
+  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
+  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair-strong);
   --plane-mid-shadow: var(--neu-raised-mid);
   --plane-front-shadow: var(--neu-raised-high);
   --surface-bg: rgb(var(--neu-base));
@@ -2603,25 +2608,34 @@ body:has([data-surface="app"]) {
 }
 [data-mode="light"] [data-surface="app"],
 [data-mode="light"] body:has([data-surface="app"]) {
+  /* Light: the page is Mellow White, a content surface is pure white with a hairline; the shade is a warm grey. */
   --ground: 254 255 250;
-  --neu-base: 254 255 250;
-  --neu-lift: 254 255 250;
+  --neu-base: 255 255 255;
+  --neu-lift: 255 255 255;
   --neu-alpha: 1;
   --card-wash: transparent;
-  --card-shade: rgb(0 0 0 / 0.025);
-  --card-line: rgb(0 0 0 / 0.06);
-  --glass-hi: rgb(255 255 255 / 1);
-  --glass-lo: rgb(60 62 52 / 0.2);
-  --glass-rim: rgb(255 255 255 / 0.9);
+  --card-shade: rgb(0 0 0 / 0.035);
+  --card-line: rgb(0 0 0 / 0.08);
+  --stage-hair: rgb(0 0 0 / 0.08);
+  --stage-hair-strong: rgb(0 0 0 / 0.12);
+  --stage-top: rgb(255 255 255 / 0.9);
+  --stage-drop: rgb(28 26 18 / 0.2);
+  --stage-glass-veil: rgb(255 255 255 / 0.5);
+  --stage-float-shadow: inset 0 0 0 1px var(--stage-hair-strong), 0 16px 36px -16px rgb(28 26 18 / 0.3);
+  --glass-hi: var(--stage-top);
+  --glass-lo: var(--stage-drop);
+  --glass-rim: var(--stage-top);
   --glass-floor: rgb(0 0 0 / 0.04);
   --glass-sheen: none;
-  --neu-raised-low: inset 0 0 0 1px rgb(0 0 0 / 0.03), -2px -2px 5px var(--glass-hi), 3px 3px 6px var(--glass-lo);
-  --neu-raised-mid: inset 0 0 0 1px rgb(0 0 0 / 0.03), -6px -6px 14px var(--glass-hi), 6px 6px 14px var(--glass-lo);
-  --neu-raised-high: inset 0 0 0 1px rgb(0 0 0 / 0.03), -9px -9px 20px var(--glass-hi), 10px 10px 24px var(--glass-lo);
-  --neu-float: var(--neu-raised-high);
-  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 2px 2px 5px var(--glass-lo), inset -2px -2px 5px var(--glass-hi);
-  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 3px 3px 7px var(--glass-lo), inset -3px -3px 7px var(--glass-hi);
-  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 4px 4px 10px var(--glass-lo), inset -4px -4px 10px var(--glass-hi);
+  --neu-hi: var(--glass-hi);
+  --neu-lo: var(--glass-lo);
+  --neu-raised-low: inset 0 0 0 1px var(--stage-hair), 0 1px 2px rgb(28 26 18 / 0.06);
+  --neu-raised-mid: inset 0 0 0 1px var(--stage-hair), 0 1px 2px rgb(28 26 18 / 0.04), 0 12px 28px -18px var(--stage-drop);
+  --neu-raised-high: inset 0 0 0 1px var(--stage-hair-strong), 0 24px 48px -20px rgb(28 26 18 / 0.26);
+  --neu-float: var(--stage-float-shadow);
+  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
+  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
+  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair-strong);
   --plane-mid-shadow: var(--neu-raised-mid);
   --plane-front-shadow: var(--neu-raised-high);
   --surface-shadow: var(--neu-raised-mid);
@@ -3850,10 +3864,9 @@ html[data-atom-top] .topbar-atom {
 }
 
 /* ===================================================================
-   The neumorphic app (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism", replacing the glass app of
-   2026-11-29). No photo behind the screens: the page is the plain ground (Space Black, or Mellow White in the light theme). Nothing is
-   see-through and nothing blurs. From md up the sidebar is still an island held off the screen edges, now a raised panel of the page's
-   own colour.
+   The app frame (Stage, 2026-11-30). No photo behind the screens: the page is the plain ground (Space Black, or Mellow White in the light
+   theme). Content surfaces do not blur; only the floating layer is glass. From md up the sidebar is still an island held off the screen
+   edges, as a solid content panel.
    =================================================================== */
 [data-surface="app"] :is(.bg-neu-base, .bg-neu-lift, .glass-surface, .glass-surface-subtle, .glass-surface-elevated) {
   -webkit-backdrop-filter: none;
@@ -4047,19 +4060,24 @@ html[data-atom-top] .topbar-atom {
 }
 
 /* ===================================================================
-   Neumorphism (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism. Use black, white and burnt orange
-   ... the 65%, 25% and 10% rule"). The last word on every surface, kept at the end of the file and unlayered so it beats the glass
-   utilities above it, which stay only because a few pages still name their classes.
-   - Nothing anywhere blurs what is behind it. A scrim is a plain dim layer.
-   - Cards, panels, menus, sheets, the dock and the bars are the page's own colour, raised by light (top left) and shade (bottom right).
-   - Buttons are raised the same way and press in when held; the one main action is solid Burnt Orange with a Mellow White label.
-   - Fields and wells are pressed into the surface.
+   Stage (2026-11-30, the owner, docs/redesign/REDESIGN-PLAN.md; replaces the neumorphism of earlier the same day). The last word on every
+   surface, kept at the end of the file and unlayered so it beats the old glass utilities above it, which stay only because pages still
+   name their classes.
+   - Content (cards, panels, rows, fields) is solid: the [data-surface="app"] tokens, a hairline and a soft shadow.
+   - Only the floating layer is glass, and only through `Glass` (the liquid glass component): its lens is the one thing allowed to blur
+     and bend what is behind it. Everything else that once blurred is a plain surface; a scrim is a plain dim layer.
+   - Buttons sit on a hairline and press in when held; the one main action is solid Burnt Orange with a Mellow White label.
    =================================================================== */
-*,
+*:not([data-liquid-glass] > span),
 *::before,
 *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+/* A floating piece that is not drawn as glass (over the glass budget, or a menu not yet moved to Glass): solid, a step above content. */
+.stage-float {
+  background: rgb(var(--neu-lift));
+  box-shadow: var(--neu-float);
 }
 .lg-glass::after,
 [data-glass-lens] > * {
@@ -4096,7 +4114,7 @@ html[data-atom-top] .topbar-atom {
   background: rgb(var(--ground)) !important;
 }
 
-/* Buttons: raised at rest, pressed in while held. */
+/* Buttons: a surface with a hairline at rest, a deeper well while held. */
 :is([data-surface="app"], body:has([data-surface="app"])) :is(.liquid, .neu-btn, .lg-glass:not(.liquid-signal)),
 :is([data-surface="app"], body:has([data-surface="app"]))
   :is(button, a)[class*="shadow-raised-low"]:not([class*="bg-signal"]):not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-white"]):not(.liquid-signal) {
@@ -4110,12 +4128,12 @@ html[data-atom-top] .topbar-atom {
 }
 :is([data-surface="app"], body:has([data-surface="app"])) .liquid-signal:not(:disabled):not([aria-disabled="true"]) {
   background: rgb(var(--cta-bg, var(--signal))) !important;
-  box-shadow: var(--neu-raised-low) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25) !important;
 }
 :is([data-surface="app"], body:has([data-surface="app"])) .liquid-signal:active:not(:disabled) {
-  box-shadow: inset 2px 2px 5px rgb(0 0 0 / 0.35), inset -2px -2px 4px rgb(255 255 255 / 0.12) !important;
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.14) !important;
 }
-/* A ghost button turns raised on hover, never glass. */
+/* A ghost button gets a surface on hover, never glass. */
 @media (hover: hover) {
   :is([data-surface="app"], body:has([data-surface="app"])) .hover\:liquid:hover {
     background: rgb(var(--neu-base)) !important;
@@ -4123,7 +4141,7 @@ html[data-atom-top] .topbar-atom {
   }
 }
 
-/* Fields are pressed into their surface, with a hairline at 3:1 so the field's edge can be seen (audit S5-2: the pressed well alone was
+/* Fields are a well in their surface, with a hairline at 3:1 so the field's edge can be seen (audit S5-2: the pressed well alone was
    1.05:1 in dark and 1.35:1 in light; WCAG 1.4.11 asks 3:1 for a field's boundary). */
 :is([data-surface="app"], body:has([data-surface="app"]))
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
@@ -4136,7 +4154,7 @@ html[data-atom-top] .topbar-atom {
   outline-offset: 1px;
 }
 
-/* The sign-in and sign-up card: a raised panel of the page's own colour, no photo and no glass behind it. */
+/* The sign-in and sign-up card: a solid panel for now (phase 5 of the redesign puts it on a photo as glass). */
 [data-auth-card] {
   background: rgb(var(--neu-base));
   box-shadow: var(--neu-raised-high);
@@ -4153,7 +4171,7 @@ html[data-atom-top] .topbar-atom {
   box-shadow: inset 0 0 0 1px var(--field-edge), var(--neu-pressed-low) !important;
 }
 
-/* Keyboard focus is always visible (audit S5-1, 2026-11-30). The neumorphic surfaces carry no border, and the old focus rings were shadows that
+/* Keyboard focus is always visible (audit S5-1, 2026-11-30). The surfaces carry no border, and the old focus rings were shadows that
    the rules above replace, so a focused control showed nothing. An outline sits outside every shadow and follows the rounded corners. */
 :is([data-surface="app"], body:has([data-surface="app"]), [data-auth-card])
   :is(a[href], button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {

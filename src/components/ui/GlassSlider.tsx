@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { GlassLens } from "@/components/ui/GlassLens";
 import { cn } from "@/lib/utils";
 
 const THUMB_W = 46;
@@ -28,7 +27,6 @@ export const GlassSlider = React.forwardRef<HTMLInputElement, Omit<React.InputHT
         className="lg-ring pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full transition-transform duration-150"
         style={{ width: THUMB_W, height: THUMB_H, left: `calc(${pct}% - ${(pct / 100) * THUMB_W}px)` }}
       >
-        <GlassLens radius="full" bezel={11} strength={13} />
       </span>
       <input
         ref={ref}

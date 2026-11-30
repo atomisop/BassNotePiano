@@ -510,3 +510,16 @@ After the fixes: axe (WCAG 2.2 AA) is clean on Home, Streak, Practice, Lessons, 
 Parent mode, Log in, Create account and the public home, in both themes (the public home's scroll-reveal words now start at 72%, not 55%,
 3.08:1 before). The Streak heatmap shows 12 weeks where its column is narrow (phones and 1024) and six months at 768 and from 1280.
 
+
+## Redesign "Stage", phase 0: shared surfaces and glass (2026-11-30)
+
+Plan and owner decisions: `docs/redesign/REDESIGN-PLAN.md`. Phase 0 changes the meaning of the shared surface tokens and puts the dock
+and the top bar on the new glass; it adds no screen of its own, so the per-skill review of each area is done in that area's phase.
+
+| Check | Result |
+|---|---|
+| Rendered before and after (`scripts/stage/shots.mjs`): Home, Lessons, Practice, Roadmap, Settings, Plans, admin Overview, admin Payments, Log in; 390 and 1280; ink and paper | `docs/redesign/evidence/phase-0/{before,after}`. Cards now read by a hairline instead of a faint top glow (dark) and as white on Mellow White (light); no layout moved. |
+| Dock glass close-up, 2x, page scrolled under it (`scripts/stage/dock-closeup.mjs`) | Both pills draw in `refract` mode (Chromium); the rim bends the cards above it. The light pill is a little grey (the component's frosted tone turns white into about #EEE): revisit in phase 1 with the sheets. |
+| axe-core WCAG 2.2 AA (`scripts/stage/axe.mjs`): 7 screens x 2 themes x 2 widths | 0 violations. |
+| `tsc --noEmit`, `next lint`, `npm test` (885), `next build` | Pass. |
+| Skills applied | `uxkin:no-ui-slop` (work from the existing tokens, change the system not the screens), `vectorlab-ux-skills:colour-palette` and `anti-slop` (glass only on the floating layer, never decorative), `vectorlab-ux-skills:reduced-motion` (Glass inherits the component's reduced-motion handling). The rest run per area in phases 1 to 7. |
