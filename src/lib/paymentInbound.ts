@@ -42,7 +42,7 @@ export function dkimSignatureDomains(rawHeaders: string | null | undefined): str
     const parsed: unknown = JSON.parse(rawHeaders);
     if (!Array.isArray(parsed)) return domains;
     for (const pair of parsed) {
-      if (Array.isArray(pair) && typeof pair[0] === "string" && pair[0].toLowerCase() === "dkim-signature" && typeof pair[1] === "string") {
+      if (Array.isArray(pair) && typeof pair[0] === "string" && pair[0].trim().toLowerCase() === "dkim-signature" && typeof pair[1] === "string") {
         domains.push(dkimSigningDomain(pair[1]));
       }
     }
