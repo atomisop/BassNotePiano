@@ -32,6 +32,7 @@ is the checklist; `CLAUDE.md` points here.
 | `ui-ux-behaves:ui-ux` | Entry point: which behaves apply to each screen |
 | `design-skills:design-systems`, `design:design-system` | Audit `DESIGN.md`, tokens and components for drift and hard-coded values |
 | `intuitive-software-design:product-mental-model` | The objects (student, plan, bill, class, credit) and their names as the user sees them |
+| `charles-design-laws`, `charles-design-tips` | The 20 laws of UX as one procedure, and the 20 type, colour, spacing and component tips, read before judging a screen |
 
 ### 2. Whole-screen reviews (every screen in the coverage list)
 | Skill | Used for |
@@ -44,6 +45,9 @@ is the checklist; `CLAUDE.md` points here.
 | `ux-ui-audit:ux-ui-audit` | Measured: contrast, tap targets, focus rings, Hick and Fitts, design-system conformance |
 | `website-design:review-page` (`web-review`) | Marketing pages only |
 | `dashboard-design:review` (`dashboard-review`) | Every admin page and the student Home |
+| `charles-unslop` | The tells of a generated screen, and the one moment only this product could have |
+| `charles-polish` | Name the weakest thing on each screen; states, hit areas, contrast, layout shift, type |
+| `charles-unreasonable-craft` | The premium bar (Apple Design Award for the app), used to rank what stops it reaching it |
 
 ### 3. Focused rule passes (VectorLab and Behaves, per screen where the thing exists)
 `vectorlab-ux-skills:` `anti-slop`, `colour-palette`, `typography`, `spacing`, `viewports`, `page-patterns`, `surfaces`, `icon-buttons`,
@@ -51,6 +55,8 @@ is the checklist; `CLAUDE.md` points here.
 `ui-ux-behaves:` `ui-ux-active` (buttons, destructive actions, undo), `ui-ux-form`, `ui-ux-table`, `ui-ux-tabs`, `ui-ux-dialog`,
 `ui-ux-passive` (toasts, status, offline), `ui-ux-date` (calendars, bill dates), `ui-ux-chart` (money and data pages).
 `dashboard-design:data-display` and `dashboard-design:chart` for every number, table and chart on admin pages.
+`charles-color-analysis` for the palette, the 65 / 25 / 10 split and every contrast pair, measured (`scripts/color.py`).
+`charles-ux-animation` for every motion, press and hover state, response time and the laws of UX behind them.
 `design-skills:interaction-design` for microinteractions and state machines (booking, payment sheet, pull to refresh).
 `intuitive-software-design:decision-support-design` for plan choice, pricing and every approve or reject screen.
 
@@ -72,7 +78,7 @@ Overview, Needs you, approve a payment, mark attendance; owner sets up a plan wi
 `copywriting-kit:copy-diagnose` then `copywriting-kit:copy-edit` for marketing pages (never changing a price, date or claim).
 
 ### 7. Fixing
-`ui-design-review:polish` (`ui-polish`) for the picked findings, in the app's own style; `design-skills:design-elevation` for the visual
+`charles-polish` and `charles-unslop` alongside `ui-design-review:polish` (`ui-polish`) for the picked findings, in the app's own style; `design-skills:design-elevation` for the visual
 pass; `intuitive-software-design:purpose-first-redesign` for any screen that needs rethinking rather than polishing (propose first, build
 only after the owner agrees); `dashboard-design:build` / `dashboard-layout` when an admin page is rebuilt; `frontend-design` and
 `superdesign` only for genuinely new screens.
@@ -81,7 +87,15 @@ only after the owner agrees); `dashboard-design:build` / `dashboard-layout` when
 `ui-design-review:compare` for the plan screen, sign-up, Settings and the admin Overview against how real products do it.
 `ui-ux-behaves:audit` at the end to count source patterns that break the behaves and set a ratchet so the count can only go down.
 
+### Security and legal (a full app audit, not only UI)
+`charles-app-audit` for keys, open data, rate limits and spending caps, injection, the AI feature, payments, privacy, texts and app store
+rules. Its findings follow `CLAUDE.md`'s security conventions (a security review before any push), not the design "fix without asking"
+rule: a finding that changes money, sign-in, access or data rules is logged as "needs the owner".
+
 ### Expected N/A (write the reason in the ledger anyway)
+`charles-store-screenshots`, `charles-hero-mockups`, `charles-create-posters`, `charles-print-*`, the `charles-*` editing skills (reels, explainers, scripts) and `charles-eli14`, `charles-learn-anything`, `charles-storage-cleanup`:
+not about this app's screens. The charles skills live in `.claude/skills` (ignored by git); `skills-lock.json` is committed, and
+`npx skills experimental_install` restores them in a new checkout.
 `design:design-handoff` (no separate engineering team), `design:user-research`, `design:research-synthesis`, `design-skills:ux-research`
 (need real user data; only run if the owner provides interviews or tickets), `intuitive-software-design:behavioral-evaluation` (tests the
 plugin itself), `design-skills:journey-mapping`, `design-skills:ux-strategy`, `design-skills:design-ops` (only if asked),

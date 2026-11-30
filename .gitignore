@@ -37,7 +37,6 @@ next-env.d.ts
 /.agents
 /.codex
 /.impeccable
-/skills-lock.json
 
 # graphify skill output, a regenerable code-analysis cache (graph.json,
 # manifest.json with per-file mtimes/hashes), not application code. Found
