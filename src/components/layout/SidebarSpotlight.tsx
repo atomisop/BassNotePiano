@@ -402,7 +402,7 @@ export function SidebarSpotlight({
             <>
               <Icon className={`h-[18px] w-[18px] ${s.rail.warn ? "text-red-300" : "text-slate-300"}`} strokeWidth={1.75} aria-hidden />
               {s.rail.count !== undefined && s.rail.count > 0 ? (
-                <span className={`absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[0.625rem] font-bold leading-none ${s.rail.warn ? "bg-red-500 text-white" : "bg-signal text-slate-950"}`}>{s.rail.count > 9 ? "9+" : s.rail.count}</span>
+                <span className={`absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[0.625rem] font-bold leading-none ${s.rail.warn ? "bg-red-500 text-white" : "bg-slate-50 text-slate-950"}`}>{s.rail.count > 9 ? "9+" : s.rail.count}</span>
               ) : s.rail.dot ? (
                 <span aria-hidden className="absolute right-1 top-1 h-2 w-2 rounded-full bg-signal" />
               ) : null}

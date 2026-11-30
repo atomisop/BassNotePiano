@@ -280,7 +280,7 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                       <WaitingDot label={`${badge} waiting`} className="sb-badge sb-dot ml-auto" />
                     )}
                     {badge > 0 && !isAdmin && (
-                      <span className={`sb-badge ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-small font-bold ${active ? "bg-[rgb(var(--signal-ink))] text-slate-50" : "bg-signal text-slate-950"}`}>
+                      <span className={`sb-badge ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-small font-bold ${active ? "bg-[rgb(var(--signal-ink))] text-[rgb(var(--signal))]" : "bg-slate-50 text-slate-950"}`}>
                         {badge > 9 ? "9+" : badge}
                       </span>
                     )}

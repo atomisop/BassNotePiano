@@ -53,7 +53,7 @@ export const THEMES: ThemeMeta[] = [
     description: "Pitch black with cream text and burnt orange, with frosted-glass panels, the default look.",
     mode: "dark",
     source: "curated",
-    swatch: ["#000000", "#14110F", "#FAF6EE"],
+    swatch: ["#000000", "#14110F", "#FEFFFA"],
   },
 ];
 

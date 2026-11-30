@@ -23,7 +23,7 @@ export function LaunchLogo() {
             <path key={i} d={d} className="bnp-logo-band" style={after(ms)} />
           ))}
         </g>
-        <g fill="#FAF6EE">
+        <g fill="#FEFFFA">
           {LOGO_KEYS.map((d, i) => (
             <path key={i} d={d} className="bnp-logo-key" style={after(1500 + i * 110)} />
           ))}
@@ -39,10 +39,10 @@ export function LaunchLogo() {
       </g>
       <g className="bnp-logo-still" fillRule="evenodd">
         {LOGO_BANDS.map(([d], i) => (
-          <path key={i} d={d} fill="#FAF6EE" />
+          <path key={i} d={d} fill="#FEFFFA" />
         ))}
         {[...LOGO_KEYS, ...LOGO_LETTERS].map((d, i) => (
-          <path key={`k${i}`} d={d} fill="#FAF6EE" />
+          <path key={`k${i}`} d={d} fill="#FEFFFA" />
         ))}
         {[...LOGO_RULES, LOGO_DIAMOND].map((d, i) => (
           <path key={`r${i}`} d={d} fill="#D23A00" />

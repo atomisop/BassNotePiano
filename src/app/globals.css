@@ -107,7 +107,7 @@
      the white Roadmap button, and the drawn iPhone's rim, a warm bronze titanium (the same in both themes). */
   --color-discord: #5865f2;
   --color-unread: #ff3040;
-  --color-on-white: #241c18;
+  --color-on-white: #000000;
   --color-titanium: #3f3632;
   --color-titanium-hi: #5f534c;
   --color-titanium-mid: #2f2622;
@@ -1083,16 +1083,16 @@
     --knob-stretch: 1.12; /* rule 5 */
   }
 
-  /* The base surfaces and the two shadow colors, per mode (the palette is in themes.css: Cream Linen, Espresso Bean, Burnt Orange).
+  /* The base surfaces and the two shadow colors, per mode (the palette is in themes.css: Space Black, Mellow White, Burnt Orange).
      Dark (Espresso) is a deep brown page with cards a step lighter; light (Linen) is a cream page with warm off-white cards. */
   [data-mode="dark"] {
     --ground: 0 0 0; /* #000000, Space Black */
     --neu-base: 12 12 12; /* surfaces, one breath above the page so the shade has somewhere to fall */
     --neu-lift: 20 20 20;
     /* Buttons, chips, toggles AND cards share one soft light-and-shade depth (see --neu-raised-*). */
-    --neu-hi: rgb(254 255 250 / 0.07);
+    --neu-hi: rgb(254 255 250 / 0.16);
     --neu-lo: rgb(0 0 0 / 0.95);
-    --neu-top: rgb(254 255 250 / 0.09);
+    --neu-top: rgb(254 255 250 / 0.14);
     --neu-edge: rgb(254 255 250 / 0.12);
     /* A text field's outline: strong enough to read as a field (3:1 against the card it sits on, WCAG 1.4.11). */
     --field-edge: rgb(254 255 250 / 0.36);
@@ -1845,12 +1845,12 @@ body:has([data-surface="app"]) {
    own stylesheet at runtime (after this one), so these selectors are doubled
    up to win on specificity. */
 :root:root {
-  --sileo-state-success: rgb(var(--c-s-50, 250 246 238));
+  --sileo-state-success: rgb(var(--c-s-50, 254 255 250));
   --sileo-state-error: rgb(250 112 122);
   --sileo-state-warning: rgb(245 164 114);
   --sileo-state-info: rgb(var(--c-s-300, 207 197 182));
   --sileo-state-loading: rgb(var(--c-s-400, 186 174 159));
-  --sileo-state-action: rgb(var(--c-s-50, 250 246 238));
+  --sileo-state-action: rgb(var(--c-s-50, 254 255 250));
 }
 :root:root[data-mode="light"] {
   /* The pale rose and peach are too faint on the light surface (under 3:1): the theme's own deep red and warning brown. */
@@ -2169,7 +2169,7 @@ input[type="radio"],
   --lg-body-bottom: rgb(255 250 242 / 0.32);
   --lg-edge: rgb(255 250 242 / 0.95);
   --lg-glow: rgb(255 250 242 / 0.5);
-  --lg-drop: rgb(59 47 42 / 0.16);
+  --lg-drop: rgb(0 0 0 / 0.16);
 }
 
 @utility liquid {
@@ -2407,7 +2407,7 @@ html[data-kb-motion="off"] .cmd-window {
   --lg-ring: rgb(255 250 242 / 0.28);
 }
 [data-mode="light"] {
-  --lg-ring: rgb(59 47 42 / 0.3);
+  --lg-ring: rgb(0 0 0 / 0.3);
 }
 /* Active or pressed glass gets a faint outer ring, like the back button in Apple's own shots. */
 .lg-ring {
@@ -2434,7 +2434,7 @@ html[data-kb-motion="off"] .cmd-window {
   --lg-sheet-tint: rgb(10 9 8 / 0.95);
 }
 [data-mode="light"] {
-  --lg-sheet-tint: rgb(250 246 238 / 0.96);
+  --lg-sheet-tint: rgb(254 255 250 / 0.96);
 }
 
 /* ---------------------------------------------------------------------------
@@ -2572,9 +2572,11 @@ body:has([data-surface="app"]) {
   --card-wash: transparent;
   --card-shade: rgb(0 0 0 / 0.5);
   --card-line: rgb(254 255 250 / 0.07);
-  --glass-hi: rgb(254 255 250 / 0.07);
+  /* The light edge is what separates a card from the black page (the shade has nothing darker to fall on): at 7% a card read as 1.07:1
+     (audit S5-6), so the top-left glow is 16% and the top rim 14%. */
+  --glass-hi: rgb(254 255 250 / 0.16);
   --glass-lo: rgb(0 0 0 / 0.95);
-  --glass-rim: rgb(254 255 250 / 0.09);
+  --glass-rim: rgb(254 255 250 / 0.14);
   --glass-floor: rgb(0 0 0 / 0.6);
   --glass-sheen: none;
   --glass-edge3d: inset 0 1px 0 var(--glass-rim);
@@ -2656,13 +2658,13 @@ body:has([data-surface="app"]) {
   --c-s-500: 210 202 190;
   --c-s-600: 192 183 170;
   --c-s-800: 16 11 9;
-  --c-s-950: 36 28 24;
+  --c-s-950: 0 0 0;
   --c-ink: 255 255 255;
   --signal: 255 255 255;
   --signal-fg: 255 255 255;
-  --signal-ink: 36 28 24;
+  --signal-ink: 0 0 0;
   --cta-bg: 255 255 255;
-  --cta-ink: 36 28 24;
+  --cta-ink: 0 0 0;
   --lg-fill: rgb(255 250 242 / 0.16);
   --neu-base: 255 255 255;
   --neu-alpha: 0.13;
@@ -2685,7 +2687,7 @@ body:has([data-surface="app"]) .glass-surface-modal {
 
 /* The bottom dock: a solid pill with a light blur, and a darker capsule behind the page you are on. */
 .app-dock {
-  background: rgb(59 47 42 / 0.9);
+  background: rgb(0 0 0 / 0.9);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: inset 0 0 0 1px rgb(255 250 242 / 0.06), 0 12px 32px -12px rgb(0 0 0 / 0.7);
@@ -2694,8 +2696,8 @@ body:has([data-surface="app"]) .glass-surface-modal {
   background: rgb(0 0 0 / 0.8);
 }
 [data-mode="light"] .app-dock {
-  background: rgb(250 246 238 / 0.92);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(59 47 42 / 0.3);
+  background: rgb(254 255 250 / 0.92);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.3);
 }
 [data-mode="light"] .app-dock-active {
   background: rgb(0 0 0 / 0.07);
@@ -2711,7 +2713,7 @@ body:has([data-surface="app"]) .glass-surface-modal {
   -webkit-backdrop-filter: blur(10px) saturate(1.6);
   backdrop-filter: blur(10px) saturate(1.6);
   box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.25);
-  --ig-icon: rgb(250 246 238);
+  --ig-icon: rgb(254 255 250);
   --dock-cut: rgb(84 69 62);
 }
 /* The rim: a 1px ring, bright at the top, faint down the sides, catching a little light again along the bottom curve. */
@@ -2773,7 +2775,7 @@ body:has([data-surface="app"]) .glass-surface-modal {
   --ig-lens-bg-edge: 38 34 30;
 }
 [data-mode="light"] .ig-dock {
-  --ig-lens-bg: 250 246 238;
+  --ig-lens-bg: 254 255 250;
   --ig-lens-bg-edge: 236 229 216;
 }
 .ig-dock-active {
@@ -2795,8 +2797,8 @@ body:has([data-surface="app"]) .glass-surface-modal {
 }
 [data-mode="light"] .ig-dock {
   background: rgb(232 224 210 / 0.55);
-  box-shadow: 0 10px 30px -10px rgb(59 47 42 / 0.28), 0 2px 6px rgb(59 47 42 / 0.08);
-  --ig-icon: rgb(36 28 24);
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.08);
+  --ig-icon: rgb(0 0 0);
   --dock-cut: rgb(233 226 213);
 }
 [data-mode="light"] .ig-dock::before {
@@ -2806,7 +2808,7 @@ body:has([data-surface="app"]) .glass-surface-modal {
   background:
     radial-gradient(120% 90% at 50% 0%, rgb(255 250 242 / 0.9), rgb(255 250 242 / 0.3) 60%, rgb(0 0 0 / 0.04) 100%),
     rgb(0 0 0 / 0.03);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), inset 0 1px 1px rgb(255 250 242 / 0.9), 0 8px 16px -8px rgb(59 47 42 / 0.3);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), inset 0 1px 1px rgb(255 250 242 / 0.9), 0 8px 16px -8px rgb(0 0 0 / 0.3);
 }
 [data-mode="light"] .ig-dock-active::after {
   background: linear-gradient(180deg, rgb(255 250 242 / 0.95) 0%, rgb(0 0 0 / 0.05) 30%, rgb(0 0 0 / 0.05) 70%, rgb(255 250 242 / 0.6) 100%);
@@ -2933,7 +2935,7 @@ body {
 /* Admin on phones: the section bar and its tabs are rendered inside the top card (AdminBarSlot.tsx). The bar is a card inside the card,
    one step lighter. */
 [data-bar-slot] > div > button:first-child {
-  background: rgb(var(--neu-lift, 59 47 42));
+  background: rgb(var(--neu-lift, 0 0 0));
 }
 
 /* The card deck on phones and tablets (Home, Roadmap, the admin overview): instead of a list that scrolls away, each `.deck-card`
@@ -3013,7 +3015,7 @@ html[data-offline] [data-top-banner] {
   .print-only-receipt,
   .print-only-receipt * {
     visibility: visible;
-    color: #241c18 !important;
+    color: #000000 !important;
     background: transparent !important;
     border-color: #d9cfbf !important;
   }
@@ -3038,7 +3040,7 @@ html[data-offline] [data-top-banner] {
   z-index: 2147483000;
   align-items: center;
   justify-content: center;
-  /* Espresso (#241C18) with the logo dead centre, exactly like the phone's launch images (public/splash, flat espresso), so the hand-over
+  /* Espresso (#000000) with the logo dead centre, exactly like the phone's launch images (public/splash, flat espresso), so the hand-over
      from the phone's own launch screen to this layer shows no change at all. */
   background: #000000;
   pointer-events: auto;
@@ -3091,7 +3093,7 @@ html[data-splash] .bnp-splash {
 @keyframes bnp-logo-band {
   0% { opacity: 0; fill: #EC5820; }
   20% { opacity: 1; fill: #EC5820; }
-  100% { opacity: 1; fill: #FAF6EE; }
+  100% { opacity: 1; fill: #FEFFFA; }
 }
 @keyframes bnp-logo-key {
   from { opacity: 0; transform: translateY(14px); }
@@ -3137,7 +3139,7 @@ html[data-splash] .bnp-splash {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgb(250 246 238 / 0.72);
+  color: rgb(254 255 250 / 0.72);
   opacity: 0;
   animation: bnp-splash-word-in 800ms cubic-bezier(0.23, 1, 0.32, 1) 700ms forwards;
 }
@@ -3212,11 +3214,11 @@ input[type="month"]::-webkit-date-and-time-value {
 input[type="date"][value=""]::before,
 input[type="date"]:not([value])::before {
   content: "Choose a date";
-  color: rgb(var(--c-s-50, 250 246 238) / 0.5);
+  color: rgb(var(--c-s-50, 254 255 250) / 0.5);
 }
 input[type="time"][value=""]::before {
   content: "Choose a time";
-  color: rgb(var(--c-s-50, 250 246 238) / 0.5);
+  color: rgb(var(--c-s-50, 254 255 250) / 0.5);
 }
 }
 input[type="date"]:disabled,
@@ -3243,8 +3245,8 @@ input[type="time"]:disabled {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--tier-glow) 45%, transparent), 0 0 56px -8px color-mix(in srgb, var(--tier-glow) 45%, transparent), 0 0 110px -34px color-mix(in srgb, var(--tier-glow) 40%, transparent);
   }
 }
-.tier-price { color: #faf6ee; }
-:root:not([data-theme="ink"]) .tier-price { color: #241c18; }
+.tier-price { color: #FEFFFA; }
+:root:not([data-theme="ink"]) .tier-price { color: #000000; }
 /* The warm wash behind the page while a group plan is on: strongest at the bottom edge of the screen, fading up. */
 .tier-wash {
   pointer-events: none;
@@ -3277,8 +3279,8 @@ input[type="time"]:disabled {
 }
 
 /* The Starter pill and button: cream in the dark theme, espresso in the light one, so they never vanish into the card. */
-.tier-starter { background-color: #faf6ee; color: #241c18; }
-:root:not([data-theme="ink"]) .tier-starter { background-color: #000000; color: #faf6ee; }
+.tier-starter { background-color: #FEFFFA; color: #000000; }
+:root:not([data-theme="ink"]) .tier-starter { background-color: #000000; color: #FEFFFA; }
 
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -3588,23 +3590,23 @@ html[data-solid-surfaces="on"] [class*="backdrop-blur"]:not([class*="bg-scrim"])
 /* Scale pictures in Paper: the photo keeps its own colour with nothing over it, and the card's text turns light (with its shadow), as on
    the dark theme. */
 [data-theme="paper"] .scale-art-card {
-  --c-s-50: 250 246 238;
+  --c-s-50: 254 255 250;
   --c-s-100: 239 232 220;
   --c-s-200: 224 215 201;
   --c-s-300: 207 197 182;
   --c-s-400: 192 181 166;
   --c-s-500: 176 165 150;
   --c-s-600: 158 147 133;
-  color: rgb(250 246 238);
+  color: rgb(254 255 250);
 }
 
-/* ── Burnt Orange rules (2026-11-11, the Linen / Espresso palette) ────────────────────────────────────────────────────────────
+/* ── Burnt Orange rules (2026-11-30, the black, white and burnt orange palette) ─────────────────────────────────────────────────
    The accent is #D23A00 in both themes. Two things follow from its lightness, and both are settled here once instead of in every
    component:
-   - A label on an orange fill is the espresso ink (5.0:1). Cream or white on this orange is only 3.1 to 3.3:1, so a component
-     that asks for `text-slate-950`, `text-white` or `text-black` on `bg-signal` (or on the same orange as `bg-amber-400`) gets
-     the ink instead. Inside a colored band (`.color-tile`) the fill is white and the ink is already espresso.
-   - Orange as TEXT is `--signal-fg` (deeper on Linen, lighter on Espresso), also when a component wrote `text-amber-400`.
+   - A label on an orange fill is Mellow White (`--signal-ink`, 4.8:1); black on this orange is only 4.3:1. So a component that asks
+     for `text-slate-950`, `text-white` or `text-black` on `bg-signal` (or on the same orange as `bg-amber-400`) gets the ink instead.
+     Inside a colored band (`.color-tile`) the fill is white and the ink is black.
+   - Orange as TEXT is `--signal-fg` (deeper on the light theme, lighter on the dark one), also when a component wrote `text-amber-400`.
    Unlayered on purpose: it must beat the utility layer. */
 :is(.bg-signal, .bg-amber-400):is(.text-slate-950, .text-white, .text-black) { color: rgb(var(--signal-ink)); }
 .text-amber-400 { color: rgb(var(--signal-fg)); }
@@ -3969,7 +3971,9 @@ html[data-atom-top] .topbar-atom {
   position: absolute;
   top: 0;
   bottom: 0.25rem;
-  width: 3.5rem;
+  /* Narrow, so it marks the edge without washing out the text of the card under it (audit S5-10: a 3.5rem fade left the first card's
+     title at 2.7:1). */
+  width: 1.25rem;
   pointer-events: none;
   transition: opacity 200ms var(--ease-ios);
 }
@@ -4119,11 +4123,17 @@ html[data-atom-top] .topbar-atom {
   }
 }
 
-/* Fields are pressed into their surface. */
+/* Fields are pressed into their surface, with a hairline at 3:1 so the field's edge can be seen (audit S5-2: the pressed well alone was
+   1.05:1 in dark and 1.35:1 in light; WCAG 1.4.11 asks 3:1 for a field's boundary). */
 :is([data-surface="app"], body:has([data-surface="app"]))
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
   background-color: rgb(var(--neu-base));
-  box-shadow: var(--neu-pressed-low);
+  box-shadow: inset 0 0 0 1px var(--field-edge), var(--neu-pressed-low);
+}
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select):focus-visible {
+  outline: 2px solid rgb(var(--signal-fg));
+  outline-offset: 1px;
 }
 
 /* The sign-in and sign-up card: a raised panel of the page's own colour, no photo and no glass behind it. */
@@ -4140,5 +4150,13 @@ html[data-atom-top] .topbar-atom {
 }
 [data-auth-card] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
   background: rgb(var(--neu-base)) !important;
-  box-shadow: var(--neu-pressed-low) !important;
+  box-shadow: inset 0 0 0 1px var(--field-edge), var(--neu-pressed-low) !important;
+}
+
+/* Keyboard focus is always visible (audit S5-1, 2026-11-30). The neumorphic surfaces carry no border, and the old focus rings were shadows that
+   the rules above replace, so a focused control showed nothing. An outline sits outside every shadow and follows the rounded corners. */
+:is([data-surface="app"], body:has([data-surface="app"]), [data-auth-card])
+  :is(a[href], button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid rgb(var(--signal-fg));
+  outline-offset: 2px;
 }

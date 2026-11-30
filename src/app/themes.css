@@ -125,22 +125,22 @@
 
   --page-texture:
     radial-gradient(circle at 15% 20%, rgba(232, 100, 30, 0.04), transparent 45%),
-    radial-gradient(circle at 85% 75%, rgba(250, 246, 238, 0.015), transparent 40%);
+    radial-gradient(circle at 85% 75%, rgba(254, 255, 250, 0.015), transparent 40%);
 
   --c-surface-solid: 12 12 12; /* opaque dialogs and menus: the surface colour */
-  --surface-bg: linear-gradient(160deg, rgba(250, 246, 238, 0.07), rgba(250, 246, 238, 0.02));
-  --surface-border: rgba(250, 246, 238, 0.1);
+  --surface-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.07), rgba(254, 255, 250, 0.02));
+  --surface-border: rgba(254, 255, 250, 0.1);
   --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
   --surface-blur: 0px;
   --surface-radius: 1rem;
 
-  --elev-bg: linear-gradient(160deg, rgba(250, 246, 238, 0.1), rgba(250, 246, 238, 0.04));
+  --elev-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.1), rgba(254, 255, 250, 0.04));
   --elev-border: rgb(var(--c-ink) / 0.4);
   --elev-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), 0 12px 28px -8px rgba(0, 0, 0, 0.7);
   --elev-blur: 0px;
 
-  --subtle-bg: linear-gradient(160deg, rgba(250, 246, 238, 0.035), rgba(250, 246, 238, 0.012));
-  --subtle-border: rgba(250, 246, 238, 0.06);
+  --subtle-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.035), rgba(254, 255, 250, 0.012));
+  --subtle-border: rgba(254, 255, 250, 0.06);
   --subtle-blur: 0px;
 
   --scrim-light: 0.42;

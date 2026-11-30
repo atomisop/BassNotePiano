@@ -93,16 +93,20 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
         ))}
       </ol>
 
-      <div className="mt-4 flex h-20 gap-[3px]" aria-hidden>
+      {/* A real keyboard in both themes (audit S5-3): white keys with a hairline edge on a black bed, and the black keys drawn between them
+          (after C, D, F, G and A), so it reads as a piano and not as empty bars on the Mellow White card. */}
+      <div className="mt-4 flex h-20 gap-[2px] rounded-lg bg-black p-[2px]" aria-hidden>
         {Array.from({ length: KEY_COUNT }).map((_, i) => (
           <div
             key={i}
             className={`relative flex flex-1 items-end justify-center rounded-b-md pb-1 text-small font-bold transition ${
-              // White keys are white in both themes (a theme token turned them dark grey in light mode and hid the letters, audit G5).
-              litKey === i ? "bg-signal text-signal-ink" : "bg-[#F7F3EC] text-[#5A5048]"
+              litKey === i ? "bg-signal text-signal-ink" : "bg-[#FEFFFA] text-black/70"
             }`}
           >
             {litKey === i ? litFinger : "CDEFGAB"[i % 7]}
+            {[0, 1, 3, 4, 5].includes(i % 7) && i < KEY_COUNT - 1 && (
+              <span className="absolute right-0 top-0 z-10 h-[56%] w-[52%] translate-x-[calc(50%+1px)] rounded-b-sm bg-black" />
+            )}
           </div>
         ))}
       </div>
@@ -451,9 +455,10 @@ export function PracticeClient({
               type="button"
               onClick={() => chooseExercise(e.id, e.bpm)}
               aria-pressed={e.id === exerciseId}
-              // A choice, not the next step: the chosen exercise is bright and outlined, the others quiet, and none of them orange.
-              className={`tap shrink-0 snap-start scroll-mx-4 rounded-full px-4 py-2.5 text-small font-medium transition ${
-                e.id === exerciseId ? "bg-slate-50/10 text-slate-50 ring-1 ring-inset ring-slate-50/20" : "bg-slate-50/4 text-slate-400 hover:text-slate-200"
+              // Chosen the same way as the instrument tabs above (audit S5-13): raised out of the card with the label in the accent text; the
+              // others sit flat and quiet.
+              className={`tap shrink-0 snap-start scroll-mx-4 rounded-full px-4 py-2.5 text-small transition ${
+                e.id === exerciseId ? "bg-neu-base font-semibold text-signal-fg shadow-raised-low" : "font-medium text-slate-400 hover:text-slate-200"
               }`}
             >
               {e.title}

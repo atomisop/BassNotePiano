@@ -35,7 +35,7 @@
      The Espresso ramp, matching `[data-theme="ink"]` in themes.css exactly:
      cream text on a deep espresso ground (black became espresso, 2026-11-11).
      Contrast ratios below are measured against the ground (--c-s-950). */
-  --c-s-50: 250 246 238;    /* headings            15.5:1 */
+  --c-s-50: 254 255 250;    /* headings            15.5:1 */
   --c-s-100: 239 232 220;   /* strong body         13.8:1, Cream Linen */
   --c-s-200: 224 215 201;   /* body copy           11.8:1 */
   --c-s-300: 207 197 182;   /* secondary body       9.8:1 */
@@ -45,7 +45,7 @@
   --c-s-700: 66 60 54;      /* hairlines, rules */
   --c-s-800: 38 34 30;      /* raised surface */
   --c-s-900: 16 14 12;      /* recessed surface */
-  --c-s-950: 0 0 0;      /* the ground, deep espresso #241C18 */
+  --c-s-950: 0 0 0;      /* the ground, deep espresso #000000 */
 
   /* ---- Accent ramp: Burnt Orange ----------------------------------------
      Same values as `[data-mode="dark"]` in themes.css (amber became burnt

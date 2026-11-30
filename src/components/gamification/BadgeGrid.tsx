@@ -79,17 +79,20 @@ export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
         const firstLocked = badges.findIndex((b) => !earnedCodes.has(b.code));
         return sum + badges.filter((b, i) => !earnedCodes.has(b.code) && i !== firstLocked).length;
       }, 0);
+  const shown = BADGES.find((b) => b.code === selected) ?? null;
   return (
     <div className="space-y-3">
+      {/* Folded, the categories share one row (each its next badge with the category under it), so four locked badges are one short row,
+          not four stacked sections (audit S5-12). Opened, each category is its own row. */}
+      <div className={all ? "space-y-4" : "grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4"}>
       {CATEGORY_ORDER.map((category) => {
         const inCategory = BADGES.filter((b) => b.category === category);
         const firstLocked = inCategory.findIndex((b) => !earnedCodes.has(b.code));
         const badges = all ? inCategory : inCategory.filter((b, i) => earnedCodes.has(b.code) || i === firstLocked);
         if (badges.length === 0) return null;
-        const shown = badges.find((b) => b.code === selected) ?? null;
         return (
-          <div key={category}>
-            <p className="mb-2.5 text-caption font-medium uppercase tracking-caps text-slate-500">
+          <div key={category} className={all ? "" : "flex flex-col-reverse gap-2"}>
+            <p className={all ? "mb-2.5 text-caption font-medium uppercase tracking-caps text-slate-500" : "text-caption font-medium text-slate-500"}>
               {CATEGORY_LABELS[category]}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -112,7 +115,7 @@ export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
                     className={`tap flex h-16 w-16 flex-col items-center justify-center rounded-2xl border text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${
                       earned
                         ? "border-transparent bg-slate-50/10 text-slate-50 shadow-raised-low"
-                        : "border-transparent text-slate-500 opacity-50 bg-neu-base shadow-raised-low"
+                        : "border-transparent text-slate-500 bg-neu-base shadow-pressed-low"
                     } ${open ? "ring-2 ring-signal/70" : ""}`}
                   >
                     {(() => {
@@ -122,8 +125,8 @@ export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
                         return (
                           <>
                             {earned ? <Medal className="h-7 w-7" strokeWidth={1.75} style={{ color: tier.color }} aria-hidden /> : <LockIcon />}
-                            <span className="mt-0.5 text-small font-bold leading-none" style={earned ? { color: tier.color } : undefined}>
-                              {level}
+                            <span className="mt-0.5 text-caption font-bold leading-none" style={earned ? { color: tier.color } : undefined}>
+                              {earned ? level : `Level ${level}`}
                             </span>
                           </>
                         );
@@ -134,17 +137,18 @@ export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
                 );
               })}
             </div>
-            <div aria-live="polite" className="min-h-[1.5rem]">
-              {shown && (
-                <p className="mt-3 text-small text-slate-400">
-                  <span className="font-semibold text-slate-100">{shown.label}.</span> {shown.description}
-                  {!earnedCodes.has(shown.code) && <span className="text-slate-500"> Not earned yet.</span>}
-                </p>
-              )}
-            </div>
           </div>
         );
       })}
+      </div>
+      <div aria-live="polite">
+        {shown && (
+          <p className="text-small text-slate-400">
+            <span className="font-semibold text-slate-100">{shown.label}.</span> {shown.description}
+            {!earnedCodes.has(shown.code) && <span className="text-slate-500"> Not earned yet.</span>}
+          </p>
+        )}
+      </div>
       {(all || hiddenCount > 0) && (
         <button
           type="button"

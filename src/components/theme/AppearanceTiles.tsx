@@ -13,7 +13,7 @@ const CHOICES: { id: ThemeChoice; label: string }[] = [
 /** A little picture of a screen in that look: a card with two lines of text and the orange dot. */
 function Preview({ choice }: { choice: ThemeChoice }) {
   const light = (
-    <span className="absolute inset-1.5 rounded-md border border-black/10 bg-[#faf6ee]">
+    <span className="absolute inset-1.5 rounded-md border border-black/10 bg-[#FEFFFA]">
       <span className="absolute left-2 top-2 h-0.5 w-7 rounded-full bg-black/35" />
       <span className="absolute left-2 top-3.5 h-0.5 w-5 rounded-full bg-black/35" />
       <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#d23a00]" />
