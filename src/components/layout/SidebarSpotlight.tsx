@@ -370,7 +370,9 @@ export function SidebarSpotlight({
   }
   slots.push(...server);
   // Most urgent first, so what needs attention is never hidden behind a gentler card.
-  slots.sort((a, b) => (RANK[a.id] ?? 99) - (RANK[b.id] ?? 99));
+  // For the studio, the work comes first: stopped jobs and Needs you before the owner's own Discord link (audit A5-15).
+  const rankOf = (id: string) => (isAdmin && id === "discord" ? 3.5 : (RANK[id] ?? 99));
+  slots.sort((a, b) => rankOf(a.id) - rankOf(b.id));
   // The badge equals the list it opens (audit G10): the things waiting on the owner added up, each card with a count adding its count
   // and one without adding 1. Today's classes are news, not work, so they add nothing.
   const attention = slots.reduce((sum, s) => (!s.rail || !(s.rail.warn || s.rail.dot) ? sum : sum + Math.max(1, s.rail.count ?? 0)), 0);

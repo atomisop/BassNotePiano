@@ -450,11 +450,11 @@ export function PaymentPlanEnrollmentFlow({
             <CardHead
               as="p"
               eyebrow={planLabel}
-              title={planState.label ?? `${plan.installmentsPaid} of ${plan.termMonths} bills paid`}
+              title={planState.label ?? (plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} bills paid` : `${plan.installmentsPaid} bills paid`)}
               status={planState.label ? <StatusDot tone={planState.tone}>{planState.tone === "danger" ? "Problem" : "Waiting"}</StatusDot> : undefined}
             />
             {planState.note && !memberView && <p className="mt-2 text-small text-slate-400">{planState.note}</p>}
-            {planState.label && <Meta className="mt-2" items={[`${plan.installmentsPaid} of ${plan.termMonths} bills paid`]} />}
+            {planState.label && <Meta className="mt-2" items={[plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} bills paid` : `${plan.installmentsPaid} bills paid`]} />}
             <ProgressBar className="mt-3" value={progressPercent} label="Bills paid" />
           </div>
         )}

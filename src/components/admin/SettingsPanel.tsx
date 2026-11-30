@@ -75,7 +75,12 @@ function Row({ def, value, onSave, onReset }: { def: SettingDef; value: SettingV
           </>
         )}
         {def.type === "text" && (
-          <input type="text" value={draft} maxLength={def.maxLength} onChange={(e) => setDraft(e.target.value)} aria-label={def.label} className={`${inputClass} w-full sm:w-72`} />
+          // A sentence gets a full-width box that wraps, so the owner can read all of it (audit A5-18: "Please ch" in a 288px field).
+          (def.maxLength ?? 0) > 60 ? (
+            <textarea value={draft} maxLength={def.maxLength} rows={2} onChange={(e) => setDraft(e.target.value)} aria-label={def.label} className={`${inputClass} h-auto min-h-[4.5rem] w-full py-2`} />
+          ) : (
+            <input type="text" value={draft} maxLength={def.maxLength} onChange={(e) => setDraft(e.target.value)} aria-label={def.label} className={`${inputClass} w-full sm:w-72`} />
+          )
         )}
         {dirty && (
           <button

@@ -52,10 +52,9 @@
   --color-red-400: rgb(var(--c-rd-400));
   --color-red-500: rgb(var(--c-rd-500));
 
-  /* Tailwind's `white` and `black` (text on photos and coloured bands, veils, scrims) lean warm too: a soft cream white and an
-     espresso black, so no pure neutral is left. A veil such as `from-black/30` is as dark as it was. */
-  --color-white: #fffcf7;
-  --color-black: #140e0b;
+  /* Tailwind's `white` and `black` (text on coloured bands, veils, scrims) are the palette's own: Mellow White and Space Black. */
+  --color-white: #FEFFFA;
+  --color-black: #000000;
 
   --color-ink: rgb(var(--c-ink));
   --color-surface: rgb(var(--c-surface-solid));
@@ -3608,7 +3607,8 @@ html[data-solid-surfaces="on"] [class*="backdrop-blur"]:not([class*="bg-scrim"])
      Inside a colored band (`.color-tile`) the fill is white and the ink is black.
    - Orange as TEXT is `--signal-fg` (deeper on the light theme, lighter on the dark one), also when a component wrote `text-amber-400`.
    Unlayered on purpose: it must beat the utility layer. */
-:is(.bg-signal, .bg-amber-400):is(.text-slate-950, .text-white, .text-black) { color: rgb(var(--signal-ink)); }
+/* The main button (`.liquid-signal`) too: a caller's `text-black` beat the variant's own ink and left the label at 3.95:1 (audit A5-2). */
+:is(.bg-signal, .bg-amber-400, .liquid-signal:not([class*="bg-red"])):is(.text-slate-950, .text-white, .text-black) { color: rgb(var(--signal-ink)); }
 .text-amber-400 { color: rgb(var(--signal-fg)); }
 
 /* Glitch text (hero "STUDIO"): two clipped copies of the word slide a few pixels apart in short bursts, with a quiet pause between. */
@@ -4159,4 +4159,28 @@ html[data-atom-top] .topbar-atom {
   :is(a[href], button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid rgb(var(--signal-fg));
   outline-offset: 2px;
+}
+
+/* Inside a menu every row is flat: some rows are shared buttons (Set up plan, Resend bill, Record payment, Settle late payment) that the
+   rules above raise, and four raised pills among nine flat rows read as random buttons (audit A5-5). */
+:is([data-surface="app"], body:has([data-surface="app"])) [data-menu-panel] :is(.liquid, .neu-btn, button[class*="shadow-raised"], a[class*="shadow-raised"]):not(.liquid-signal) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) [data-menu-panel] :is(.liquid, .neu-btn, button[class*="shadow-raised"], a[class*="shadow-raised"]):not(.liquid-signal):hover {
+  background: rgb(var(--c-s-50) / 0.06) !important;
+}
+
+/* A main button that cannot be used yet is flat: no fill, quiet text, a hairline. The old solid grey fill was the most solid thing in a
+   dialog and looked more tappable than the live buttons beside it (audit A5-6). */
+:is([data-surface="app"], body:has([data-surface="app"])) :is(.liquid-signal, button.bg-signal):is(:disabled, [aria-disabled="true"]) {
+  background: transparent !important;
+  color: rgb(var(--c-s-500)) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--c-s-50) / 0.16) !important;
+}
+
+/* A select that is part of a control around it (the admin "Show" pill) keeps that control's look, not the field's (audit A5-8). */
+:is([data-surface="app"], body:has([data-surface="app"])) select[data-bare] {
+  background: transparent !important;
+  box-shadow: none !important;
 }

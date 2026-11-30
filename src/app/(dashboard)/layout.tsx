@@ -124,8 +124,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
             stops this scroll area's own momentum/rubber-banding from
             chaining up to the body once it hits the top/bottom, without
             it, an iOS overscroll bounce here could visibly tug at the fixed
-            shell around it, the same "things move weird" complaint. */}
-        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-48 md:px-6 md:pb-8 lg:px-8">
+            shell around it, the same "things move weird" complaint. lg:pr-16 keeps a lane on the right for the two floating scroll
+            buttons, so they never sit over a card's figures (audit A5-12). */}
+        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-48 md:px-6 md:pb-8 lg:pl-8 lg:pr-16">
           {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
               while a page loads. Neither can be closed. On a computer they take a right column of their own beside the page
               (.page-frame in globals.css), so nothing moves down to make room for them. */}

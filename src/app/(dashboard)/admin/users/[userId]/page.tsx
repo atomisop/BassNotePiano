@@ -37,7 +37,7 @@ import { approvePaymentAction, cancelBillAction, checkPaymentAction, markBillPai
 import { AdminCancelPlanButton, AdminRecordPaymentButton, AdminResendBillButton, AdminSettleLateButton } from "@/components/admin/AdminPlanMoneyTools";
 import { RemindButton } from "@/components/admin/RemindButton";
 
-const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
 
 export const metadata = { title: "Admin: Student" };
 

@@ -64,7 +64,7 @@ export function PlanCancellationFeedbackList({ feedback }: { feedback: PlanCance
                 {plan.user.name ?? plan.user.email}
               </Link>,
               describePaymentPlan(plan.cadence, plan.term),
-              `${plan.installmentsPaid} of ${plan.termMonths} paid`,
+              plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} paid` : `${plan.installmentsPaid} paid`,
               plan.canceledAt ? formatDate(plan.canceledAt) : null,
             ]}
           />

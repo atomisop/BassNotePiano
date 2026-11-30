@@ -13,7 +13,7 @@ import { markAttendanceAction, undoAttendanceAction } from "../schedule/actions"
 
 export const dynamic = "force-dynamic";
 
-const time = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+const time = (d: Date) => `${d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
 const shortDay = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" });
 const ago = (d: Date, now: number) => {
   const days = Math.floor((now - d.getTime()) / 86_400_000);
@@ -86,13 +86,14 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
           {slots.map((slot) => {
             const past = slot.startsAt.getTime() + 45 * 60_000 < now.getTime();
             return (
-              <section key={slot.startsAt.getTime()} aria-label={`Class at ${time(slot.startsAt)}`} className={`${LIFT} ${past ? "opacity-70" : ""}`}>
+              <section key={slot.startsAt.getTime()} aria-label={`Class at ${time(slot.startsAt)}`} className={LIFT}>
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   {/* The time is the group's heading and its focal point; the label and the head count step back beside it. */}
                   <h2 className="flex flex-wrap items-baseline gap-x-3 px-1 text-title font-semibold tabular-nums text-slate-50">
                     {time(slot.startsAt)}
                     <span className="text-small font-normal text-slate-500">
-                      {[slot.label, `${slot.students.length} ${slot.students.length === 1 ? "student" : "students"}`].filter(Boolean).join(" · ")}
+                      {/* "Over" in words, not a dimmed section: these are the rows still to mark, and dimming took them under AA (audit A5-3). */}
+                      {[past ? "Over" : null, slot.label, `${slot.students.length} ${slot.students.length === 1 ? "student" : "students"}`].filter(Boolean).join(" · ")}
                     </span>
                   </h2>
                   <ClassMessageButton studentIds={[...new Set(slot.students.map((s) => s.studentId))]} label={time(slot.startsAt)} />

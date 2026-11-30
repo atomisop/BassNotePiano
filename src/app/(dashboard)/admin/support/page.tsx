@@ -1,18 +1,14 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { SupportThreadSource } from "@prisma/client";
 import { getServerAuthSession } from "@/lib/auth";
 import { getSupportThreads } from "@/lib/support";
 import { SupportThreadList, type SupportListFilter } from "@/components/admin/SupportThreadList";
-import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
-import { cn } from "@/lib/utils";
 import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
 import { FigureLead } from "@/components/admin/AdminLead";
 import { Check, Inbox, List, User } from "@/components/ui/appIcons";
 import { SectionPills } from "@/components/admin/SectionPills";
 import { MessagesView } from "../messages/_view";
 
-// Each status is an icon and its word; the four share one sideways-scrolling line with Chat and Email on a phone.
 const FILTERS: { label: string; value: SupportListFilter; param: string; icon: React.ReactNode }[] = [
   { label: "Open", value: "OPEN", param: "open", icon: <Inbox /> },
   { label: "Resolved", value: "RESOLVED", param: "resolved", icon: <Check /> },
@@ -65,24 +61,22 @@ async function ChatsView(
   return (
     <div>
       <h1 className="sr-only">Support Chat</h1>
-      {/* Where it came from and its status are ONE row (it scrolls sideways on a phone), directly under the Chats and Messages pills. */}
-      <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <nav aria-label="Where it came from" className={cn(TAB_TRACK, "max-w-none shrink-0 overflow-visible")}>
-          {SOURCES.map((source) => (
-            <Link
-              key={source.value}
-              href={hrefFor(mine ? "OPEN" : activeFilter, source.value)}
-              aria-current={!mine && activeSource === source.value ? "page" : undefined}
-              className={tabItem(!mine && activeSource === source.value)}
-            >
-              {source.label}
-            </Link>
-          ))}
-        </nav>
+      {/* Where it came from and its status are ONE "Show" menu (Open chats, Open emails, ...), directly under the Chats and Messages pills:
+          two pill rows under the section tabs made three stacked rows, and read "Chats > Chat" (audit A5-13). */}
+      <div className="mt-3">
         <AdminFilterTabs
-          label="Status"
+          label="Show"
           desktop="compact"
-          items={FILTERS.map((filter) => ({ label: filter.label, icon: filter.icon, href: hrefFor(filter.value, activeSource), active: activeFilter === filter.value }))}
+          items={[
+            ...SOURCES.flatMap((source) =>
+              FILTERS.filter((f) => f.value !== "MINE").map((filter) => ({
+                label: `${filter.label} ${source.value === "EMAIL" ? "emails" : "chats"}`,
+                href: hrefFor(filter.value, source.value),
+                active: !mine && activeFilter === filter.value && activeSource === source.value,
+              })),
+            ),
+            { label: "Assigned to me", href: hrefFor("MINE", "CHAT"), active: mine },
+          ]}
         />
       </div>
 

@@ -264,7 +264,7 @@ export default async function BillingPlansPage(
                       ? {
                           id: payable.id,
                           amountCents: payable.amountCents,
-                          title: `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1} of ${activePlan.termMonths}`,
+                          title: activePlan.termMonths > 1 ? `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1} of ${activePlan.termMonths}` : `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1}`,
                           eyebrow: planLabel,
                         }
                       : null

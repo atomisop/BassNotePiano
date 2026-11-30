@@ -331,7 +331,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
           <div className="space-y-4">
             {ctx.plan && (
               <p className="text-small text-slate-400">
-                Now: {ctx.plan.label}, {ctx.plan.priceCents === 0 ? "$0.00" : `${usd(ctx.plan.priceCents)} every 28 days`}, {ctx.plan.installmentsPaid} of {ctx.plan.termMonths} bills paid.
+                Now: {ctx.plan.label}, {ctx.plan.priceCents === 0 ? "$0.00" : `${usd(ctx.plan.priceCents)} every 28 days`}, {ctx.plan.termMonths > 1 ? `${ctx.plan.installmentsPaid} of ${ctx.plan.termMonths} bills paid` : `${ctx.plan.installmentsPaid} bills paid`}.
               </p>
             )}
             {wantedNote && <p className="text-small text-yellow-300">{wantedNote}</p>}
@@ -376,7 +376,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
                   {slot.dates.slice(0, 4).map((d) => (
                     <button key={d} type="button" data-no-lens="" aria-pressed={firstClass === d} onClick={() => setFirstClass(d)} className={`${chip(firstClass === d)} flex flex-col items-start`}>
                       <span>{weekLabel(d)}</span>
-                      <span className={`text-caption ${firstClass === d ? "text-slate-950/80" : "text-slate-400"}`}>{shortDate(d)}</span>
+                      <span className={`text-caption ${firstClass === d ? "text-slate-300" : "text-slate-400"}`}>{shortDate(d)}</span>
                     </button>
                   ))}
                 </div>

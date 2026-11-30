@@ -73,7 +73,8 @@ export function summariseRevenue(rows: { at: Date; amountCents: number }[], now:
 
 /** "+12%" / "-5%" against the earlier figure, or null when there is nothing to compare with. */
 export function changeLabel(now: number, before: number): string | null {
-  if (before <= 0) return null;
+  // Nothing in yet this period says nothing about the trend: "-100% vs last month" on $0 read as a crash (audit A5-14).
+  if (before <= 0 || now <= 0) return null;
   const pct = Math.round(((now - before) / before) * 100);
   return `${pct >= 0 ? "+" : "-"}${Math.abs(pct)}%`;
 }

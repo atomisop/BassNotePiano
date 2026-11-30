@@ -67,7 +67,7 @@ export async function MyPlanSummary({
         eyebrow={describePaymentPlan(plan.cadence, plan.term)}
         title={paused ? "Paused" : waiting ? (headline ?? "First payment") : overdue ? `Next bill was due ${dateOnly(due)}` : `Next bill ${dateOnly(due)}, ${when}`}
         figure={paused || amountCents === null ? undefined : usd(amountCents)}
-        meta={<Meta items={[paused && pausedText, overdue && !paused && !waiting && "Overdue", classesLeft, `${plan.installmentsPaid} of ${plan.termMonths} bills paid`]} />}
+        meta={<Meta items={[paused && pausedText, overdue && !paused && !waiting && "Overdue", classesLeft, plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} bills paid` : `${plan.installmentsPaid} bills paid`]} />}
       >
         {children}
       </HeroBand>
@@ -128,7 +128,7 @@ export async function MyPlanSummary({
       </div>
       <Facts columns={2} className="mt-4 border-t border-slate-50/8 pt-4">
         <Fact label="Left in these 28 days" value={classesLeft} tone={left > 0 ? "default" : "muted"} />
-        {!covered && <Fact label="Bills paid" value={`${plan.installmentsPaid} of ${plan.termMonths}`} />}
+        {!covered && <Fact label="Bills paid" value={plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths}` : `${plan.installmentsPaid}`} />}
       </Facts>
       <p className="mt-3 text-small text-slate-500">Classes left counts the weekly classes your plan still covers in this 28 days. The credit number at the top of the screen is what you can book with right now, extra classes included.</p>
     </section>

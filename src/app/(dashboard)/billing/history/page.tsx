@@ -66,7 +66,7 @@ function describePayment(payment: {
       // A plan a full scholarship covers has no bills to count, so its rows never read "N of M".
       title: isCoveredPlan(payment.paymentPlan.installmentAmountCents)
         ? "28 days of classes"
-        : `Bill ${payment.installmentNumber ?? "?"} of ${payment.paymentPlan.termMonths}`,
+        : payment.paymentPlan.termMonths > 1 ? `Bill ${payment.installmentNumber ?? "?"} of ${payment.paymentPlan.termMonths}` : `Bill ${payment.installmentNumber ?? "?"}`,
     };
   }
   if (payment.purpose === "CLASS_CREDITS" && payment.lessonQuantity) {

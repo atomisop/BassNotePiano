@@ -178,7 +178,7 @@ export function ScrollAssist() {
     <>
       {show && (
         // Bottom right, clear of the dock (which is centred) and of the sidebar's Ask AI (bottom left on a computer).
-        <div className="kb-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] right-4 z-(--z-chrome) md:right-6 flex flex-col gap-2.5 lg:bottom-6">
+        <div className="kb-hide fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] right-4 z-(--z-chrome) md:right-6 flex flex-col gap-2.5 lg:bottom-6 lg:right-3">
           {canJump && (
             <button type="button" aria-label="Jump to a section" onClick={openJump} className={buttonClass}>
               <List aria-hidden className="h-5 w-5" />

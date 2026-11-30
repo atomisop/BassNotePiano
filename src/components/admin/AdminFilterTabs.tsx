@@ -102,6 +102,8 @@ export function AdminFilterTabs({
           value={current.href}
           onChange={(e) => router.push(e.target.value)}
           aria-label={label}
+          // Part of the raised "Show" pill, not a field of its own (audit A5-8: the field look drew a pressed box sticking out of the pill).
+          data-bare=""
           className="h-11 cursor-pointer appearance-none bg-transparent pl-2 pr-6 text-body font-medium text-slate-100 outline-none"
         >
           {items.map((item) => (
@@ -137,8 +139,9 @@ export function AdminFilterTabs({
       ) : (
         <nav
           aria-label={label}
-          // The far edge fades, so a row longer than the screen shows that it scrolls instead of looking cut off.
-          className="-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
+          // Both edges fade, so a row longer than the screen shows that it scrolls on either side: the row opens scrolled to the current
+          // pill, and the first one was cut to "lay" with no sign there was more to the left (audit A5-11).
+          className="-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,#000_1.5rem,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden"
         >
           <div className={`${TAB_TRACK} w-max`}>{pills}</div>
         </nav>

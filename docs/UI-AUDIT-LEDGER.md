@@ -429,3 +429,36 @@ charles-design-laws, charles-design-tips, charles-unslop, charles-polish, charle
 (static), charles-color-analysis (measured). Applied as criteria, not loaded: ui-ux, ui-review, behaves review, design-critique,
 intuitive-software-design, ux-ui-audit (own Playwright measures), dashboard-review (Home), accessibility-review, copy-check, ux-copy. N/A:
 onboarding (seed account already set up), live motion timing.
+
+### Admin, findings, most important first
+
+| # | Screen | Width / theme | Finding | Severity | Decision |
+|---|---|---|---|---|---|
+| A5-1 | Set up plan, "First class" chips | all, both | Picked chip's date `text-slate-950/80` (left from cream fills): 1.38:1 dark, invisible light. | Must | fix |
+| A5-2 | 11 primary buttons with `text-black` (Activity/Sent Search, Scholarships, Pricing, BulkBar, InlineConfirm, BulkConfirmButton) | all | `--color-black` is still espresso #140E0B; label on orange 3.95:1 (axe on 5 pages). | Must | fix |
+| A5-3 | Today | all, both | Past classes dimmed with `opacity-70`: meta 4.19:1 / 3.78:1, "Bill overdue" under AA; these are the rows still to mark. | Must | fix |
+| A5-4 | Overview "Do next" tiles | 1024 dark | Tiles do not shrink: names run together, one word per line. | Must | fix |
+| A5-5 | Student page Plan menu | all | 4 of 13 rows drawn as raised pills (`buttonVariants("secondary")`), the rest flat. | Should | fix |
+| A5-6 | Disabled main buttons | all | Disabled is a solid light grey fill, the most solid thing in a dialog. | Should | fix (flat when disabled) |
+| A5-7 | Student page action row, side summary, Today, Export CSV | all | Ghost buttons are bare text until hovered; on touch they never look tappable. | Should | fix (toolbar actions raised at rest) |
+| A5-8 | "Show [select]" filter | all | A raised label pill with a pressed rectangle sticking out of it. | Should | fix |
+| A5-9 | 1 Month plans | all | "Installment 3 of 1", "2 of 1 paid", "2 of 1 bills paid". | Should | fix (wording only) |
+| A5-10 | Class times across the admin | all | No "ET" on admin class times; DESIGN "Times" says ET everywhere. | Should | fix |
+| A5-11 | Sub-page pills on phones | 390 | The row scrolls to the current pill and cuts the first ("lay") with no hint. | Should | fix |
+| A5-12 | Student page index and top buttons | 1280 | Float over the payment cards' right edge and figures. | Should | fix |
+| A5-13 | Inbox | all | Three stacked control rows (Chats / Messages, Chat / Email, Show); "Chats > Chat". | Should | fix (Chat and Email into one Show menu) |
+| A5-14 | Overview money bars | all | Empty current period as a hairline, the past peak a fat rounded blob with no value; "-100% vs last month" on $0. | Nice | fix |
+| A5-15 | Alerts panel | 1280 | The owner's own "Link your Discord" card above "Needs you now". | Nice | fix |
+| A5-16 | Plan settings dialog | all | Four commit buttons that look alike; Save price under a full-width field. | Nice | fix |
+| A5-17 | Prices | all | "Family $199.99 per person" under "Group plan extra discount"; CLAUDE.md says Group. | Nice | fix |
+| A5-18 | Settings | 1280 | "Message shown while paused" field cuts its text. | Nice | fix |
+| A5-19 | Lessons > Lessons, Inbox > Chats > Chat | all | Section tab and pill share a name. | Nice | fix |
+| A5-20 | Warning yellow in light | light | #854D0E reads close to the accent. | Nice | owner decision (DESIGN colour table), not changed |
+
+Not changed (owner decisions the skills flagged): orange switches, orange current tab at two levels, nine pages, the Overview hero
+artwork, red "No-show" on each row. Working: no sideways scroll at 390 to 1280; tabular money with words beside colour; row hairlines;
+one orange fill per screen; Danger last in the Plan menu; axe clean apart from A5-2 and A5-3.
+
+Skills (admin reviewer): charles-color-analysis run (measured); dashboard-review, data-display, ui-review, ux-audit, ux-ui-audit (own
+measures), decision-support-design, behaves review, accessibility-review, charles-design-laws, -design-tips, -unslop, -polish applied
+as criteria. N/A: motion (static), 320 (covered by the student pass's shell check).

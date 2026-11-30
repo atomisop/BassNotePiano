@@ -86,7 +86,7 @@ export default async function AdminLessonsPage(props: { searchParams: Promise<{ 
   const section = sp.section === "roadmaps" ? "roadmaps" : sp.section === "discord" ? "discord" : null;
   return (
     <div>
-      <SectionPills base="/admin/lessons" label="Lesson views" active={section} items={[{ label: "Lessons", value: null }, { label: "Roadmaps", value: "roadmaps" }, { label: "Discord", value: "discord" }]} />
+      <SectionPills base="/admin/lessons" label="Lesson views" active={section} items={[{ label: "Lesson files", value: null }, { label: "Roadmaps", value: "roadmaps" }, { label: "Discord", value: "discord" }]} />
       {section === "roadmaps" ? <RoadmapsView /> : section === "discord" ? <DiscordView /> : <LessonsView searchParams={Promise.resolve(sp)} />}
     </div>
   );
