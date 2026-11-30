@@ -101,9 +101,17 @@ function gmailDmarcPassed(headerBlock, from) {
   const fromMatch = /@([a-z0-9.-]+)>?\s*$/i.exec(String(from).trim());
   if (!fromMatch) return false;
   const fromDomain = fromMatch[1].toLowerCase();
-  const dmarc = /dmarc=pass\b[^;]*?header\.from=([a-z0-9.-]+)/i.exec(value);
-  if (!dmarc) return false;
-  const d = dmarc[1].toLowerCase();
+  // Parts of Gmail's header are the sender's own words (the envelope sender in spf= and its comment). Comments and quoted text are
+  // removed, the header is split into its clauses, and only Gmail's dmarc clause counts: the LAST clause that starts with dmarc=
+  // (Gmail writes dmarc after dkim and spf), and header.from= as a whole token inside it.
+  const clauses = value.replace(/\([^()]*\)/g, ' ').replace(/"[^"]*"/g, ' ').split(';').map(function (c) { return c.trim(); });
+  const dmarcClauses = clauses.filter(function (c) { return /^dmarc=/i.test(c); });
+  if (dmarcClauses.length === 0) return false;
+  const last = dmarcClauses[dmarcClauses.length - 1];
+  if (!/^dmarc=pass(\s|$)/i.test(last)) return false;
+  const dm = /(?:^|\s)header\.from=([a-z0-9.-]+)(?:\s|$)/i.exec(last);
+  if (!dm) return false;
+  const d = dm[1].toLowerCase();
   return d === fromDomain || fromDomain.endsWith('.' + d);
 }
 

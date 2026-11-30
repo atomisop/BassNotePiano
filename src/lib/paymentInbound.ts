@@ -22,7 +22,19 @@ export function isPaymentInboxRecipient(recipient: string, token: string | undef
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The `d=` domain of every DKIM-Signature header in Mailgun's `message-headers` JSON. */
+/**
+ * The signing domain of one DKIM-Signature value: the tag named exactly `d`, read the way a verifier reads it (tags split on `;`).
+ * A `d=` hidden inside another tag's value ("x-note=a d=bank.com; d=attacker.example") is not it. A header with no `d` tag, two of
+ * them, or a value that is not a plain domain gives "(unreadable)", which never matches any sender, so the message is not trusted.
+ */
+export function dkimSigningDomain(value: string): string {
+  const tags = value.split(";").map((t) => t.trim()).filter(Boolean);
+  const d = tags.filter((t) => /^d\s*=/i.test(t)).map((t) => t.replace(/^d\s*=\s*/i, "").replace(/\s+/g, "").toLowerCase());
+  if (d.length !== 1 || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d[0])) return "(unreadable)";
+  return d[0];
+}
+
+/** The signing domain of every DKIM-Signature header in Mailgun's `message-headers` JSON (see dkimSigningDomain). */
 export function dkimSignatureDomains(rawHeaders: string | null | undefined): string[] {
   const domains: string[] = [];
   if (!rawHeaders) return domains;
@@ -31,8 +43,7 @@ export function dkimSignatureDomains(rawHeaders: string | null | undefined): str
     if (!Array.isArray(parsed)) return domains;
     for (const pair of parsed) {
       if (Array.isArray(pair) && typeof pair[0] === "string" && pair[0].toLowerCase() === "dkim-signature" && typeof pair[1] === "string") {
-        const d = /(?:^|[;\s])d=([a-z0-9.-]+)/i.exec(pair[1]);
-        if (d) domains.push(d[1].toLowerCase());
+        domains.push(dkimSigningDomain(pair[1]));
       }
     }
   } catch {

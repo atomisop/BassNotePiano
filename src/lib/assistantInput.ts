@@ -44,6 +44,9 @@ export function clientAddress(h: Pick<Headers, "get">): string {
 export function addressLimitKey(address: string): string {
   const a = address.trim().toLowerCase();
   if (!a.includes(":")) return a;
+  // An IPv4 address written the IPv6 way (::ffff:1.2.3.4) is one IPv4 visitor.
+  const mapped = /^(?:0*:)*:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
+  if (mapped) return mapped[1];
   const [head, tail = ""] = a.split("::");
   const left = head ? head.split(":") : [];
   const right = tail ? tail.split(":") : [];

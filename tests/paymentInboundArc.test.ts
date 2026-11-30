@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkForwardedBankMail, gmailSawBankSignature } from "@/lib/paymentInbound";
+import { checkForwardedBankMail, dkimSigningDomain, gmailSawBankSignature } from "@/lib/paymentInbound";
 
 const headers = (arc: string) => JSON.stringify([["ARC-Authentication-Results", arc], ["Subject", "x"]]);
 
@@ -47,5 +47,18 @@ describe("a passing verdict on a message signed by more than one domain", () => 
   it("is trusted when every signature belongs to the sender's domain", () => {
     const both = JSON.stringify([["DKIM-Signature", "d=o.sofi.org; s=a"], ["DKIM-Signature", "d=sofi.org; s=b"]]);
     expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: both }).ok).toBe(true);
+  });
+});
+
+describe("a DKIM d= hidden inside another tag", () => {
+  it("is not read as the signing domain, so the message is not trusted", () => {
+    const sneaky = JSON.stringify([["DKIM-Signature", "v=1; a=rsa-sha256; x-note=a d=o.sofi.org; d=attacker.example; s=s1; b=x"]]);
+    expect(dkimSigningDomain("v=1; a=rsa-sha256; x-note=a d=o.sofi.org; d=attacker.example; s=s1; b=x")).toBe("attacker.example");
+    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: sneaky }).ok).toBe(false);
+  });
+  it("treats two d= tags, or none, as unreadable", () => {
+    expect(dkimSigningDomain("v=1; d=sofi.org; d=attacker.example; s=x")).toBe("(unreadable)");
+    expect(dkimSigningDomain("v=1; s=x; b=y")).toBe("(unreadable)");
+    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: JSON.stringify([["DKIM-Signature", "v=1; d=sofi.org; d=attacker.example"]]) }).ok).toBe(false);
   });
 });

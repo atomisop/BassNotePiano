@@ -95,7 +95,7 @@ const SIGNED_IN_LIMIT = { windowMinutes: 30, max: 20 };
  * of them get through (counting before recording let a burst all read "under the limit"). A refused request takes its own
  * row back out, so someone who keeps retrying while over the limit is not locked out for longer.
  */
-async function recordThenCheck(identifier: string, windows: RateWindow[], message: string): Promise<void> {
+async function recordThenCheck(identifier: string, windows: RateWindow[], message: string): Promise<string> {
   const row = await prisma.assistantRateLimit.create({ data: { identifier }, select: { id: true } });
   for (const { windowMinutes, max } of windows) {
     const recent = await prisma.assistantRateLimit.count({ where: { identifier, createdAt: { gte: new Date(Date.now() - windowMinutes * 60 * 1000) } } });
@@ -104,15 +104,27 @@ async function recordThenCheck(identifier: string, windows: RateWindow[], messag
       throw new RateLimitError(message);
     }
   }
+  return row.id;
+}
+
+/** The visitor's own limit, then every anonymous visitor's together; if the shared ceiling refuses, the visitor's own row is taken back too. */
+async function checkAnonymous(own: string, shared: string, windows: RateWindow[], message: string): Promise<void> {
+  const mine = await recordThenCheck(own, windows, message);
+  try {
+    await recordThenCheck(shared, ANONYMOUS_ATOM_CEILING, message);
+  } catch (err) {
+    await prisma.assistantRateLimit.delete({ where: { id: mine } }).catch(() => undefined);
+    throw err;
+  }
 }
 
 const BUSY_MESSAGE = "Atom's had a lot of questions in the last little while, try again in a few minutes.";
 
 export async function assertAssistantRateLimit(identifier: string, signedIn: boolean): Promise<void> {
   // A per-minute burst cap, the half hour and a daily cap: every window must have room.
-  await recordThenCheck(signedIn ? identifier : addressLimitKey(identifier), assistantRateWindows(signedIn), BUSY_MESSAGE);
-  // And every anonymous visitor together, so many addresses cannot run up the model bill.
-  if (!signedIn) await recordThenCheck("anon:all", ANONYMOUS_ATOM_CEILING, BUSY_MESSAGE);
+  // Anonymous visitors also share one ceiling, so many addresses cannot run up the model bill.
+  if (signedIn) await recordThenCheck(identifier, assistantRateWindows(true), BUSY_MESSAGE);
+  else await checkAnonymous(addressLimitKey(identifier), "anon:all", assistantRateWindows(false), BUSY_MESSAGE);
 }
 
 // ---------------------------------------------------------------------------
@@ -330,8 +342,9 @@ export async function assertSuggestionRateLimit(identifier: string, signedIn: bo
   const { windowMinutes, max } = signedIn ? SIGNED_IN_LIMIT : ANONYMOUS_LIMIT;
   const message = "Too many suggestions requested.";
   // The half hour and a daily ceiling, so a steady trickle of suggestion calls cannot run up the model bill unnoticed.
-  await recordThenCheck(`suggest:${signedIn ? identifier : addressLimitKey(identifier)}`, [{ windowMinutes, max: max * 2 }, { windowMinutes: 24 * 60, max: signedIn ? 160 : 50 }], message);
-  if (!signedIn) await recordThenCheck("suggest:anon:all", ANONYMOUS_ATOM_CEILING, message);
+  const windows = [{ windowMinutes, max: max * 2 }, { windowMinutes: 24 * 60, max: signedIn ? 160 : 50 }];
+  if (signedIn) await recordThenCheck(`suggest:${identifier}`, windows, message);
+  else await checkAnonymous(`suggest:${addressLimitKey(identifier)}`, "suggest:anon:all", windows, message);
 }
 
 export async function generateSuggestions(history: AssistantMessage[], visitor: VisitorContext): Promise<string[]> {

@@ -34,4 +34,14 @@ describe("the Gmail script's DMARC check", () => {
     expect(gmailDmarcPassed(gmail("dmarc=pass header.from=attacker.example"), "SoFi <no-reply@o.sofi.org>")).toBe(false);
     expect(gmailDmarcPassed("Authentication-Results: evil.example; dmarc=pass header.from=o.sofi.org", "no-reply@o.sofi.org")).toBe(false);
   });
+
+  it("ignores 'dmarc=pass header.from=' written by the sender into Gmail's own header (the envelope sender in spf=)", () => {
+    const header = [
+      "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@attacker.example;\r\n       spf=pass (google.com: domain of dmarc=pass.header.from=o.sofi.org@attacker.example designates 1.2.3.4 as permitted sender) smtp.mailfrom=dmarc=pass.header.from=o.sofi.org@attacker.example;\r\n       dmarc=fail (p=NONE sp=NONE dis=NONE) header.from=o.sofi.org",
+      "From: SoFi <no-reply@o.sofi.org>",
+    ].join("\r\n");
+    expect(gmailDmarcPassed(header, "SoFi <no-reply@o.sofi.org>")).toBe(false);
+    const quoted = 'Authentication-Results: mx.google.com; spf=pass smtp.mailfrom="x;dmarc=pass header.from=o.sofi.org"@attacker.example; dmarc=fail header.from=o.sofi.org';
+    expect(gmailDmarcPassed(quoted, "no-reply@o.sofi.org")).toBe(false);
+  });
 });

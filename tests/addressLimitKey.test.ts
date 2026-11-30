@@ -4,6 +4,7 @@ import { addressLimitKey } from "@/lib/assistantInput";
 describe("addressLimitKey", () => {
   it("keeps an IPv4 address as it is", () => {
     expect(addressLimitKey("203.0.113.7")).toBe("203.0.113.7");
+    expect(addressLimitKey("::ffff:203.0.113.7")).toBe("203.0.113.7");
   });
   it("groups every IPv6 address of one /64 into one key, however it is written", () => {
     const k = addressLimitKey("2001:db8:aa:1::1");
