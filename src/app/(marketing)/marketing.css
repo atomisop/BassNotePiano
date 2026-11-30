@@ -49,13 +49,13 @@
 
   /* ---- Accent ramp: Burnt Orange ----------------------------------------
      Same values as `[data-mode="dark"]` in themes.css (amber became burnt
-     orange, #E8641E). `.btn-primary` still reads `--primary` (neutral,
+     orange, #D23A00). `.btn-primary` still reads `--primary` (neutral,
      untouched); selection states, badges, and the hero's own accent read
      this ramp. */
   --c-a-100: 255 236 222;
   --c-a-200: 252 211 184;
   --c-a-300: 245 164 114;
-  --c-a-400: 232 100 30;    /* #E8641E */
+  --c-a-400: 210 58 0;    /* #D23A00 */
   --c-a-500: 204 82 20;
 
   /* ---- The scrim rule -------------------------------------------------

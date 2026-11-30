@@ -538,24 +538,9 @@ its buttons and fields get the source's glass from the `[data-auth-card]` block 
 The app-wide liquid glass and the studio photo backgrounds were tried on 2026-11-14 and reverted by the owner on 2026-11-15 (including
 Home's dark studio photo): the rest of the app keeps the look it had before. Other auth pages keep the plain background.
 
-**The glass app, second go (2026-11-29, the owner: "make the whole app glassmorphism").** Every signed-in screen sits on the studio
-photo (`public/app/studio-dark-v2.webp`, graded to the espresso look, and `studio-light-v2.webp`, under a scrim; `.app-photo` on the shell).
-From md up the sidebar is an island, a frosted rounded panel held off the screen edges; the page has NO island of its own (owner,
-same day: it looked broken with the page scrolling in it) and scrolls straight over the photo. Never blur anything that holds cards
-(a backdrop filter is the backdrop for everything inside it, so the cards would show a blur of a blur instead of the photo). The light
-photo has no veil (owner: "remove the cloudy stuff"); the dark one keeps a soft scrim. Every card and panel is frosted (`--neu-alpha`
-0.5 dark, 0.64 light, a 16px blur), and `GlassCards.tsx` gives every glass surface on the screen (cards, banners, the sidebar and its
-cards) the dock's light bending at its rim (`lib/liquidGlass`, chroma 0, at most 40 at once). The phone dock is back at its old size
-(full width up to 26rem, 58px, `.dock-nimbus`) and still shrinks while the page scrolls down. A page heading with a title is plain text that scrolls away with the page at every width, with no card, strip or blur
-behind it (owner, same day; on phones it no longer moves into the top bar, `TITLE_IN_BAR = false` in `BarTitle.tsx`); a toolbar heading with
-no title still stays put. The announcement and the bill notice are their own cards IN the page, never over it (`NoticesSlot.tsx`,
-`.page-notices`): from lg up in the page's right column when it marks one with `data-notices-slot` (Home, above This week), on any other
-page in a right column of their own beside the page from 1440px up (`.page-frame`), and below that side by side in one short row at the
-top (audit G1: between 1024 and 1440 the column squeezed Settings, Streak and the admin to a sliver). Never on admin pages. Neither can be closed, and the bill notice is red at every stage. They are left off the Roadmap and the lesson player (`QUIET_PATHS`, owner). Scale pictures on the Roadmap are clear, with no wash over them: `ScaleArt` gives each its own colour-free glass rim (the card is the backdrop root, so the lens bends the picture) and the card's words carry a text shadow. A sideways row (`Shelf`)
-blurs the edge that still has more cards (`.shelf-edge`). Light mode: grey text outside any card is drawn in the darkest ink with a soft wide white halo on its letters (no veil over the
-photo); dialogs, sheets, the side summary and warning callouts are nearly solid (`.surface-solid`, `--neu-alpha` 0.96); the photos are the
-`-v2` files with the wall's wordmark and slogan removed (audit G2, G3, G4, G7). The Solid surfaces setting and reduced transparency
-keep solid fills. The CSS is "The glass app" at the end of globals.css.
+**Neumorphism (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism").** It replaces the glass app of 2026-11-29 and every glass before it. No photo behind any screen (the studio photos and the sign-in photo are no longer shown; `AuthBackdrop` draws nothing). A surface is the page's own colour shaped by light from the top left and shade to the bottom right: cards and panels are raised (`--neu-raised-*`), fields and wells and a held button are pressed (`--neu-pressed-*`), defined in the `[data-surface="app"]` blocks of globals.css for each mode. Nothing blurs (a final rule removes every `backdrop-filter`) and nothing bends light: `GlassCards`, `GlassButtons` and the scale picture lens are gone, `solidSurfacesOn()` is always true (so `GlassLens` and `LoginGlass` never build a lens) and the Solid surfaces setting was removed. The end of globals.css ("Neumorphism") is the last word on surfaces, buttons, fields and the sign-in card; the old glass utilities stay only because pages still name their classes. The dock and the top bar are the navbar with `selector="neu"` (`NAV_SELECTOR`, `NAV_BEND = false` in `navSelector.ts`): a raised pill with the selector pressed into it and the current icon in orange. The sidebar is still an island from md up, as a raised panel. Do not bring back glass, blur or a photo background unless the owner asks.
+
+The rest of the layout from 2026-11-29 stands: a page heading with a title is plain text that scrolls away; the announcement and the bill notice are their own cards IN the page (`NoticesSlot.tsx`, `.page-notices`), from lg up in the page's right column when it marks one with `data-notices-slot` (Home), on any other page in a right column of their own from 1440px up (`.page-frame`), and below that side by side in one short row at the top; never on admin pages, the Roadmap or the lesson player (`QUIET_PATHS`). Neither can be closed, and the bill notice is red at every stage. Scale pictures on the Roadmap are clear, with no wash; the card's words carry a text shadow. A sideways row (`Shelf`) fades the edge that still has more cards into the page colour (`.shelf-edge`). The phone dock is full width up to 26rem, 58px (`.dock-nimbus`), and shrinks while the page scrolls down.
 
 ## UI and UX audits use every design skill (rule, added 2026-11-28, `docs/UI-AUDIT-RULE.md`)
 
@@ -597,7 +582,7 @@ matching CSS rule); add any new solid fill there too, or the lens paints over it
 
 **Font (2026-11-12, owner): smooth, rounded type everywhere.** Body copy, the signed-in app and the label (mono) voice are Nunito (`src/app/fonts/Nunito-Variable.woff2`, `--font-body` and `--font-mono` in `layout.tsx`); headlines stay Baloo 2. Sora and JetBrains Mono were removed. The OG image still draws with Sora (it loads its own font).
 
-**Palette (2026-11-12, owner, replaces the Linen and Espresso one): pitch black, cream text, Burnt Orange.** The dark theme (id `ink`, the default) is a true black page `#000000`, warm near-black cards `#14110F`, cream text (`#FAF6EE` down the ramp) and the one accent Burnt Orange `#E8641E` (`--signal`; the label on an orange fill is dark ink, never cream). The light theme (id `paper`) is back to the old look: a gray page with white cards and near-black text. Semantic colours are plain green (`emerald`), yellow (`yellow`, new `--c-ye-*` tokens) and red (`red`, a true red, not crimson); orange is the accent only, never a state. Tokens live in `themes.css` and `globals.css` (`[data-mode]` and `[data-surface="app"]` blocks), mirrored in `marketing.css`; the launch images, manifest, offline pages, emails and `launchSplash.ts` use `#000000`.
+**Palette (2026-11-30, owner, replaces the pitch black / cream / #E8641E one): Space Black #000000, Mellow White #FEFFFA, Burnt Orange #D23A00, used 65 / 25 / 10.** The dark theme (id `ink`, the default) is 65% black (the page `#000000`, surfaces one breath above it at `#0C0C0C` so the shade has somewhere to fall), 25% Mellow White (text and icons, the ramp `--c-s-*` in `themes.css`), 10% orange. The light theme (id `paper`) is the same turned over: 65% Mellow White (page and surfaces), 25% black, 10% orange. The label on an orange fill is Mellow White (`--signal-ink`, 4.8:1; black is only 4.3:1); orange TEXT is `--signal-fg` (`#F8632D` on dark, `#AA2E00` on light). Semantic colours stay plain green, yellow and red; orange is the accent only, never a state. Checked with the charles-color-analysis skill (`color.py palette` / `contrast`).
 
 ## Card deck on computers (added 2026-10-30)
 
@@ -808,7 +793,7 @@ pill with the five tabs (icons only under 520px; tour hooks, preloading, tap-cur
 `LiquidTopBar` puts every top bar control (path, streak, credits, search, theme, notes, attendance, bell, alerts, profile) in the pill,
 each mounted once in its own slot; the drop rests under the path and moves to whatever is tapped. Under 768px the top bar's pill is drawn
 `plain`, so the phone strip keeps its look. It replaces the Instagram-style dock (2026-10-31). Keep this look unless the owner asks.
-**The selector is a frosted round capsule, not the water drop (2026-11-29, the owner: the white water "doesn't go with the theme").**
+**The selector is now the neumorphic one (2026-11-30, see "Neumorphism"); history:** **the selector was a frosted round capsule, not the water drop (2026-11-29, the owner: the white water "doesn't go with the theme").**
 `NAV_SELECTOR` in `src/lib/navSelector.ts` (`"frost"`; `"signal"` is the burnt orange version tried beside it, `"water"` the original)
 drives both bars. A capsule selector turns the WebGL layer and the refraction filter off, so only the frosted pill and the capsule draw.
 Every part of the navbar has `corner-shape: round`: the app-wide squircle rule had made the pill a rounded rectangle under the shader's

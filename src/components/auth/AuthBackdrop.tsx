@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import { usePathname } from "next/navigation";
 
 /** The two auth pages that share the studio photo under the glass card (CLAUDE.md, "Log in is a page"). */
 export const PHOTO_AUTH_PATHS = ["/login", "/register"] as const;
@@ -11,29 +9,10 @@ export function isPhotoAuthPath(pathname: string | null | undefined): boolean {
 }
 
 /**
- * The full-screen photo behind /login and /register (a dark green room with a yellow sofa and two guitars), like the 21st.dev
- * "Liquid Glass Login" demo's background: the glass card on top visibly bends it. The photo is small (640 x 960), so on wide
- * every screen it is softly blurred and darkened, and the overlay is strong enough for the white text above it to pass contrast.
- * Every other auth page keeps the plain background.
+ * The full-screen photo that used to sit behind /login and /register under a glass card. Since the app went neumorphic (2026-11-30, the
+ * owner: "remove all glass morphism") both pages are the plain page with a raised card, so this draws nothing; it stays so the auth layout
+ * and the card keep one place that knows which pages are the two sign-in pages.
  */
 export function AuthBackdrop() {
-  const pathname = usePathname();
-  if (!isPhotoAuthPath(pathname)) return null;
-  return (
-    <div aria-hidden data-auth-photo className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black">
-      <Image
-        src="/auth/login-bg.jpg"
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        // Blurred at every width: sharp on a phone, the guitars and rug showed through the see-through fields and the labels got lost
-        // in them (audit P1, 2026-11-28). The photo and the glass card stay.
-        className="scale-110 object-cover blur-[10px] md:blur-[14px]"
-      />
-      {/* Darker at the top, where the logo and the back link sit, and darker overall on wide screens. */}
-      <div className="absolute inset-0 bg-black/70 md:bg-black/65" />
-      <div className="absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-black/60 to-transparent" />
-    </div>
-  );
+  return null;
 }

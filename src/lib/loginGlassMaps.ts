@@ -1,6 +1,6 @@
 // The glass of the Log in and Create account card, ported exactly from the 21st.dev "Liquid Glass Login" component by aakashmehra
 // (MIT; source kept unchanged in reference/liquid-glass-login.tsx). Only the auth card (AuthGlassCard) uses it; the rest of the app
-// keeps its own glass (liquidGlassMaps.ts, GlassLens, GlassButtons).
+// keeps its own glass (liquidGlassMaps.ts, GlassLens).
 //
 // A displacement map for one pane of glass of a given size: a signed distance to a rounded box, a phi table that integrates the
 // Snell's-law bend (refractive index 1.5) of a squircle dome across the bevel, and the gradient of phi (times a gain of 1.35) as the

@@ -19,36 +19,32 @@
    own ground; nothing used for text sits below WCAG AA 4.5:1.
    ========================================================================== */
 
-/* ── The palette (2026-11-11, owner): three colours, 60 / 30 / 10 ─────────
-     Cream Linen   60%  the page #EFE8DC (239 232 220), cards #FAF6EE (250 246 238)
-     Espresso Bean 30%  #3B2F2A (59 47 42), deepest #241C18 (36 28 24)
-     Burnt Orange  10%  #E8641E (232 100 30), the one accent
-   Paper is "Linen": cream page, warm off-white cards, espresso text.
-   Ink is "Espresso": the same three colours turned over, deep brown page,
-   slightly lighter brown cards, cream text. Every neutral is warm: there is
-   no blue-gray and no pure gray anywhere in either ramp. The theme ids
-   (paper, ink) and the default are unchanged. */
+/* ── The palette (2026-11-30, owner): three colours, 65 / 25 / 10 ─────────
+     Space Black   #000000 (0 0 0)
+     Mellow White  #FEFFFA (254 255 250)
+     Burnt Orange  #D23A00 (210 58 0), the one accent, 10% in both themes
+   Ink (dark, the default): 65% black (the page and every surface), 25% white
+   (text and icons), 10% orange. Paper (light): the same turned over, 65%
+   white, 25% black. Surfaces are neumorphic, never glass: a surface is the
+   page's own colour, raised or pressed by light and shade (globals.css). */
 
-/* ── Editorial Paper (light): Linen ───────────────────────────────────────
-   Glassmorphism applies here too, not just in dark mode: a deliberate
-   reversal of this system's original "blur is opt-in, it's the one
-   expensive thing" stance, by direct instruction. Paper's own version is a
-   frosted warm-white panel over the cream ground: lighter blur than Ink's
-   below, since heavy blur over a light, already-bright ground reads as haze
-   rather than depth. */
+/* ── Paper (light): Mellow White page and surfaces, black text ─────────────
+   The surface tokens below are kept for the few places that still read
+   them; the signed-in app draws every surface neumorphic (globals.css). */
 :root,
 [data-theme="paper"] {
-  --c-s-50: 26 21 15; /* 17.1:1 */
-  --c-s-100: 38 33 25; /* 14.8:1 */
-  --c-s-200: 53 48 42; /* 12.3:1 */
-  --c-s-300: 58 52 45; /* stronger than before (was 69 62 54): secondary text reads clearly on cream */
-  --c-s-400: 68 61 53; /* was 87 79 69 */
-  --c-s-500: 80 72 63; /* was 101 92 81 */
-  --c-s-600: 94 86 76; /* was 115 106 94, still above 6:1 */
-  --c-s-700: 213 202 180;
-  --c-s-800: 232 224 206;
-  --c-s-900: 243 237 224;
-  --c-s-950: 250 246 236;
+  /* Black text on Mellow White (2026-11-30). Ratios are against the page #FEFFFA. */
+  --c-s-50: 0 0 0; /* #000000, Space Black: 20.9:1 */
+  --c-s-100: 20 20 19;
+  --c-s-200: 36 36 34;
+  --c-s-300: 50 50 48;
+  --c-s-400: 64 64 61;
+  --c-s-500: 78 78 75; /* 8.0:1 */
+  --c-s-600: 92 92 88; /* the faintest tone that is still text, 6.6:1 */
+  --c-s-700: 206 207 201; /* borders and field edges */
+  --c-s-800: 228 229 223; /* hairlines inside cards */
+  --c-s-900: 242 243 237;
+  --c-s-950: 254 255 250; /* #FEFFFA, Mellow White: the page */
 
   --c-em-300: 20 92 51;
   --c-em-400: 31 122 69;
@@ -58,18 +54,18 @@
   --c-rd-400: 179 35 24;
   --c-rd-500: 194 50 31;
 
-  --c-ink: 26 21 15;
-  --c-scrim: 26 21 15;
+  --c-ink: 0 0 0;
+  --c-scrim: 0 0 0;
 
   --page-texture:
     radial-gradient(circle at 15% 20%, rgba(160, 78, 30, 0.025), transparent 45%),
     radial-gradient(circle at 85% 75%, rgba(26, 21, 15, 0.02), transparent 40%);
 
-  --c-surface-solid: 229 229 233;
+  --c-surface-solid: 254 255 250;
   --surface-bg: rgba(255, 255, 255, 0.94);
   --surface-border: rgba(26, 21, 15, 0.22);
   --surface-shadow: 0 1px 2px rgba(26, 21, 15, 0.08), 0 6px 16px -4px rgba(26, 21, 15, 0.14);
-  --surface-blur: 14px;
+  --surface-blur: 0px;
   --surface-radius: 1rem;
 
   --elev-bg: rgba(255, 255, 255, 0.97);
@@ -81,13 +77,13 @@
      panels. */
   --elev-border: rgb(var(--c-ink) / 0.4);
   --elev-shadow: 0 2px 4px rgba(26, 21, 15, 0.08), 0 12px 28px -8px rgba(26, 21, 15, 0.18);
-  --elev-blur: 20px;
+  --elev-blur: 0px;
 
   /* Level 1 of the 4-level material system (canvas / subtle / standard /
      elevated), nav rails, secondary controls, minor surfaces. */
   --subtle-bg: rgba(255, 255, 255, 0.78);
   --subtle-border: rgba(26, 21, 15, 0.16);
-  --subtle-blur: 8px;
+  --subtle-blur: 0px;
 
   /* How strongly marketing photo backdrops read through. Paper keeps them a
      ghost: ink text over a half-visible photo lands on whatever tone happens
@@ -95,29 +91,23 @@
   --scrim-light: 0.78;
   --scrim-standard: 0.88;
   --scrim-dense: 0.95;
-  --scrim-rgb: 250 246 236;
+  --scrim-rgb: 254 255 250;
 }
 
-/* ── Editorial Ink (dark): Espresso ─────────────────────────────────────────
-   The paper system after dark: same warm-not-blue-black ground Editorial
-   Paper uses inverted, now carrying the same universal glass treatment: a
-   real `backdrop-filter` blur, one step heavier than Paper's own above
-   since a dark ground can carry more of it before it reads as haze. This is
-   the app's default theme (see DEFAULT_THEME in themes.ts) and the one
-   every logged-out visitor sees. */
+/* ── Ink (dark, the default): Space Black page and surfaces, white text ── */
 [data-theme="ink"] {
-  /* Cream text on pitch black. Ratios are against the page (0 0 0) / a card (18 16 14). */
-  --c-s-50: 250 246 238; /* #FAF6EE */
-  --c-s-100: 239 232 220; /* #EFE8DC cream */
-  --c-s-200: 224 215 201;
-  --c-s-300: 207 197 182;
-  --c-s-400: 186 174 159;
-  --c-s-500: 170 158 143; /* muted-foreground */
-  --c-s-600: 150 138 125; /* the faintest tone that is still text */
-  --c-s-700: 66 60 54; /* borders and field edges */
-  --c-s-800: 38 34 30; /* hairlines inside cards */
-  --c-s-900: 16 14 12; /* one step off the page */
-  --c-s-950: 0 0 0; /* #000000, pitch black: the page */
+  /* Mellow White text on Space Black (2026-11-30). Ratios are against the page #000000. */
+  --c-s-50: 254 255 250; /* #FEFFFA, Mellow White: 20.9:1 */
+  --c-s-100: 238 239 234;
+  --c-s-200: 220 221 216;
+  --c-s-300: 200 201 196;
+  --c-s-400: 178 179 174;
+  --c-s-500: 160 161 156; /* muted-foreground, 8.4:1 */
+  --c-s-600: 140 141 136; /* the faintest tone that is still text, 6.6:1 */
+  --c-s-700: 62 62 60; /* borders and field edges */
+  --c-s-800: 34 34 33; /* hairlines inside cards */
+  --c-s-900: 14 14 13; /* one step off the page */
+  --c-s-950: 0 0 0; /* #000000, Space Black: the page */
 
   /* Semantic colours: green good, yellow warning, red bad. */
   --c-em-300: 134 239 172;
@@ -130,28 +120,28 @@
   --c-rd-500: 220 38 38; /* a solid red fill */
   --c-rd-600: 185 28 28;
 
-  --c-ink: 250 246 238;
+  --c-ink: 254 255 250;
   --c-scrim: 0 0 0;
 
   --page-texture:
     radial-gradient(circle at 15% 20%, rgba(232, 100, 30, 0.04), transparent 45%),
     radial-gradient(circle at 85% 75%, rgba(250, 246, 238, 0.015), transparent 40%);
 
-  --c-surface-solid: 10 9 8; /* opaque dialogs and menus */
+  --c-surface-solid: 12 12 12; /* opaque dialogs and menus: the surface colour */
   --surface-bg: linear-gradient(160deg, rgba(250, 246, 238, 0.07), rgba(250, 246, 238, 0.02));
   --surface-border: rgba(250, 246, 238, 0.1);
   --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
-  --surface-blur: 14px;
+  --surface-blur: 0px;
   --surface-radius: 1rem;
 
   --elev-bg: linear-gradient(160deg, rgba(250, 246, 238, 0.1), rgba(250, 246, 238, 0.04));
   --elev-border: rgb(var(--c-ink) / 0.4);
   --elev-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), 0 12px 28px -8px rgba(0, 0, 0, 0.7);
-  --elev-blur: 20px;
+  --elev-blur: 0px;
 
   --subtle-bg: linear-gradient(160deg, rgba(250, 246, 238, 0.035), rgba(250, 246, 238, 0.012));
   --subtle-border: rgba(250, 246, 238, 0.06);
-  --subtle-blur: 8px;
+  --subtle-blur: 0px;
 
   --scrim-light: 0.42;
   --scrim-standard: 0.62;
@@ -162,7 +152,7 @@
 /* ==========================================================================
    Accent
    --------------------------------------------------------------------------
-   Burnt Orange, #E8641E (rgb 232 100 30), the 10% of the palette. One accent
+   Burnt Orange, #D23A00 (rgb 210 58 0), the 10% of the palette. One accent
    slot, same as always (see themes.ts for why there is never a matrix of
    theme x color).
 
@@ -171,22 +161,22 @@
    borders, the scroll line). The other steps run toward the text end of each
    mode: deep burnt browns on Linen, pale peach on Espresso (300 is the
    warning text colour, 200 and 100 its stronger forms). 500 is the pressed
-   step. Orange fills always carry the espresso ink (5.0:1); cream on this
-   orange is only 3.1:1, so it is never used for a label. Orange TEXT goes
+   step. Orange fills always carry Mellow White (4.8:1); black on this
+   orange is only 4.3:1, so it is never used for a label. Orange TEXT goes
    through --signal-fg (globals.css), never 400 directly.
    ========================================================================== */
 [data-mode="light"] {
-  --c-a-100: 82 30 8;
-  --c-a-200: 110 44 10;
-  --c-a-300: 140 60 14; /* warning text, 6.2:1 on the page, 7.0:1 on a card */
-  --c-a-400: 232 100 30; /* #E8641E */
-  --c-a-500: 204 82 20;
+  --c-a-100: 70 20 0;
+  --c-a-200: 100 28 0;
+  --c-a-300: 140 40 0; /* warning text, 8.4:1 on the page */
+  --c-a-400: 210 58 0; /* #D23A00 */
+  --c-a-500: 180 48 0;
 }
 
 [data-mode="dark"] {
-  --c-a-100: 255 236 222;
-  --c-a-200: 252 211 184;
-  --c-a-300: 245 164 114; /* warning text, 8.3:1 on the page, 7.4:1 on a card */
-  --c-a-400: 232 100 30; /* #E8641E */
-  --c-a-500: 204 82 20;
+  --c-a-100: 255 230 214;
+  --c-a-200: 255 196 160;
+  --c-a-300: 246 140 88; /* warning text, 8.6:1 on the page */
+  --c-a-400: 210 58 0; /* #D23A00 */
+  --c-a-500: 180 48 0;
 }

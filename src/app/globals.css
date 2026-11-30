@@ -97,7 +97,7 @@
        front (the controls, closest to the finger).
      ========================================================================== */
 
-  /* Signal: Burnt Orange, #E8641E. `--signal` / `--signal-ink` are set per data-mode below. */
+  /* Signal: Burnt Orange, #D23A00. `--signal` / `--signal-ink` are set per data-mode below. */
   --color-signal: rgb(var(--signal));
   --color-signal-ink: rgb(var(--signal-ink));
   /* The signal orange AS TEXT. A deeper burnt orange in the light theme (the accent itself is only about 3:1 on cream) and a lighter one in the dark theme (the accent is under 4.5:1 on a brown card). */
@@ -1086,20 +1086,20 @@
   /* The base surfaces and the two shadow colors, per mode (the palette is in themes.css: Cream Linen, Espresso Bean, Burnt Orange).
      Dark (Espresso) is a deep brown page with cards a step lighter; light (Linen) is a cream page with warm off-white cards. */
   [data-mode="dark"] {
-    --ground: 0 0 0; /* the page itself: true black, like apple.com's dark bands */
-    --neu-base: 20 17 15; /* cards and panels, a step above the ground */
-    --neu-lift: 32 28 25;
+    --ground: 0 0 0; /* #000000, Space Black */
+    --neu-base: 12 12 12; /* surfaces, one breath above the page so the shade has somewhere to fall */
+    --neu-lift: 20 20 20;
     /* Buttons, chips, toggles AND cards share one soft light-and-shade depth (see --neu-raised-*). */
-    --neu-hi: rgb(250 246 238 / 0.04);
-    --neu-lo: rgb(0 0 0 / 0.55);
-    --neu-top: rgb(250 246 238 / 0.05);
-    --neu-edge: rgb(250 246 238 / 0.12);
+    --neu-hi: rgb(254 255 250 / 0.07);
+    --neu-lo: rgb(0 0 0 / 0.95);
+    --neu-top: rgb(254 255 250 / 0.09);
+    --neu-edge: rgb(254 255 250 / 0.12);
     /* A text field's outline: strong enough to read as a field (3:1 against the card it sits on, WCAG 1.4.11). */
-    --field-edge: rgb(250 246 238 / 0.36);
-    --signal: 232 100 30; /* #E8641E, Burnt Orange */
-    --signal-ink: 26 20 14;
+    --field-edge: rgb(254 255 250 / 0.36);
+    --signal: 210 58 0; /* #D23A00, Burnt Orange */
+    --signal-ink: 254 255 250; /* Mellow White on the orange, 4.8:1 */
     --signal-glow: 0 0 0 1px rgb(var(--signal) / 0.35), 0 10px 28px -8px rgb(var(--signal) / 0.45);
-    --signal-fg: 244 136 74; /* #F4884A */
+    --signal-fg: 248 99 45; /* #F8632D: orange text, 6.6:1 and APCA Lc 45 on the page (#D23A00 itself is 4.3:1 on black) */
     /* Pastel tints for pills and chips (classes, practice, payments). A soft wash of the hue over the card, and a light ink. */
     --tint-purple-bg: rgb(167 139 250 / 0.2);
     --tint-purple-fg: rgb(205 195 255);
@@ -1116,18 +1116,18 @@
   }
 
   [data-mode="light"] {
-    --ground: 235 235 239; /* a step darker than apple.com's #f5f5f7 so the white cards stand out clearly */
-    --neu-base: 255 255 255; /* cards are white on that gray */
-    --neu-lift: 255 255 255;
-    --neu-hi: rgb(255 255 255 / 0.95);
-    --neu-lo: rgb(140 140 158 / 0.38);
+    --ground: 254 255 250; /* #FEFFFA, Mellow White */
+    --neu-base: 254 255 250; /* surfaces are the page's own colour, shaped by light and shade */
+    --neu-lift: 254 255 250;
+    --neu-hi: rgb(255 255 255 / 1);
+    --neu-lo: rgb(60 62 52 / 0.2);
     --neu-top: rgb(255 255 255 / 0.9);
     --neu-edge: rgb(0 0 0 / 0.16);
     --field-edge: rgb(0 0 0 / 0.45);
-    --signal: 232 100 30; /* #E8641E, Burnt Orange */
-    --signal-ink: 26 20 14;
+    --signal: 210 58 0; /* #D23A00, Burnt Orange */
+    --signal-ink: 254 255 250; /* Mellow White on the orange, 4.8:1 */
     --signal-glow: 0 0 0 1px rgb(var(--signal) / 0.3), 0 10px 24px -10px rgb(var(--signal) / 0.5);
-    --signal-fg: 156 54 18; /* #9c3612: 4.7:1 or better on every light surface, including the orange-tinted ones */
+    --signal-fg: 170 46 0; /* #AA2E00: orange text, 6.5:1 on the page and still 4.5:1 or better on orange-tinted surfaces */
     --tint-purple-bg: rgb(222 219 252);
     --tint-purple-fg: rgb(59 54 128);
     --tint-green-bg: rgb(205 238 219);
@@ -2554,50 +2554,45 @@ html[data-kb-motion="off"] .cmd-window {
 }
 
 /* ---------------------------------------------------------------------------
-   The card material inside the app: 3D glass. Solid cards on a plain page, with the neumorphic depth the app started with (light from
-   the top left, shade to the bottom right) plus a glass rim and sheen. Every card, panel, button and field still uses the same classes
-   (bg-neu-base, shadow-raised-*, shadow-pressed-*, glass-surface*); only what those mean changes here:
-     - the page is pitch black (dark) or cream linen (light), cards are one solid step lighter (dark) or a warm off-white (light);
-     - "raised" lifts off the page (two soft shadows, a bright top rim, a faint dark bottom edge) and lays a faint wash over the fill,
-       so a card inside a card is one more step lighter and still reads as its own box;
-     - "pressed" (fields, wells, a held control) sinks in: a soft inner shadow and a faint shade over the fill.
-   The washes are inset shadows wide enough to fill the box: they tint the background and never the content.
+   The card material inside the app: neumorphism (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism").
+   Every card, panel, button and field still uses the same classes (bg-neu-base, shadow-raised-*, shadow-pressed-*, glass-surface*); only
+   what those mean changes here. A surface is the page's own colour, shaped by light from the top left and shade to the bottom right:
+     - dark (Space Black): the page is #000000 and surfaces one breath above it (#0C0C0C), so the shade still has somewhere to fall; the
+       light is a faint Mellow White glow on the top left edge and a hairline rim along the top;
+     - light (Mellow White): the page and every surface are #FEFFFA; a white glow on the top left and a soft grey shade on the bottom right;
+     - "raised" lifts off the page, "pressed" (fields, wells, a held control) sinks into it with the same two lights inside.
+   Nothing is see-through, nothing blurs, nothing bends light.
    --------------------------------------------------------------------------- */
 [data-surface="app"],
 body:has([data-surface="app"]) {
-  /* Pitch black: page #000000, cards #14110F, the lift and the dock #201C19. Cards are solid: stacked cards (the phone card
-     deck) must never show the one behind through them. */
   --ground: 0 0 0;
-  --neu-base: 20 17 15;
-  --neu-lift: 32 28 25;
+  --neu-base: 12 12 12;
+  --neu-lift: 20 20 20;
   --neu-alpha: 1;
-  --card-wash: rgb(255 250 242 / 0.035);
-  --card-shade: rgb(0 0 0 / 0.24);
-  --card-line: rgb(255 250 242 / 0.07);
-  /* 3D glass (2026-10-30): the neumorphic light-and-shade the owner liked, on the glass. Light from the top left, shade to the
-     bottom right, a bright rim along the top edge and a faint dark one along the bottom (the thickness of the glass), and a soft
-     sheen across the face (--glass-sheen, see the rule below). */
-  --glass-hi: rgb(255 250 242 / 0.07);
-  --glass-lo: rgb(0 0 0 / 0.72);
-  --glass-rim: rgb(255 250 242 / 0.13);
-  --glass-floor: rgb(0 0 0 / 0.35);
-  --glass-sheen: linear-gradient(158deg, rgb(255 250 242 / 0.09) 0%, rgb(255 250 242 / 0.02) 38%, transparent 62%);
-  --glass-edge3d: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-floor);
-  --neu-hi: var(--card-line);
-  --neu-lo: var(--card-line);
-  --neu-raised-low: inset 0 0 0 100vmax var(--card-wash), var(--glass-edge3d), -2px -2px 5px var(--glass-hi), 3px 3px 7px var(--glass-lo);
-  --neu-raised-mid: inset 0 0 0 100vmax var(--card-wash), var(--glass-edge3d), -4px -4px 11px var(--glass-hi), 6px 7px 16px var(--glass-lo);
-  --neu-raised-high: inset 0 0 0 100vmax var(--card-wash), var(--glass-edge3d), -6px -6px 16px var(--glass-hi), 10px 12px 28px var(--glass-lo);
+  --card-wash: transparent;
+  --card-shade: rgb(0 0 0 / 0.5);
+  --card-line: rgb(254 255 250 / 0.07);
+  --glass-hi: rgb(254 255 250 / 0.07);
+  --glass-lo: rgb(0 0 0 / 0.95);
+  --glass-rim: rgb(254 255 250 / 0.09);
+  --glass-floor: rgb(0 0 0 / 0.6);
+  --glass-sheen: none;
+  --glass-edge3d: inset 0 1px 0 var(--glass-rim);
+  --neu-hi: var(--glass-hi);
+  --neu-lo: var(--glass-lo);
+  --neu-raised-low: inset 0 1px 0 var(--glass-rim), -2px -2px 5px var(--glass-hi), 3px 3px 6px var(--glass-lo);
+  --neu-raised-mid: inset 0 1px 0 var(--glass-rim), -5px -5px 12px var(--glass-hi), 6px 6px 14px var(--glass-lo);
+  --neu-raised-high: inset 0 1px 0 var(--glass-rim), -8px -8px 18px var(--glass-hi), 10px 10px 24px var(--glass-lo);
   --neu-float: var(--neu-raised-high);
-  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 2px 2px 5px var(--glass-lo), inset -1px -1px 3px var(--glass-hi);
-  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 3px 3px 7px var(--glass-lo), inset -2px -2px 5px var(--glass-hi);
-  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 4px 4px 10px var(--glass-lo), inset -2px -2px 6px var(--glass-hi);
+  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 2px 2px 5px var(--glass-lo), inset -2px -2px 4px var(--glass-hi);
+  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 3px 3px 7px var(--glass-lo), inset -3px -3px 6px var(--glass-hi);
+  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 4px 4px 10px var(--glass-lo), inset -3px -3px 8px var(--glass-hi);
   --plane-mid-shadow: var(--neu-raised-mid);
   --plane-front-shadow: var(--neu-raised-high);
-  --surface-bg: rgb(var(--neu-base) / var(--neu-alpha));
+  --surface-bg: rgb(var(--neu-base));
   --surface-shadow: var(--neu-raised-mid);
   --surface-blur: 0px;
-  --subtle-bg: rgb(var(--neu-base) / var(--neu-alpha));
+  --subtle-bg: rgb(var(--neu-base));
   --subtle-border: transparent;
   --subtle-shadow: var(--neu-pressed-low);
   --subtle-blur: 0px;
@@ -2607,28 +2602,25 @@ body:has([data-surface="app"]) {
 }
 [data-mode="light"] [data-surface="app"],
 [data-mode="light"] body:has([data-surface="app"]) {
-  /* Old light look: gray page, white cards. */
-  --ground: 235 235 239;
-  --neu-base: 255 255 255;
-  --neu-lift: 255 255 255;
+  --ground: 254 255 250;
+  --neu-base: 254 255 250;
+  --neu-lift: 254 255 250;
   --neu-alpha: 1;
-  --card-wash: rgb(0 0 0 / 0.018);
-  --card-shade: rgb(0 0 0 / 0.045);
-  --card-line: rgb(0 0 0 / 0.07);
-  /* Light mode is flat (2026-10-30, owner: "too much glow"): no white highlight and no wide soft shadow around cards, buttons or the
-     dock; a hairline edge and a tight 1px shadow are all that separate them from the page. */
-  --glass-hi: transparent;
-  --glass-lo: rgb(0 0 0 / 0.06);
-  --glass-rim: rgb(255 250 242 / 0.6);
+  --card-wash: transparent;
+  --card-shade: rgb(0 0 0 / 0.025);
+  --card-line: rgb(0 0 0 / 0.06);
+  --glass-hi: rgb(255 255 255 / 1);
+  --glass-lo: rgb(60 62 52 / 0.2);
+  --glass-rim: rgb(255 255 255 / 0.9);
   --glass-floor: rgb(0 0 0 / 0.04);
   --glass-sheen: none;
-  --neu-raised-low: inset 0 0 0 100vmax var(--card-wash), inset 0 0 0 1px var(--card-line), 0 1px 2px var(--glass-lo);
-  --neu-raised-mid: inset 0 0 0 100vmax var(--card-wash), inset 0 0 0 1px var(--card-line), 0 1px 2px var(--glass-lo);
-  --neu-raised-high: inset 0 0 0 100vmax var(--card-wash), inset 0 0 0 1px var(--card-line), 0 1px 3px var(--glass-lo);
-  --neu-float: 0 8px 24px -12px rgb(0 0 0 / 0.18);
-  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--card-line);
-  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--card-line);
-  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--card-line);
+  --neu-raised-low: inset 0 0 0 1px rgb(0 0 0 / 0.03), -2px -2px 5px var(--glass-hi), 3px 3px 6px var(--glass-lo);
+  --neu-raised-mid: inset 0 0 0 1px rgb(0 0 0 / 0.03), -6px -6px 14px var(--glass-hi), 6px 6px 14px var(--glass-lo);
+  --neu-raised-high: inset 0 0 0 1px rgb(0 0 0 / 0.03), -9px -9px 20px var(--glass-hi), 10px 10px 24px var(--glass-lo);
+  --neu-float: var(--neu-raised-high);
+  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 2px 2px 5px var(--glass-lo), inset -2px -2px 5px var(--glass-hi);
+  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 3px 3px 7px var(--glass-lo), inset -3px -3px 7px var(--glass-hi);
+  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 4px 4px 10px var(--glass-lo), inset -4px -4px 10px var(--glass-hi);
   --plane-mid-shadow: var(--neu-raised-mid);
   --plane-front-shadow: var(--neu-raised-high);
   --surface-shadow: var(--neu-raised-mid);
@@ -3097,8 +3089,8 @@ html[data-splash] .bnp-splash {
 .bnp-logo-rule-r { transform-origin: 0% 50%; }
 .bnp-logo-diamond { animation-name: bnp-logo-diamond; animation-duration: calc(520ms * var(--bnp-slow, 1)); transform-origin: 50% 50%; }
 @keyframes bnp-logo-band {
-  0% { opacity: 0; fill: #F4884A; }
-  20% { opacity: 1; fill: #F4884A; }
+  0% { opacity: 0; fill: #EC5820; }
+  20% { opacity: 1; fill: #EC5820; }
   100% { opacity: 1; fill: #FAF6EE; }
 }
 @keyframes bnp-logo-key {
@@ -3130,7 +3122,7 @@ html[data-splash] .bnp-splash {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  border: 2px solid rgb(var(--signal, 232 100 30));
+  border: 2px solid rgb(var(--signal, 210 58 0));
   opacity: 0;
   animation: bnp-splash-ring 1100ms cubic-bezier(0.23, 1, 0.32, 1) 300ms 1 forwards, bnp-splash-ring 1100ms cubic-bezier(0.23, 1, 0.32, 1) 1700ms 1 forwards;
 }
@@ -3262,7 +3254,7 @@ input[type="time"]:disabled {
   transition: opacity var(--tier-fade, 320ms) ease-out;
   will-change: opacity;
   background:
-    radial-gradient(120% 60% at 50% 108%, rgb(232 100 30 / 0.2), rgb(232 100 30 / 0.07) 40%, transparent 68%);
+    radial-gradient(120% 60% at 50% 108%, rgb(210 58 0 / 0.2), rgb(210 58 0 / 0.07) 40%, transparent 68%);
 }
 @keyframes tier-star-rise {
   0% { transform: translateY(0) scale(0.5); opacity: 0; }
@@ -3607,7 +3599,7 @@ html[data-solid-surfaces="on"] [class*="backdrop-blur"]:not([class*="bg-scrim"])
 }
 
 /* ── Burnt Orange rules (2026-11-11, the Linen / Espresso palette) ────────────────────────────────────────────────────────────
-   The accent is #E8641E in both themes. Two things follow from its lightness, and both are settled here once instead of in every
+   The accent is #D23A00 in both themes. Two things follow from its lightness, and both are settled here once instead of in every
    component:
    - A label on an orange fill is the espresso ink (5.0:1). Cream or white on this orange is only 3.1 to 3.3:1, so a component
      that asks for `text-slate-950`, `text-white` or `text-black` on `bg-signal` (or on the same orange as `bg-amber-400`) gets
@@ -3856,97 +3848,41 @@ html[data-atom-top] .topbar-atom {
 }
 
 /* ===================================================================
-   The glass app (2026-11-29, the owner: "make the whole app glassmorphism"; the photo backgrounds and app-wide glass tried on
-   2026-11-14 were reverted on 2026-11-15, and this is the owner's second go, with a new photo and a calmer glass).
-   - Behind every signed-in screen, the studio photo: the espresso-graded night room in the dark theme, the daylight room in the light
-     theme (public/app/studio-*.webp), under a soft scrim so text on the glass always reads.
-   - From md up the sidebar is an island, a frosted rounded panel held off the screen edges; the page scrolls straight over the photo
-     beside it (the owner took the page's own island away the same day: it looked broken with the page scrolling in it). Never put a
-     blur on anything that holds cards: a backdrop filter is the backdrop for everything inside it, so the cards would show a blur of a
-     blur instead of the photo.
-   - Every card and panel is frosted glass: its fill is see-through (--neu-alpha) over a 16px blur. GlassCards.tsx adds the light bending
-     at each card's rim (lib/liquidGlass with chroma 0, the dock's glass: no colour fringe) in Chrome, Edge and Android.
+   The neumorphic app (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism", replacing the glass app of
+   2026-11-29). No photo behind the screens: the page is the plain ground (Space Black, or Mellow White in the light theme). Nothing is
+   see-through and nothing blurs. From md up the sidebar is still an island held off the screen edges, now a raised panel of the page's
+   own colour.
    =================================================================== */
-.app-photo {
-  background: #000 url(/app/studio-dark-v2.webp) center / cover no-repeat;
-}
-[data-mode="light"] .app-photo {
-  background: #ebebef url(/app/studio-light-v2.webp) center / cover no-repeat;
-}
-.app-photo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0.55));
-}
-/* No veil over the daylight room (2026-11-29, owner: "remove the cloudy stuff from the background image in light mode"). */
-[data-mode="light"] .app-photo::before {
-  content: none;
-}
-[data-surface="app"],
-body:has([data-surface="app"]) {
-  --neu-alpha: 0.5;
-}
-[data-mode="light"] [data-surface="app"],
-[data-mode="light"] body:has([data-surface="app"]) {
-  --neu-alpha: 0.64;
-}
-/* Frosted: every surface drawn with the card fill blurs what is behind it. */
 [data-surface="app"] :is(.bg-neu-base, .bg-neu-lift, .glass-surface, .glass-surface-subtle, .glass-surface-elevated) {
-  -webkit-backdrop-filter: blur(16px) saturate(1.35);
-  backdrop-filter: blur(16px) saturate(1.35);
-}
-/* The pinned heading's strip and the phone's top strip are glass too now, lighter than before so the photo shows. */
-[data-surface="app"] .deck-header::after,
-.top-card {
-  background: rgb(var(--ground) / 0.42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 @media (min-width: 768px) {
-  /* The sidebar island: frosted, rounded, held off the screen edges. */
   [data-surface="app"] .app-sidebar {
     top: 0.75rem;
     bottom: 0.75rem;
     left: 0.75rem;
     border-radius: 24px;
-    background: rgb(var(--neu-base) / 0.42);
-    -webkit-backdrop-filter: blur(22px) saturate(1.4);
-    backdrop-filter: blur(22px) saturate(1.4);
-    box-shadow: inset 0 0 0 1px rgb(255 250 242 / 0.08), 0 24px 60px -30px rgb(0 0 0 / 0.7);
+    background: rgb(var(--neu-base));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--neu-raised-mid);
     corner-shape: round;
-  }
-  [data-mode="light"] [data-surface="app"] .app-sidebar {
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06), 0 24px 60px -30px rgb(0 0 0 / 0.25);
   }
   [data-surface="app"] .app-sidebar .sb-header {
     background: transparent;
   }
-  /* The page beside the sidebar island, with the same gap. No island of its own (2026-11-29, owner: "remove the island from the right
-     side since we have stuff to be scrolled it will look broken"): the page scrolls straight over the photo. */
   [data-surface="app"] .app-shell-col {
     padding-left: calc(13rem + 1.5rem);
   }
   html[data-sidebar="collapsed"] [data-surface="app"] .app-shell-col {
     padding-left: calc(3.5rem + 1.5rem);
   }
-  /* The floating top bar centres over the page. */
   html [data-surface="app"] .topbar-shell {
     padding-left: calc(13rem + 1.5rem);
   }
   html[data-sidebar="collapsed"] [data-surface="app"] .topbar-shell {
     padding-left: calc(3.5rem + 1.5rem);
-  }
-}
-/* Solid where the person asked for it: the Solid surfaces setting, reduced transparency and forced colors keep plain fills. */
-html[data-solid-surfaces="on"] [data-surface="app"],
-html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
-  --neu-alpha: 1;
-}
-@media (prefers-reduced-transparency: reduce) {
-  [data-surface="app"],
-  body:has([data-surface="app"]) {
-    --neu-alpha: 1;
   }
 }
 
@@ -4028,78 +3964,32 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
   }
 }
 
-/* The blur at a shelf's edge (Shelf.tsx): a band that blurs the cards passing under it, strongest at the very edge. */
+/* The fade at a shelf's edge (Shelf.tsx): the page colour over the cards passing under it, strongest at the very edge. */
 .shelf-edge {
   position: absolute;
   top: 0;
   bottom: 0.25rem;
   width: 3.5rem;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   transition: opacity 200ms var(--ease-ios);
 }
 .shelf-edge-end {
   right: 0;
-  -webkit-mask-image: linear-gradient(to left, #000 20%, transparent);
-  mask-image: linear-gradient(to left, #000 20%, transparent);
+  background: linear-gradient(to left, rgb(var(--ground)) 10%, transparent);
 }
 .shelf-edge-start {
   left: 0;
-  -webkit-mask-image: linear-gradient(to right, #000 20%, transparent);
-  mask-image: linear-gradient(to right, #000 20%, transparent);
+  background: linear-gradient(to right, rgb(var(--ground)) 10%, transparent);
 }
 
 
 
-/* Light mode: text that sits straight on the daylight photo (audit G2, 2026-11-29). The photo has no veil (owner: "remove the cloudy
-   stuff"), so titles, labels and Back links landed on guitars and the black monitor at about 1.04:1. Two things, both on the letters
-   only, never a layer over the photo: grey text outside any card is drawn in the darkest ink, and every such letter gets a soft wide
-   white halo (wide rather than tight, so thin 12px letters keep their dark strokes). Anything with its own surface (cards, glass,
-   coloured bands, buttons, fields, dialogs) is left as it was, since its text already reads. */
-[data-mode="light"] [data-surface="app"] #app-scroll {
-  text-shadow:
-    0 0 4px rgb(255 255 255 / 0.95),
-    0 0 9px rgb(255 255 255 / 0.9),
-    0 0 18px rgb(255 255 255 / 0.85),
-    0 0 28px rgb(255 255 255 / 0.6);
-}
-[data-mode="light"] [data-surface="app"] #app-scroll
-  [class*="text-slate-"]:not(
-    :is(
-        .bg-neu-base, .bg-neu-lift, [class*="bg-neu-base/"], [class*="bg-neu-lift/"], .glass-surface, .glass-surface-subtle,
-        .glass-surface-elevated, .glass-pill, .glass-menu, .color-tile, [class*="bg-signal"], [class*="bg-red-"], [class*="bg-emerald-"],
-        [class*="bg-yellow-"], [class*="bg-amber-"], [class*="bg-white"], button, [role="dialog"]
-      )
-      *
-  ):not(button, a[class*="bg-"]) {
-  color: rgb(var(--c-s-50));
-}
-[data-mode="light"] [data-surface="app"] #app-scroll
-  :is(
-    .bg-neu-base, .bg-neu-lift, [class*="bg-neu-base/"], [class*="bg-neu-lift/"], .glass-surface, .glass-surface-subtle,
-    .glass-surface-elevated, .glass-pill, .glass-menu, .color-tile, [class*="bg-signal"], [class*="bg-red-"], [class*="bg-emerald-"],
-    [class*="bg-yellow-"], [class*="bg-amber-"], [class*="bg-white"], button, input, textarea, select, [role="dialog"]
-  ) {
-  text-shadow: none;
-}
-
-/* Things that float over the page or carry a warning are nearly solid (audit G3 and G4, 2026-11-29): the pay sheet showed the page's
-   "$175.99" through its own amount and code, and the side summary and the warning callouts let the photo through. Cards stay glass. */
+/* Things that float over the page are fully solid. */
 .surface-solid,
 .glass-surface-modal,
 [role="dialog"],
 [role="alertdialog"] {
-  --neu-alpha: 0.96;
-}
-
-/* The computer's top bar in light mode (audit G11): at the navbar's own 14% tint, words scrolling under the pill and the photo's black
-   ceiling lamps read through the path. A denser tint keeps the pill's frost and bend, and what is under it stays out of the way. */
-.topbar-nimbus[data-tone="light"]:not([data-plain]) {
-  --n-tint: rgba(255, 255, 255, 0.72);
-}
-.topbar-nimbus[data-tone="dark"]:not([data-plain]) {
-  --n-tint: rgba(12, 10, 9, 0.62);
+  --neu-alpha: 1;
 }
 
 /* The sign-in card's corners (audit G12): the app's squircle rule shaped its fill while its rim highlight followed a round corner, so a
@@ -4109,10 +3999,10 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
   corner-shape: round;
 }
 
-/* On a scale picture the orange "You're here" sat on bright guitar strings (audit G19). Words on a picture are cream with their shadow;
+/* On a scale picture the orange "You're here" sat on bright guitar strings (audit G19). Words on a picture are white with their shadow;
    the dot beside them keeps the orange. */
 .scale-art-card .text-signal-fg {
-  color: rgb(250 246 238);
+  color: rgb(254 255 250);
 }
 
 /* The phone's top strip is gone (2026-11-29, the owner: "remove the top blur please"): the logo, Ask AI and the profile picture sit
@@ -4122,8 +4012,7 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
 }
 
 /* The phone's top bar is one long pill, like the dock (2026-11-29, the owner: "let everything on top bar sit on one long pill that is
-   exactly like the dock and it should just bend light without the refraction colors"): the same navbar glass and colour-free bend as on a
-   computer, spanning the screen, the logo at its start and the credits, Ask AI and the picture at its end. The page shows around it. */
+   exactly like the dock"): spanning the screen, the logo at its start and the credits, Ask AI and the picture at its end. */
 @media (max-width: 767px) {
   .topbar-nimbus.nimbus-nav {
     display: flex;
@@ -4151,4 +4040,105 @@ html[data-solid-surfaces="on"] body:has([data-surface="app"]) {
   .topbar-nimbus .topbar-logo-slot {
     padding: 0 0.375rem !important;
   }
+}
+
+/* ===================================================================
+   Neumorphism (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism. Use black, white and burnt orange
+   ... the 65%, 25% and 10% rule"). The last word on every surface, kept at the end of the file and unlayered so it beats the glass
+   utilities above it, which stay only because a few pages still name their classes.
+   - Nothing anywhere blurs what is behind it. A scrim is a plain dim layer.
+   - Cards, panels, menus, sheets, the dock and the bars are the page's own colour, raised by light (top left) and shade (bottom right).
+   - Buttons are raised the same way and press in when held; the one main action is solid Burnt Orange with a Mellow White label.
+   - Fields and wells are pressed into the surface.
+   =================================================================== */
+*,
+*::before,
+*::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.lg-glass::after,
+[data-glass-lens] > * {
+  display: none !important;
+}
+
+/* Surfaces. */
+:is([data-surface="app"], body:has([data-surface="app"])) :is(.glass-surface, .glass-surface-elevated, .glass-menu, .glass-pill, .chrome, .app-dock, .ig-dock, .glass-surface-modal) {
+  background: rgb(var(--neu-base)) !important;
+  border-color: transparent !important;
+  box-shadow: var(--neu-raised-mid) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) .glass-surface-subtle {
+  background: rgb(var(--neu-base)) !important;
+  border-color: transparent !important;
+  box-shadow: var(--neu-pressed-low) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]):not(.color-tile) {
+  box-shadow: var(--neu-raised-high);
+}
+:is([data-surface="app"], body:has([data-surface="app"])) [data-glass-lens="surface"] {
+  background: rgb(var(--neu-base)) !important;
+  box-shadow: var(--neu-raised-high) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) [data-glass-lens="highlight"] {
+  background: rgb(var(--neu-base)) !important;
+  box-shadow: var(--neu-pressed-low) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) [class*="backdrop-blur"]:not([class*="bg-scrim"]):not([class*="bg-black"]) {
+  background-color: rgb(var(--neu-base)) !important;
+}
+/* The strip behind a pinned toolbar heading is the plain page. */
+[data-surface="app"] .deck-header::after {
+  background: rgb(var(--ground)) !important;
+}
+
+/* Buttons: raised at rest, pressed in while held. */
+:is([data-surface="app"], body:has([data-surface="app"])) :is(.liquid, .neu-btn, .lg-glass:not(.liquid-signal)),
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(button, a)[class*="shadow-raised-low"]:not([class*="bg-signal"]):not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-white"]):not(.liquid-signal) {
+  background: rgb(var(--neu-base)) !important;
+  box-shadow: var(--neu-raised-low) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(.liquid, .neu-btn, .lg-glass:not(.liquid-signal)):active:not(:disabled),
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(button, a)[class*="shadow-raised-low"]:not([class*="bg-signal"]):not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-white"]):not(.liquid-signal):active:not(:disabled) {
+  box-shadow: var(--neu-pressed-low) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) .liquid-signal:not(:disabled):not([aria-disabled="true"]) {
+  background: rgb(var(--cta-bg, var(--signal))) !important;
+  box-shadow: var(--neu-raised-low) !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) .liquid-signal:active:not(:disabled) {
+  box-shadow: inset 2px 2px 5px rgb(0 0 0 / 0.35), inset -2px -2px 4px rgb(255 255 255 / 0.12) !important;
+}
+/* A ghost button turns raised on hover, never glass. */
+@media (hover: hover) {
+  :is([data-surface="app"], body:has([data-surface="app"])) .hover\:liquid:hover {
+    background: rgb(var(--neu-base)) !important;
+    box-shadow: var(--neu-raised-low) !important;
+  }
+}
+
+/* Fields are pressed into their surface. */
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
+  background-color: rgb(var(--neu-base));
+  box-shadow: var(--neu-pressed-low);
+}
+
+/* The sign-in and sign-up card: a raised panel of the page's own colour, no photo and no glass behind it. */
+[data-auth-card] {
+  background: rgb(var(--neu-base));
+  box-shadow: var(--neu-raised-high);
+}
+[data-auth-card] :is(button, a).liquid:not([type="submit"]),
+[data-auth-card] :is(button, a).liquid::before {
+  background: rgb(var(--neu-base)) !important;
+}
+[data-auth-card] :is(button, a).liquid:not([type="submit"]) {
+  box-shadow: var(--neu-raised-low) !important;
+}
+[data-auth-card] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+  background: rgb(var(--neu-base)) !important;
+  box-shadow: var(--neu-pressed-low) !important;
 }
