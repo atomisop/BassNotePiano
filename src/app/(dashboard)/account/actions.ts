@@ -16,7 +16,7 @@ import { getServerAuthSession } from "@/lib/auth";
 import { notifyAdmins } from "@/lib/adminNotifications";
 import { prisma } from "@/lib/prisma";
 import { setUsername, SocialError } from "@/lib/social";
-import { createPresignedAvatarUpload, deleteObject, keyFromPublicUrl, isObjectStorageConfigured } from "@/lib/storage";
+import { createPresignedAvatarUpload, deleteObject, keyFromPublicUrl, isObjectStorageConfigured, pruneUnusedAvatars } from "@/lib/storage";
 import { createAndSendCode, verifyCode, RateLimitError } from "@/lib/verification";
 import { consumeRateLimit, RateLimitError as RateLimitErr } from "@/lib/rateLimit";
 import { TwoStepError, beginSetup, confirmSetup, disableTwoStep, regenerateBackupCodes } from "@/lib/adminTwoStep";
@@ -323,7 +323,18 @@ export async function requestAvatarUploadUrlAction(fileName: string, contentType
   // (see storage.ts), this early check just keeps the existing fast, specific
   // error message for the common case rather than storage.ts's generic one.
   if (!contentType.startsWith("image/")) throw new Error("Only image files are supported.");
-  return createPresignedAvatarUpload(id, fileName, contentType, fileSize);
+  // Each link puts a file in the public bucket, so they are limited per account, and files from earlier links that were never saved
+  // as the picture are cleared out.
+  try {
+    await consumeRateLimit(prisma, `avatar-upload:${id}`, { windowMinutes: 60, max: 10, message: "Too many photo uploads. Try again in an hour." });
+    await consumeRateLimit(prisma, `avatar-upload-day:${id}`, { windowMinutes: 24 * 60, max: 25, message: "Too many photo uploads today. Try again tomorrow." });
+  } catch (err) {
+    if (err instanceof RateLimitErr) return { ok: false as const, error: err.message };
+    throw err;
+  }
+  const current = await prisma.user.findUnique({ where: { id }, select: { image: true } });
+  await pruneUnusedAvatars(id, current?.image ? keyFromPublicUrl(current.image) : null);
+  return { ok: true as const, ...(await createPresignedAvatarUpload(id, fileName, contentType, fileSize)) };
 }
 
 export async function updateAvatarAction(publicUrl: string) {
@@ -343,7 +354,7 @@ export async function updateAvatarAction(publicUrl: string) {
   // Best-effort cleanup of the previous avatar so the bucket doesn't
   // accumulate orphaned files, never blocks the update itself.
   const previousKey = previous?.image ? keyFromPublicUrl(previous.image) : null;
-  if (previousKey) await deleteObject(previousKey);
+  if (previousKey && previousKey !== key) await deleteObject(previousKey);
 
   revalidatePath("/", "layout"); // the photo is in the top bar menu
   return { ok: true as const, image: updated.image };

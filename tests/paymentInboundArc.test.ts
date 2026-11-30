@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkForwardedBankMail, gmailSawBankSignature } from "@/lib/paymentInbound";
+import { checkForwardedBankMail, dkimSigningDomain, gmailSawBankSignature } from "@/lib/paymentInbound";
 
 const headers = (arc: string) => JSON.stringify([["ARC-Authentication-Results", arc], ["Subject", "x"]]);
 
@@ -27,13 +27,38 @@ describe("what Gmail recorded about the bank's signature", () => {
 describe("an email Mailgun gave no verdict on", () => {
   const signed = (arc: string, d = "o.sofi.org") => JSON.stringify([["DKIM-Signature", `v=1; a=rsa-sha256; d=${d}; s=x; b=abc`], ["ARC-Authentication-Results", arc]]);
   const arc = "i=1; mx.google.com; dkim=pass header.i=@o.sofi.org";
-  it("is soft-trusted when the bank's signature is on it AND Gmail saw it pass", () => {
+  it("is never trusted (every header left to read could be written by the sender), but carries Gmail's hint for the owner", () => {
     const check = checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: undefined, rawHeaders: signed(arc) });
-    expect(check).toMatchObject({ ok: false, soft: true });
+    expect(check).toMatchObject({ ok: false, gmailSawBankSignature: true });
+    expect(check).not.toHaveProperty("soft");
   });
-  it("is not soft-trusted with an explicit failure, another domain's signature, or no Gmail hint", () => {
-    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "fail", rawHeaders: signed(arc) }).soft).toBe(false);
-    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: undefined, rawHeaders: signed(arc, "evil.example") }).soft).toBe(false);
-    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: undefined, rawHeaders: JSON.stringify([["DKIM-Signature", "d=o.sofi.org; s=x"]]) }).soft).toBe(false);
+});
+
+describe("a passing verdict on a message signed by more than one domain", () => {
+  const two = JSON.stringify([
+    ["DKIM-Signature", "v=1; a=rsa-sha256; d=attacker.example; s=s1; b=x"],
+    ["DKIM-Signature", "v=1; a=rsa-sha256; d=sofi.org; s=bogus; b=y"],
+  ]);
+  it("is not trusted, because Mailgun's one verdict cannot say which signature passed", () => {
+    const check = checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: two });
+    expect(check.ok).toBe(false);
+    expect(check.reason).toMatch(/also signed by attacker\.example/);
+  });
+  it("is trusted when every signature belongs to the sender's domain", () => {
+    const both = JSON.stringify([["DKIM-Signature", "d=o.sofi.org; s=a"], ["DKIM-Signature", "d=sofi.org; s=b"]]);
+    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: both }).ok).toBe(true);
+  });
+});
+
+describe("a DKIM d= hidden inside another tag", () => {
+  it("is not read as the signing domain, so the message is not trusted", () => {
+    const sneaky = JSON.stringify([["DKIM-Signature", "v=1; a=rsa-sha256; x-note=a d=o.sofi.org; d=attacker.example; s=s1; b=x"]]);
+    expect(dkimSigningDomain("v=1; a=rsa-sha256; x-note=a d=o.sofi.org; d=attacker.example; s=s1; b=x")).toBe("attacker.example");
+    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: sneaky }).ok).toBe(false);
+  });
+  it("treats two d= tags, or none, as unreadable", () => {
+    expect(dkimSigningDomain("v=1; d=sofi.org; d=attacker.example; s=x")).toBe("(unreadable)");
+    expect(dkimSigningDomain("v=1; s=x; b=y")).toBe("(unreadable)");
+    expect(checkForwardedBankMail({ fromEmail: "no-reply@o.sofi.org", dkimResult: "Pass", rawHeaders: JSON.stringify([["DKIM-Signature", "v=1; d=sofi.org; d=attacker.example"]]) }).ok).toBe(false);
   });
 });

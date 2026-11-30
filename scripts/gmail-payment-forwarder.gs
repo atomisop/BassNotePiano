@@ -48,7 +48,7 @@ function forwardPaymentEmails() {
         // "from" fails this, so it is never sent to the site. A real bank email
         // failing it is rare, and worth knowing about, so it is reported.
         const header = message.getRawContent().split('\r\n\r\n')[0];
-        if (!/Authentication-Results:[^]*?dmarc=pass/i.test(header)) {
+        if (!gmailDmarcPassed(header, message.getFrom())) {
           notifyOwner(
             'A payment email was ignored',
             'An email that looks like a payment failed its sender check, so it was NOT sent to the site and no payment was approved from it.\n\n' +
@@ -83,6 +83,36 @@ function forwardPaymentEmails() {
     problems.push('The script stopped with an error: ' + err);
   }
   recordRun(problems);
+}
+
+// True only when Gmail's OWN verdict says DMARC passed for the sender's domain. Gmail adds its Authentication-Results
+// header at the very top, above everything the sender wrote, so only the FIRST Authentication-Results header is read,
+// only if it was written by mx.google.com, and only inside that one header's value. A "dmarc=pass" anywhere else (the
+// subject, a made-up header further down) never counts.
+function gmailDmarcPassed(headerBlock, from) {
+  const unfolded = headerBlock.replace(/\r?\n[ \t]+/g, ' ');
+  const lines = unfolded.split(/\r?\n/);
+  let value = null;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^Authentication-Results:\s*(.*)$/i.exec(lines[i]);
+    if (m) { value = m[1]; break; }
+  }
+  if (!value || !/^mx\.google\.com\s*;/i.test(value)) return false;
+  const fromMatch = /@([a-z0-9.-]+)>?\s*$/i.exec(String(from).trim());
+  if (!fromMatch) return false;
+  const fromDomain = fromMatch[1].toLowerCase();
+  // Parts of Gmail's header are the sender's own words (the envelope sender in spf= and its comment). Comments and quoted text are
+  // removed, the header is split into its clauses, and only Gmail's dmarc clause counts: the LAST clause that starts with dmarc=
+  // (Gmail writes dmarc after dkim and spf), and header.from= as a whole token inside it.
+  const clauses = value.replace(/\([^()]*\)/g, ' ').replace(/"[^"]*"/g, ' ').split(';').map(function (c) { return c.trim(); });
+  const dmarcClauses = clauses.filter(function (c) { return /^dmarc=/i.test(c); });
+  if (dmarcClauses.length === 0) return false;
+  const last = dmarcClauses[dmarcClauses.length - 1];
+  if (!/^dmarc=pass(\s|$)/i.test(last)) return false;
+  const dm = /(?:^|\s)header\.from=([a-z0-9.-]+)(?:\s|$)/i.exec(last);
+  if (!dm) return false;
+  const d = dm[1].toLowerCase();
+  return d === fromDomain || fromDomain.endsWith('.' + d);
 }
 
 // Counts failed runs in a row. After a few, emails the owner once (then at most

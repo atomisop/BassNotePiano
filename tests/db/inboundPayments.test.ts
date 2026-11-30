@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createHmac } from "crypto";
 vi.mock("@/lib/auth", () => ({ getServerAuthSession: async () => null, authOptions: {} }));
+import { paymentReferenceCode } from "@/lib/paymentReference";
 import { POST } from "@/app/api/inbound/payments/route";
 import { makeUser, newTag, prisma } from "./helpers";
 
@@ -34,7 +35,7 @@ async function openPayment(name: string, amountCents: number) {
 }
 
 /** One delivery as Mailgun makes it: a signed form post. */
-function delivery(over: { recipient?: string; dkim?: string; signedBy?: string; messageId?: string; from?: string; subject: string; body: string }) {
+function delivery(over: { recipient?: string; dkim?: string | null; extraHeaders?: [string, string][]; signedBy?: string; messageId?: string; from?: string; subject: string; body: string }) {
   const timestamp = String(Math.floor(Date.now() / 1000));
   const token = `t${++counter}`;
   const form = new FormData();
@@ -49,8 +50,9 @@ function delivery(over: { recipient?: string; dkim?: string; signedBy?: string; 
     "message-headers",
     JSON.stringify([
       ["Message-Id", over.messageId ?? `<${tag}-${counter}@ealerts.bankofamerica.com>`],
-      ["X-Mailgun-Dkim-Check-Result", over.dkim ?? "Pass"],
+      ...(over.dkim === null ? [] : [["X-Mailgun-Dkim-Check-Result", over.dkim ?? "Pass"]]),
       ["DKIM-Signature", `v=1; a=rsa-sha256; d=${over.signedBy ?? "bankofamerica.com"}; s=x; b=abc`],
+      ...(over.extraHeaders ?? []),
     ]),
   );
   return POST(new Request("http://localhost/api/inbound/payments", { method: "POST", body: form }));
@@ -95,6 +97,32 @@ describe("bank emails forwarded to the private payments address", () => {
     expect((await json(forged)).outcome).toBe("rejected");
     expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("PENDING_REVIEW");
     expect(await prisma.appSetting.count({ where: { key: { startsWith: `payment-email-rejected:${tag}` } } })).toBeGreaterThanOrEqual(1);
+  });
+
+  it("does not trust a pass when another domain also signed the message (the passing signature may be that one)", async () => {
+    const p = await openPayment("Ana Brooks", 13999);
+    const res = await delivery({
+      extraHeaders: [["DKIM-Signature", "v=1; a=rsa-sha256; d=attacker.example; s=s1; b=x"]],
+      subject: "Ana Brooks sent you $139.99",
+      body: "Ana Brooks sent you $139.99",
+    });
+    expect((await json(res)).outcome).toBe("rejected");
+    expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("PENDING_REVIEW");
+  });
+
+  it("never approves from an email Mailgun gave no verdict on, even with the bank's code, a matching signature domain and Gmail's hint", async () => {
+    const p = await openPayment("Max Fischer", 14999);
+    const code = paymentReferenceCode(p.id);
+    const res = await delivery({
+      dkim: null,
+      extraHeaders: [["ARC-Authentication-Results", "i=1; mx.google.com; dkim=pass header.i=@bankofamerica.com"]],
+      subject: "Max Fischer sent you $149.99",
+      body: `Max Fischer sent you $149.99\nMemo: ${code}`,
+    });
+    expect((await json(res)).outcome).not.toBe("approved");
+    const after = await prisma.zellePayment.findUniqueOrThrow({ where: { id: p.id } });
+    expect(after.status).toBe("PENDING_REVIEW");
+    expect(await prisma.processedPaymentEmail.count({ where: { senderName: { contains: "Max Fischer" } } })).toBe(0);
   });
 
   it("ignores mail for any other address, from a non-bank sender, or with a bad request signature", async () => {

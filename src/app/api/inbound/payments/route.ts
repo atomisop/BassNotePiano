@@ -77,17 +77,9 @@ export async function POST(req: Request) {
     // is a pass only when all of them say so (a sender-written header can never outvote Mailgun's own field).
     const dkimResult = mailgunDkimVerdict(headers.get("x-mailgun-dkim-check-result"), field("X-Mailgun-Dkim-Check-Result"), field("x-mailgun-dkim-check-result"));
     const check = checkForwardedBankMail({ fromEmail: sender.email, dkimResult, rawHeaders });
-    if (!check.ok && check.soft) {
-      // No verdict from Mailgun, but the bank's own signature is on the message and Gmail saw it pass: read it like a verified email, and leave
-      // whatever it settles in the owner's "unchecked" list.
-      const outcome = await ingestPaymentEmail(
-        { messageId, from: field("from"), subject: field("subject").slice(0, 300), body: emailBodyText(field("body-plain"), field("body-html")).slice(0, 6000) },
-        { forceCheck: true, codeOnly: true },
-      );
-      return NextResponse.json({ outcome });
-    }
     if (!check.ok) {
-      // Not trusted to approve anything, but still read: a payment whose code and exact amount it carries is put in front of the owner.
+      // Not trusted to approve anything (no verdict, a failed one, or a signature from another domain), but still read: a payment whose
+      // code and exact amount it carries is put in front of the owner.
       const outcome = await holdUnverifiedPaymentEmail({
         messageId,
         from: field("from"),

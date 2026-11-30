@@ -55,6 +55,37 @@ describe("sign in with Google", () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).passwordHash).toBe("x");
   });
 
+  it("never reaches name@'s account from a Google-verified name+tag@ at a non-Gmail domain (either way round)", async () => {
+    const base = `${tag}-plus${n++}`;
+    const plain = `${base}@corp.example`;
+    const tagged = `${base}+x@corp.example`;
+    emails.push(plain, tagged);
+    const owner = await makeUser(tag, "Plain Owner", { email: plain, emailCanonical: plain, emailVerified: new Date() });
+    ids.push(owner.id);
+    const out = await resolveGoogleUser(g(tagged));
+    expect(out.ok && out.user.id).not.toBe(owner.id);
+    expect(await prisma.account.count({ where: { userId: owner.id, provider: "google" } })).toBe(0);
+
+    const base2 = `${tag}-plus${n++}`;
+    const taggedOwnerEmail = `${base2}+x@corp.example`;
+    emails.push(taggedOwnerEmail, `${base2}@corp.example`);
+    const taggedOwner = await makeUser(tag, "Tagged Owner", { email: taggedOwnerEmail, emailCanonical: `${base2}@corp.example`, emailVerified: new Date() });
+    ids.push(taggedOwner.id);
+    const back = await resolveGoogleUser(g(`${base2}@corp.example`));
+    expect(back.ok && back.user.id).not.toBe(taggedOwner.id);
+    expect(await prisma.account.count({ where: { userId: taggedOwner.id, provider: "google" } })).toBe(0);
+  });
+
+  it("still finds a Gmail account written with dots or a plus tag", async () => {
+    const local = `${tag.replace(/[^a-z0-9]/gi, "")}gm${n++}`.toLowerCase();
+    const dotted = `${local.slice(0, 3)}.${local.slice(3)}@gmail.com`;
+    emails.push(dotted);
+    const u = await makeUser(tag, "Gmail Owner", { email: dotted, emailCanonical: `${local}@gmail.com`.toLowerCase(), emailVerified: new Date() });
+    ids.push(u.id);
+    const out = await resolveGoogleUser(g(`${local}@gmail.com`));
+    expect(out.ok && out.user.id).toBe(u.id);
+  });
+
   it("an account nobody confirmed is confirmed by Google and loses the password it was registered with", async () => {
     const email = mail();
     const u = await makeUser(tag, "Unconfirmed", { email, emailVerified: null, passwordHash: "attacker-known" });

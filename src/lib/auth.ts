@@ -271,7 +271,8 @@ export const authOptions: NextAuthOptions = {
       if (!g?.sub || !g.email) return "/login?error=google_failed";
       const outcome = await resolveGoogleUser({ sub: g.sub, email: g.email, emailVerified: g.email_verified === true, name: g.name ?? null, picture: g.picture ?? null });
       if (!outcome.ok) return `/login?error=google_${outcome.reason}`;
-      const sid = randomUUID();
+      // NextAuth does not pass this object on to the jwt callback when an adapter is set (it reloads the user from the Account row), so
+      // the session id and the new-device record are made there, where the id can actually reach the token.
       Object.assign(user, {
         id: outcome.user.id,
         email: outcome.user.email,
@@ -279,15 +280,7 @@ export const authOptions: NextAuthOptions = {
         role: outcome.user.role,
         hasCurriculumAccess: outcome.user.hasCurriculumAccess,
         onboarded: outcome.user.onboarded,
-        sid,
       });
-      // The same new-device record and email as a password sign-in. The browser is read from the request the callback arrives on.
-      try {
-        const h = await headers();
-        await recordSignInDevice({ id: outcome.user.id, email: outcome.user.email, name: outcome.user.name }, h.get("user-agent"), placeFromHeaders(h), sid);
-      } catch (err) {
-        console.error("Google sign-in device record failed (non-blocking):", err);
-      }
       return true;
     },
     // Runs on sign-in and on every subsequent session touch (useSession()
@@ -296,10 +289,22 @@ export const authOptions: NextAuthOptions = {
     // ever decodes the resulting cookie, it can't hit Postgres itself, so
     // this callback is the only place entitlements get re-derived from the
     // DB, and how often it runs is the whole staleness budget for gating.
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, account, trigger }) {
       if (!token.sub) return token;
       // This session's own id, made by authorize at sign-in (a token from before this existed has none).
       if (user?.sid) token.sid = user.sid;
+      // A Google sign-in: this is the one place its token is written, so its own session id is made and recorded on the device here
+      // (the same new-device record and email as a password sign-in), letting "Sign out this device" end exactly this session.
+      if (user && account?.provider === "google" && !token.sid) {
+        const sid = randomUUID();
+        token.sid = sid;
+        try {
+          const h = await headers();
+          await recordSignInDevice({ id: token.sub, email: user.email ?? "", name: user.name ?? null }, h.get("user-agent"), placeFromHeaders(h), sid);
+        } catch (err) {
+          console.error("Google sign-in device record failed (non-blocking):", err);
+        }
+      }
 
       const loaded = await loadEntitlementsBounded(token.sub, 2, Boolean(user) || trigger === "update");
       if (!loaded) {

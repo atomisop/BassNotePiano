@@ -11,9 +11,9 @@
 import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
 import type { PaymentPlanCadence, PaymentPlanTerm } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { assertRateLimit, RateLimitError } from "@/lib/rateLimit";
+import { RateLimitError } from "@/lib/rateLimit";
 import { SCALE_GROUPS } from "@/lib/curriculum";
-import { assistantRateWindows } from "@/lib/assistantInput";
+import { ANONYMOUS_ATOM_CEILING, addressLimitKey, assistantRateWindows, type RateWindow } from "@/lib/assistantInput";
 import {
   MIN_FAMILY_BUNDLE_RECIPIENTS,
   calculateFamilyBundleTotal,
@@ -90,16 +90,41 @@ async function generateContent(req: GeminiRequest): Promise<{ text: string | und
 const ANONYMOUS_LIMIT = { windowMinutes: 30, max: 8 };
 const SIGNED_IN_LIMIT = { windowMinutes: 30, max: 20 };
 
+/**
+ * Records this request FIRST, then checks every window, so a burst of parallel requests all see each other and at most `max`
+ * of them get through (counting before recording let a burst all read "under the limit"). A refused request takes its own
+ * row back out, so someone who keeps retrying while over the limit is not locked out for longer.
+ */
+async function recordThenCheck(identifier: string, windows: RateWindow[], message: string): Promise<string> {
+  const row = await prisma.assistantRateLimit.create({ data: { identifier }, select: { id: true } });
+  for (const { windowMinutes, max } of windows) {
+    const recent = await prisma.assistantRateLimit.count({ where: { identifier, createdAt: { gte: new Date(Date.now() - windowMinutes * 60 * 1000) } } });
+    if (recent > max) {
+      await prisma.assistantRateLimit.delete({ where: { id: row.id } }).catch(() => undefined);
+      throw new RateLimitError(message);
+    }
+  }
+  return row.id;
+}
+
+/** The visitor's own limit, then every anonymous visitor's together; if the shared ceiling refuses, the visitor's own row is taken back too. */
+async function checkAnonymous(own: string, shared: string, windows: RateWindow[], message: string): Promise<void> {
+  const mine = await recordThenCheck(own, windows, message);
+  try {
+    await recordThenCheck(shared, ANONYMOUS_ATOM_CEILING, message);
+  } catch (err) {
+    await prisma.assistantRateLimit.delete({ where: { id: mine } }).catch(() => undefined);
+    throw err;
+  }
+}
+
+const BUSY_MESSAGE = "Atom's had a lot of questions in the last little while, try again in a few minutes.";
+
 export async function assertAssistantRateLimit(identifier: string, signedIn: boolean): Promise<void> {
   // A per-minute burst cap, the half hour and a daily cap: every window must have room.
-  for (const { windowMinutes, max } of assistantRateWindows(signedIn)) {
-    await assertRateLimit(
-      prisma.assistantRateLimit.count,
-      { identifier },
-      { windowMinutes, max, message: "Atom's had a lot of questions in the last little while, try again in a few minutes." },
-    );
-  }
-  await prisma.assistantRateLimit.create({ data: { identifier } });
+  // Anonymous visitors also share one ceiling, so many addresses cannot run up the model bill.
+  if (signedIn) await recordThenCheck(identifier, assistantRateWindows(true), BUSY_MESSAGE);
+  else await checkAnonymous(addressLimitKey(identifier), "anon:all", assistantRateWindows(false), BUSY_MESSAGE);
 }
 
 // ---------------------------------------------------------------------------
@@ -315,19 +340,11 @@ export async function clearPersistedHistory(userId: string): Promise<void> {
  */
 export async function assertSuggestionRateLimit(identifier: string, signedIn: boolean): Promise<void> {
   const { windowMinutes, max } = signedIn ? SIGNED_IN_LIMIT : ANONYMOUS_LIMIT;
-  const bucket = `suggest:${identifier}`;
-  await assertRateLimit(
-    prisma.assistantRateLimit.count,
-    { identifier: bucket },
-    { windowMinutes, max: max * 2, message: "Too many suggestions requested." },
-  );
-  // And a daily ceiling, so a steady trickle of suggestion calls cannot run up the model bill unnoticed.
-  await assertRateLimit(
-    prisma.assistantRateLimit.count,
-    { identifier: bucket },
-    { windowMinutes: 24 * 60, max: signedIn ? 160 : 50, message: "Too many suggestions requested." },
-  );
-  await prisma.assistantRateLimit.create({ data: { identifier: bucket } });
+  const message = "Too many suggestions requested.";
+  // The half hour and a daily ceiling, so a steady trickle of suggestion calls cannot run up the model bill unnoticed.
+  const windows = [{ windowMinutes, max: max * 2 }, { windowMinutes: 24 * 60, max: signedIn ? 160 : 50 }];
+  if (signedIn) await recordThenCheck(`suggest:${identifier}`, windows, message);
+  else await checkAnonymous(`suggest:${addressLimitKey(identifier)}`, "suggest:anon:all", windows, message);
 }
 
 export async function generateSuggestions(history: AssistantMessage[], visitor: VisitorContext): Promise<string[]> {

@@ -10,14 +10,7 @@
  * centralized rate-limit system," per the master doc, not six bespoke ones
  * that happen to look similar.
  *
- * Deliberately NOT applied to search (searchUsersForMessaging, searchUsers,
- * searchUsersByUsername) or uploads (createPresignedLessonUpload/Avatar):
- * neither has a natural backing table with a per-user timestamp to count
- * against, a search result and a presigned URL are never persisted
- * anywhere. Covering those would mean a genuinely new table (a real
- * schema/migration decision against a database this session hasn't
- * confirmed is safe to migrate), not reusing what already exists, so it's
- * flagged as a follow-up rather than done here.
+ * Avatar upload links are limited with consumeRateLimit (avatar-upload:<user>, in account/actions.ts); lesson uploads are admin only.
  */
 
 import { Ratelimit } from "@upstash/ratelimit";
