@@ -322,9 +322,13 @@ function AvatarSection({
       // resized.size, not file.size, the presigned URL is signed with an
       // exact ContentLength (see storage.ts), and it's `resized` that
       // actually gets uploaded a few lines down, not the original file.
-      const { uploadUrl, publicUrl } = await requestAvatarUploadUrlAction(file.name, "image/jpeg", resized.size);
-      await uploadToR2(uploadUrl, resized, "image/jpeg");
-      const result = await updateAvatarAction(publicUrl);
+      const link = await requestAvatarUploadUrlAction(file.name, "image/jpeg", resized.size);
+      if (!link.ok) {
+        setError(link.error);
+        return;
+      }
+      await uploadToR2(link.uploadUrl, resized, "image/jpeg");
+      const result = await updateAvatarAction(link.publicUrl);
       if (!result.ok) {
         setError(result.error);
         return;

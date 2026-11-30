@@ -1,6 +1,6 @@
 // Sends a signed, Mailgun-style test bank email to a payments webhook, the way a forwarded SoFi email arrives. For STAGING.
 //   MAILGUN_SIGNING_KEY=... PAYMENT_INBOX_TOKEN=... node scripts/send-test-bank-email.mjs <baseUrl> <BNP-CODE> <amountCents> [pass|soft|fail]
-// pass: Mailgun's DKIM check passed. soft: no verdict, but the bank's signature and Gmail's pass are on the message. fail: Mailgun says fail.
+// pass: Mailgun's DKIM check passed. soft: no verdict, but the bank's signature and Gmail's pass are on the message (held for the owner, never approved). fail: Mailgun says fail.
 import { createHmac, randomUUID } from "node:crypto";
 
 export async function sendTestBankEmail({ baseUrl, code, amountCents, mode = "pass", senderName = "Pat Parent", signingKey, inboxToken }) {

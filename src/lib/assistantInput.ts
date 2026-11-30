@@ -36,6 +36,24 @@ export function clientAddress(h: Pick<Headers, "get">): string {
   return parts[parts.length - 1] ?? "unknown";
 }
 
+/**
+ * The key an anonymous visitor's Atom limits count against. An IPv4 address is one visitor. One IPv6 home or phone line is
+ * handed a whole /64 (2^64 addresses), so keying on the full address would give each of them a fresh budget: the first four
+ * groups are used instead.
+ */
+export function addressLimitKey(address: string): string {
+  const a = address.trim().toLowerCase();
+  if (!a.includes(":")) return a;
+  const [head, tail = ""] = a.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = a.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/** All anonymous visitors together: a ceiling on the Gemini calls strangers can cause, whatever addresses they come from. */
+export const ANONYMOUS_ATOM_CEILING: RateWindow[] = [{ windowMinutes: 60, max: 120 }, { windowMinutes: 24 * 60, max: 600 }];
+
 export interface RateWindow {
   windowMinutes: number;
   max: number;

@@ -21,12 +21,12 @@ suite.step("a verified bank email with the code approves the payment", async (ct
   assert(sent.json?.outcome === "approved", `outcome was ${JSON.stringify(sent.json)}`);
   assert((await status(ctx, p.paymentId)).status === "VERIFIED", "the payment is not verified");
 });
-suite.step("an email with no verdict but the bank's signature and Gmail's pass approves it and leaves it unchecked", async (ctx) => {
+suite.step("an email with no verdict (even with the bank's signature and Gmail's pass) only holds the payment for the owner", async (ctx) => {
   const p = await open(ctx);
   const sent = await mail(ctx, p, "soft");
-  assert(sent.json?.outcome === "approved", `outcome was ${JSON.stringify(sent.json)}`);
+  assert(sent.json?.outcome === "held", `outcome was ${JSON.stringify(sent.json)}`);
   const s = await status(ctx, p.paymentId);
-  assert(s.status === "VERIFIED" && s.unchecked === true, `status ${JSON.stringify(s)}`);
+  assert(s.status === "PENDING_REVIEW", `status ${JSON.stringify(s)}`);
 });
 suite.step("a failed-signature email with the code only holds the payment for the owner", async (ctx) => {
   const p = await open(ctx);

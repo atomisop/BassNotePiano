@@ -50,9 +50,8 @@ export function domainAligned(signedDomain: string, fromDomain: string): boolean
 
 /**
  * What Gmail itself recorded when the bank's email reached it (the first ARC-Authentication-Results, set by mx.google.com): true when it
- * saw a passing DKIM signature from the sender's own domain. Anyone could write that header, so it never approves anything: it is a
- * hint the owner sees on a held payment ("Gmail says the bank's signature passed"), which is almost always the case when forwarding broke
- * Mailgun's own check.
+ * saw a passing DKIM signature from the sender's own domain. Anyone could write that header, so it never approves anything: it is only a
+ * hint the owner sees on a held payment ("Gmail says the bank's signature passed").
  */
 export function gmailSawBankSignature(rawHeaders: string | null | undefined, fromEmail: string): boolean {
   const fromDomain = fromEmail.split("@")[1]?.toLowerCase();
@@ -81,7 +80,7 @@ export function gmailSawBankSignature(rawHeaders: string | null | undefined, fro
  * Mailgun's DKIM verdict from every place it can arrive: its copies in `message-headers` (joined by a newline, see parseMessageHeaders) and
  * the form field some routes post instead. A sender can write its own copy of the header into the message, so the verdict is "Pass" only
  * when every copy found says pass; any other copy (Mailgun's real "Fail") wins, in either place and in either order. Undefined when there
- * is no copy at all (the "no verdict" case the soft path reads).
+ * is no copy at all.
  */
 export function mailgunDkimVerdict(fromHeaders: string | undefined, ...formFields: (string | undefined)[]): string | undefined {
   const values = [...(fromHeaders ?? "").split("\n"), ...formFields].map((v) => (v ?? "").trim()).filter(Boolean);
@@ -93,36 +92,37 @@ export function mailgunDkimVerdict(fromHeaders: string | undefined, ...formField
 export interface ForwardCheck {
   ok: boolean;
   reason?: string;
-  /** Gmail recorded a passing bank signature (see gmailSawBankSignature); only a hint, never trusted to approve. */
+  /** Gmail recorded a passing bank signature (see gmailSawBankSignature); only a hint for the owner, never trusted to approve. */
   gmailSawBankSignature?: boolean;
-  /**
-   * Mailgun gave NO verdict at all (not a failure), the message carries a signature from the sender's own domain, and Gmail recorded the bank's
-   * signature as passing. Such an email may be read like a verified one, but anything it settles stays in the owner's "unchecked" list.
-   */
-  soft?: boolean;
 }
 
 /**
  * Proof that a forwarded email really came from the bank it says it did. Forwarding breaks the sender's SPF check, but
- * the bank's DKIM signature on the unchanged message survives. So two things must hold: Mailgun reports its DKIM check
- * as passed, AND a signature on the message belongs to the sender's own domain (so a message signed by some other
- * domain, with a forged From, is refused). The private address and Mailgun's request signature stand in front of this.
+ * the bank's DKIM signature on the unchanged message survives. Mailgun reports ONE verdict for the whole message ("Pass" when at
+ * least one signature verified), so it cannot say WHICH signature passed. Two things must therefore hold: Mailgun reports its DKIM
+ * check as passed, AND every signature on the message belongs to the sender's own domain. A message that also carries a signature
+ * from any other domain could have passed on that one (a stranger's real signature beside a fake one in the bank's name), so it is
+ * not trusted and is only ever held for the owner. The private address and Mailgun's request signature stand in front of this.
+ *
+ * With no verdict from Mailgun at all, everything left to read (the signature domains, Gmail's ARC header, an X-Mailgun header) is
+ * text the sender could have written, so such an email is never trusted either: it is held, with Gmail's hint shown to the owner.
  */
 export function checkForwardedBankMail(input: { fromEmail: string; dkimResult: string | undefined; rawHeaders: string | null | undefined }): ForwardCheck {
   const signed = dkimSignatureDomains(input.rawHeaders);
+  const fromDomain = input.fromEmail.split("@")[1]?.toLowerCase();
+  const sawBank = () => gmailSawBankSignature(input.rawHeaders, input.fromEmail);
   if (input.dkimResult?.trim().toLowerCase() !== "pass") {
     // Say what Mailgun reported and which signatures the message carried, so a failure can be traced without a lookup.
     const reported = input.dkimResult?.trim() ? `Mailgun reported "${input.dkimResult.trim().slice(0, 40)}"` : "Mailgun reported no result";
     const carried = signed.length > 0 ? `signed by ${signed.slice(0, 5).join(", ")}` : "no DKIM signature on the message";
-    const fromDomainForSoft = input.fromEmail.split("@")[1]?.toLowerCase();
-    const sawBank = gmailSawBankSignature(input.rawHeaders, input.fromEmail);
-    const noVerdict = !input.dkimResult?.trim();
-    const aligned = Boolean(fromDomainForSoft) && signed.some((d) => domainAligned(d, fromDomainForSoft as string));
-    return { ok: false, reason: `its signature check did not pass (${reported}; ${carried})`, gmailSawBankSignature: sawBank, soft: noVerdict && aligned && sawBank };
+    return { ok: false, reason: `its signature check did not pass (${reported}; ${carried})`, gmailSawBankSignature: sawBank() };
   }
-  const fromDomain = input.fromEmail.split("@")[1]?.toLowerCase();
   if (!fromDomain) return { ok: false, reason: "it has no sender address" };
-  if (!signed.some((d) => domainAligned(d, fromDomain))) return { ok: false, reason: `no signature belongs to ${fromDomain}`, gmailSawBankSignature: gmailSawBankSignature(input.rawHeaders, input.fromEmail) };
+  if (signed.length === 0 || !signed.some((d) => domainAligned(d, fromDomain))) return { ok: false, reason: `no signature belongs to ${fromDomain}`, gmailSawBankSignature: sawBank() };
+  const foreign = signed.filter((d) => !domainAligned(d, fromDomain));
+  if (foreign.length > 0) {
+    return { ok: false, reason: `it is also signed by ${foreign.slice(0, 3).join(", ")}, so the passing signature may not be ${fromDomain}'s`, gmailSawBankSignature: sawBank() };
+  }
   return { ok: true };
 }
 

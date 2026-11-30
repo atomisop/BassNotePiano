@@ -48,7 +48,7 @@ function forwardPaymentEmails() {
         // "from" fails this, so it is never sent to the site. A real bank email
         // failing it is rare, and worth knowing about, so it is reported.
         const header = message.getRawContent().split('\r\n\r\n')[0];
-        if (!/Authentication-Results:[^]*?dmarc=pass/i.test(header)) {
+        if (!gmailDmarcPassed(header, message.getFrom())) {
           notifyOwner(
             'A payment email was ignored',
             'An email that looks like a payment failed its sender check, so it was NOT sent to the site and no payment was approved from it.\n\n' +
@@ -83,6 +83,28 @@ function forwardPaymentEmails() {
     problems.push('The script stopped with an error: ' + err);
   }
   recordRun(problems);
+}
+
+// True only when Gmail's OWN verdict says DMARC passed for the sender's domain. Gmail adds its Authentication-Results
+// header at the very top, above everything the sender wrote, so only the FIRST Authentication-Results header is read,
+// only if it was written by mx.google.com, and only inside that one header's value. A "dmarc=pass" anywhere else (the
+// subject, a made-up header further down) never counts.
+function gmailDmarcPassed(headerBlock, from) {
+  const unfolded = headerBlock.replace(/\r?\n[ \t]+/g, ' ');
+  const lines = unfolded.split(/\r?\n/);
+  let value = null;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^Authentication-Results:\s*(.*)$/i.exec(lines[i]);
+    if (m) { value = m[1]; break; }
+  }
+  if (!value || !/^mx\.google\.com\s*;/i.test(value)) return false;
+  const fromMatch = /@([a-z0-9.-]+)>?\s*$/i.exec(String(from).trim());
+  if (!fromMatch) return false;
+  const fromDomain = fromMatch[1].toLowerCase();
+  const dmarc = /dmarc=pass\b[^;]*?header\.from=([a-z0-9.-]+)/i.exec(value);
+  if (!dmarc) return false;
+  const d = dmarc[1].toLowerCase();
+  return d === fromDomain || fromDomain.endsWith('.' + d);
 }
 
 // Counts failed runs in a row. After a few, emails the owner once (then at most

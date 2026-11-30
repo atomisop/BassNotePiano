@@ -290,6 +290,26 @@ export async function deleteObject(key: string): Promise<void> {
   }
 }
 
+/**
+ * Removes a user's own avatar files that are not their current picture and are older than an upload link lives (10 minutes), so a link
+ * that was used but never saved (or a run of uploads) does not stay in the public bucket for good. Best effort and bounded to one
+ * user's folder; never throws.
+ */
+export async function pruneUnusedAvatars(userId: string, keepKey: string | null): Promise<number> {
+  const prefix = `avatars/${userId}/`;
+  if (!isSafeObjectKey(prefix.slice(0, -1))) return 0;
+  try {
+    const out = await getClient().send(new ListObjectsV2Command({ Bucket: process.env.R2_BUCKET_NAME, Prefix: prefix, MaxKeys: 200 }));
+    const cutoff = Date.now() - 15 * 60 * 1000;
+    const stale = (out.Contents ?? []).filter((o) => o.Key && o.Key !== keepKey && o.Key.startsWith(prefix) && (o.LastModified?.getTime() ?? 0) < cutoff);
+    for (const o of stale) await deleteObject(o.Key as string);
+    return stale.length;
+  } catch (err) {
+    console.error("Pruning unused avatars failed (non-blocking):", err);
+    return 0;
+  }
+}
+
 /** Derives the storage key back out of a stored public URL, for deletion. */
 export function keyFromPublicUrl(publicUrl: string): string | null {
   const base = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");

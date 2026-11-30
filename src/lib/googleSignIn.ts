@@ -1,6 +1,6 @@
 import { fetchGoogleAvatarDataUri } from "@/lib/googleAvatar";
 import { prisma } from "@/lib/prisma";
-import { canonicalEmail } from "@/lib/canonicalEmail";
+import { canonicalEmail, isGoogleMailDomain, sameInboxForSignIn } from "@/lib/canonicalEmail";
 import { notifyAdmins } from "@/lib/adminNotifications";
 import { startTrialForEmail } from "@/lib/entitlement";
 import { getBoolSetting } from "@/lib/siteSettings";
@@ -36,7 +36,12 @@ export async function resolveGoogleUser(profile: GoogleProfile): Promise<GoogleO
 
     // The Google id first: it is the stable identity, the email can change on either side.
     const linked = await prisma.account.findUnique({ where: { provider_providerAccountId: { provider: "google", providerAccountId: profile.sub } }, select: { user: { select: userSelect } } });
-    const byEmail = linked?.user ?? (await prisma.user.findFirst({ where: { OR: [{ email }, { emailCanonical: canonicalEmail(email) }] }, select: userSelect }));
+    // By email: the exact address, or (at Gmail only, where dots and plus tags reach the same inbox) its canonical form. Never the
+    // trial's looser plus-tag rule: at other domains name+x@ can be someone else's mailbox.
+    const byEmail =
+      linked?.user ??
+      (await prisma.user.findFirst({ where: { email }, select: userSelect })) ??
+      (isGoogleMailDomain(email) ? (await prisma.user.findMany({ where: { emailCanonical: canonicalEmail(email) }, select: userSelect, take: 5 })).find((u) => sameInboxForSignIn(u.email, email)) ?? null : null);
 
     if (byEmail) {
       const u = byEmail;
@@ -46,7 +51,7 @@ export async function resolveGoogleUser(profile: GoogleProfile): Promise<GoogleO
       if (await hasParentControl(u.id)) return { ok: false, reason: "child" };
 
       // Only an inbox Google vouches for can be matched to an account by email (a Google id link already proved it).
-      if (!linked && u.email.toLowerCase() !== email && canonicalEmail(u.email) !== canonicalEmail(email)) return { ok: false, reason: "failed" };
+      if (!linked && !sameInboxForSignIn(u.email, email)) return { ok: false, reason: "failed" };
 
       if (!u.emailVerified) {
         // Never confirmed by anyone: Google confirms it now, and the password it was registered with (known to whoever typed it first) is removed.
