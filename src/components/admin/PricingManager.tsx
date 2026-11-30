@@ -149,7 +149,7 @@ function PricesCard({ initial, onSave }: { initial: PricingFormValues; onSave: P
               <li key={r.term} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-body font-medium text-slate-100">{r.label}</p>
-                  <Meta className="tabular-nums" items={[`Family ${usd(r.family)} per person`, r.months === 1 ? "No commitment" : `${usd(r.monthly * r.months)} whole term`]} />
+                  <Meta className="tabular-nums" items={[`Group ${usd(r.family)} per person`, r.months === 1 ? "No commitment" : `${usd(r.monthly * r.months)} whole term`]} />
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-title font-semibold tabular-nums text-slate-50">{usd(r.monthly)}</p>
@@ -331,7 +331,7 @@ function AddDiscount({ onSearch, onSet }: { onSearch: Props["onSearch"]; onSet: 
                   <span className="block truncate text-body font-medium text-slate-50">{r.name ?? r.email}</span>
                   {r.name && <span className="block truncate text-slate-500">{r.email}</span>}
                 </span>
-                <span className="shrink-0 text-slate-400">{r.discountPercent > 0 ? `${r.discountPercent}% off now` : r.plan ? (r.plan.family ? "Family plan" : `${usd(r.plan.monthlyCents)} per 28 days`) : "No plan yet"}</span>
+                <span className="shrink-0 text-slate-400">{r.discountPercent > 0 ? `${r.discountPercent}% off now` : r.plan ? (r.plan.family ? "Group plan" : `${usd(r.plan.monthlyCents)} per 28 days`) : "No plan yet"}</span>
               </button>
             </li>
           ))}

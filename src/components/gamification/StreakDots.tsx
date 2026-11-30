@@ -44,7 +44,9 @@ export function StreakDots({ currentStreak }: { currentStreak: number }) {
               aria-label={`${day.isToday ? "Today" : day.name}: ${day.isFilled ? "practiced" : "not practiced"}`}
               className={`relative flex h-8 w-8 items-center justify-center rounded-full text-small font-semibold ${
                 day.isFilled
-                  ? "bg-signal text-signal-ink" // the Streak page's colour for a practiced day (audit G19: black circles in light mode)
+                  ? // A practiced day is the text colour (white on dark, black on light), the same as the Streak heatmap: orange is the next action,
+                    // never a status (audit S5-14).
+                    "bg-slate-50 text-slate-950"
                   : `border text-slate-500 ${day.isToday ? "border-slate-300" : "border-ink/10"}`
               }`}
             >

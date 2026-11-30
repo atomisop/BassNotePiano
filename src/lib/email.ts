@@ -145,7 +145,7 @@ const MAIL = {
   muted: "#6a584e",
   line: "#ded4c4",
   panel: "#f3ecdf",
-  brand: "#e8641e",
+  brand: "#d23a00",
   brandInk: "#231b17",
   danger: "#a8162e",
   dangerSoft: "#f8e6e4",
@@ -480,8 +480,9 @@ export async function sendPersonalEmail(
 ${paragraphs.map((p) => `<p style="margin:0 0 14px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
 ${linkHtml}<p style="margin:0;">Bass Note Piano</p>
 ${links ? `<p style="margin:18px 0 0;font-size:12px;color:#6a584e;">Do not want these emails? <a href="${links.page}" style="color:#6a584e;">Unsubscribe</a>.</p>` : ""}
+${MAILING_ADDRESS ? `<p style="margin:6px 0 0;font-size:12px;color:#6a584e;">${escapeHtml(MAILING_ADDRESS)}</p>` : ""}
 </div>`;
-  const text = [greeting, "", ...paragraphs.flatMap((p) => [p, ""]), ...(options.link ? [`${options.link.label}: ${options.link.url}`, ""] : []), "Bass Note Piano", ...(links ? ["", `Do not want these emails? Unsubscribe: ${links.page}`] : [])].join("\n");
+  const text = [greeting, "", ...paragraphs.flatMap((p) => [p, ""]), ...(options.link ? [`${options.link.label}: ${options.link.url}`, ""] : []), "Bass Note Piano", ...(links ? ["", `Do not want these emails? Unsubscribe: ${links.page}`] : []), ...(MAILING_ADDRESS ? [MAILING_ADDRESS] : [])].join("\n");
   await sendEmail({ to, subject, html, text, from: PERSONAL_FROM, unsubscribePostUrl: links?.post });
 }
 

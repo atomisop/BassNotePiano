@@ -189,9 +189,10 @@ export function BookingCalendar({
               title={info && !isPast ? (info.hasOpenSlot ? `${info.open} open` : "Full") : undefined}
               className={`relative mx-auto flex h-10 w-10 pointer-coarse:h-10 pointer-coarse:w-full flex-col items-center justify-center rounded-full text-small transition ${
                 isSelected
-                  ? "bg-signal font-semibold text-slate-950"
+                  ? "bg-signal font-semibold text-signal-ink"
                   : clickable
-                    ? "bg-signal/14 font-semibold text-slate-50 ring-1 ring-inset ring-signal/45 hover:bg-signal/24"
+                    ? // A day with open times is a raised neutral disc; orange is kept for the day picked (audit S5-7: 60+ orange marks on one screen).
+                      "bg-neu-base font-semibold text-slate-50 shadow-raised-low hover:text-signal-fg"
                     : isFull
                       ? "text-slate-500 line-through decoration-slate-600/60"
                       : isToday
@@ -203,7 +204,7 @@ export function BookingCalendar({
               {clickable && (
                 <span className="absolute bottom-1 flex gap-0.5" aria-hidden>
                   {Array.from({ length: Math.min(info!.open, 3) }).map((_, n) => (
-                    <span key={n} className={`h-1 w-1 rounded-full ${isSelected ? "bg-slate-950" : "bg-signal"}`} />
+                    <span key={n} className={`h-1 w-1 rounded-full ${isSelected ? "bg-signal-ink" : "bg-slate-400"}`} />
                   ))}
                 </span>
               )}

@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
 import { seatsLeftNote } from "@/lib/seatRules";
 
 const chip = "tap rounded-control bg-neu-base text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const chipState = (active: boolean) => (active ? "shadow-pressed-low" : "shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low");
+// The chosen day or time is pressed in AND ringed, like the chosen plan above it: pressed alone, with orange text, was too quiet to see
+// (audit P5-8).
+const chipState = (active: boolean) => (active ? "shadow-pressed-low ring-2 ring-inset ring-signal/60" : "shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low");
 const keyOf = (s: ReservableSlot) => `${s.scheduleId}:${s.chunkIndex}`;
 // Defaults that stay the same object between renders (a fresh [] each time would redo the grouping below on every render).
 const NO_SLOTS: ReservableSlot[] = [];
@@ -61,7 +63,10 @@ export function WeekdayTimePicker({
   const day = selected?.dayOfWeek ?? looking?.dayOfWeek ?? pickedDay ?? (days.length === 1 ? days[0] : null);
   const group = day === null ? null : byDay.get(day)!;
   const times = group
-    ? [...group.open.map((slot) => ({ slot, held: false })), ...group.held.map((slot) => ({ slot, held: true }))].sort((a, b) => a.slot.startTime.localeCompare(b.slot.startTime))
+    ? // Open times first, then the ones another student holds (audit P5-8: a taken time listed first opened the waitlist instead of picking it).
+      [...group.open.map((slot) => ({ slot, held: false })), ...group.held.map((slot) => ({ slot, held: true }))].sort(
+        (a, b) => Number(a.held) - Number(b.held) || a.slot.startTime.localeCompare(b.slot.startTime),
+      )
     : [];
   const lookingKey = looking ? keyOf(looking) : null;
   const lookingWaiting = lookingKey ? waiting.includes(lookingKey) : false;

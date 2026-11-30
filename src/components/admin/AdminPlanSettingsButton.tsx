@@ -135,7 +135,7 @@ export function AdminPlanSettingsButton(props: {
               type="button"
               disabled={!!busy || term === props.term}
               onClick={() => void run("length", () => setPlanLengthAction(props.planId, term, newPrice, notify))}
-              className={buttonVariants({ variant: "secondary", size: "sm", className: "justify-self-start" })}
+              className={buttonVariants({ variant: "secondary", size: "sm", className: "justify-self-end" })}
             >
               {busy === "length" && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
               Save length
@@ -208,7 +208,7 @@ export function AdminPlanSettingsButton(props: {
                   type="button"
                   disabled={!!busy || !price || price === props.priceCents}
                   onClick={() => void run("price", () => setPlanPriceAction(props.planId, price / 100, notify))}
-                  className={buttonVariants({ variant: "secondary", size: "sm", className: "justify-self-start" })}
+                  className={buttonVariants({ variant: "secondary", size: "sm", className: "justify-self-end" })}
                 >
                   {busy === "price" && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
                   {price && price !== props.priceCents ? `Set to ${usd(price)}` : "Save price"}
@@ -228,7 +228,7 @@ export function AdminPlanSettingsButton(props: {
               type="button"
               disabled={!!busy || props.installmentsPaid < 1}
               onClick={() => (sureWaive ? void run("waive", () => waiveNextBillAction(props.planId, notify)) : setSureWaive(true))}
-              className={buttonVariants({ variant: sureWaive ? "primary" : "secondary", size: "sm", className: "justify-self-start" })}
+              className={buttonVariants({ variant: sureWaive ? "primary" : "secondary", size: "sm", className: "justify-self-end" })}
             >
               {busy === "waive" && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
               {sureWaive ? `Yes, waive ${usd(props.priceCents)}` : "Give 28 days free"}

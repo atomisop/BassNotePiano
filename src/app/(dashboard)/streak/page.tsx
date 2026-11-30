@@ -95,37 +95,39 @@ export default async function StreakPage() {
             <div className="flex items-center justify-between">
               <h2 className={CARD_LABEL}>Practice days</h2>
               <span className="text-small text-slate-400">
-                <span className="md:hidden">Last {WEEKS_PHONE} weeks</span>
-                <span className="hidden md:inline">Last 6 months</span>
+                {/* 12 weeks where the column is narrow (phones, and beside the right column at lg), six months where it has room. */}
+                <span className="md:hidden lg:inline xl:hidden">Last {WEEKS_PHONE} weeks</span>
+                <span className="hidden md:inline lg:hidden xl:inline">Last 6 months</span>
               </span>
             </div>
-            {/* Six months is 26 columns: 20px cells fit a full-width card but not the narrower left column a computer gets from lg
-                (the grid ran under the right column, 2026-11-02 audit), so lg uses the phone's 16px cells and 2xl goes back to 20px. */}
-            <div className="mt-4 flex gap-1.5" role="img" aria-label={`${days.length} practiced days in all, ${status.streak} in a row now`}>
-              <div aria-hidden className="grid shrink-0 grid-rows-7 gap-1 pr-1 md:gap-1.5 lg:gap-1 2xl:gap-1.5 text-caption leading-none text-slate-500">
-                {WEEKDAY_LETTERS.map((l, i) => (
-                  <span key={i} className="flex h-[var(--cell)] items-center [--cell:1rem] md:[--cell:1.25rem] lg:[--cell:1rem] 2xl:[--cell:1.25rem]">
-                    {l}
-                  </span>
-                ))}
-              </div>
-              <div className="flex min-w-0 flex-1 justify-between gap-1">
-                {calendar.map((week, w) => (
-                  <div key={week[0].day} className={cn("grid grid-rows-7 gap-1 md:gap-1.5 lg:gap-1 2xl:gap-1.5", w < WEEKS_WIDE - WEEKS_PHONE && "hidden md:grid")}>
-                    {week.map((cell) => (
-                      <span
-                        key={cell.day}
-                        title={cell.future ? undefined : `${cell.day}: ${cell.practiced ? "practiced" : "not practiced"}`}
-                        className={cn(
-                          "block h-4 w-4 rounded-[0.25rem] md:h-5 md:w-5 lg:h-4 lg:w-4 2xl:h-5 2xl:w-5",
-                          cell.future ? "bg-transparent" : cell.practiced ? "bg-signal" : "bg-slate-50/8",
-                          cell.isToday && "ring-[1.5px] ring-inset ring-slate-300",
-                        )}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
+            {/* One grid: the weekday letters, then a column per week (12 on phones, 26 from md). Each cell is a square that shrinks with the
+                space it has, up to 20px, so the six months always fit their card at every width (audit S5-5: fixed cells ran off the screen at
+                768 and under the right column at 1024). */}
+            <div
+              className="mt-4 grid grid-flow-col grid-rows-7 gap-1 [--weeks:12] md:gap-1.5 md:[--weeks:26] lg:[--weeks:12] xl:[--weeks:26]"
+              style={{ gridTemplateColumns: "auto repeat(var(--weeks), minmax(0, 1fr))" }}
+              role="img"
+              aria-label={`${days.length} practiced days in all, ${status.streak} in a row now`}
+            >
+              {WEEKDAY_LETTERS.map((l, i) => (
+                <span key={`l${i}`} aria-hidden className="flex items-center pr-1 text-caption leading-none text-slate-500">
+                  {l}
+                </span>
+              ))}
+              {calendar.map((week, w) =>
+                week.map((cell) => (
+                  <span
+                    key={cell.day}
+                    title={cell.future ? undefined : `${cell.day}: ${cell.practiced ? "practiced" : "not practiced"}`}
+                    className={cn(
+                      "mx-auto block aspect-square w-full max-w-5 rounded-[0.25rem]",
+                      w < WEEKS_WIDE - WEEKS_PHONE && "hidden md:block lg:hidden xl:block",
+                      cell.future ? "bg-transparent" : cell.practiced ? "bg-slate-50" : "bg-slate-50/8",
+                      cell.isToday && "ring-[1.5px] ring-inset ring-slate-300",
+                    )}
+                  />
+                )),
+              )}
             </div>
           </section>
         </div>

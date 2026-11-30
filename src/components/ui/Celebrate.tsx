@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const PIECES = 28;
-const COLORS = ["rgb(var(--signal))", "#faf6ee", "#e8b040", "#b98c6c", "#f4884a"];
+const COLORS = ["rgb(var(--signal))", "#FEFFFA", "#e8b040", "#b98c6c", "#F8632D"];
 
 /**
  * A short burst of confetti for a moment that deserves one (a finished practice day). Pure CSS, no library, hidden from assistive

@@ -12,7 +12,7 @@ export interface PersonPeek {
   facts: { label: string; value: string; warn?: boolean }[];
 }
 
-const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
 
 /** The short summary in the side panel of Accounts. Admin only; the check here is the real boundary. */
 export async function personPeekAction(userId: string): Promise<PersonPeek | null> {

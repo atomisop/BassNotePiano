@@ -271,7 +271,7 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
                 {[
                   describePaymentPlan(plan.cadence, plan.term).replace(/ plan,.*$/, ""),
                   slot,
-                  `${plan.installmentsPaid} of ${plan.termMonths} paid`,
+                  plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} paid` : `${plan.installmentsPaid} paid`,
                   plan.familyGroup ? `Group of ${plan.familyGroup._count.plans}` : null,
                 ]
                   .filter(Boolean)

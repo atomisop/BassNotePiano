@@ -205,7 +205,7 @@ export default async function HomePage() {
               <HomeRow
                 href="/lessons"
                 icon={<CalendarCheck />}
-                title={nextClass ? formatEtDateTime(nextClass.scheduledAt) : "No class booked"}
+                title={nextClass ? <DateWithTime label={formatEtDateTime(nextClass.scheduledAt)} /> : "No class booked"}
                 detail={nextClass ? joinReadiness({ scheduledAt: nextClass.scheduledAt, inPerson: nextClass.inPerson, now: new Date() }).text : "Book your weekly class"}
                 // One trailing figure: how soon it is (the row's title already says when).
                 trailing={nextClass ? <span className="text-small font-medium tabular-nums text-slate-400">{untilLabel(nextClass.scheduledAt)}</span> : undefined}
@@ -276,7 +276,7 @@ function ChildrenRows({ kids }: { kids: HomeChild[] }) {
             href={`/parent/${k.id}`}
             icon={<Users />}
             title={k.name}
-            detail={`${k.nextClass ? `Next class ${formatEtShort(k.nextClass)} ET` : "No class booked"} · ${k.weekMinutes} min practice this week`}
+            detail={`${k.nextClass ? `Next class ${formatEtShort(k.nextClass)}` : "No class booked"} · ${k.weekMinutes} min practice this week`}
           />
         </li>
       ))}
@@ -318,5 +318,16 @@ function GettingStarted({ items }: { items: { done: boolean; label: string; deta
         ),
       )}
     </HomeRows>
+  );
+}
+
+/** "Monday, Nov 30, 5:00 PM ET" with the time kept on one line, so it never breaks as "5:00 / PM ET" (audit S5-11). */
+function DateWithTime({ label }: { label: string }) {
+  const cut = label.lastIndexOf(", ");
+  if (cut < 0) return <>{label}</>;
+  return (
+    <>
+      {label.slice(0, cut)}, <span className="whitespace-nowrap">{label.slice(cut + 2)}</span>
+    </>
   );
 }

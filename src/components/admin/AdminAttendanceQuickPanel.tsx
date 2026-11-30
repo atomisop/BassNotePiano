@@ -50,7 +50,7 @@ function dayLabelOf(iso: string): string {
 }
 
 function timeOf(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" });
+  return `${new Date(iso).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" })} ET`;
 }
 
 /**
@@ -219,7 +219,7 @@ export function AdminAttendanceQuickPanel() {
           // marked present, absent or canceled. Always orange, 9+ past nine.
           <span
             aria-hidden
-            className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-signal px-1 text-small font-bold text-slate-950"
+            className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-50 px-1 text-small font-bold text-slate-950"
           >
             {rows.length > 9 ? "9+" : rows.length}
           </span>

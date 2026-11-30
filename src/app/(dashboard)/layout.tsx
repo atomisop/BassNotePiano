@@ -2,7 +2,6 @@ import { practiceBannerAllowed } from "@/lib/emailPreferences";
 import { PullToRefreshMain } from "@/components/layout/PullToRefreshMain";
 import { ScrollAssist } from "@/components/layout/ScrollAssist";
 import { DeckStack } from "@/components/layout/DeckStack";
-import { GlassCards } from "@/components/layout/GlassCards";
 import { AutoRefresh } from "@/components/layout/AutoRefresh";
 import { PreloadPages } from "@/components/layout/PreloadPages";
 import { Suspense } from "react";
@@ -89,7 +88,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <MeStatusProvider initial={meStatus}>
     <PricingProvider pricing={pricing} personalDiscountPercent={personalDiscount.percent} scholarshipPercent={personalDiscount.scholarshipPercent}>
     <WhatsNewProvider entry={LATEST_ENTRY} showInitially={showWhatsNew}>
-    <div data-surface="app" className="app-photo pad-safe-x shell-lock fixed inset-0 flex bg-ground">
+    <div data-surface="app" className="pad-safe-x shell-lock fixed inset-0 flex bg-ground">
       {/* Plain ground, no photo or colored wallpaper behind the app (the owner's choice, 2026-10-29). */}
       {/* fixed inset-0, not a viewport-unit height: the shell is pinned to the
           visible viewport edges, so it can never be taller or shorter than
@@ -125,8 +124,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
             stops this scroll area's own momentum/rubber-banding from
             chaining up to the body once it hits the top/bottom, without
             it, an iOS overscroll bounce here could visibly tug at the fixed
-            shell around it, the same "things move weird" complaint. */}
-        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-48 md:px-6 md:pb-8 lg:px-8">
+            shell around it, the same "things move weird" complaint. lg:pr-16 keeps a lane on the right for the two floating scroll
+            buttons, so they never sit over a card's figures (audit A5-12). */}
+        <PullToRefreshMain className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain app-scroll-under-bar px-4 pb-48 md:px-6 md:pb-8 lg:pl-8 lg:pr-16">
           {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
               while a page loads. Neither can be closed. On a computer they take a right column of their own beside the page
               (.page-frame in globals.css), so nothing moves down to make room for them. */}
@@ -148,7 +148,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <ScrollAssist />
       </Suspense>
       <DeckStack />
-      <GlassCards />
       <div className="md:hidden">
         <AppDock isAdmin={isAdmin} />
       </div>

@@ -44,4 +44,7 @@ describe("changeLabel", () => {
     expect(changeLabel(50, 100)).toBe("-50%");
     expect(changeLabel(50, 0)).toBeNull();
   });
+  it("says nothing while the current period has no money yet (no \"-100%\" on $0)", () => {
+    expect(changeLabel(0, 100)).toBeNull();
+  });
 });

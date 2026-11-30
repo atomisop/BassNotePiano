@@ -123,18 +123,33 @@ export function ChildClasses({
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
               <div className="min-w-0">
                 <p className="text-body font-semibold tabular-nums text-slate-50">{formatDateTime(c.scheduledAt)}</p>
-                {c.label && <p className="truncate text-small text-slate-500">{c.label}</p>}
+                {c.label && labelFits(c.label, c.scheduledAt) && <p className="truncate text-small text-slate-500">{c.label}</p>}
               </div>
               <div className="-mr-2 flex shrink-0 gap-1">
                 <button type="button" onClick={() => void openPicker(c.id)} aria-label={`Move the ${formatDateTime(c.scheduledAt)} class`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                   <MoveRight aria-hidden className="mr-1.5 h-3.5 w-3.5" />
                   Move
                 </button>
-                <button type="button" onClick={() => void cancel(c.id)} disabled={busy === c.id} aria-label={sure === c.id ? "Tap again to cancel this class" : `Cancel the ${formatDateTime(c.scheduledAt)} class`} className={buttonVariants({ variant: sure === c.id ? "danger" : "ghost", size: "sm", className: sure === c.id ? undefined : "text-red-300 hover:text-red-200" })}>
+                <button type="button" onClick={() => setSure(c.id)} disabled={busy === c.id || sure === c.id} aria-expanded={sure === c.id} aria-label={`Cancel the ${formatDateTime(c.scheduledAt)} class`} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
                   {busy === c.id ? <MorphingSquare size={12} className="mr-1.5" /> : <X aria-hidden className="mr-1.5 h-3.5 w-3.5" />}
-                  {sure === c.id ? "Sure?" : "Cancel"}
+                  Cancel
                 </button>
               </div>
+              {/* The same confirm the child gets on their own Lessons screen: what happens, then Keep it or cancel (audit P5-5: a bare "Sure?"). */}
+              {sure === c.id && (
+                <div className="mt-2 basis-full rounded-xl bg-neu-base px-4 py-3 shadow-pressed-low">
+                  <p className="text-small text-slate-300">Cancel this class? Your child and the teacher are told right away.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => setSure(null)} disabled={busy === c.id} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                      Keep it
+                    </button>
+                    <button type="button" onClick={() => void cancel(c.id)} disabled={busy === c.id} className={buttonVariants({ variant: "danger", size: "sm" })}>
+                      {busy === c.id && <MorphingSquare size={12} />}
+                      {busy === c.id ? "Canceling…" : "Yes, cancel it"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -198,4 +213,14 @@ export function ChildClasses({
       </Dialog>
     </section>
   );
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** A window's name ("Monday evening") is shown under a class only when it does not name another day than the class's own (audit P5-16:
+ *  "Sun, Dec 6 · Monday evening"). */
+function labelFits(label: string, scheduledAt: string | Date): boolean {
+  const named = WEEKDAYS.find((d) => label.toLowerCase().includes(d.toLowerCase()));
+  if (!named) return true;
+  const day = new Date(scheduledAt).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
+  return day === named;
 }

@@ -22,21 +22,23 @@ export interface ActionTile {
 export function ActionTiles({ title, items, className, tone = "quiet" }: { title: string; items: ActionTile[]; className?: string; tone?: "accent" | "quiet" }) {
   if (items.length === 0) return null;
   return (
-    <section aria-label={title} className={className}>
+    <section aria-label={title} className={cn("@container", className)}>
       <h2 className="px-1 text-caption font-medium uppercase tracking-caps text-slate-500">{title}</h2>
-      <ul className={cn("mt-3 grid grid-cols-2 gap-3", items.length >= 4 ? "sm:grid-cols-4" : items.length === 3 ? "sm:grid-cols-3" : "")}>
+      {/* Columns follow the space the tiles have, not the screen: beside the Overview's side column at 1024 four columns left each tile
+          ~90px, with names running together (audit A5-4). */}
+      <ul className={cn("mt-3 grid grid-cols-2 gap-3", items.length >= 4 ? "@2xl:grid-cols-4" : items.length === 3 ? "@xl:grid-cols-3" : "")}>
         {items.map((item, index) => {
           // On a phone (two across) an odd last tile would leave a hole beside it: it takes the whole row instead, laid out sideways.
           const lone = items.length % 2 === 1 && index === items.length - 1;
           // A single tile is the whole row at every width, laid out sideways (audit G19: alone it filled half a row beside a hole).
           const only = items.length === 1;
           return (
-          <li key={item.label} className={cn(lone && "col-span-2", lone && !only && "sm:col-span-1")}>
+          <li key={item.label} className={cn(lone && "col-span-2", lone && !only && "@xl:col-span-1")}>
             <Link
               href={item.href}
               className={cn(
                 "tap press group relative flex h-full flex-col gap-3 rounded-card bg-neu-base p-4 shadow-raised-low transition hover:shadow-raised-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                only ? "flex-row items-center" : lone && "max-sm:flex-row max-sm:items-center",
+                only ? "flex-row items-center" : lone && "@max-xl:flex-row @max-xl:items-center",
               )}
             >
               <span aria-hidden className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-control [&>svg]:h-6 [&>svg]:w-6", tone === "quiet" ? "bg-slate-50/8 text-slate-200" : "bg-signal/16 text-signal-fg")}>

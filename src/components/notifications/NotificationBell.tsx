@@ -619,7 +619,7 @@ export function NotificationBell() {
       >
         <Bell size={18} strokeWidth={1.5} />
         {badgeCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-signal px-1 text-small font-bold text-slate-950">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-50 px-1 text-small font-bold text-slate-950">
             {badgeCount > 9 ? "9+" : badgeCount}
           </span>
         )}

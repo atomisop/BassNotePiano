@@ -374,3 +374,139 @@ build pass; axe (WCAG 2.2 AA) is clean on every changed screen in both themes.
 | G17 | Bell panel on the card surface with a dark scrim; the missing-email pages have a heading, a sentence and a button; Shop, Privacy, Account locked, Wrong account and Unsubscribe join the always-dark signed-out pages. | The offline page keeps following the app's theme on purpose (signed-in people see it). |
 | G18 | Upcoming lists only classes not yet over; history shows the paid day (same as the receipt) and an open bill's due date; Roadmap shows Home's progress figure; breadcrumb, tab title and shortcut say "Lessons". | |
 | G19 | Next-class row: More (Move, support, Skip) then one primary Add to calendar; a single action tile spans the row; practiced days orange (as on Streak); "You're here" cream on pictures; the current path card keeps its frost under the tint; badges show what is earned plus the next one per category ("Show all"); no Copy without a Zelle address; each page lights its own dock tab; Shop photos blend into the well; demo lock screen in espresso and burnt orange; Four steps fades at its edges; landmarks "Main menu" and "Tabs"; "Back to homepage" single space; Set up plan says 1 Month / 3 Months / 6 Months with cream-ringed chips; the practice strip is one sentence to a screen reader; Atom's chip asks "How much are classes?"; the admin sidebar folds the six student pages into one "Student view" row with a flyout; the avatar says "new" only on phones; long admin pill rows wrap on a computer; three axe name mismatches fixed. | Not changed, with reasons: Pricing's phone carousel opens on 6 Months (deliberate, `FEATURED_INDEX`); the 6 Months colour and its stars (`COLORED_TERMS`, owner decision); the drum frame in the home video and the "Classes" nav label (the owner's content); the Friends Search button is grey only while the field is empty (disabled); "Edit profile" stays in the practice strip; the "Book a class" Escape problem no longer reproduces (re-tested: Escape closes it). |
+
+## Area 5: Neumorphism and the new palette, full app audit (review pass, 2026-11-30)
+
+**How it was checked.** Production build of the branch after the neumorphism switch (#444), seeded local database.
+`scripts/audit/crawl-shots.mjs` crawled the student area as maya (24 pages, 120 shots), the admin as the owner (41 pages) and the public site
+(dark 1280/768/390, light 1280/390, with axe). Reviewers then opened menus, the bell, Atom and the command menu, checked focus with the
+keyboard, and measured every colour pair from the rendered pixels with `charles-color-analysis` (`color.py contrast`). New this time: the
+charles skills (installed 2026-11-30) and a security and legal pass with `charles-app-audit`.
+
+### Security and legal (charles-app-audit, read only, code and git history)
+
+| # | Area | Finding | Severity | Decision |
+|---|---|---|---|---|
+| S1 | Children | No age question at sign-up; a child's account collects name, email and phone and can use Atom (Gemini) before any parent links. If a student is under 13, COPPA asks for a parent's consent first; the privacy policy has no children's section. | High (if under 13) | needs the owner (sign-up and access rule) |
+| S2 | Payment inbox | (a) A sender-written `X-Mailgun-Dkim-Check-Result: Pass` header could outvote Mailgun's own Fail form field. (b) Alignment only checks that SOME `DKIM-Signature` has `d=` the bank, not that the signature which passed is that one. | Medium | (a) fixed; (b) needs the owner: check one real delivery in the Mailgun logs (which field carries the verdict, per-signature results) |
+| S3 | Invitations | A student's free-text name (120 characters) went into the subject and body of an email sent under the studio's name; phishing text could ride on it. | Medium | fixed |
+| S4 | Privacy | Anonymous Atom calls keep the visitor's IP in `AssistantRateLimit` with no purge; feedback, escalation and support rows keep it as long as they live. The policy says it is kept only briefly. | Medium | needs the owner (data retention) |
+| S5 | Privacy | Delete Account leaves the person's support threads and class-form entries (name, email, phone, transcript). The policy says the account is removed straight away. | Medium | needs the owner (data) |
+| S6 | Email law | Announcements and personal emails had no postal address (only the designed template did); `MAILING_ADDRESS` missing from `.env.example`. | Medium | fixed (set `MAILING_ADDRESS` in Netlify) |
+| S7 | Dependencies | Next.js 15.5.28 has three moderate advisories. | Low | fixed (15.5.29) |
+
+Checked and fine: no secrets in git history, env files or the client bundle; every admin action gated; webhooks signed; Atom limited;
+lesson files gated and watermarked; no open redirects; security headers; sign-in limits. To check by hand: Gemini key on paid billing,
+spending alerts at Google AI, Netlify, Resend and Upstash.
+
+### Student pages and shell, findings, most important first
+
+| # | Screen | Width / theme | Finding | Severity | Decision |
+|---|---|---|---|---|---|
+| S5-1 | Shell, every control | 1280, both | No visible keyboard focus: the focused sidebar link has no outline and its pill is 1.0:1 against the card (WCAG 2.4.7, 2.4.11). | Must | fix |
+| S5-2 | Every text field | all, both | Field edges invisible: the pressed well is 1.05:1 (dark) and 1.35:1 (light); 1.4.11 asks 3:1. | Must | fix (hairline on fields, pressed look kept) |
+| S5-3 | Practice keys | both | White keys still hard-coded cream and espresso (`PracticeClient.tsx`), 1.1:1 on the white card; no black keys drawn. | Must | fix |
+| S5-4 | Home hero | all, both | The warm artwork's top (#E17B49) under white "Today" and the title: 2.94:1. | Must | fix (stronger veil at the top; artwork kept) |
+| S5-5 | Streak | 768 dark | Page cut off on the right: hero, heatmap and "Practice now" run off screen. | Must | fix |
+| S5-6 | Every dark screen | dark | Raised cards blend into the page: #0C0C0C on #000 at 1.07:1, the light edge barely shows. | Should | fix (stronger light edge; palette kept) |
+| S5-7 | Lessons > Extra sessions | all | 61 to 63 orange elements: every bookable day ringed in orange with orange dots. | Should | fix (orange only for the selected day) |
+| S5-8 | Top bar, avatar, profile menu | all | Count badges filled orange; DESIGN.md: counts are grey. | Should | fix |
+| S5-9 | Settings | 1280 | Two orange fills for one place (sidebar and sub-nav); "Reconnect" has no button shape beside "Edit email". | Should | fix |
+| S5-10 | Home path, done scale | both | Done scale text dimmed by opacity to 2.72:1 (light), 3.87:1 (dark). | Should | fix |
+| S5-11 | Home "This week" | 1280, 390 | "5:00 / PM ET" breaks; "Join opens 30 minutes bef…" cut on phones. | Should | fix |
+| S5-12 | Profile badges | 1280 | Four empty locked tiles, ~600px; a bare "1" under a lock. | Should | fix |
+| S5-13 | Practice selectors | 390 light | "Selected" drawn two ways on one screen. | Nice | fix |
+| S5-14 | Profile, Streak | 1280 | Practiced days in orange (orange as a status). | Nice | fix (G19's choice, not the owner's) |
+| S5-15 | Roadmap filter | all | "Active 9+" for 12 scales. | Nice | fix |
+| S5-16 | Scale page behind the practice gate | 390 | Only the gate card: no scale name, no Back. | Nice | fix |
+| S5-17 | Code | n/a | Old espresso #241C18 left in tokens, tier styles, Roadmap keys, global error, email and OG image; comments still describe espresso labels. | Nice | fix the app; emails and OG image follow |
+
+Working: no sideways scroll at 320 or 390; no glass, blur or photo left; label on orange 4.81:1 (Lc 77); orange 8 to 13% per screen; the
+red bill notice; the pressed dock and bar selector; axe clean on every student screen.
+
+Skills (student reviewer): loaded vectorlab-ux-skills:ux-audit (gates 9 and 10 fail as above) and uxkin:no-ui-slop; read and used
+charles-design-laws, charles-design-tips, charles-unslop, charles-polish, charles-unreasonable-craft (judged only), charles-ux-animation
+(static), charles-color-analysis (measured). Applied as criteria, not loaded: ui-ux, ui-review, behaves review, design-critique,
+intuitive-software-design, ux-ui-audit (own Playwright measures), dashboard-review (Home), accessibility-review, copy-check, ux-copy. N/A:
+onboarding (seed account already set up), live motion timing.
+
+### Admin, findings, most important first
+
+| # | Screen | Width / theme | Finding | Severity | Decision |
+|---|---|---|---|---|---|
+| A5-1 | Set up plan, "First class" chips | all, both | Picked chip's date `text-slate-950/80` (left from cream fills): 1.38:1 dark, invisible light. | Must | fix |
+| A5-2 | 11 primary buttons with `text-black` (Activity/Sent Search, Scholarships, Pricing, BulkBar, InlineConfirm, BulkConfirmButton) | all | `--color-black` is still espresso #140E0B; label on orange 3.95:1 (axe on 5 pages). | Must | fix |
+| A5-3 | Today | all, both | Past classes dimmed with `opacity-70`: meta 4.19:1 / 3.78:1, "Bill overdue" under AA; these are the rows still to mark. | Must | fix |
+| A5-4 | Overview "Do next" tiles | 1024 dark | Tiles do not shrink: names run together, one word per line. | Must | fix |
+| A5-5 | Student page Plan menu | all | 4 of 13 rows drawn as raised pills (`buttonVariants("secondary")`), the rest flat. | Should | fix |
+| A5-6 | Disabled main buttons | all | Disabled is a solid light grey fill, the most solid thing in a dialog. | Should | fix (flat when disabled) |
+| A5-7 | Student page action row, side summary, Today, Export CSV | all | Ghost buttons are bare text until hovered; on touch they never look tappable. | Should | fix (toolbar actions raised at rest) |
+| A5-8 | "Show [select]" filter | all | A raised label pill with a pressed rectangle sticking out of it. | Should | fix |
+| A5-9 | 1 Month plans | all | "Installment 3 of 1", "2 of 1 paid", "2 of 1 bills paid". | Should | fix (wording only) |
+| A5-10 | Class times across the admin | all | No "ET" on admin class times; DESIGN "Times" says ET everywhere. | Should | fix |
+| A5-11 | Sub-page pills on phones | 390 | The row scrolls to the current pill and cuts the first ("lay") with no hint. | Should | fix |
+| A5-12 | Student page index and top buttons | 1280 | Float over the payment cards' right edge and figures. | Should | fix |
+| A5-13 | Inbox | all | Three stacked control rows (Chats / Messages, Chat / Email, Show); "Chats > Chat". | Should | fix (Chat and Email into one Show menu) |
+| A5-14 | Overview money bars | all | Empty current period as a hairline, the past peak a fat rounded blob with no value; "-100% vs last month" on $0. | Nice | fix |
+| A5-15 | Alerts panel | 1280 | The owner's own "Link your Discord" card above "Needs you now". | Nice | fix |
+| A5-16 | Plan settings dialog | all | Four commit buttons that look alike; Save price under a full-width field. | Nice | fix |
+| A5-17 | Prices | all | "Family $199.99 per person" under "Group plan extra discount"; CLAUDE.md says Group. | Nice | fix |
+| A5-18 | Settings | 1280 | "Message shown while paused" field cuts its text. | Nice | fix |
+| A5-19 | Lessons > Lessons, Inbox > Chats > Chat | all | Section tab and pill share a name. | Nice | fix |
+| A5-20 | Warning yellow in light | light | #854D0E reads close to the accent. | Nice | owner decision (DESIGN colour table), not changed |
+
+Not changed (owner decisions the skills flagged): orange switches, orange current tab at two levels, nine pages, the Overview hero
+artwork, red "No-show" on each row. Working: no sideways scroll at 390 to 1280; tabular money with words beside colour; row hairlines;
+one orange fill per screen; Danger last in the Plan menu; axe clean apart from A5-2 and A5-3.
+
+Skills (admin reviewer): charles-color-analysis run (measured); dashboard-review, data-display, ui-review, ux-audit, ux-ui-audit (own
+measures), decision-support-design, behaves review, accessibility-review, charles-design-laws, -design-tips, -unslop, -polish applied
+as criteria. N/A: motion (static), 320 (covered by the student pass's shell check).
+
+### Public site, sign-in and journeys, findings, most important first
+
+| # | Screen / step | Width / theme | Finding | Severity | Decision |
+|---|---|---|---|---|---|
+| P5-1 | Parent mode, the Move picker, Lessons day list | all | Class times without "ET" (`formatEtShort` imported as `formatDateTime`, hero and day lists). | Must | fix |
+| P5-2 | Public site | all | Still the old warm palette: cream and beige text ramp, espresso panels, an old orange in a demo. | Should | fix (public pages stay dark by the owner's decision; only the colours follow the new palette) |
+| P5-3 | Offline page | all | "Try again" label black on orange (4.35:1); old tokens. | Should | fix (and bump the cache name) |
+| P5-4 | Pay sheet | all | Says "Ask us with Ask AI" where Ask AI is hidden. | Should | fix |
+| P5-5 | Parent > child > Cancel class | 390 | Confirm reads only "Sure?". | Should | fix |
+| P5-6 | `/verify-email`, `/reset-password` | all | Two Back links on one screen, to different places. | Should | fix |
+| P5-7 | `/register` | 390 | No message on blur for a one-word name or a bad email; "Passwords don't match yet" drawn with the met-state check. | Should | fix |
+| P5-8 | New plan | 390 | Review grey with no reason; picked day marked by orange text only; a taken time listed first. | Should | fix |
+| P5-9 | Marketing home, Atom demo "Our team" | 1280 | #D23A00 on dark panel 3.96:1. | Should | fix |
+| P5-10 | `/login` | 1280 | Tab goes Email, "Forgot?", Password. | Should | fix |
+| P5-11 | Marketing home opening | all | The H1 is the brand; the real difference arrives on the second screen. | Should | owner's content: not changed, offered as a suggestion |
+| P5-12 | Marketing home gallery | all | Piano and Guitar photos hot-linked from Unsplash. | Nice | later: needs the photos downloaded (the sandbox cannot reach Unsplash) |
+| P5-13 | Marketing home back-to-top | 390 | Covers the end of FAQ questions. | Nice | fix |
+| P5-14 | Pricing, 1 Month card | all | "No commitment" twice. | Nice | fix (keep "every 28 days" once per idea, owner wording) |
+| P5-15 | Lessons next-class More | 390 | "Add to calendar" is the primary and the first More item. | Nice | fix |
+| P5-16 | Child view class rows | 390 | Subtitle is the window's name ("Monday evening" on a Sunday). | Nice | fix |
+| P5-17 | Review and start sheet | 390 | Rolling digits on uneven baselines in a static sheet. | Nice | fix |
+| P5-18 | `(auth)/layout.tsx` | n/a | Comment still describes the photo and glass card. | Nice | fix |
+
+Working: no sideways scroll at 320 to 1280; sign-in pages plain with a raised card and one orange; labels and autocomplete right; Atom
+focus and Escape; plan review requires the terms tick; locked and unsubscribe pages each give one way forward.
+
+Skills (public and journeys reviewer): loaded copywriting-kit:copy-diagnose; applied web-review, ui-review, walkthrough,
+user-task-walkthrough, multi-role-workflow, ux-audit, accessibility-review, copy-check; read and applied charles-color-analysis
+(measured), charles-design-laws, charles-unslop, charles-polish, charles-ux-animation (static), charles-unreasonable-craft (judged). N/A:
+Google sign-in (not configured locally), real email-code steps (they send email), verify-phone (off by default).
+
+### Fix pass (2026-11-30, under "Fixing without asking")
+
+Every finding above in order, open points decided here with the reason. `tsc`, lint, 884 tests and the build pass; checked rendered in
+both themes at the widths each finding named.
+
+| # | What was done | Decision and reason |
+|---|---|---|
+| S2, S3, S6, S7 | Every copy of Mailgun's DKIM verdict must say pass; invitation subject fixed and the sender named by first name only; postal address on personal emails; Next.js 15.5.29. | S1, S4, S5 and S2(b) change sign-up, access or data rules: left for the owner. |
+| S5-1 to S5-17 | Focus outline; field hairline at 3:1; real piano keys; hero veil (5.5:1); fluid heatmap; stronger dark card edge; neutral booking days; neutral count badges; Settings menu pressed with orange text and Reconnect a button; narrow shelf fade; time kept on one line; badges in one row; exercise chips like the tabs; practiced days in the text colour; real tab counts; the practice gate names the scale with Back; old espresso and cream replaced. | Palette and neumorphism kept; only edges, contrast and accent use changed. |
+| A5-1 to A5-6, A5-8 to A5-19 | Picked chip date readable; black labels on orange become the white ink; past classes say Over; tiles follow their container; menu rows flat; disabled main buttons flat; the Show select part of its pill; 1 Month bills numbered; ET on admin class times; pill rows fade both edges; a lane for the scroll buttons; Inbox source and status in one Show menu; square bars and no change figure on an empty period; work before the owner's Discord card; commit buttons right aligned; Group, not Family; long settings wrap; Lesson files. | A5-7 not changed: admin quiet buttons are plain text by the owner's decision of 2026-11-07. A5-10 left the calendar picker's time chips without "ET" (too narrow); its heading says Eastern. A5-20 owner decision. |
+| P5-1 to P5-10, P5-13, P5-14, P5-16 to P5-18 | ET on every short class time (`formatEtShort`, parent mode, the booking rows); public pages on the new ramp and "cream" text now Mellow White; offline and maintenance pages on the new palette with a white label on orange (cache `bnp-offline-v5`); the pay sheet's "Ask us" opens Atom; the parent's cancel confirms with a sentence and Keep it; one Back on verify and reset; register checks name and email on leaving the field and shows a cross for a mismatch; Review says what is missing, chosen chips ringed, open times first; the demo label in the readable orange; Forgot? after the password field; FAQ rows clear the back-to-top button; "One bill at a time" instead of a second "No commitment"; a window's name only when it names the class's day; plain figures in the static review; auth layout comment. | P5-11 is the owner's own words on the home page: offered as a suggestion, not changed. P5-12 needs the two photos downloaded into `public/marketing` (the sandbox cannot reach Unsplash): later. P5-15 not reproduced: the next class's More holds Move, support and Skip; Add to calendar appears once. |
+
+After the fixes: axe (WCAG 2.2 AA) is clean on Home, Streak, Practice, Lessons, Settings, Plans, the admin Overview, Inbox, Today, Payments,
+Parent mode, Log in, Create account and the public home, in both themes (the public home's scroll-reveal words now start at 72%, not 55%,
+3.08:1 before). The Streak heatmap shows 12 weeks where its column is narrow (phones and 1024) and six months at 768 and from 1280.
+

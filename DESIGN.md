@@ -5,20 +5,21 @@ The rules every screen follows. Tokens live in `src/app/globals.css` (the `@them
 never a raw hex, px size or font name.
 
 ```text
-Feeling:  a calm, flat, warm practice studio: cream linen, espresso and one burnt orange. Content first, chrome quiet.
+Feeling:  a calm, soft-relief practice studio: black, white and one burnt orange, neumorphic. Content first, chrome quiet.
 Type:     Baloo 2 for page titles only. Inside the app everything else is the system font (SF Pro on Apple devices),
           labels in sentence case; the public pages use Sora. JetBrains Mono for keys and codes.
           Six steps: caption 12 · small 13 · body 16 · title 20 · headline 24 · hero 28 to 44 (fluid), plus one big figure for counters.
           Weights: 400 text, 500 labels, 600 titles and buttons. Tabular numbers everywhere in the app.
-Colour:   three colours, 60 / 30 / 10: Cream Linen, Espresso Bean, Burnt Orange. Dark (Espresso): ground #241C18, cards one solid
-          step lighter (#2F2520). Light (Linen): ground #EFE8DC, cards #FAF6EE. An 11-step warm ramp (slate-50 … slate-950).
-          One accent, Burnt Orange #E8641E (signal), meaning "your next step" or "tap this": at most 3 per screen.
+Colour:   three colours, 65 / 25 / 10 (2026-11-30): Space Black #000000, Mellow White #FEFFFA, Burnt Orange #D23A00. Dark: ground
+          #000000, surfaces #0C0C0C, white text. Light: ground and surfaces #FEFFFA, black text. An 11-step ramp (slate-50 … slate-950).
+          One accent, Burnt Orange #D23A00 (signal), meaning "your next step" or "tap this": at most 3 per screen.
           States: success (emerald), warning (amber-300), danger (a crimson red, clearly apart from the orange).
 Shape:    soft. 8 small controls and chips · 12 buttons' boxes, fields and rows · 16 cards · 24 sheets.
           Buttons and filter chips are full pills. No other radius.
-Depth:    cards are a solid fill with no border or shadow. Buttons are raised (the `liquid` fill with a soft shadow, decided
-          2026-11-05 in the revamp): they lift on hover, and press IN and dip to 0.97 while held. Things that float over the
-          page (menus, dialogs, sheets, the dock and the top bar) get the one floating shadow.
+Depth:    neumorphic (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism"). Every surface is the
+          page's own colour shaped by light from the top left and shade to the bottom right: cards, panels, menus, the dock and the
+          bars are raised; fields, wells, the navbar's selector and a held button are pressed in. Nothing blurs, nothing is
+          see-through, nothing bends light, no photo behind the screens.
 ```
 
 ## Type
@@ -39,42 +40,38 @@ Marketing pages may use larger display sizes for their hero only.
 
 ## Colour roles
 
-Updated 2026-11-28 to the palette the owner chose on 2026-11-12 (this section still described the older Linen and Espresso one). Values
-are the tokens in `src/app/globals.css` and `src/app/themes.css`; those files win if this table drifts.
+Updated 2026-11-30 to the owner's black, white and burnt orange palette (65 / 25 / 10). Values are the tokens in
+`src/app/globals.css` and `src/app/themes.css`; those files win if this table drifts.
 
-The dark theme (id `ink`, the default) is pitch black with warm near-black cards and cream text; the light theme (id `paper`) is a gray
-page with white cards and near-black text. There is ONE accent, Burnt Orange `#E8641E`, and it means "the next thing to do": the primary
-button, the current tab, progress the person is making. It is never a status and never a count.
+The dark theme (id `ink`, the default) is 65% Space Black, 25% Mellow White, 10% orange; the light theme (id `paper`) is the same turned
+over. There is ONE accent, Burnt Orange `#D23A00`, and it means "the next thing to do": the primary button, the current tab, progress the
+person is making. It is never a status and never a count.
 
 | Role | Class | Paper (light) | Ink (dark) |
 |---|---|---|---|
-| Page | `bg-ground`, `bg-slate-950` | `#EBEBEF` | `#000000` |
-| Card | `bg-neu-base` (via `Card`) | `#FFFFFF` | `#14110F` |
-| Card inside a card, hover | `bg-neu-lift` | `#FFFFFF` | `#201C19` |
-| Text | `text-slate-50` | `#1A150F` | `#FAF6EE` |
-| Secondary text | `text-slate-300` / `text-slate-400` | `#3A342D` / `#443D35` | `#CFC5B6` / `#BAAE9F` |
-| Labels and meta | `text-slate-500` (never below it for text) | `#50483F` | `#AA9E8F` |
-| Accent fill | `bg-signal` + `text-signal-ink` | `#E8641E` + `#1A140E` | the same |
-| Accent text | `text-signal-fg` | `#9C3612` | `#F4884A` |
+| Page | `bg-ground`, `bg-slate-950` | `#FEFFFA` | `#000000` |
+| Surface (raised) | `bg-neu-base` + `shadow-raised-*` | `#FEFFFA` | `#0C0C0C` |
+| Field, well (pressed) | `shadow-pressed-*` | `#FEFFFA` | `#0C0C0C` |
+| Text | `text-slate-50` | `#000000` | `#FEFFFA` |
+| Secondary text | `text-slate-300` / `text-slate-400` | `#323230` / `#40403D` | `#C8C9C4` / `#B2B3AE` |
+| Labels and meta | `text-slate-500` (never below `slate-600` for text) | `#4E4E4B` | `#A0A19C` |
+| Accent fill | `bg-signal` + `text-signal-ink` | `#D23A00` + `#FEFFFA` | the same |
+| Accent text | `text-signal-fg` | `#AA2E00` | `#F8632D` |
 | Warning ("check this") | `text-yellow-300` | `#854D0E` | `#FDE047` |
 | Danger (late, failed) | `text-red-400`, `bg-red-500` + white | `#B32318`, `#C2321F` | `#F87171`, `#DC2626` |
 | Success | `text-emerald-400` | `#1F7A45` | `#4ADE80` |
-| A count of things waiting | `CountBadge` (`bg-slate-50/12 text-slate-100`) | cream chip | cream chip |
+| A count of things waiting | `CountBadge` (`bg-slate-50/12 text-slate-100`) | grey chip | grey chip |
 
-`amber-*` is the accent's own ramp (peach in the dark theme), so it reads as orange: do not use it for warnings in new code; use
-`yellow-*` (admin screens were moved over on 2026-11-28).
+`amber-*` is the accent's own ramp, so it reads as orange: do not use it for warnings in new code; use `yellow-*`.
 
-Rules that follow from the orange's lightness:
+Rules that follow from the orange:
 
-- **The label on an orange fill is espresso** (`text-signal-ink`, 5.0:1). Cream on `#E8641E` is 3.1:1 and white 3.3:1, so neither is ever
-  the label; globals.css turns a stray `text-white` / `text-slate-950` / `text-black` on `bg-signal` into the ink.
-- **Orange text is `text-signal-fg`**, never the accent itself: the accent is about 3:1 on cream and under 4.5:1 on a brown card.
+- **The label on an orange fill is Mellow White** (`text-signal-ink`, 4.8:1, APCA Lc 77). Black on `#D23A00` is only 4.3:1 (Lc 32).
+- **Orange text is `text-signal-fg`**, never the accent itself: `#D23A00` is 4.3:1 on black.
 - **Red is a true red and warnings are yellow**, so neither a late bill nor a warning reads as "tap this" orange.
-- `white` and `black` in Tailwind classes are a cream white (`#FFFCF7`) and an espresso black (`#140E0B`).
 - The roadmap artwork gradients (`ROADMAP_ARTWORKS`), the drawn piano keys and fretboard, photos and logo files keep their own colours.
 
-Contrast: every text token above is 4.5:1 or better on its page and its card in both themes (checked with axe on the admin pages,
-2026-11-28); the orange fill is identified by its espresso label (5.0:1), never by its edge alone.
+Checked with the charles-color-analysis skill (`color.py palette` and `contrast`, 2026-11-30).
 
 ## Times
 

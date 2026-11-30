@@ -31,7 +31,7 @@ function formatUsdShort(cents: number) {
   return dollars >= 10_000 ? `$${(dollars / 1000).toFixed(1).replace(/\.0$/, "")}k` : `$${dollars.toLocaleString("en-US")}`;
 }
 
-const timeEt = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+const timeEt = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " ET";
 
 /** A titled group of rows in one quiet card (DESIGN.md, "Band, sheet and tiles" rule 6): no outline, hairlines between the rows. */
 // These panels hold links only (no menus), so clipping the rows' hover tint to the card's corners is safe.
@@ -74,7 +74,9 @@ function MiniBars({ values, label }: { values: number[]; label: string }) {
       {values.map((v, i) => (
         <span
           key={i}
-          className={cn("block flex-1 rounded-sm", i === at ? "bg-slate-200" : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
+          // Square-ish bars (2px corners): with the larger radius the tallest past bar read as a selected knob (audit A5-14). The current
+          // period is the bright one only once it has money; an empty one stays a faint stub like any other empty period.
+          className={cn("block flex-1 rounded-[2px]", i === at && v > 0 ? "bg-slate-200" : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
           style={{ height: `${Math.max(12, Math.round((v / max) * 100))}%` }}
         />
       ))}

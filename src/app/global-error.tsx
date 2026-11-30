@@ -42,7 +42,7 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           background: "#000000",
-          color: "#FAF6EE",
+          color: "#FEFFFA",
           fontFamily:
             "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
           padding: "24px",
@@ -59,7 +59,7 @@ export default function GlobalError({
               // call-to-action. The reload button below is the one real CTA
               // on this page, so it's the one thing here that keeps the
               // accent color.
-              color: "#FAF6EE",
+              color: "#FEFFFA",
               fontWeight: 600,
             }}
           >
@@ -100,8 +100,8 @@ export default function GlobalError({
               // Neutral, not accent, the "premium black and white" pass
               // now covers real CTAs too, so nothing in the app fills a
               // button with the accent gradient anymore.
-              background: "#FAF6EE",
-              color: "#241C18",
+              background: "#FEFFFA",
+              color: "#000000",
               padding: "11px 22px",
               fontSize: 14,
               fontWeight: 600,

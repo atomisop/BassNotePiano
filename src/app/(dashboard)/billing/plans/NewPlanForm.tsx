@@ -20,7 +20,6 @@ import { Tabs } from "@/components/ui/Tabs";
 import { tierLook, tierVars } from "@/components/marketing/PaymentPlanTierGrid";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
-import { RollingNumber } from "@/components/ui/RollingNumber";
 import { cn } from "@/lib/utils";
 
 const TERM_OPTIONS: { value: PaymentPlanTerm; label: string }[] = [
@@ -698,7 +697,7 @@ export function NewPlanForm({
                 );
               })
             : timeLine && <Row label={isFamily ? "Your weekly time" : "Weekly time"}>{timeLine}</Row>}
-          <Row label={isFamily ? "Each person, every 28 days" : "Every 28 days"}>{free ? "Covered by your scholarship" : <RollingNumber text={usd(totals.perPaymentCents)} />}</Row>
+          <Row label={isFamily ? "Each person, every 28 days" : "Every 28 days"}>{free ? "Covered by your scholarship" : usd(totals.perPaymentCents)}</Row>
           {sharesDiffer &&
             personLabels.map((label, idx) => (
               <Row key={`${label}-${idx}`} label={label}>
@@ -715,10 +714,10 @@ export function NewPlanForm({
           </Row>
           <div className="flex items-center justify-between border-t border-ink/10 pt-2 text-body font-semibold text-slate-50">
             <span>{isFamily ? `First payment, all ${totals.people}` : "Due now"}</span>
-            {free || freeGroup ? "Nothing to pay" : <RollingNumber text={usd(totals.firstPaymentCents)} />}
+            {free || freeGroup ? "Nothing to pay" : usd(totals.firstPaymentCents)}
           </div>
           {totals.payments > 1 && !free && !freeGroup && (
-            <Row label={isFamily ? "Whole plan, everyone" : "Whole plan"}><RollingNumber text={usd(totals.allPeopleTermCents)} /></Row>
+            <Row label={isFamily ? "Whole plan, everyone" : "Whole plan"}>{usd(totals.allPeopleTermCents)}</Row>
           )}
         </dl>
 

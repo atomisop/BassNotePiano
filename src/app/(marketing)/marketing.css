@@ -32,31 +32,30 @@
 
 [data-surface="marketing"] {
   /* ---- Neutral ramp: ground ↔ text -----------------------------------
-     The Espresso ramp, matching `[data-theme="ink"]` in themes.css exactly:
-     cream text on a deep espresso ground (black became espresso, 2026-11-11).
-     Contrast ratios below are measured against the ground (--c-s-950). */
-  --c-s-50: 250 246 238;    /* headings            15.5:1 */
-  --c-s-100: 239 232 220;   /* strong body         13.8:1, Cream Linen */
-  --c-s-200: 224 215 201;   /* body copy           11.8:1 */
-  --c-s-300: 207 197 182;   /* secondary body       9.8:1 */
-  --c-s-400: 186 174 159;   /* de-emphasised        7.7:1 */
-  --c-s-500: 170 158 143;   /* mono labels          6.4:1 */
-  --c-s-600: 154 141 128;   /* disabled             5.2:1 */
-  --c-s-700: 66 60 54;      /* hairlines, rules */
-  --c-s-800: 38 34 30;      /* raised surface */
-  --c-s-900: 16 14 12;      /* recessed surface */
-  --c-s-950: 0 0 0;      /* the ground, deep espresso #241C18 */
+     The dark theme's ramp (2026-11-30, matching `[data-theme="ink"]` in themes.css exactly): Mellow White text on Space Black. Contrast
+     ratios are against the ground (--c-s-950). */
+  --c-s-50: 254 255 250;    /* headings, Mellow White  20.9:1 */
+  --c-s-100: 238 239 234;   /* strong body */
+  --c-s-200: 220 221 216;   /* body copy */
+  --c-s-300: 200 201 196;   /* secondary body */
+  --c-s-400: 178 179 174;   /* de-emphasised */
+  --c-s-500: 160 161 156;   /* mono labels           8.4:1 */
+  --c-s-600: 140 141 136;   /* disabled              6.6:1 */
+  --c-s-700: 62 62 60;      /* hairlines, rules */
+  --c-s-800: 34 34 33;      /* raised surface */
+  --c-s-900: 14 14 13;      /* recessed surface */
+  --c-s-950: 0 0 0;         /* the ground, Space Black */
 
   /* ---- Accent ramp: Burnt Orange ----------------------------------------
      Same values as `[data-mode="dark"]` in themes.css (amber became burnt
-     orange, #E8641E). `.btn-primary` still reads `--primary` (neutral,
+     orange, #D23A00). `.btn-primary` still reads `--primary` (neutral,
      untouched); selection states, badges, and the hero's own accent read
      this ramp. */
-  --c-a-100: 255 236 222;
-  --c-a-200: 252 211 184;
-  --c-a-300: 245 164 114;
-  --c-a-400: 232 100 30;    /* #E8641E */
-  --c-a-500: 204 82 20;
+  --c-a-100: 255 230 214;
+  --c-a-200: 255 196 160;
+  --c-a-300: 246 140 88;
+  --c-a-400: 210 58 0;    /* #D23A00 */
+  --c-a-500: 180 48 0;
 
   /* ---- The scrim rule -------------------------------------------------
      Ratios above are against the bare ground. The homepage's real backdrop

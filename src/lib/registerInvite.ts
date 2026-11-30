@@ -15,17 +15,31 @@ const RESEND_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 /** Why they are asked: "classes" (a family plan or booking together, the default) or "parent" (a parent who wants to link to them). */
 export type RegisterInvitePurpose = "classes" | "parent";
 
-/** The invitation's words. A parent's says what accepting means; the account is made with the invited address so the request can find it. */
+/**
+ * The sender as the invitation names them: the first word of their name, letters only, at most 24 characters. The name on an account is free
+ * text (up to 120 characters), and this email goes out under the studio's name, so a "name" like "Security alert: verify at evil.example"
+ * must never reach the inbox as the studio's words (security audit S3, 2026-11-30).
+ */
+export function inviteSenderName(name: string | null | undefined): string {
+  const first = (name ?? "").trim().split(/\s+/)[0] ?? "";
+  const clean = first.replace(/[^\p{L}'-]/gu, "").slice(0, 24);
+  return clean.length >= 2 ? clean : "A student";
+}
+
+/**
+ * The invitation's words. A parent's says what accepting means; the account is made with the invited address so the request can find it.
+ * The subject is fixed and never carries the sender's name.
+ */
 export function registerInviteText(who: string, purpose: RegisterInvitePurpose): { subject: string; body: string; label: string } {
   if (purpose === "parent") {
     return {
-      subject: `${who} invited you to Bass Note Piano`,
+      subject: "You are invited to Bass Note Piano",
       body: `${who} would like to be your parent account at Bass Note Piano, to help with your classes. Create an account with this email address and you will be asked to accept. Nothing is shared unless you say yes.`,
       label: "Create your account",
     };
   }
   return {
-    subject: `${who} invited you to Bass Note Piano`,
+    subject: "You are invited to Bass Note Piano",
     body: `${who} would like you in their classes at Bass Note Piano. Create an account with this email address and they can add you.`,
     label: "Create your account",
   };
@@ -63,7 +77,7 @@ export async function sendRegisterInvite(senderId: string, rawEmail: string, opt
       });
     } else {
       const code = await ensureReferralCode(senderId);
-      const who = sender.name?.trim() || "Someone";
+      const who = inviteSenderName(sender.name);
       const text = registerInviteText(who, opts.purpose ?? "classes");
       await sendPersonalEmail(email, text.subject, text.body, {
         link: { label: text.label, url: getAppUrl(`/register?ref=${encodeURIComponent(code)}&email=${encodeURIComponent(email)}`) },

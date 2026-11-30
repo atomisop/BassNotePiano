@@ -60,9 +60,10 @@ export type LiquidNavbarProps = {
   ariaLabel?: string
   /** app addition: no glass, water or drop, and no animation loop */
   plain?: boolean
-  /** app addition: "water" is the original WebGL drop; "frost" a plain frosted capsule and "signal" a burnt orange one (no WebGL, no
+  /** app addition: "neu" is the neumorphic pill (a raised pill of the page's own colour, the selector pressed into it; no glass at all).
+   *  "water" is the original WebGL drop; "frost" a plain frosted capsule and "signal" a burnt orange one (no WebGL, no
    *  refraction: the shader's own copy of the pill read as a second shape under it). The capsule still stretches toward the next item. */
-  selector?: "water" | "frost" | "signal"
+  selector?: "water" | "frost" | "signal" | "neu"
   /** app addition, capsule selectors only: the capsule bends the light behind it (the icons and the bar) at its rim, with no colour
    *  fringe and no blur, and the pill bends the page behind its own rim and stays frosted (lib/liquidGlass with chroma 0). Real bending
    *  in Chrome, Edge and Android; elsewhere a clear capsule on a frosted pill. */
@@ -175,6 +176,15 @@ const NIMBUS_CSS = `
   box-shadow:inset 0 1px 0 rgba(255,200,160,.25),inset 0 0 0 1px rgba(232,100,30,.4)}
 .nimbus-nav[data-selector="signal"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#F08A4B}
 .nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#B84A12}
+/* app addition: the neumorphic pill (selector="neu", 2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism").
+   The pill is raised out of the page in the page's own colour, the selector is pressed into it, and the current item's icon is the accent.
+   Nothing blurs, nothing bends. The colours come from the app's own tokens (globals.css). */
+.nimbus-nav[data-selector="neu"]{--n-fg:rgb(var(--c-s-50));--n-fg-soft:rgb(var(--c-s-400))}
+.nimbus-nav[data-selector="neu"] .nimbus-glass{background:rgb(var(--neu-base))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:var(--neu-raised-mid)!important}
+.nimbus-nav[data-selector="neu"] .nimbus-drop{background:rgb(var(--neu-base))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:var(--neu-pressed-mid)!important;z-index:-1}
+.nimbus-nav[data-selector="neu"] .nimbus-item[aria-current]:not([aria-current="false"]){color:rgb(var(--signal-fg))}
 .nimbus-nav[data-plain]{padding:0;gap:inherit;isolation:auto;font-family:inherit;user-select:auto}
 .nimbus-nav[data-plain] .nimbus-glass,.nimbus-nav[data-plain] .nimbus-water,.nimbus-nav[data-plain] .nimbus-drop{display:none!important}
 .nimbus-nav[data-plain] .nimbus-item{height:auto;padding:0;color:inherit}

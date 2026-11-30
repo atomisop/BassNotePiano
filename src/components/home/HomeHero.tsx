@@ -26,10 +26,14 @@ export function HomeHero({
 }) {
   const a = artworkColors(artwork);
   return (
-    <section className="color-tile relative overflow-hidden rounded-sheet text-white" style={{ background: `linear-gradient(180deg, ${a.from} 0%, ${a.via} 48%, ${a.to} 100%)` }}>
+    <section className="color-tile relative overflow-hidden rounded-sheet text-white" style={{
+        // A soft dark veil over the top half keeps the white eyebrow and title at 4.5:1 or better on the lightest artwork (audit S5-4: the warm
+        // artwork's top, #E17B49, was 2.94:1). The artwork's own colours are unchanged underneath.
+        background: `linear-gradient(180deg, rgb(0 0 0 / 0.3) 0%, rgb(0 0 0 / 0.12) 45%, rgb(0 0 0 / 0) 70%), linear-gradient(180deg, ${a.from} 0%, ${a.via} 48%, ${a.to} 100%)`,
+      }}>
       <RoadmapKeys />
       <div className="relative flex min-h-[17rem] flex-col p-6 md:min-h-[22rem] md:p-8">
-        <p className="text-small font-medium text-white/80">{eyebrow}</p>
+        <p className="text-small font-medium text-white">{eyebrow}</p>
         {/* The one biggest line on Home at every width (the greeting above it is a step smaller). */}
         <h2 className="mt-2 max-w-xl text-hero font-bold leading-tight text-balance">{title}</h2>
         {detail && <p className="mt-2 line-clamp-3 max-w-xl text-body text-white/80">{detail}</p>}

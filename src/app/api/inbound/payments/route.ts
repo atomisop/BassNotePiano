@@ -4,7 +4,7 @@ import { consumeRateLimit, RateLimitError } from "@/lib/rateLimit";
 import { ingestInboundEmail } from "@/lib/support";
 import { reportError } from "@/lib/reportError";
 import { ingestPaymentEmail, isAllowedSender, holdUnverifiedPaymentEmail } from "@/lib/paymentEmail";
-import { checkForwardedBankMail, emailBodyText, isPaymentInboxRecipient, normalizeMessageId } from "@/lib/paymentInbound";
+import { checkForwardedBankMail, emailBodyText, mailgunDkimVerdict, isPaymentInboxRecipient, normalizeMessageId } from "@/lib/paymentInbound";
 import { isAutomatedMail, parseMessageHeaders, parseMessageIds, parseSender, verifyMailgunSignature } from "@/lib/inboundEmail";
 
 export const dynamic = "force-dynamic";
@@ -73,8 +73,9 @@ export async function POST(req: Request) {
     const messageId = normalizeMessageId(headers.get("message-id") ?? field("Message-Id"));
     if (!messageId) return NextResponse.json({ outcome: "ignored", reason: "no message id" });
 
-    // The verdict is normally a message header; some routes post it as a form field instead.
-    const dkimResult = headers.get("x-mailgun-dkim-check-result") ?? (field("X-Mailgun-Dkim-Check-Result") || field("x-mailgun-dkim-check-result") || undefined);
+    // The verdict is normally a message header; some routes post it as a form field instead. Every copy from both places is read, and it
+    // is a pass only when all of them say so (a sender-written header can never outvote Mailgun's own field).
+    const dkimResult = mailgunDkimVerdict(headers.get("x-mailgun-dkim-check-result"), field("X-Mailgun-Dkim-Check-Result"), field("x-mailgun-dkim-check-result"));
     const check = checkForwardedBankMail({ fromEmail: sender.email, dkimResult, rawHeaders });
     if (!check.ok && check.soft) {
       // No verdict from Mailgun, but the bank's own signature is on the message and Gmail saw it pass: read it like a verified email, and leave

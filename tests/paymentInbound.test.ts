@@ -62,3 +62,17 @@ describe("message ids and bodies", () => {
     expect(emailBodyText("", "<style>p{}</style><p>The $199.99 sent to you by Jo&nbsp;Doe</p><br>Note: BNP-ABCDE")).toBe("The $199.99 sent to you by Jo Doe\nNote: BNP-ABCDE");
   });
 });
+
+describe("mailgunDkimVerdict: every copy must say pass", () => {
+  it("a forged Pass in the message never beats Mailgun's own Fail field", async () => {
+    const { mailgunDkimVerdict } = await import("@/lib/paymentInbound");
+    expect(mailgunDkimVerdict("Pass", "Fail", "")).toBe("Fail");
+    expect(mailgunDkimVerdict("Pass\nFail")).toBe("Fail");
+  });
+  it("passes only when every copy agrees, and is undefined with no copy", async () => {
+    const { mailgunDkimVerdict } = await import("@/lib/paymentInbound");
+    expect(mailgunDkimVerdict("Pass", "Pass", "")).toBe("Pass");
+    expect(mailgunDkimVerdict(undefined, "pass")).toBe("Pass");
+    expect(mailgunDkimVerdict(undefined, "", undefined)).toBeUndefined();
+  });
+});

@@ -7,7 +7,6 @@ import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { SlideOverPanel } from "@/components/layout/SlideOverPanel";
 import { AppearanceTiles } from "@/components/theme/AppearanceTiles";
-import { SolidSurfacesSwitch } from "@/components/theme/SolidSurfacesSwitch";
 import { LeaderboardPrivacySwitch } from "@/components/home/LeaderboardPrivacySwitch";
 import { ManageSubscriptions, type ActivePlanInfo } from "@/components/account/ManageSubscriptions";
 import { PausePlanCard } from "@/components/account/PausePlanCard";
@@ -131,7 +130,8 @@ function TabIcon({ icon: Icon, className = "h-[18px] w-[18px] shrink-0" }: { ico
 const NAV_ROW =
   "tap relative z-10 flex items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-small font-medium text-slate-400 transition hover:bg-neu-lift hover:text-slate-100";
 // The open section is drawn over the sliding orange pill (SlidingPill), so the row itself only changes its text colour.
-const NAV_ROW_ACTIVE = "tap relative z-10 flex items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-small font-medium text-signal-ink";
+// The current section is pressed in with orange text, not a second orange fill beside the sidebar's (audit S5-9).
+const NAV_ROW_ACTIVE = "tap relative z-10 flex items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-small font-semibold text-signal-fg";
 
 function ShopLink({ back }: { back: string }) {
   return (
@@ -200,7 +200,7 @@ function DesktopSettingsNav({ activeTab, onSelect }: { activeTab: TabId; onSelec
   const rect = useActiveRect(navRef, [activeTab]);
   return (
     <nav ref={navRef} className={`sticky top-6 hidden w-56 shrink-0 flex-col gap-1 self-start p-2 lg:flex ${SETTINGS_CARD}`}>
-      <SlidingPill rect={rect} radius={12} />
+      <SlidingPill rect={rect} radius={12} tone="pressed" />
       {groupedTabs().map((group, i) => (
         <div key={group.category}>
           <CategoryHeading category={group.category} isFirst={i === 0} />
@@ -211,7 +211,7 @@ function DesktopSettingsNav({ activeTab, onSelect }: { activeTab: TabId; onSelec
                 type="button"
                 onClick={() => onSelect(tab.id)}
                 aria-current={activeTab === tab.id ? "page" : undefined}
-                className={activeTab === tab.id ? `${NAV_ROW_ACTIVE} ${rect ? "" : "bg-signal"}` : NAV_ROW}
+                className={activeTab === tab.id ? `${NAV_ROW_ACTIVE} ${rect ? "" : "bg-neu-base shadow-pressed-low"}` : NAV_ROW}
               >
                 <TabIcon icon={tab.icon} />
                 {tab.label}
@@ -353,7 +353,7 @@ function DiscordAccountCard({ username }: { username: string | null }) {
   return (
     <SectionCard title="Discord" value={username ? <>Connected as <span className="font-medium text-slate-100">{username}</span></> : "Not connected"}>
       <div className="flex flex-wrap gap-2">
-        <DiscordConnectLink className={buttonVariants({ variant: username ? "ghost" : "primary", size: "sm", className: username ? "-ml-2" : undefined })}>
+        <DiscordConnectLink className={buttonVariants({ variant: username ? "secondary" : "primary", size: "sm" })}>
           {username ? "Reconnect" : "Connect Discord"}
         </DiscordConnectLink>
         {username && (
@@ -507,9 +507,6 @@ function AppearanceSection() {
       <h2 className="text-title text-slate-50 font-semibold">Appearance</h2>
       <div className="mt-6 max-w-md">
         <AppearanceTiles />
-        <div className="mt-6">
-          <SolidSurfacesSwitch />
-        </div>
       </div>
     </section>
   );

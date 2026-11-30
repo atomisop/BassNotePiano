@@ -122,7 +122,8 @@ function describePayment(payment: PendingZellePayment): { eyebrow: string; title
   if (payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlan) {
     return {
       eyebrow: describePaymentPlan(payment.paymentPlan.cadence, payment.paymentPlan.term),
-      title: `Installment ${payment.installmentNumber ?? "?"} of ${payment.paymentPlan.termMonths}`,
+      // A 1 Month plan has no total, so its bills are just numbered (audit A5-9: "Installment 3 of 1").
+      title: payment.paymentPlan.termMonths > 1 ? `Installment ${payment.installmentNumber ?? "?"} of ${payment.paymentPlan.termMonths}` : `Bill ${payment.installmentNumber ?? "?"}`,
     };
   }
   // Legacy Pay-As-You-Go row from before per-scale purchase was retired.

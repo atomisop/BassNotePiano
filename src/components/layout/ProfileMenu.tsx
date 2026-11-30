@@ -120,7 +120,7 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
         {isOwner && <OwnerStarBadge />}
         {appExtras && phoneBadge > 0 && (
           // Phones only: the bell and the attendance button are in this menu there, so their counts show on the picture.
-          <span aria-hidden data-char={phoneBadge > 9 ? "9+" : String(phoneBadge)} className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-signal px-1 text-small font-bold text-slate-950 after:content-[attr(data-char)] md:hidden" />
+          <span aria-hidden data-char={phoneBadge > 9 ? "9+" : String(phoneBadge)} className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-50 px-1 text-small font-bold text-slate-950 after:content-[attr(data-char)] md:hidden" />
         )}
       </button>
 
@@ -242,7 +242,7 @@ const ROW = "tap press-soft flex w-full items-center gap-2.5 rounded-lg px-2.5 p
 
 function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
-  return <span className="ml-auto flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-signal px-1 text-small font-bold text-slate-950">{count > 9 ? "9+" : count}</span>;
+  return <span className="ml-auto flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-50 px-1 text-small font-bold text-slate-950">{count > 9 ? "9+" : count}</span>;
 }
 
 function MenuAction({ icon, label, count = 0, onClick }: { icon: React.ReactNode; label: string; count?: number; onClick: () => void }) {

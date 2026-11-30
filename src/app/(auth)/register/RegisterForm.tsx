@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { CheckIcon } from "@/components/ui/icons";
+import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { fieldInvalid, fieldLabel } from "@/lib/form-styles";
 import { useErrorShake } from "@/lib/useErrorShake";
@@ -24,6 +24,8 @@ import { AuthGlassCard } from "@/components/auth/AuthGlassCard";
 import { AuthHeading } from "@/components/auth/AuthHeading";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { readSignupDraft, saveSignupClaim, saveSignupDraft } from "@/lib/signupDraft";
+
+const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const cardVariants = {
   hidden: { opacity: 0, y: 20, scale: 0.97 },
@@ -68,6 +70,9 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
+  // A field is checked when the person leaves it, in plain words beside it (audit P5-7: a one-word name and a malformed email said nothing).
+  const [nameLeft, setNameLeft] = useState(false);
+  const [emailLeft, setEmailLeft] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -176,7 +181,13 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
+            onBlur={() => setNameLeft(true)}
+            aria-invalid={nameLeft && name.trim().length > 0 && !hasFirstAndLastName(name)}
+            aria-describedby={nameLeft && name.trim().length > 0 && !hasFirstAndLastName(name) ? "name-check" : undefined}
           />
+          {nameLeft && name.trim().length > 0 && !hasFirstAndLastName(name) && (
+            <p id="name-check" className="mt-1.5 text-small text-red-400">{FULL_NAME_MESSAGE}</p>
+          )}
         </div>
         <div>
           <Label htmlFor="email" className={fieldLabel}>
@@ -190,7 +201,13 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setEmailLeft(true)}
+            aria-invalid={emailLeft && email.trim().length > 0 && !LOOKS_LIKE_EMAIL.test(email.trim())}
+            aria-describedby={emailLeft && email.trim().length > 0 && !LOOKS_LIKE_EMAIL.test(email.trim()) ? "email-check" : undefined}
           />
+          {emailLeft && email.trim().length > 0 && !LOOKS_LIKE_EMAIL.test(email.trim()) && (
+            <p id="email-check" className="mt-1.5 text-small text-red-400">Enter an email address like name@example.com.</p>
+          )}
           <EmailTypoHint value={email} onFix={setEmail} />
         </div>
         <div>
@@ -238,7 +255,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
           />
           {confirmPassword.length > 0 && (
             <p className={`mt-1.5 flex items-center gap-1.5 text-small ${password === confirmPassword ? "text-slate-50" : "text-slate-500"}`}>
-              <CheckIcon size={11} className={password === confirmPassword ? "opacity-100" : "opacity-30"} />
+              {password === confirmPassword ? <CheckIcon size={11} /> : <XIcon size={11} className="opacity-60" />}
               {password === confirmPassword ? "Passwords match" : "Passwords don't match yet"}
             </p>
           )}

@@ -93,7 +93,7 @@ export const creditsLabel = (n: number) => creditsLabelFromStored(n);
 export const weekStartMs = (occurrenceDateMs: number) => weekRangeForOccurrence(new Date(occurrenceDateMs)).start.getTime();
 
 export function formatOccurrenceTime(iso: string) {
-  return new Date(iso).toLocaleTimeString(viewerLocale(), { hour: "numeric", minute: "2-digit", timeZone: viewerZone() });
+  return `${new Date(iso).toLocaleTimeString(viewerLocale(), { hour: "numeric", minute: "2-digit", timeZone: viewerZone() })} ET`;
 }
 
 /**
@@ -196,7 +196,7 @@ export function BookingCard({
           <p className={`text-body font-semibold tabular-nums ${scheduled ? "text-slate-50" : "text-slate-300"}`}>
             {start.toLocaleDateString(viewerLocale(), { weekday: "short", month: "short", day: "numeric", timeZone: viewerZone() })}
             <span aria-hidden className="text-slate-500"> · </span>
-            {start.toLocaleTimeString(viewerLocale(), { hour: "numeric", minute: "2-digit", timeZone: viewerZone() })}
+            {formatOccurrenceTime(b.scheduledAt)}
           </p>
           <Meta
             className="mt-0.5"

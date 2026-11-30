@@ -20,7 +20,7 @@ export const fieldClass = "min-h-11 w-full min-w-0 rounded-xl bg-neu-base px-3.5
 /** Monday first, the way people think of a school week. */
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-const etClock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+const etClock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " ET";
 const etHHmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /**

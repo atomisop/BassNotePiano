@@ -77,6 +77,19 @@ export function gmailSawBankSignature(rawHeaders: string | null | undefined, fro
   return false;
 }
 
+/**
+ * Mailgun's DKIM verdict from every place it can arrive: its copies in `message-headers` (joined by a newline, see parseMessageHeaders) and
+ * the form field some routes post instead. A sender can write its own copy of the header into the message, so the verdict is "Pass" only
+ * when every copy found says pass; any other copy (Mailgun's real "Fail") wins, in either place and in either order. Undefined when there
+ * is no copy at all (the "no verdict" case the soft path reads).
+ */
+export function mailgunDkimVerdict(fromHeaders: string | undefined, ...formFields: (string | undefined)[]): string | undefined {
+  const values = [...(fromHeaders ?? "").split("\n"), ...formFields].map((v) => (v ?? "").trim()).filter(Boolean);
+  if (values.length === 0) return undefined;
+  if (values.every((v) => v.toLowerCase() === "pass")) return "Pass";
+  return values.find((v) => v.toLowerCase() !== "pass");
+}
+
 export interface ForwardCheck {
   ok: boolean;
   reason?: string;

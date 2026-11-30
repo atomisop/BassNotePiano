@@ -52,7 +52,7 @@ const TIER_LOOK: Record<"MONTHLY" | "TERM_3" | "TERM_6", { tag: string; solo: Lo
   TERM_6: {
     tag: "6 payments",
     // The featured card wears the one accent, Burnt Orange (it was purple, a second accent the design system does not have).
-    solo: { tint: "rgb(232 100 30)", accent: "rgb(244 136 74)", glow: "rgb(232 100 30)" },
+    solo: { tint: "rgb(210 58 0)", accent: "rgb(236 88 32)", glow: "rgb(210 58 0)" },
     family: { tint: "rgb(204 82 20)", accent: "rgb(250 160 110)", glow: "rgb(240 110 50)" },
   },
 };
@@ -168,7 +168,7 @@ export function PaymentPlanTierGrid({
           </>,
           "Each student's weekly time reserved",
           isMonthly ? (
-            "No commitment, pay every 28\u00a0days"
+            "One bill at a time" /* the badge already says "No commitment" and the price line "every 28 days" (audit P5-14) */
           ) : (
             <>
               Whole plan: <NumberTicker value={perStudentCents * rate.termMonths} format={formatUsd} /> per student, over{" "}
@@ -182,7 +182,7 @@ export function PaymentPlanTierGrid({
           </>,
           "Your weekly time reserved",
           isMonthly ? (
-            "No commitment, pay every 28\u00a0days"
+            "One bill at a time" /* the badge already says "No commitment" and the price line "every 28 days" (audit P5-14) */
           ) : perStudentCents === 0 ? (
             // A full scholarship: nothing is ever paid, so no "paid every 28 days" and no whole-plan total of $0.00.
             "Covered by your scholarship. Nothing to pay."

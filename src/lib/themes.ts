@@ -53,7 +53,7 @@ export const THEMES: ThemeMeta[] = [
     description: "Pitch black with cream text and burnt orange, with frosted-glass panels, the default look.",
     mode: "dark",
     source: "curated",
-    swatch: ["#000000", "#14110F", "#FAF6EE"],
+    swatch: ["#000000", "#14110F", "#FEFFFA"],
   },
 ];
 
@@ -149,7 +149,7 @@ export const THEME_BOOT_SCRIPT = `
 (function(){
   try {
     var d = document.documentElement;
-    if (localStorage.getItem('bnp-solid-surfaces') === 'on') d.setAttribute('data-solid-surfaces', 'on');
+    d.setAttribute('data-solid-surfaces', 'on');
     var loggedOutPaths = ${JSON.stringify(LOGGED_OUT_PATHS)};
     if (loggedOutPaths.indexOf(window.location.pathname) !== -1) {
       d.setAttribute('data-theme', '${LOGGED_OUT_THEME}');

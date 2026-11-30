@@ -1,28 +1,11 @@
-/** The "Solid surfaces" setting: every glass surface becomes opaque. Stored per device and read before first paint (THEME_BOOT_SCRIPT). */
-export const SOLID_SURFACES_STORAGE_KEY = "bnp-solid-surfaces";
+/**
+ * Every surface in the app is solid (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism"). The old "Solid
+ * surfaces" setting is gone because there is nothing left to switch: THEME_BOOT_SCRIPT sets this attribute on every page before first
+ * paint, and the CSS that keys on it keeps the last glass utilities opaque.
+ */
 export const SOLID_SURFACES_ATTRIBUTE = "data-solid-surfaces";
 
-export function readSolidSurfaces(): boolean {
-  try {
-    return localStorage.getItem(SOLID_SURFACES_STORAGE_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
-
-export function applySolidSurfaces(on: boolean): void {
-  const root = document.documentElement;
-  if (on) root.setAttribute(SOLID_SURFACES_ATTRIBUTE, "on");
-  else root.removeAttribute(SOLID_SURFACES_ATTRIBUTE);
-  try {
-    if (on) localStorage.setItem(SOLID_SURFACES_STORAGE_KEY, "on");
-    else localStorage.removeItem(SOLID_SURFACES_STORAGE_KEY);
-  } catch {
-    // Private windows can refuse storage; the setting then lasts for this page only.
-  }
-}
-
-/** True while Solid surfaces is on, for code that would otherwise build a lens. */
+/** Always true, for code that would otherwise build a glass lens (GlassLens, LoginGlass): no lens is ever built. */
 export function solidSurfacesOn(): boolean {
-  return typeof document !== "undefined" && document.documentElement.getAttribute(SOLID_SURFACES_ATTRIBUTE) === "on";
+  return true;
 }

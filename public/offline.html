@@ -10,18 +10,18 @@
     <style>
       :root {
         --ground: #000000;
-        --text: #faf6ee;
-        --muted: #baae9f;
-        --accent: rgb(232 100 30);
+        --text: #FEFFFA;
+        --muted: #A0A19C;
+        --accent: rgb(210 58 0);
         --tile: rgb(250 246 238 / 0.06);
         --line: rgb(250 246 238 / 0.1);
         color-scheme: dark;
       }
       :root[data-mode="light"] {
-        --ground: #efe8dc;
+        --ground: #FEFFFA;
         --text: #000000;
-        --muted: #56473f;
-        --accent: rgb(232 100 30);
+        --muted: #4E4E4B;
+        --accent: rgb(210 58 0);
         --tile: rgb(36 28 24 / 0.05);
         --line: rgb(36 28 24 / 0.1);
         color-scheme: light;
@@ -88,7 +88,7 @@
         border: 0;
         border-radius: 999px;
         background: var(--accent);
-        color: #000000;
+        color: #FEFFFA;
         font: inherit;
         font-size: 16px;
         font-weight: 600;
@@ -110,7 +110,7 @@
         if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "ink" : "paper";
         if (t === "paper") {
           document.documentElement.setAttribute("data-mode", "light");
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#efe8dc");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FEFFFA");
         }
       } catch (e) {}
     </script>
