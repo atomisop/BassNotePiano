@@ -44,7 +44,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     // screen, the Create account form most of all, could not be scrolled to
     // the bottom. Now the form scrolls inside its own box, with the content
     // still centered whenever it fits.
-    // /login and /register share the studio photo under the glass card (AuthBackdrop); every other auth page keeps the plain ground.
+    // Every auth page is the plain ground with a raised card (the photo and glass card were removed with the move to neumorphism, 2026-11-30).
     <div data-surface="app" className="kb-fit fixed inset-0 overflow-y-auto overscroll-contain">
       <PageHitBeacon />
       <AuthBackdrop />

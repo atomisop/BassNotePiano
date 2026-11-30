@@ -95,16 +95,17 @@ export default async function StreakPage() {
             <div className="flex items-center justify-between">
               <h2 className={CARD_LABEL}>Practice days</h2>
               <span className="text-small text-slate-400">
-                <span className="md:hidden">Last {WEEKS_PHONE} weeks</span>
-                <span className="hidden md:inline">Last 6 months</span>
+                {/* 12 weeks where the column is narrow (phones, and beside the right column at lg), six months where it has room. */}
+                <span className="md:hidden lg:inline xl:hidden">Last {WEEKS_PHONE} weeks</span>
+                <span className="hidden md:inline lg:hidden xl:inline">Last 6 months</span>
               </span>
             </div>
             {/* One grid: the weekday letters, then a column per week (12 on phones, 26 from md). Each cell is a square that shrinks with the
                 space it has, up to 20px, so the six months always fit their card at every width (audit S5-5: fixed cells ran off the screen at
                 768 and under the right column at 1024). */}
             <div
-              className="mt-4 grid grid-flow-col grid-rows-7 justify-between gap-1 [--weeks:12] md:gap-1.5 md:[--weeks:26]"
-              style={{ gridTemplateColumns: "auto repeat(var(--weeks), minmax(0, 1.25rem))" }}
+              className="mt-4 grid grid-flow-col grid-rows-7 gap-1 [--weeks:12] md:gap-1.5 md:[--weeks:26] lg:[--weeks:12] xl:[--weeks:26]"
+              style={{ gridTemplateColumns: "auto repeat(var(--weeks), minmax(0, 1fr))" }}
               role="img"
               aria-label={`${days.length} practiced days in all, ${status.streak} in a row now`}
             >
@@ -119,8 +120,8 @@ export default async function StreakPage() {
                     key={cell.day}
                     title={cell.future ? undefined : `${cell.day}: ${cell.practiced ? "practiced" : "not practiced"}`}
                     className={cn(
-                      "block aspect-square w-full rounded-[0.25rem]",
-                      w < WEEKS_WIDE - WEEKS_PHONE && "hidden md:block",
+                      "mx-auto block aspect-square w-full max-w-5 rounded-[0.25rem]",
+                      w < WEEKS_WIDE - WEEKS_PHONE && "hidden md:block lg:hidden xl:block",
                       cell.future ? "bg-transparent" : cell.practiced ? "bg-slate-50" : "bg-slate-50/8",
                       cell.isToday && "ring-[1.5px] ring-inset ring-slate-300",
                     )}

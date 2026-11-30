@@ -276,7 +276,7 @@ function ChildrenRows({ kids }: { kids: HomeChild[] }) {
             href={`/parent/${k.id}`}
             icon={<Users />}
             title={k.name}
-            detail={`${k.nextClass ? `Next class ${formatEtShort(k.nextClass)} ET` : "No class booked"} · ${k.weekMinutes} min practice this week`}
+            detail={`${k.nextClass ? `Next class ${formatEtShort(k.nextClass)}` : "No class booked"} · ${k.weekMinutes} min practice this week`}
           />
         </li>
       ))}

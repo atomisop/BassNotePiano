@@ -777,7 +777,8 @@ export function AssistantWidget() {
   }
 
   // Not on the pricing screens: Atom stays out of the way there.
-  if (!mounted || hiddenHere) return null;
+  // Hidden on the pricing and plan screens unless something there opens it on purpose (the pay sheet's "Ask us", audit P5-4).
+  if (!mounted || (hiddenHere && !open)) return null;
 
   const inSupportMode = Boolean(activeEscalationId);
   // Once an admin resolves a thread, it's dead, history stays, but neither

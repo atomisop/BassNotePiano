@@ -304,18 +304,13 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
             className={cn(error && fieldInvalid)}
           />
         </div>
-        <div>
+        {/* "Forgot?" comes after the field in the page order (Tab goes Email, Password, then Forgot?) but sits top right beside the label
+            (audit P5-10: it came between the two fields). */}
+        <div className="relative">
           <div className="mb-1 flex items-baseline justify-between">
             <Label htmlFor={"password"} className={fieldLabel}>
               Password
             </Label>
-            <Link
-              href="/forgot-password"
-             
-              className="tap inline-flex items-center text-small text-slate-500 transition hover:text-slate-50"
-            >
-              Forgot?
-            </Link>
           </div>
           <PasswordInput
             id={"password"}
@@ -330,6 +325,9 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
             }}
             className={cn(error && fieldInvalid)}
           />
+          <Link href="/forgot-password" className="hit-slop absolute right-0 top-0 inline-flex h-5 items-center text-small text-slate-500 transition hover:text-slate-50">
+            Forgot?
+          </Link>
         </div>
 
         {needsSecondStep && (

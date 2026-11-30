@@ -22,7 +22,8 @@ const ET = "America/New_York";
 
 /** "Sat, Oct 31, 2:00 PM": a class time in Eastern, wherever the screen or server runs. Admin screens use this so one class never reads as two times. */
 export function formatEtShort(when: string | Date, opts: { weekday?: boolean } = { weekday: true }): string {
-  return new Date(when).toLocaleString("en-US", {
+  // Labelled "ET" like every class time (DESIGN.md "Times"; audit P5-1: parent mode showed Eastern times with no zone).
+  const label = new Date(when).toLocaleString("en-US", {
     timeZone: ET,
     ...(opts.weekday === false ? {} : { weekday: "short" as const }),
     month: "short",
@@ -30,6 +31,7 @@ export function formatEtShort(when: string | Date, opts: { weekday?: boolean } =
     hour: "numeric",
     minute: "2-digit",
   });
+  return `${label} ET`;
 }
 
 /** The Eastern clock time a booking that spent `credits` ends at. */

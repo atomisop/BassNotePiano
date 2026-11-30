@@ -12,6 +12,7 @@ import { normalizePhone, PHONE_HELP } from "@/lib/phone";
 import { checkPaymentPhoneAction, getPaymentPhoneStateAction, saveNumberToAccountAction, savePaymentPhoneAction } from "@/app/(dashboard)/billing/payment-phone-actions";
 import type { PaymentPhoneCheck } from "@/lib/paymentPhone";
 import { buttonVariants } from "@/components/ui/button";
+import { openAtom } from "@/lib/atomTrigger";
 import { MISSING_ZELLE_HANDLE } from "@/lib/zelleHandleText";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { toast } from "@/components/ui/Toaster";
@@ -514,7 +515,14 @@ export function ZellePaymentModal({
                       )}
                     </ol>
                     <p className="mt-3 text-small text-slate-500">We only accept Zelle.</p>
-                    <p className="mt-1 text-small text-slate-500">Sent the wrong amount, or left the code out? Ask us with Ask AI and we will sort it out.</p>
+                    <p className="mt-1 text-small text-slate-500">
+                      Sent the wrong amount, or left the code out?{" "}
+                      {/* Opens Atom right here: the top bar hides Ask AI on this page, so "ask us with Ask AI" was a dead end (audit P5-4). */}
+                      <button type="button" onClick={() => openAtom()} className="tap inline-flex items-center font-semibold text-slate-200 underline underline-offset-2 hover:text-slate-50">
+                        Ask us
+                      </button>{" "}
+                      and we will sort it out.
+                    </p>
 
                     <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-neu-base px-4 py-3 text-small font-medium text-slate-200 shadow-pressed-low" role="status">
                       <MorphingSquare size={13} className="shrink-0" />

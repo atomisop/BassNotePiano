@@ -6,7 +6,7 @@
 .bh-main { padding: 20px 76px 20px 16px; }
 .bh-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .bh-h { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--ss-text-strong); line-height: 1.3; }
-.bh-credits { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--ss-ink-3); color: var(--ss-accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bh-credits { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--ss-ink-3); color: var(--ss-accent-text); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bh-credit-l { color: var(--ss-text); font-weight: 500; }
 .bh-up { margin-bottom: 12px; border-radius: 12px; background: var(--ss-accent-soft); }
 .bh-cal { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ss-accent); color: #1a140e; }

@@ -11,7 +11,7 @@ function usd(cents: number) {
 
 /**
  * The price and the next step, as the last card on the plan form: everything above it is filled in first, then Review is the one thing
- * left to press. When something is still missing the button looks off, and pressing it says what in a small popup.
+ * left to press. When something is still missing the button looks off, the card says what, and pressing it says it again in a popup.
  */
 export function CheckoutBar(props: {
   priceCents: number;
@@ -44,6 +44,8 @@ function Bar({ priceCents, priceNote, total, hint, actionLabel, onAction }: { pr
           <span className="mt-0.5 block text-small text-slate-400">{priceNote}</span>
         </p>
         {total && <p className="mt-1 text-caption leading-snug text-slate-500">{total}</p>}
+        {/* What is still missing, written on the card: a grey Review with no reason looked broken (audit P5-8). */}
+        {hint && <p className="mt-1.5 text-small font-medium text-slate-300">{hint}</p>}
       </div>
       {/* Looks off while something is missing, but stays pressable: the press explains what is missing in a popup. */}
       <button

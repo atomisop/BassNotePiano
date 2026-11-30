@@ -4,7 +4,8 @@ import { useRef } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
-  const opacity = useTransform(progress, range, [0.55, 1]);
+  // Starts at 72%: the dim words must still read before they light up (axe: 3.08:1 at 55% on the new grey ramp).
+  const opacity = useTransform(progress, range, [0.72, 1]);
   return (
     <motion.span style={{ opacity }} className="inline-block motion-reduce:!opacity-100">
       {word}

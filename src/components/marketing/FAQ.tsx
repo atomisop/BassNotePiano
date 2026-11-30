@@ -57,7 +57,7 @@ export function FAQ({ extraClassCents = EXTRA_CLASS_PRICE_CENTS }: { extraClassC
             <Accordion type="single" collapsible>
               {FAQS.map((item, i) => (
                 <AccordionItem key={item.q} value={`item-${i}`} className="border-cream/15">
-                  <AccordionTrigger className="text-left text-body font-medium text-cream no-underline hover:no-underline">{item.q}</AccordionTrigger>
+                  <AccordionTrigger className="text-left text-body font-medium text-cream no-underline hover:no-underline max-sm:pr-12">{item.q}</AccordionTrigger>
                   <AccordionContent className="text-small leading-relaxed text-cream/60">{item.a}</AccordionContent>
                 </AccordionItem>
               ))}

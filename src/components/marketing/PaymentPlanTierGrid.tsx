@@ -168,7 +168,7 @@ export function PaymentPlanTierGrid({
           </>,
           "Each student's weekly time reserved",
           isMonthly ? (
-            "No commitment, pay every 28\u00a0days"
+            "One bill at a time" /* the badge already says "No commitment" and the price line "every 28 days" (audit P5-14) */
           ) : (
             <>
               Whole plan: <NumberTicker value={perStudentCents * rate.termMonths} format={formatUsd} /> per student, over{" "}
@@ -182,7 +182,7 @@ export function PaymentPlanTierGrid({
           </>,
           "Your weekly time reserved",
           isMonthly ? (
-            "No commitment, pay every 28\u00a0days"
+            "One bill at a time" /* the badge already says "No commitment" and the price line "every 28 days" (audit P5-14) */
           ) : perStudentCents === 0 ? (
             // A full scholarship: nothing is ever paid, so no "paid every 28 days" and no whole-plan total of $0.00.
             "Covered by your scholarship. Nothing to pay."

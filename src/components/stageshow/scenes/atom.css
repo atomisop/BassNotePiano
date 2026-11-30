@@ -5,7 +5,7 @@
 .ah-who { display: inline-flex; align-items: center; gap: 10px; }
 .ah-name { color: var(--ss-text-strong); font-size: 15px; font-weight: 600; }
 .ah-thread { flex: none; height: 262px; }
-.ah-by { display: block; margin-bottom: 4px; color: var(--ss-accent); font-size: 12px; font-weight: 600; }
+.ah-by { display: block; margin-bottom: 4px; color: var(--ss-accent-text); font-size: 12px; font-weight: 600; }
 .ah-person { color: var(--ss-text-strong); }
 .ah-offer { padding: 4px 0 8px; }
 .ah-composer { display: flex; align-items: center; gap: 10px; height: 44px; margin-top: 12px; padding: 0 8px 0 16px; border-radius: 22px; background: var(--ss-ink-2); }
