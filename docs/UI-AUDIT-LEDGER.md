@@ -534,3 +534,15 @@ and the top bar on the new glass; it adds no screen of its own, so the per-skill
 | axe on the 7 main screens x 2 themes x 2 widths; `tsc`, lint, 885 tests, build | Pass, 0 violations. |
 | Not on glass, with reason | Toasts (drawn by the `sileo` library, no place to put a backing); Atom's window (its animated border is an opaque layer across the whole window, so glass behind it would not show). |
 | Skills applied | `ui-ux-behaves:ui-ux-dialog` (focus and Escape unchanged, the sheet still drags to close), `vectorlab-ux-skills:surfaces` and `anti-slop` (glass only on what floats), `colour-palette` (veil sized for contrast, measured by axe), `reduced-motion` (unchanged). |
+
+## Redesign "Stage", phases 2 to 7 (2026-12-01, one PR)
+
+| Check | Result |
+|---|---|
+| Rendered after (`STAGE_PHASE=phase-2-7 scripts/stage/shots.mjs`): Home, Lessons, Practice, Roadmap, scale page, Settings, Plans, Streak, Leaderboard, Profile, Friends, Mail, About, Payment history, Parent mode, Log in, Create account, Forgot password, public home (scrolled), Pricing, Shop, and the admin Overview, Payments, People, Schedule, Inbox, Settings and System at 390, 768 and 1280; both themes | `docs/redesign/evidence/phase-2-7/after`. |
+| Found and fixed while checking | The keys' black keys took the page colour, so in the light theme they turned white and merged with the lit keys (Streak, parent band): now a fixed near-black with a ring in the card's colour. A band showing progress keys over its decorative keyboard read as two keyboards: the decorative one now steps aside. The Lessons countdown first went to an unused band: all four "Next class" bands now carry it. |
+| axe-core WCAG 2.2 AA (`scripts/stage/axe.mjs`): 17 screens x 2 themes x 2 widths | 0 violations. |
+| `tsc`, lint, `npm test` (888, including `tests/keysProgressRules.test.ts`), build | Pass. |
+| Left solid, with reason | Onboarding's button row (short steps, nothing scrolls under it); the plan screen's checkout card (owner decision: a plain card); the parent child switcher, the pricing switch and the shop chips (in the page, not floating). |
+| Not done | A floating glass transport bar on Practice and a glass tool rail on the scale page: both need the screen restructured. |
+| Skills applied | `uxkin:no-ui-slop` (one signature built once and reused), `vectorlab-ux-skills:anti-slop` and `surfaces` (glass only where something floats over content or art), `colour-palette` (dark frosted glass on art for white words, measured by axe), `reduced-motion` (key press animation off), `ui-ux-behaves:ui-ux-chart` (keys for steps, bars kept for continuous amounts). |

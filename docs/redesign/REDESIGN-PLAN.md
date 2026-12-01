@@ -138,3 +138,4 @@ Building starts with phase 0.
 |---|---|
 | 0, shared surfaces and the glass dock | Live 2026-11-30 ([#446](https://github.com/atomisop/BassNotePiano/pull/446)); see-through dialogs fixed in [#447](https://github.com/atomisop/BassNotePiano/pull/447). |
 | 1, the floating layer | Dialog, command menu, action menus, profile menu, inbox and slide-over on glass. Toasts and Atom stay solid: toasts are drawn by a library, and Atom's animated border covers its whole window. |
+| 2 to 7, in one PR | Piano keys as progress (Home week, Streak, every next class band, Roadmap steps, lesson complete, metronome beat); Home's hero button is glass on the art; the sign-in photo and glass card are back (always dark); the public nav is frosted glass on scroll; admin checked at 390, 768 and 1280. Left for later: a floating glass transport bar on Practice and a glass tool rail on the scale page (both need the screen restructured). |

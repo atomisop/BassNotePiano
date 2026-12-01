@@ -1,6 +1,7 @@
 "use client";
 
 import { AskAiButton } from "@/components/layout/AskAiButton";
+import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useSwr } from "@/lib/useSwr";
@@ -146,10 +147,14 @@ export function MarketingNav() {
     <>
       <header
         className={[
-          "fixed inset-x-0 top-0 z-40 transition-colors duration-500",
-          lifted ? "border-b border-slate-50/10 bg-slate-950/94 backdrop-blur-[20px] backdrop-saturate-[1.8]" : "border-b border-transparent",
+          "fixed inset-x-0 top-0 z-40 isolate transition-colors duration-500",
+          lifted ? "border-b border-slate-50/10" : "border-b border-transparent",
         ].join(" ")}
+        // Once the page scrolls under it the bar is frosted glass ("Stage": glass only on what floats over content); the veil keeps the
+        // links readable over the photos. The public pages are always dark.
+        style={{ ["--stage-panel-veil" as string]: "rgb(0 0 0 / 0.5)" }}
       >
+        {lifted && <GlassBacking forceAppearance="dark" />}
         {/* HOMEPAGE REPLACEMENT: header-2's own "compact state on scroll" is
             a real height/padding reduction, not just a background fade,
             adapted here as h-20/md:h-24 easing down to h-16/md:h-20 once

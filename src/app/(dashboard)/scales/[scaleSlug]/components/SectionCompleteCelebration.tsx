@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { SuccessGlowPulse } from "@/components/ui/SuccessGlowPulse";
 import { SPRING } from "@/lib/motionTokens";
+import { KeysProgress } from "@/components/ui/KeysProgress";
 
 // Same settle-in celebration language as QuizModal's passed state and
 // ZellePaymentModal's confirmation step, reused, not reinvented, per the
@@ -18,7 +19,10 @@ export function SectionCompleteCelebration({
   onNextSection,
   hasNextSection,
   onCourseDetails,
+  lessonsDone,
 }: {
+  /** One entry per lesson of the scale, true when finished: drawn as the keys of a keyboard, the finished ones lit. */
+  lessonsDone?: boolean[];
   onNextSection: () => void;
   hasNextSection: boolean;
   onCourseDetails: () => void;
@@ -49,6 +53,14 @@ export function SectionCompleteCelebration({
       </motion.div>
       <h3 className="relative text-title font-semibold text-slate-50">Lesson complete</h3>
       <p className="relative mx-auto mt-1 max-w-xs text-small text-slate-400">Saved to your progress.</p>
+      {lessonsDone && lessonsDone.length > 0 && (
+        <KeysProgress
+          size="md"
+          lit={lessonsDone}
+          label={`${lessonsDone.filter(Boolean).length} of ${lessonsDone.length} lessons in this scale done`}
+          className="relative mx-auto mt-5 max-w-[15rem]"
+        />
+      )}
       <div className="relative mt-6 flex gap-2">
         <button
           type="button"

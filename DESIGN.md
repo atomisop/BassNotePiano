@@ -21,6 +21,9 @@ Depth:    "Stage" (2026-11-30, the owner, docs/redesign/REDESIGN-PLAN.md; replac
           only separates; a field or well is a slightly deeper fill. FLOATING (dock, top bar, sheets, menus, toasts, Atom, the
           one main button over art) is liquid glass through `Glass` (src/components/ui/Glass.tsx), at most 16 pieces live;
           `.stage-float` is its solid stand-in. Glass never goes on a card, a row or a table.
+Progress: the piano keys (`KeysProgress`). An octave of white keys, one per step (a day, a lesson, a part of a scale), lit in orange
+          when done (white on a coloured band). Black keys sit between them and never carry meaning. Prefer the keys to a bar or a
+          ring for anything counted in steps; keep a bar for a continuous amount (minutes, a percentage).
 ```
 
 ## Type

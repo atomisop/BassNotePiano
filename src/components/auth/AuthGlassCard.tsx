@@ -4,10 +4,11 @@ import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "
 import { usePathname } from "next/navigation";
 import { isPhotoAuthPath } from "@/components/auth/AuthBackdrop";
 import { cn } from "@/lib/utils";
+import { GlassBacking } from "@/components/ui/Glass";
 
 /**
- * The sign-in and sign-up card. A solid panel for now (globals.css `[data-auth-card]`); phase 5 of the "Stage" redesign
- * (docs/redesign/REDESIGN-PLAN.md) puts it on a photo as glass. On /login and /register the card can be dragged with a MOUSE (never on
+ * The sign-in and sign-up card. On /login and /register it is glass over the studio photo (GlassBacking, `[data-auth-glass]` in
+ * globals.css); on the other auth pages a solid panel on the plain page (`[data-auth-card]`). On /login and /register the card can be dragged with a MOUSE (never on
  * touch, so the page still scrolls on short phones); fields, links and buttons keep working normally.
  */
 export function AuthGlassCard({ children, className }: { children: ReactNode; className?: string }) {
@@ -50,10 +51,13 @@ export function AuthGlassCard({ children, className }: { children: ReactNode; cl
       onPointerUp={onDragEnd}
       onPointerCancel={onDragEnd}
       data-auth-card
+      data-auth-glass={draggable ? "" : undefined}
       // data-glass keeps the app-wide glass engine off this card: its buttons and fields have the login glass (globals.css).
       data-glass
       className={cn("relative w-full rounded-[32px] text-slate-50", draggable && "md:cursor-grab md:active:cursor-grabbing [&_input]:cursor-text", className)}
     >
+      {/* On the two photo pages the card is glass over the photo; elsewhere it stays a solid panel on the plain page. */}
+      {draggable && <GlassBacking forceAppearance="dark" />}
       <div className="relative px-6 py-8 sm:px-9 sm:py-10">{children}</div>
     </div>
   );

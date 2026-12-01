@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { KeysProgress } from "@/components/ui/KeysProgress";
 
 export type Glance = {
   href: string;
@@ -13,6 +14,8 @@ export type Glance = {
   hint?: string;
   /** A small chart along the bottom: one bar per value, the last one (or `current`) drawn in full orange. */
   bars?: { values: number[]; current?: number; label: string };
+  /** An octave of piano keys along the bottom, one per step, lit when done (the app's progress language). */
+  keys?: { lit: boolean[]; current?: number; label: string };
   /** A thin meter along the bottom, from 0 to `max`. */
   meter?: { value: number; max: number; label: string };
   /** Draws the figure in orange: something is waiting. */
@@ -50,6 +53,7 @@ export function GlanceTiles({ items, columns = 3, className }: { items: Glance[]
             {g.hint && <span className="mt-0.5 line-clamp-2 text-caption text-slate-500">{g.hint}</span>}
             <span className="mt-auto block pt-3">
               {g.bars && <MiniBars {...g.bars} />}
+              {g.keys && <KeysProgress {...g.keys} />}
               {g.meter && <Meter {...g.meter} />}
             </span>
           </Link>

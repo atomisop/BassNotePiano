@@ -49,13 +49,16 @@ type Kind = "chrome" | "over-art";
 type GlassProps = Omit<LiquidGlassProps, "appearance" | "material"> & {
   /** "chrome" (default): frosted, for bars, sheets and menus that carry words. "over-art": clear, for something resting on a picture. */
   kind?: Kind;
+  /** Only for a screen pinned to one mode whatever the theme (the dark sign-in photo pages). */
+  forceAppearance?: "dark" | "light";
 };
 
 export const Glass = React.forwardRef<HTMLDivElement, GlassProps>(function Glass(
-  { kind = "chrome", className, asChild, children, ...rest },
+  { kind = "chrome", className, asChild, children, forceAppearance, ...rest },
   ref,
 ) {
-  const appearance = useAppearance();
+  const themeAppearance = useAppearance();
+  const appearance = forceAppearance ?? themeAppearance;
   const granted = useGlassSlot();
   if (!granted) {
     if (asChild && React.isValidElement<{ className?: string }>(children)) {
@@ -84,18 +87,26 @@ export const Glass = React.forwardRef<HTMLDivElement, GlassProps>(function Glass
 type GlassButtonProps = Omit<LiquidGlassButtonProps, "appearance" | "material" | "interactive"> & {
   /** The one main action: tinted Burnt Orange so it reads as the thing to press. */
   primary?: boolean;
+  /** Resting on a picture (Home's hero, the scale art): dark frosted glass whatever the theme, so its white words keep their contrast
+   *  over a bright picture. */
+  onArt?: boolean;
 };
 
-/** The main button over art (Home's hero, the scale page, the public hero). Press, squish and glow springs on. */
+/** The main button over art (Home's hero, the scale page, the public hero). Press, squish and glow springs on. With `asChild` the
+ *  single child (a Link) becomes the button. */
 export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(function GlassButton(
-  { primary = false, className, children, ...rest },
+  { primary = false, onArt = false, className, children, asChild, ...rest },
   ref,
 ) {
-  const appearance = useAppearance();
+  const themeAppearance = useAppearance();
   const granted = useGlassSlot();
   if (!granted) {
+    const solid = cn("stage-float inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold", className);
+    if (asChild && React.isValidElement<{ className?: string }>(children)) {
+      return React.cloneElement(children, { className: cn(children.props.className, solid) });
+    }
     return (
-      <button ref={ref} className={cn("stage-float rounded-full px-6 py-3 font-semibold", className)} {...rest}>
+      <button ref={ref} className={solid} {...rest}>
         {children}
       </button>
     );
@@ -103,11 +114,12 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
   return (
     <LiquidGlassButton
       ref={ref}
-      appearance={appearance}
-      material="clear"
+      asChild={asChild}
+      appearance={onArt ? "dark" : themeAppearance}
+      material={onArt ? "regular" : "clear"}
       interactive
       tint={primary ? "#D23A00" : undefined}
-      className={cn(primary && "text-signal-ink", className)}
+      className={cn(primary && "text-signal-ink", onArt && "text-white", className)}
       {...rest}
     >
       {children}
@@ -121,10 +133,11 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
  * forms readable (`--stage-panel-veil`). Over the budget it is a solid `.stage-float` layer instead. Short panels only: in a panel
  * that scrolls as a whole, the backing scrolls with it, so put it on the panel's outer, non-scrolling element.
  */
-export function GlassBacking() {
+export function GlassBacking({ forceAppearance }: { forceAppearance?: "dark" | "light" } = {}) {
   return (
     <Glass
       aria-hidden
+      forceAppearance={forceAppearance}
       className="pointer-events-none absolute inset-0 -z-10"
       style={{ borderRadius: "inherit", boxShadow: "none" }}
     >

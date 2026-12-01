@@ -20,6 +20,8 @@ import { BadgesSheetButton } from "@/components/home/BadgesSheetButton";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeRow, HomeRows } from "@/components/home/HomeRow";
 import { GlanceTiles } from "@/components/home/GlanceTiles";
+import { litFromAmounts } from "@/components/ui/KeysProgress";
+import { GlassButton } from "@/components/ui/Glass";
 import { PathCard } from "@/components/home/ShelfCards";
 import { ActionTiles } from "@/components/ui/ActionTiles";
 import { Shelf, ShelfItem } from "@/components/ui/Shelf";
@@ -139,10 +141,13 @@ export default async function HomePage() {
                   className={buttonVariants({ size: "lg" })}
                 />
               ) : (
-                <Link href={data.nextStep.href} className={buttonVariants({ size: "lg" })}>
-                  {data.nextStep.cta}
-                  <ArrowRight aria-hidden className="h-4 w-4" />
-                </Link>
+                // The one main action on the hero is glass resting on the artwork (Stage: glass only on what floats over art).
+                <GlassButton asChild onArt style={{ padding: "0.8rem 1.5rem", fontSize: "1rem" }}>
+                  <Link href={data.nextStep.href}>
+                    {data.nextStep.cta}
+                    <ArrowRight aria-hidden className="h-4 w-4" />
+                  </Link>
+                </GlassButton>
               )
             }
             progress={{
@@ -169,7 +174,12 @@ export default async function HomePage() {
                 value: String(data.weekMinutes),
                 unit: "min",
                 hint: `Goal ${WEEKLY_GOAL_MINUTES} min`,
-                bars: { values: data.weekDays, current: data.todayIndex, label: `Practice minutes each day this week: ${data.weekDays.join(", ")}` },
+                // One octave is one week: a key lights for every day practiced (the app's progress language, KeysProgress).
+                keys: {
+                  lit: litFromAmounts(data.weekDays),
+                  current: data.todayIndex,
+                  label: `Practiced ${data.weekDays.filter((m) => m > 0).length} of ${data.weekDays.length} days this week`,
+                },
               },
               {
                 href: "/lessons",
