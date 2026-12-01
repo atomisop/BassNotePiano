@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { GlassBacking } from "@/components/ui/Glass";
 import { createPortal } from "react-dom";
 import { ChevronDown as CaretDown } from "@/components/ui/appIcons";
 import { buttonVariants } from "@/components/ui/button";
@@ -129,11 +130,16 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
               if ((e.target as HTMLElement).closest("button, a")) window.setTimeout(() => setOpen(false), 0);
             }}
             className={cn(
-              "menu-panel glass-menu fixed z-50 flex min-w-[15rem] max-w-[calc(100vw-2rem)] flex-col items-stretch gap-1 overflow-y-auto rounded-2xl p-2 [&>*]:justify-start [&_button]:w-full [&_button]:justify-start",
+              "menu-panel glass-menu stage-glass fixed z-50 flex min-w-[15rem] max-w-[calc(100vw-2rem)] flex-col rounded-2xl",
               pos?.up ? (align === "right" ? "origin-bottom-right" : "origin-bottom-left") : align === "right" ? "origin-top-right" : "origin-top-left",
             )}
           >
-            {children}
+            {/* Glass only while open: a closed menu stays mounted, and every menu on a page holding a glass piece would spend the budget. */}
+            {open && <GlassBacking />}
+            {/* The rows scroll inside, so the glass behind them never scrolls away. */}
+            <div className="flex min-h-0 flex-col items-stretch gap-1 overflow-y-auto p-2 [&>*]:justify-start [&_button]:w-full [&_button]:justify-start">
+              {children}
+            </div>
           </div>,
           document.body,
         )}

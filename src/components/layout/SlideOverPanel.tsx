@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { GlassBacking } from "@/components/ui/Glass";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDismissDrag } from "@/lib/useDismissDrag";
@@ -103,8 +104,9 @@ export function SlideOverPanel({
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
-              className="relative flex h-full w-full flex-col border-l border-ink/10 bg-surface"
+              className="stage-glass relative flex h-full w-full flex-col border-l border-ink/10"
             >
+            <GlassBacking />
             <div className="flex items-center gap-4 border-b border-ink/10 px-6 py-5">
               <button
                 type="button"

@@ -401,6 +401,7 @@ function NameSection({ initialName, onDone }: { initialName: string | null; onDo
     <SectionCard title="Display name">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
+          aria-label="Display name"
           type="text"
           required
           value={name}
@@ -451,6 +452,7 @@ function UsernameSection({ initialUsername }: { initialUsername: string | null }
         <div className="flex flex-1 items-center glass-surface-subtle pl-3 focus-within:border-slate-50/60">
           <span className="text-small text-slate-500">@</span>
           <input
+            aria-label="Username"
             type="text"
             required
             value={username}

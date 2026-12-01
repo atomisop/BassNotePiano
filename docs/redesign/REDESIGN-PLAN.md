@@ -131,3 +131,10 @@ the nine admin pages, the one remaining "i" hint, Nunito and Baloo 2. A design r
 4. **Piano keys: yes.** The keyboard becomes the progress language (scale unlock, streak, class countdown).
 
 Building starts with phase 0.
+
+## 7. Progress
+
+| Phase | State |
+|---|---|
+| 0, shared surfaces and the glass dock | Live 2026-11-30 ([#446](https://github.com/atomisop/BassNotePiano/pull/446)); see-through dialogs fixed in [#447](https://github.com/atomisop/BassNotePiano/pull/447). |
+| 1, the floating layer | Dialog, command menu, action menus, profile menu, inbox and slide-over on glass. Toasts and Atom stay solid: toasts are drawn by a library, and Atom's animated border covers its whole window. |

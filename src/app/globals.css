@@ -2577,6 +2577,7 @@ body:has([data-surface="app"]) {
   --stage-top: rgb(254 255 250 / 0.05);
   --stage-drop: rgb(0 0 0 / 0.9);
   --stage-glass-veil: rgb(0 0 0 / 0.28);
+  --stage-panel-veil: rgb(16 16 16 / 0.55);
   --stage-float-shadow: inset 0 0 0 1px var(--stage-hair-strong), 0 18px 40px -16px rgb(0 0 0 / 0.95);
   --glass-hi: var(--stage-top);
   --glass-lo: var(--stage-drop);
@@ -2621,6 +2622,7 @@ body:has([data-surface="app"]) {
   --stage-top: rgb(255 255 255 / 0.9);
   --stage-drop: rgb(28 26 18 / 0.2);
   --stage-glass-veil: rgb(255 255 255 / 0.5);
+  --stage-panel-veil: rgb(255 255 255 / 0.72);
   --stage-float-shadow: inset 0 0 0 1px var(--stage-hair-strong), 0 16px 36px -16px rgb(28 26 18 / 0.3);
   --glass-hi: var(--stage-top);
   --glass-lo: var(--stage-drop);
@@ -4078,6 +4080,13 @@ html[data-atom-top] .topbar-atom {
 .stage-float {
   background: rgb(var(--neu-lift));
   box-shadow: var(--neu-float);
+}
+/* A floating panel drawn on glass (a GlassBacking inside it): no fill of its own, the floating shadow, its own stacking context so the
+   backing sits under the content. Written with the same prefix as the surface rules above so it wins over .glass-menu's solid fill. */
+:is([data-surface="app"], body:has([data-surface="app"])) .stage-glass {
+  background: transparent !important;
+  box-shadow: var(--stage-float-shadow) !important;
+  isolation: isolate;
 }
 .lg-glass::after,
 [data-glass-lens] > * {
