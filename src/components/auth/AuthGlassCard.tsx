@@ -2,18 +2,13 @@
 
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { LoginGlass } from "@/components/auth/LoginGlass";
-import { GLASS_RECIPES } from "@/lib/loginGlassMaps";
 import { isPhotoAuthPath } from "@/components/auth/AuthBackdrop";
 import { cn } from "@/lib/utils";
 
-const CARD = GLASS_RECIPES.card;
-
 /**
- * The 21st.dev "Liquid Glass Login" card (reference/liquid-glass-login.tsx): the glass is an absolute layer BEHIND the content (radius
- * 32, bevel 56, scale 72, aberration 16, frost 0.4, tint 0.10, the source's shadow), so the fields and buttons inside keep their own
- * glass and still bend the photo. On /login and /register the card can be dragged by its glass with a MOUSE (never on touch, so the
- * page still scrolls on short phones); fields, links and buttons keep working normally.
+ * The sign-in and sign-up card. A solid panel for now (globals.css `[data-auth-card]`); phase 5 of the "Stage" redesign
+ * (docs/redesign/REDESIGN-PLAN.md) puts it on a photo as glass. On /login and /register the card can be dragged with a MOUSE (never on
+ * touch, so the page still scrolls on short phones); fields, links and buttons keep working normally.
  */
 export function AuthGlassCard({ children, className }: { children: ReactNode; className?: string }) {
   const pathname = usePathname();
@@ -59,16 +54,6 @@ export function AuthGlassCard({ children, className }: { children: ReactNode; cl
       data-glass
       className={cn("relative w-full rounded-[32px] text-slate-50", draggable && "md:cursor-grab md:active:cursor-grabbing [&_input]:cursor-text", className)}
     >
-      <LoginGlass
-        surface
-        radius={CARD.radius}
-        bezel={CARD.bevelDepth}
-        strength={CARD.scale}
-        aberration={CARD.aberration}
-        frost={CARD.frost}
-        tint={`rgb(255 255 255 / ${CARD.tint})`}
-        className="lgx-auth-card-glass"
-      />
       <div className="relative px-6 py-8 sm:px-9 sm:py-10">{children}</div>
     </div>
   );

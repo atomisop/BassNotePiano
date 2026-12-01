@@ -5,21 +5,22 @@ The rules every screen follows. Tokens live in `src/app/globals.css` (the `@them
 never a raw hex, px size or font name.
 
 ```text
-Feeling:  a calm, soft-relief practice studio: black, white and one burnt orange, neumorphic. Content first, chrome quiet.
+Feeling:  a calm practice studio on a dark stage: black, white and one burnt orange. Content solid, chrome floating glass.
 Type:     Baloo 2 for page titles only. Inside the app everything else is the system font (SF Pro on Apple devices),
           labels in sentence case; the public pages use Sora. JetBrains Mono for keys and codes.
           Six steps: caption 12 · small 13 · body 16 · title 20 · headline 24 · hero 28 to 44 (fluid), plus one big figure for counters.
           Weights: 400 text, 500 labels, 600 titles and buttons. Tabular numbers everywhere in the app.
 Colour:   three colours, 65 / 25 / 10 (2026-11-30): Space Black #000000, Mellow White #FEFFFA, Burnt Orange #D23A00. Dark: ground
-          #000000, surfaces #0C0C0C, white text. Light: ground and surfaces #FEFFFA, black text. An 11-step ramp (slate-50 … slate-950).
+          #000000, surfaces #101010, white text. Light: ground #FEFFFA, surfaces #FFFFFF, black text. An 11-step ramp (slate-50 … slate-950).
           One accent, Burnt Orange #D23A00 (signal), meaning "your next step" or "tap this": at most 3 per screen.
           States: success (emerald), warning (amber-300), danger (a crimson red, clearly apart from the orange).
 Shape:    soft. 8 small controls and chips · 12 buttons' boxes, fields and rows · 16 cards · 24 sheets.
           Buttons and filter chips are full pills. No other radius.
-Depth:    neumorphic (2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism"). Every surface is the
-          page's own colour shaped by light from the top left and shade to the bottom right: cards, panels, menus, the dock and the
-          bars are raised; fields, wells, the navbar's selector and a held button are pressed in. Nothing blurs, nothing is
-          see-through, nothing bends light, no photo behind the screens.
+Depth:    "Stage" (2026-11-30, the owner, docs/redesign/REDESIGN-PLAN.md; replaces neumorphism). Two layers, never mixed.
+          CONTENT (cards, rows, fields, tables) is solid: one step lighter than the page, a hairline edge, a soft shadow that
+          only separates; a field or well is a slightly deeper fill. FLOATING (dock, top bar, sheets, menus, toasts, Atom, the
+          one main button over art) is liquid glass through `Glass` (src/components/ui/Glass.tsx), at most 16 pieces live;
+          `.stage-float` is its solid stand-in. Glass never goes on a card, a row or a table.
 ```
 
 ## Type
@@ -50,8 +51,9 @@ person is making. It is never a status and never a count.
 | Role | Class | Paper (light) | Ink (dark) |
 |---|---|---|---|
 | Page | `bg-ground`, `bg-slate-950` | `#FEFFFA` | `#000000` |
-| Surface (raised) | `bg-neu-base` + `shadow-raised-*` | `#FEFFFA` | `#0C0C0C` |
-| Field, well (pressed) | `shadow-pressed-*` | `#FEFFFA` | `#0C0C0C` |
+| Surface (content) | `bg-neu-base` + `shadow-raised-*` (hairline + soft shadow) | `#FFFFFF` | `#101010` |
+| Field, well | `shadow-pressed-*` (a slightly deeper fill + hairline) | `#FFFFFF` dimmed 3.5% | `#101010` dimmed 42% |
+| Floating (glass) | `Glass`, or `.stage-float` | frosted glass | frosted glass |
 | Text | `text-slate-50` | `#000000` | `#FEFFFA` |
 | Secondary text | `text-slate-300` / `text-slate-400` | `#323230` / `#40403D` | `#C8C9C4` / `#B2B3AE` |
 | Labels and meta | `text-slate-500` (never below `slate-600` for text) | `#4E4E4B` | `#A0A19C` |

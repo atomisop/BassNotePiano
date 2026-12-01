@@ -21,6 +21,7 @@
  */
 
 import * as React from "react"
+import { Glass } from "@/components/ui/Glass"
 import { liquidGlass, type LiquidGlassHandle } from "@/lib/liquidGlass"
 
 export type NimbusFx = "plane" | "drop" | "spin" | "glow" | "wave" | "pop" | "none"
@@ -63,7 +64,7 @@ export type LiquidNavbarProps = {
   /** app addition: "neu" is the neumorphic pill (a raised pill of the page's own colour, the selector pressed into it; no glass at all).
    *  "water" is the original WebGL drop; "frost" a plain frosted capsule and "signal" a burnt orange one (no WebGL, no
    *  refraction: the shader's own copy of the pill read as a second shape under it). The capsule still stretches toward the next item. */
-  selector?: "water" | "frost" | "signal" | "neu"
+  selector?: "water" | "frost" | "signal" | "neu" | "stage"
   /** app addition, capsule selectors only: the capsule bends the light behind it (the icons and the bar) at its rim, with no colour
    *  fringe and no blur, and the pill bends the page behind its own rim and stays frosted (lib/liquidGlass with chroma 0). Real bending
    *  in Chrome, Edge and Android; elsewhere a clear capsule on a frosted pill. */
@@ -185,6 +186,13 @@ const NIMBUS_CSS = `
 .nimbus-nav[data-selector="neu"] .nimbus-drop{background:rgb(var(--neu-base))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   box-shadow:var(--neu-pressed-mid)!important;z-index:-1}
 .nimbus-nav[data-selector="neu"] .nimbus-item[aria-current]:not([aria-current="false"]){color:rgb(var(--signal-fg))}
+/* app addition: "Stage" (selector="stage", 2026-11-30, docs/redesign/REDESIGN-PLAN.md). The pill is the app's liquid glass (Glass, frosted, so
+   the page scrolling under it bends at the rim and the words stay readable); the selector is a light Burnt Orange capsule, not glass, because
+   it changes size on every tap. Colours come from the app's tokens (globals.css). */
+.nimbus-nav[data-selector="stage"]{--n-fg:rgb(var(--c-s-50));--n-fg-soft:rgb(var(--c-s-300))}
+.nimbus-nav[data-selector="stage"] .nimbus-glass{background:var(--stage-glass-veil)!important;overflow:visible;box-shadow:var(--stage-float-shadow)!important}
+.nimbus-nav[data-selector="stage"] .nimbus-drop{background:rgb(var(--signal) / .16)!important;box-shadow:inset 0 0 0 1px rgb(var(--signal) / .3)!important;z-index:-1}
+.nimbus-nav[data-selector="stage"] .nimbus-item[aria-current]:not([aria-current="false"]){color:rgb(var(--signal-fg))}
 .nimbus-nav[data-plain]{padding:0;gap:inherit;isolation:auto;font-family:inherit;user-select:auto}
 .nimbus-nav[data-plain] .nimbus-glass,.nimbus-nav[data-plain] .nimbus-water,.nimbus-nav[data-plain] .nimbus-drop{display:none!important}
 .nimbus-nav[data-plain] .nimbus-item{height:auto;padding:0;color:inherit}
@@ -677,7 +685,13 @@ export function LiquidNavbar({
           <feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      <span className="nimbus-glass" ref={glassRef} aria-hidden="true" />
+      {selector === "stage" && !plain ? (
+        <Glass asChild>
+          <span className="nimbus-glass" ref={glassRef} aria-hidden="true" />
+        </Glass>
+      ) : (
+        <span className="nimbus-glass" ref={glassRef} aria-hidden="true" />
+      )}
       {water && <canvas className="nimbus-water" ref={canvasRef} aria-hidden="true" />}
       <span className="nimbus-drop" ref={dropRef} aria-hidden="true" />
       {items.map((it, i) => {
