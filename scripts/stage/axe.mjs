@@ -4,7 +4,12 @@ import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const base = process.env.E2E_BASE_URL ?? "http://localhost:3101";
 if (!base.includes("localhost")) { console.error("local only"); process.exit(2); }
-const SCREENS = [["student", "/dashboard"], ["student", "/lessons"], ["student", "/account"], ["student", "/billing/plans"], ["owner", "/admin"], ["owner", "/admin/payments"], [null, "/login"]];
+const SCREENS = [
+  ["student", "/dashboard"], ["student", "/lessons"], ["student", "/account"], ["student", "/billing/plans"], ["student", "/streak"],
+  ["student", "/practice"], ["student", "/roadmap"], ["student", "/scales/melodic-minor"], ["student", "/billing/history"],
+  ["parent", "/parent"], ["owner", "/admin"], ["owner", "/admin/payments"], ["owner", "/admin/users"],
+  [null, "/login"], [null, "/register"], [null, "/forgot-password"], [null, "/"],
+];
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 let total = 0;
 for (const [session, path] of SCREENS) for (const theme of ["ink", "paper"]) for (const w of [390, 1280]) {

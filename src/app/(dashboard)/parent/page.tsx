@@ -1,5 +1,6 @@
 import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import Link from "next/link";
+import { classCountdownKeys } from "@/lib/keysProgressRules";
 import { redirect } from "next/navigation";
 import { ChevronRight, CreditCard, Flame } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
@@ -73,6 +74,7 @@ export default async function ParentPage() {
             title={`${nextUp.name.split(" ")[0]}, ${classDay(nextUp.nextClass)}`}
             figure={classTime(nextUp.nextClass)}
             meta={<Meta items={[nextUp.planName ?? "No plan yet", `${nextUp.doneLast7}/7 days practiced`]} />}
+            progress={classCountdownKeys(nextUp.nextClass)}
           >
             <div key="open" className="flex justify-end pb-1 pt-3">
               <Link href={`/parent/${nextUp.childId}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>

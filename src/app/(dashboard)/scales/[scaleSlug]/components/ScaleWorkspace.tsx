@@ -425,6 +425,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
         {celebrating !== null ? (
           <SectionCompleteCelebration
             hasNextSection={celebrating + 1 < lessons.length}
+            lessonsDone={lessons.map((l) => l.completed)}
             onNextSection={() => select({ kind: "lesson", index: celebrating + 1 })}
             onCourseDetails={() => setCelebrating(null)}
           />

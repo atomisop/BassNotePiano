@@ -1,5 +1,6 @@
 import type { ProgressStatus } from "@prisma/client";
 import type { ScaleAccessState } from "@/lib/access";
+import { KeysProgress } from "@/components/ui/KeysProgress";
 import { Check, Lock } from "@/components/ui/appIcons";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { cn } from "@/lib/utils";
@@ -61,7 +62,7 @@ export function ScaleStateLabel({ state, className }: { state: ScaleState; class
 const STEPS = ["Module", "Practice", "Quiz"] as const;
 
 /**
- * The three-step checklist as one figure: a segmented bar and "2/3" (DESIGN.md, Hierarchy rule 1). The scale you are on also says
+ * The three-step checklist as one figure: three piano keys and "2/3" (DESIGN.md, Hierarchy rule 1). The scale you are on also says
  * which step is next, in one quiet line; the other cards leave it at the figure.
  */
 export function Checklist({ scale, emphasised }: { scale: ScaleAccessState; emphasised: boolean }) {
@@ -72,10 +73,9 @@ export function Checklist({ scale, emphasised }: { scale: ScaleAccessState; emph
   return (
     <div className="mt-4">
       <div className="flex items-center gap-3">
-        <div className="flex flex-1 items-center gap-1.5" aria-hidden>
-          {done.map((d, i) => (
-            <span key={STEPS[i]} className={cn("h-1 flex-1 rounded-full transition-colors", d ? "bg-slate-50" : "bg-neu-base shadow-pressed-low")} />
-          ))}
+        {/* The three steps as three piano keys, lit when done (the app's progress language); the figure beside it says it in words. */}
+        <div className="flex-1" aria-hidden>
+          <KeysProgress lit={done} label={`${doneCount} of 3 steps done`} className="h-4 max-w-[7rem]" />
         </div>
         <span className="shrink-0 text-small font-semibold tabular-nums text-slate-300">
           {doneCount}/3<span className="sr-only"> steps done</span>

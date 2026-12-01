@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { classCountdownKeys } from "@/lib/keysProgressRules";
 import { Check, Circle, Flame, Lock } from "@/components/ui/appIcons";
 import { Tabs } from "@/components/ui/Tabs";
 import { ChildClasses } from "@/components/parent/ChildClasses";
@@ -49,7 +50,7 @@ export function ChildView({
     <div className="mt-6">
       <div className="mb-6 flex flex-col gap-6">
         {next ? (
-          <HeroBand eyebrow="Next class" title={classDay(next.scheduledAt)} figure={classTime(next.scheduledAt)} meta={facts}>
+          <HeroBand eyebrow="Next class" title={classDay(next.scheduledAt)} figure={classTime(next.scheduledAt)} meta={facts} progress={classCountdownKeys(next.scheduledAt)}>
             {sheet}
           </HeroBand>
         ) : (

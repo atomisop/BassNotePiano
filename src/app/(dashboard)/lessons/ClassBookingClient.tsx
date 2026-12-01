@@ -587,6 +587,7 @@ export function ClassBookingClient({
           className="mb-(--space-group)"
           day={formatOccurrenceDay(nextClass.scheduledAt)}
           time={formatOccurrenceTime(nextClass.scheduledAt)}
+          startsAt={nextClass.scheduledAt}
           meta={
             <Meta
               items={[

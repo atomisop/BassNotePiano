@@ -7,6 +7,7 @@ import { HeroBand } from "@/components/ui/HeroBand";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/Tabs";
 import { useMetronome, METRONOME_MAX_BPM, METRONOME_MIN_BPM } from "@/components/scales/useMetronome";
+import { KeysProgress } from "@/components/ui/KeysProgress";
 import {
   GUITAR_EXERCISES,
   PIANO_EXERCISES,
@@ -390,13 +391,13 @@ export function PracticeClient({
       <section aria-label="Tempo" className="rounded-card bg-neu-base p-4 shadow-raised-low md:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-caption font-medium uppercase tracking-caps text-slate-500">Tempo</h2>
-          <div className="flex items-center gap-1.5" aria-hidden>
-            {Array.from({ length: metronome.beatsPerBar }).map((_, i) => (
-              <span
-                key={i}
-                className={`h-3 w-3 rounded-full transition ${metronome.running && metronome.beat === i ? "bg-signal" : "bg-slate-50/10"}`}
-              />
-            ))}
+          {/* The beat on piano keys: each beat presses its own key (the app's progress language, KeysProgress). */}
+          <div aria-hidden className="w-20">
+            <KeysProgress
+              lit={Array.from({ length: metronome.beatsPerBar }, (_, i) => metronome.running && metronome.beat === i)}
+              label={`Beat ${metronome.beat + 1} of ${metronome.beatsPerBar}`}
+              className="h-5"
+            />
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-2">

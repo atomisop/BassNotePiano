@@ -313,6 +313,7 @@ export function ScheduleClient({
         <NextClassBand
           day={classDay(next.scheduledAt, tz)}
           time={classTime(next.scheduledAt, tz)}
+          startsAt={next.scheduledAt}
           meta={
             <Meta
               items={[

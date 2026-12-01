@@ -41,6 +41,7 @@ export default async function StreakPage() {
   const best = Math.max(longestStreak(days), status.streak);
   const goal = nextStreakGoal(status.streak);
   const calendar = streakCalendar(days, today, WEEKS_WIDE);
+  const thisWeek = calendar[calendar.length - 1] ?? [];
   const minutesDone = Math.floor(status.todaySeconds / 60);
   const goalMinutes = DAILY_GOAL_SECONDS / 60;
 
@@ -61,7 +62,18 @@ export default async function StreakPage() {
       <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-3">
           {/* The one fact here: the days in a row, on the band. Today's 10 minutes and its button sit on the sheet under it. */}
-          <HeroBand eyebrow="Right now" title={status.streak === 1 ? "Day in a row" : "Days in a row"} figure={status.streak} meta={headline} className="deck-card">
+          <HeroBand
+            eyebrow="Right now"
+            title={status.streak === 1 ? "Day in a row" : "Days in a row"}
+            figure={status.streak}
+            meta={headline}
+            className="deck-card"
+            // This week as one octave, Sunday first: a key lights for every day practiced (the app's progress language).
+            progress={{
+              lit: thisWeek.map((d) => d.practiced),
+              label: `Practiced ${thisWeek.filter((d) => d.practiced).length} of 7 days this week`,
+            }}
+          >
             <div className="pt-3">
               <div className="flex items-center justify-between text-small text-slate-500">
                 <span>Today</span>

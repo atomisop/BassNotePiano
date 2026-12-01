@@ -2,7 +2,7 @@ import { BrandLockup } from "@/components/ui/BrandLogo";
 import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/ui/icons";
 import { PageHitBeacon } from "@/components/marketing/PageHitBeacon";
-import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
+import { AuthBackdrop, AuthPhotoMode } from "@/components/auth/AuthBackdrop";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -44,10 +44,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     // screen, the Create account form most of all, could not be scrolled to
     // the bottom. Now the form scrolls inside its own box, with the content
     // still centered whenever it fits.
-    // Every auth page is the plain ground with a raised card (the photo and glass card were removed with the move to neumorphism, 2026-11-30).
+    // /login and /register are the studio photo under a glass card, always dark (AuthBackdrop, AuthPhotoMode, "Stage" 2026-11-30); every
+    // other auth page is the plain ground with a solid card in the visitor's theme.
     <div data-surface="app" className="kb-fit fixed inset-0 overflow-y-auto overscroll-contain">
       <PageHitBeacon />
       <AuthBackdrop />
+      <AuthPhotoMode>
       <div className="relative z-[1] flex min-h-full flex-col items-center justify-center px-6 py-6 sm:py-16">
       {/* Login and register are the top of their own flow, with nothing
           else on-page to signal a way out: the brand lockup below is a
@@ -98,6 +100,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </header>
       <main className="relative flex w-full justify-center">{children}</main>
       </div>
+      </AuthPhotoMode>
     </div>
   );
 }
