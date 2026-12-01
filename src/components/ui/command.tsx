@@ -57,7 +57,7 @@ function CommandDialog({
         <DialogPrimitive.Content
           ref={place}
           onCloseAutoFocus={returnFocus}
-          className="cmd-window fixed left-1/2 top-[18%] z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 rounded-[1.25rem] p-0 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]"
+          className="cmd-window stage-float fixed left-1/2 top-[18%] z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 rounded-[1.25rem] p-0 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)]"
           aria-label="Command menu"
         >
           {/* Radix requires a title for screen readers; it's visually hidden

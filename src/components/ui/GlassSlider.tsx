@@ -24,7 +24,7 @@ export const GlassSlider = React.forwardRef<HTMLInputElement, Omit<React.InputHT
       <span aria-hidden className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-signal" style={{ width: `calc(${pct}% - ${(pct / 100) * THUMB_W}px + ${THUMB_W / 2}px)` }} />
       <span
         aria-hidden
-        className="lg-ring pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full transition-transform duration-150"
+        className="lg-ring pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full bg-neu-lift shadow-raised-low transition-transform duration-150"
         style={{ width: THUMB_W, height: THUMB_H, left: `calc(${pct}% - ${(pct / 100) * THUMB_W}px)` }}
       >
       </span>

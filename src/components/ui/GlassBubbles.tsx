@@ -38,7 +38,7 @@ export function GlassBubbles({ size = 40, gap = 10, children, className = "" }: 
       </div>
       <div className="relative" style={row}>
         {items.map((child, i) => (
-          <span key={i} className="lg-ring relative inline-flex shrink-0 items-center justify-center rounded-full" style={{ width: size, height: size }}>
+          <span key={i} className="lg-ring relative inline-flex shrink-0 items-center justify-center rounded-full bg-neu-lift shadow-raised-low" style={{ width: size, height: size }}>
             <span className="relative z-10 flex h-full w-full items-center justify-center [&>*]:h-full [&>*]:w-full [&>*]:rounded-full">{child}</span>
           </span>
         ))}
