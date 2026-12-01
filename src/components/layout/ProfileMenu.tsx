@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -140,8 +141,9 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
           animate="visible"
           exit="exit"
           style={{ transformOrigin: placement === "up" ? "bottom right" : "top right" }}
-          className={`glass-menu absolute right-0 z-50 w-64 overflow-hidden p-1.5 ${placement === "up" ? "bottom-[calc(100%+1.1rem)]" : "top-[calc(100%+0.5rem)]"}`}
+          className={`glass-menu stage-glass absolute right-0 z-50 w-64 overflow-hidden p-1.5 ${placement === "up" ? "bottom-[calc(100%+1.1rem)]" : "top-[calc(100%+0.5rem)]"}`}
         >
+          <GlassBacking />
           <div className="flex items-center gap-3 px-2.5 py-2">
             <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-50/30 bg-neu-base shadow-pressed-low">
               {image ? (

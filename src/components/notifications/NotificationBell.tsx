@@ -1,6 +1,7 @@
 "use client";
 
 import { OPEN_NOTIFICATIONS, OPEN_SUPPORT, UNREAD_COUNT, announce, listen } from "@/lib/topBarEvents";
+import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
 import { notificationTarget } from "@/lib/notificationTargets";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -660,8 +661,9 @@ export function NotificationBell() {
                   aria-modal="true"
                   aria-label="Inbox"
                   style={{ willChange: "transform" }}
-                  className="relative flex h-full w-[94%] max-w-md flex-col border-l border-ink/10 bg-neu-base shadow-raised-high min-[420px]:w-[86%]"
+                  className="stage-glass relative flex h-full w-[94%] max-w-md flex-col border-l border-ink/10 min-[420px]:w-[86%]"
                 >
+                <GlassBacking />
                 <div className="flex items-center gap-4 border-b border-ink/10 px-6 py-5">
                   <button
                     type="button"

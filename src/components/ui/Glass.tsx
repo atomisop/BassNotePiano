@@ -114,3 +114,21 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
     </LiquidGlassButton>
   );
 });
+
+/**
+ * Glass behind a floating panel's content (sheets, dialogs, menus, drawers). Put it first inside the panel; the panel takes the class
+ * `stage-glass` (transparent, the floating shadow, its own stacking context) so the glass shows. The veil on top keeps long text and
+ * forms readable (`--stage-panel-veil`). Over the budget it is a solid `.stage-float` layer instead. Short panels only: in a panel
+ * that scrolls as a whole, the backing scrolls with it, so put it on the panel's outer, non-scrolling element.
+ */
+export function GlassBacking() {
+  return (
+    <Glass
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10"
+      style={{ borderRadius: "inherit", boxShadow: "none" }}
+    >
+      <span aria-hidden className="absolute inset-0" style={{ borderRadius: "inherit", background: "var(--stage-panel-veil)" }} />
+    </Glass>
+  );
+}

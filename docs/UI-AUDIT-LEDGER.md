@@ -523,3 +523,14 @@ and the top bar on the new glass; it adds no screen of its own, so the per-skill
 | axe-core WCAG 2.2 AA (`scripts/stage/axe.mjs`): 7 screens x 2 themes x 2 widths | 0 violations. |
 | `tsc --noEmit`, `next lint`, `npm test` (885), `next build` | Pass. |
 | Skills applied | `uxkin:no-ui-slop` (work from the existing tokens, change the system not the screens), `vectorlab-ux-skills:colour-palette` and `anti-slop` (glass only on the floating layer, never decorative), `vectorlab-ux-skills:reduced-motion` (Glass inherits the component's reduced-motion handling). The rest run per area in phases 1 to 7. |
+
+## Redesign "Stage", phase 1: the floating layer on glass (2026-12-01)
+
+| Check | Result |
+|---|---|
+| Regression from phase 0 | Removing `GlassLens` left the Dialog sheet, the command menu, the theme switch knob, the lesson video slider thumb and the round glass buttons without a fill. Fixed and live in #447 (confirmed by the live page's release tag). |
+| Rendered, both themes (`scripts/stage/overlays.mjs`): command menu, admin phone menu (Dialog), Edit profile slide-over, notifications inbox, profile menu, admin Plan menu | `docs/redesign/evidence/phase-1/after`. Every panel draws in `refract` mode; the page reads softly through the frosted glass and the text stays sharp. |
+| axe-core WCAG 2.2 AA with each panel open (`AXE=1`) | 0 contrast findings over glass. One older finding, two unlabelled fields in Edit profile, fixed (`aria-label` on Display name and Username). |
+| axe on the 7 main screens x 2 themes x 2 widths; `tsc`, lint, 885 tests, build | Pass, 0 violations. |
+| Not on glass, with reason | Toasts (drawn by the `sileo` library, no place to put a backing); Atom's window (its animated border is an opaque layer across the whole window, so glass behind it would not show). |
+| Skills applied | `ui-ux-behaves:ui-ux-dialog` (focus and Escape unchanged, the sheet still drags to close), `vectorlab-ux-skills:surfaces` and `anti-slop` (glass only on what floats), `colour-palette` (veil sized for contrast, measured by axe), `reduced-motion` (unchanged). |
