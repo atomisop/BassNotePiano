@@ -264,7 +264,7 @@ export function OnboardingTour({ autoShow }: { autoShow: boolean }) {
             // page to isolate its target, so this is one of the few places
             // that stays genuinely dark in the paper system.
             boxShadow: "0 0 0 9999px rgba(36,28,24,0.62)",
-            border: "2px solid rgba(232,100,30,0.85)",
+            border: "2px solid rgba(250,45,72,0.85)",
           }}
         />
       ) : (

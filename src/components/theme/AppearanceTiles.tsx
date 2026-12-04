@@ -10,28 +10,28 @@ const CHOICES: { id: ThemeChoice; label: string }[] = [
   { id: "system", label: "System" },
 ];
 
-/** A little picture of a screen in that look: a card with two lines of text and the orange dot. */
+/** A little picture of a screen in that look: a card with two lines of text and the red dot. */
 function Preview({ choice }: { choice: ThemeChoice }) {
   const light = (
-    <span className="absolute inset-1.5 rounded-md border border-black/10 bg-[#FEFFFA]">
+    <span className="absolute inset-1.5 rounded-md border border-black/10 bg-[#F2F2F7]">
       <span className="absolute left-2 top-2 h-0.5 w-7 rounded-full bg-black/35" />
       <span className="absolute left-2 top-3.5 h-0.5 w-5 rounded-full bg-black/35" />
-      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#d23a00]" />
+      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#de1f38]" />
     </span>
   );
   const dark = (
-    <span className="absolute inset-1.5 rounded-md border border-white/10 bg-[#14110f]">
+    <span className="absolute inset-1.5 rounded-md border border-white/10 bg-[#1C1C1E]">
       <span className="absolute left-2 top-2 h-0.5 w-7 rounded-full bg-white/45" />
       <span className="absolute left-2 top-3.5 h-0.5 w-5 rounded-full bg-white/45" />
-      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#d23a00]" />
+      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#de1f38]" />
     </span>
   );
-  if (choice === "paper") return <span className="absolute inset-0 bg-[#efe8dc]">{light}</span>;
+  if (choice === "paper") return <span className="absolute inset-0 bg-[#FFFFFF]">{light}</span>;
   if (choice === "ink") return <span className="absolute inset-0 bg-[#000000]">{dark}</span>;
   // System: light on the top left, dark on the bottom right, split on the diagonal.
   return (
     <>
-      <span className="absolute inset-0 bg-[#efe8dc]">{light}</span>
+      <span className="absolute inset-0 bg-[#FFFFFF]">{light}</span>
       <span className="absolute inset-0 bg-[#000000] [clip-path:polygon(100%_0,100%_100%,0_100%)]">{dark}</span>
     </>
   );

@@ -41,19 +41,19 @@ export interface ThemeMeta {
 export const THEMES: ThemeMeta[] = [
   {
     id: "paper",
-    label: "Editorial Paper",
-    description: "Warm cream and ink, like a printed method book, with real frosted-glass panels.",
+    label: "Light",
+    description: "White, soft grey panels and Apple Music red.",
     mode: "light",
     source: "curated",
-    swatch: ["#FAF6EC", "#FFFFFF", "#1A150F"],
+    swatch: ["#FFFFFF", "#F2F2F7", "#000000"],
   },
   {
     id: "ink",
-    label: "Editorial Ink",
-    description: "Pitch black with cream text and burnt orange, with frosted-glass panels, the default look.",
+    label: "Dark",
+    description: "Black, charcoal panels and Apple Music red, the default look.",
     mode: "dark",
     source: "curated",
-    swatch: ["#000000", "#14110F", "#FEFFFA"],
+    swatch: ["#000000", "#1C1C1E", "#FFFFFF"],
   },
 ];
 
@@ -77,7 +77,7 @@ export function themeMode(theme: ThemeId): "light" | "dark" {
  * band that reads like an unwanted extra frame sitting below the dock.
  */
 export function themeGroundColor(theme: ThemeId): string {
-  return THEMES.find((t) => t.id === theme)?.swatch[0] ?? "#FAF6EC";
+  return THEMES.find((t) => t.id === theme)?.swatch[0] ?? "#FFFFFF";
 }
 
 export function isThemeId(value: unknown): value is ThemeId {

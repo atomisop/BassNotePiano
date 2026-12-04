@@ -19,32 +19,29 @@
    own ground; nothing used for text sits below WCAG AA 4.5:1.
    ========================================================================== */
 
-/* ── The palette (2026-11-30, owner): three colours, 65 / 25 / 10 ─────────
-     Space Black   #000000 (0 0 0)
-     Mellow White  #FEFFFA (254 255 250)
-     Burnt Orange  #D23A00 (210 58 0), the one accent, 10% in both themes
-   Ink (dark, the default): 65% black (the page and every surface), 25% white
-   (text and icons), 10% orange. Paper (light): the same turned over, 65%
-   white, 25% black. Surfaces are neumorphic, never glass: a surface is the
-   page's own colour, raised or pressed by light and shade (globals.css). */
+/* ── The palette (2026-12-04, the owner: "apple music colors") ─────────────────
+   Apple Music's own colours, in both themes:
+     Dark (ink, the default): page #000000, content #1C1C1E, raised #2C2C2E, white text, grey labels (#98989F / #8E8E93).
+     Light (paper): page #FFFFFF, content #F2F2F7, black text, grey labels (#545458 / #636366).
+     The one accent is Apple Music red. Its fill is #DE1F38, a breath deeper than the app's #FA2D48 so a white label on it reads at
+     4.8:1 (AA); as text it is #FF4F64 on dark and #C4102C on light. Surfaces are flat (no shade, no glass on content),
+     as in the Music app. Every text step below is checked against both the page and the content surface. */
 
-/* ── Paper (light): Mellow White page and surfaces, black text ─────────────
-   The surface tokens below are kept for the few places that still read
-   them; the signed-in app draws every surface neumorphic (globals.css). */
+/* ── Paper (light): white page, #F2F2F7 content, black text ─────────────── */
 :root,
 [data-theme="paper"] {
-  /* Black text on Mellow White (2026-11-30). Ratios are against the page #FEFFFA. */
-  --c-s-50: 0 0 0; /* #000000, Space Black: 20.9:1 */
-  --c-s-100: 20 20 19;
-  --c-s-200: 36 36 34;
-  --c-s-300: 50 50 48;
-  --c-s-400: 64 64 61;
-  --c-s-500: 78 78 75; /* 8.0:1 */
-  --c-s-600: 92 92 88; /* the faintest tone that is still text, 6.6:1 */
-  --c-s-700: 206 207 201; /* borders and field edges */
-  --c-s-800: 228 229 223; /* hairlines inside cards */
-  --c-s-900: 242 243 237;
-  --c-s-950: 254 255 250; /* #FEFFFA, Mellow White: the page */
+  /* Apple label colours made opaque. Ratios are against the content surface #F2F2F7 (the page, #FFFFFF, is higher). */
+  --c-s-50: 0 0 0; /* #000000, label: 19.3:1 */
+  --c-s-100: 28 28 30; /* #1C1C1E */
+  --c-s-200: 44 44 46; /* #2C2C2E */
+  --c-s-300: 58 58 60; /* #3A3A3C */
+  --c-s-400: 72 72 74; /* #48484A */
+  --c-s-500: 84 84 88; /* #545458, 7.0:1 */
+  --c-s-600: 99 99 102; /* #636366, the faintest tone that is still text, 5.4:1 */
+  --c-s-700: 198 198 200; /* #C6C6C8, borders and field edges */
+  --c-s-800: 229 229 234; /* #E5E5EA, hairlines */
+  --c-s-900: 242 242 247; /* #F2F2F7, content surfaces */
+  --c-s-950: 255 255 255; /* #FFFFFF, the page */
 
   --c-em-300: 20 92 51;
   --c-em-400: 31 122 69;
@@ -58,10 +55,9 @@
   --c-scrim: 0 0 0;
 
   --page-texture:
-    radial-gradient(circle at 15% 20%, rgba(160, 78, 30, 0.025), transparent 45%),
-    radial-gradient(circle at 85% 75%, rgba(26, 21, 15, 0.02), transparent 40%);
+    none;
 
-  --c-surface-solid: 254 255 250;
+  --c-surface-solid: 255 255 255;
   --surface-bg: rgba(255, 255, 255, 0.94);
   --surface-border: rgba(26, 21, 15, 0.22);
   --surface-shadow: 0 1px 2px rgba(26, 21, 15, 0.08), 0 6px 16px -4px rgba(26, 21, 15, 0.14);
@@ -91,23 +87,23 @@
   --scrim-light: 0.78;
   --scrim-standard: 0.88;
   --scrim-dense: 0.95;
-  --scrim-rgb: 254 255 250;
+  --scrim-rgb: 255 255 255;
 }
 
-/* ── Ink (dark, the default): Space Black page and surfaces, white text ── */
+/* ── Ink (dark, the default): black page, #1C1C1E content, white text ───── */
 [data-theme="ink"] {
-  /* Mellow White text on Space Black (2026-11-30). Ratios are against the page #000000. */
-  --c-s-50: 254 255 250; /* #FEFFFA, Mellow White: 20.9:1 */
-  --c-s-100: 238 239 234;
-  --c-s-200: 220 221 216;
-  --c-s-300: 200 201 196;
-  --c-s-400: 178 179 174;
-  --c-s-500: 160 161 156; /* muted-foreground, 8.4:1 */
-  --c-s-600: 140 141 136; /* the faintest tone that is still text, 6.6:1 */
-  --c-s-700: 62 62 60; /* borders and field edges */
-  --c-s-800: 34 34 33; /* hairlines inside cards */
-  --c-s-900: 14 14 13; /* one step off the page */
-  --c-s-950: 0 0 0; /* #000000, Space Black: the page */
+  /* Apple dark label colours made opaque. Ratios are against the content surface #1C1C1E (the page, #000000, is higher). */
+  --c-s-50: 255 255 255; /* #FFFFFF, label: 17.0:1 */
+  --c-s-100: 242 242 247; /* #F2F2F7 */
+  --c-s-200: 229 229 234; /* #E5E5EA */
+  --c-s-300: 209 209 214; /* #D1D1D6 */
+  --c-s-400: 174 174 178; /* #AEAEB2 */
+  --c-s-500: 161 161 168; /* #A1A1A8, muted-foreground, 6.6:1 (4.6:1 on a grey fill inside a raised panel) */
+  --c-s-600: 152 152 159; /* #98989F, the faintest tone that is still text, 5.9:1 */
+  --c-s-700: 72 72 74; /* #48484A, borders and field edges */
+  --c-s-800: 56 56 58; /* #38383A, Apple's separator */
+  --c-s-900: 28 28 30; /* #1C1C1E, content surfaces */
+  --c-s-950: 0 0 0; /* #000000, the page */
 
   /* Semantic colours: green good, yellow warning, red bad. */
   --c-em-300: 134 239 172;
@@ -120,14 +116,12 @@
   --c-rd-500: 220 38 38; /* a solid red fill */
   --c-rd-600: 185 28 28;
 
-  --c-ink: 254 255 250;
+  --c-ink: 255 255 255;
   --c-scrim: 0 0 0;
 
-  --page-texture:
-    radial-gradient(circle at 15% 20%, rgba(232, 100, 30, 0.04), transparent 45%),
-    radial-gradient(circle at 85% 75%, rgba(254, 255, 250, 0.015), transparent 40%);
+  --page-texture: none;
 
-  --c-surface-solid: 12 12 12; /* opaque dialogs and menus: the surface colour */
+  --c-surface-solid: 28 28 30; /* opaque dialogs and menus: the surface colour */
   --surface-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.07), rgba(254, 255, 250, 0.02));
   --surface-border: rgba(254, 255, 250, 0.1);
   --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
@@ -152,31 +146,24 @@
 /* ==========================================================================
    Accent
    --------------------------------------------------------------------------
-   Burnt Orange, #D23A00 (rgb 210 58 0), the 10% of the palette. One accent
-   slot, same as always (see themes.ts for why there is never a matrix of
-   theme x color).
-
-   Still keyed on data-mode, not data-theme: the accent has to read against
-   the ground it sits on. 400 is the accent itself in BOTH modes (fills,
-   borders, the scroll line). The other steps run toward the text end of each
-   mode: deep burnt browns on Linen, pale peach on Espresso (300 is the
-   warning text colour, 200 and 100 its stronger forms). 500 is the pressed
-   step. Orange fills always carry Mellow White (4.8:1); black on this
-   orange is only 4.3:1, so it is never used for a label. Orange TEXT goes
-   through --signal-fg (globals.css), never 400 directly.
+   Apple Music red (2026-12-04), one accent slot as always. 400 is the fill in
+   BOTH modes (#DE1F38: a white label on it is 4.8:1). The other steps run
+   toward the text end of each mode: deep wine on light, pale pink on dark.
+   500 is the pressed step. Red TEXT goes through --signal-fg (globals.css),
+   never 400 directly.
    ========================================================================== */
 [data-mode="light"] {
-  --c-a-100: 70 20 0;
-  --c-a-200: 100 28 0;
-  --c-a-300: 140 40 0; /* warning text, 8.4:1 on the page */
-  --c-a-400: 210 58 0; /* #D23A00 */
-  --c-a-500: 180 48 0;
+  --c-a-100: 92 6 20;
+  --c-a-200: 128 10 30;
+  --c-a-300: 176 14 40; /* accent text, 6.9:1 on the page */
+  --c-a-400: 222 31 56; /* #DE1F38 */
+  --c-a-500: 190 22 46;
 }
 
 [data-mode="dark"] {
-  --c-a-100: 255 230 214;
-  --c-a-200: 255 196 160;
-  --c-a-300: 246 140 88; /* warning text, 8.6:1 on the page */
-  --c-a-400: 210 58 0; /* #D23A00 */
-  --c-a-500: 180 48 0;
+  --c-a-100: 255 226 230;
+  --c-a-200: 255 184 194;
+  --c-a-300: 255 120 136; /* accent text, 8.1:1 on the page */
+  --c-a-400: 222 31 56; /* #DE1F38 */
+  --c-a-500: 190 22 46;
 }

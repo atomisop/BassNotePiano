@@ -98,7 +98,7 @@ export default async function OpengraphImage() {
             width: 820,
             height: 820,
             borderRadius: 999,
-            backgroundImage: "radial-gradient(circle, rgba(232,100,30,0.42) 0%, rgba(232,100,30,0) 68%)",
+            backgroundImage: "radial-gradient(circle, rgba(250,45,72,0.42) 0%, rgba(250,45,72,0) 68%)",
           }}
         />
         <div
@@ -109,7 +109,7 @@ export default async function OpengraphImage() {
             width: 880,
             height: 880,
             borderRadius: 999,
-            backgroundImage: "radial-gradient(circle, rgba(150,50,10,0.55) 0%, rgba(232,100,30,0.20) 45%, rgba(150,50,10,0) 70%)",
+            backgroundImage: "radial-gradient(circle, rgba(150,10,30,0.55) 0%, rgba(250,45,72,0.20) 45%, rgba(150,10,30,0) 70%)",
           }}
         />
         <div

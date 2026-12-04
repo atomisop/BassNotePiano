@@ -145,7 +145,7 @@ const MAIL = {
   muted: "#6a584e",
   line: "#ded4c4",
   panel: "#f3ecdf",
-  brand: "#d23a00",
+  brand: "#de1f38",
   brandInk: "#231b17",
   danger: "#a8162e",
   dangerSoft: "#f8e6e4",
