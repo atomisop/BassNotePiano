@@ -199,8 +199,11 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
   return (
     <>
       {heading}
-      {card}
-      <MyPlanSummary userId={session.user.id} variant="row" />
+      {/* Elevate pass 2 (group by relationship): Discord and the plan are both "how your classes are set up", so they sit in one card. */}
+      <div className="setup-group mx-auto mb-4 w-full max-w-wide">
+        {card}
+        <MyPlanSummary userId={session.user.id} variant="row" />
+      </div>
     <ParentLockedArea locked={parentControlled}>
     <LessonsHub
       initialTab={searchParams.tab === "extra" || (booksOwnClasses && !wantsTimeChange && searchParams.tab !== "weekly") ? "extra" : "weekly"}

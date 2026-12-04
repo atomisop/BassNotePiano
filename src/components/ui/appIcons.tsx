@@ -148,7 +148,8 @@ function soft(Glyph: PhosphorIcon, name: string): AppIcon {
     void strokeWidth;
     const solid = fill !== undefined && fill !== "none";
     const labelled = Boolean(rest["aria-label"] || rest["aria-labelledby"]);
-    return <Glyph ref={ref} size={size} weight={weight ?? (solid ? "fill" : base)} aria-hidden={labelled ? rest["aria-hidden"] : (rest["aria-hidden"] ?? true)} {...rest} />;
+    // data-icon names the glyph so CSS can give one icon a behaviour everywhere (the elevate pass's flying send plane).
+    return <Glyph ref={ref} size={size} weight={weight ?? (solid ? "fill" : base)} aria-hidden={labelled ? rest["aria-hidden"] : (rest["aria-hidden"] ?? true)} data-icon={name} {...rest} />;
   });
   Icon.displayName = name;
   return Icon;

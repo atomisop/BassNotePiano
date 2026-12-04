@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { HoverWin } from "@/components/ui/HoverWin";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMeStatus } from "@/components/layout/MeStatusProvider";
@@ -50,8 +51,9 @@ export function BillBar() {
         <p className={cn("mt-0.5 text-small text-slate-300", !urgent && "max-md:hidden")}>{text.body}</p>
       </div>
       {pathname !== bill.href && (
-        <Link href={bill.href} className={cn(buttonVariants({ variant: "danger", size: "sm" }), "shrink-0")}>
-          Pay now
+        <Link href={bill.href} className={cn(buttonVariants({ variant: "danger", size: "sm" }), "win-host shrink-0")}>
+          {/* Elevate pass 3: what paying keeps. */}
+          <HoverWin win="Keep your classes">Pay now</HoverWin>
         </Link>
       )}
     </div>

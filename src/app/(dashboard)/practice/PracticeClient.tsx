@@ -1,6 +1,8 @@
 "use client";
 
 import { Celebrate } from "@/components/ui/Celebrate";
+import { cn } from "@/lib/utils";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Pause, Play, Plus } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
@@ -363,10 +365,24 @@ export function PracticeClient({
           <button
             type="button"
             onClick={toggle}
-            className={buttonVariants({ variant: doneAndIdle ? "secondary" : "primary", size: "lg", className: "min-h-12 w-full sm:w-auto sm:px-8" })}
+            className={buttonVariants({ variant: doneAndIdle ? "secondary" : "primary", size: "lg", className: cn("min-h-12 w-full sm:w-auto sm:px-8", !running && !status.completedToday && "win-host") })}
           >
-            {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            {running ? "Pause" : status.completedToday ? "Practice more" : "Start"}
+            {running ? (
+              <>
+                <Pause className="h-4 w-4" />
+                Pause
+              </>
+            ) : status.completedToday ? (
+              <>
+                <Play className="h-4 w-4" />
+                Practice more
+              </>
+            ) : (
+              // Elevate pass 3: starting today keeps the streak going.
+              <HoverWin iconFirst motion="pop" icon={<Play className="h-4 w-4" />} win={status.streak > 0 ? `Keep your ${status.streak}-day streak` : "Start your streak"}>
+                Start
+              </HoverWin>
+            )}
           </button>
           {status.completedToday && running && continueLink(false)}
         </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "@/components/ui/appIcons";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { artworkColors } from "@/components/home/RoadmapArtwork";
 
 /**
@@ -27,7 +28,7 @@ export function RoadmapCard({
     <Link
       href="/roadmap"
       aria-label={`Open your roadmap, ${name}. ${percent}% done.`}
-      className="group relative block overflow-hidden rounded-card text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+      className="win-host group relative block overflow-hidden rounded-card text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
     >
       <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${a.from} 0%, ${a.via} 42%, ${a.to} 100%)` }} />
       <RoadmapKeys />
@@ -49,9 +50,13 @@ export function RoadmapCard({
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-white" style={{ width: `${percent}%` }} />
           </div>
-          <span className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-small font-semibold text-on-white transition group-hover:gap-3">
-            {percent > 0 ? "Continue" : "Start"}
-            <ArrowRight aria-hidden className="h-4 w-4" />
+          <span className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-small font-semibold text-on-white">
+            <HoverWin
+              win={percent > 0 ? `On to scale ${Math.min(completedScales + 1, totalScales)}` : "Begin scale 1"}
+              icon={<ArrowRight className="h-4 w-4" />}
+            >
+              {percent > 0 ? "Continue" : "Start"}
+            </HoverWin>
           </span>
         </div>
       </div>

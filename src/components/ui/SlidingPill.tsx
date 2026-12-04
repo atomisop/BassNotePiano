@@ -61,7 +61,6 @@ export function SlidingPill({ rect, radius = 12, tone = "solid" }: { rect: PillR
         width: rect.width,
         height: rect.height,
         borderRadius: radius,
-        boxShadow: tone === "soft" ? undefined : "0 6px 18px -8px rgb(var(--signal) / 0.6)",
       }}
     />
   );

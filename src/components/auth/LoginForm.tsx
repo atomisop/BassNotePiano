@@ -1,6 +1,7 @@
 "use client";
 
 import { PAYMENT_LOCKED_CODE, PAYMENT_LOCKED_PATH } from "@/lib/paymentLockCodes";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { useEffect, useState, type FormEvent } from "react";
 import { safeCallbackPath } from "@/lib/safeRedirect";
 import { registerHref } from "@/lib/inPlaceLinks";
@@ -232,8 +233,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
               {error && (
                 <FormError message={error} />
               )}
-              <Button type="submit" loading={submitting} disabled={code.length !== 6} className="cta-sheen w-full">
-                {submitting ? "Logging in…" : "Log in"}
+              <Button type="submit" loading={submitting} disabled={code.length !== 6} className="cta-sheen win-host w-full">
+                {submitting ? "Logging in…" : <HoverWin win="Pick up your roadmap">Log in</HoverWin>}
               </Button>
               <div className="flex items-center justify-between text-small">
                 <button
@@ -356,8 +357,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
           <FormError message={error} />
         )}
 
-        <Button type="submit" loading={submitting} className="cta-sheen w-full">
-          {submitting ? "Logging in…" : "Log in"}
+        <Button type="submit" loading={submitting} className="cta-sheen win-host w-full">
+          {submitting ? "Logging in…" : <HoverWin win="Pick up your roadmap">Log in</HoverWin>}
         </Button>
       </motion.form>
 

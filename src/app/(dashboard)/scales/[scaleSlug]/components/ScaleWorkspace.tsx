@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { HoverWin } from "@/components/ui/HoverWin";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -502,8 +503,11 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
                 <Button onClick={() => select({ kind: "assessment" })}>Go to the final assessment</Button>
               ) : null
             ) : (
-              <Button loading={completing} onClick={() => handleLessonComplete(selection.index)}>
-                {completing ? "Saving…" : "Mark as complete"}
+              <Button loading={completing} onClick={() => handleLessonComplete(selection.index)} className={completing ? undefined : "win-host"}>
+                {completing ? "Saving…" : (
+                  // Elevate pass 3: finishing a lesson opens the next one (lessons open in order).
+                  <HoverWin win={selection.index + 1 < lessons.length ? "Unlock the next lesson" : "Finish the lessons"}>Mark as complete</HoverWin>
+                )}
                 {!completing && <Check className="h-4 w-4" aria-hidden />}
               </Button>
             )}

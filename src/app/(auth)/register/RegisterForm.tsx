@@ -1,6 +1,7 @@
 "use client";
 
 import { MIN_PASSWORD_LENGTH, passwordRequirementError } from "@/lib/passwordRules";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { EmailTypoHint } from "@/components/auth/EmailTypoHint";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { TurnstileWidget, type CaptchaState } from "@/components/security/TurnstileWidget";
@@ -270,8 +271,10 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
           </p>
         )}
 
-        <Button type="submit" loading={submitting} disabled={captchaState === "blocked"} className="cta-sheen w-full">
-          {submitting ? "Creating account…" : "Create account"}
+        <Button type="submit" loading={submitting} disabled={captchaState === "blocked"} className="cta-sheen win-host w-full">
+          {submitting ? "Creating account…" : (
+            <HoverWin win={trialDays ? `Start your ${trialDays}-day free trial` : "Start learning"}>Create account</HoverWin>
+          )}
         </Button>
         {/* One quiet line instead of a checkbox: creating the account is agreeing to the terms. */}
         <p className="text-center text-caption text-slate-500">

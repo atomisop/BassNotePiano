@@ -160,3 +160,14 @@ Revamp tokens (globals.css): `--ease-move` ease-in-out for things already on scr
 `--press-scale` 0.97, `--pop-scale` 0.95, `--knob-stretch` 1.12. No bounce on everyday UI; springs only for the dock and drag release.
 Shared pieces: `pop` (popovers, menus, tooltips), `stagger-item` / `StaggerList`, `knob-stretch` (Switch), `IconSwap`, `SuccessPulse`,
 `MaskReveal`, `SharedLayout` (layoutId), `useRubberBand`, `useArc`. Screens reuse these; they are not rebuilt by hand.
+
+## Elevate (2026-12-04, owner: whole app, `.claude/skills/elevate/SKILL.md`)
+
+1. **The main button is a win.** A screen's one primary button carries `HoverWin` (and the class `win-host`): on hover the label becomes
+   what the person gains and the icon loops once more. The plain action stays the accessible name; money is the exact figure.
+2. **The room shows through.** The signed-in app sits on `.app-wallpaper` (the studio photo, blurred once and fixed); panels are
+   translucent over it through `--neu-alpha`. Never add a blur behind a single card.
+3. **Order of work.** A screen with several jobs numbers them in the order they are done (`StepSection`); rare ones start folded. Its
+   heading holds text only, never a link or button.
+4. **Search is the command menu.** A general search is the small trigger that opens it, with the page's quick actions first. A field that
+   filters the list under it stays a field.

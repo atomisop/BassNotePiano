@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { Check } from "@/components/ui/appIcons";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -93,8 +94,11 @@ export default async function StreakPage() {
               </div>
               {!status.completedToday && (
                 <div className="mt-4 flex justify-end">
-                  <Link href="/practice" className={buttonVariants({ className: "w-full sm:w-auto" })}>
-                    {status.todaySeconds > 0 ? "Continue practice" : "Practice now"}
+                  <Link href="/practice" className={buttonVariants({ className: "win-host w-full sm:w-auto" })}>
+                    {/* Elevate pass 3: today's practice keeps the streak alive. */}
+                    <HoverWin win={status.streak > 0 ? `Keep your ${status.streak}-day streak` : "Start your streak"}>
+                      {status.todaySeconds > 0 ? "Continue practice" : "Practice now"}
+                    </HoverWin>
                   </Link>
                 </div>
               )}
