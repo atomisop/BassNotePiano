@@ -27,7 +27,8 @@ import {
   TOGGLE_SIDEBAR_EVENT,
   goKeysFor,
 } from "@/lib/shortcuts";
-import { readRecentCommands, rememberCommand, personActionHref, personActionLabel, personActionsFor, type RecentCommand } from "@/lib/commandRecents";
+import { readRecentCommands, rememberCommand, personActionHref, personActionLabel, personActionsFor, messageComposeHref, type RecentCommand } from "@/lib/commandRecents";
+import { adminPaymentsHref } from "@/lib/adminPaymentLinks";
 import { quickFindPeopleAction, type QuickFindPerson } from "@/app/(dashboard)/admin/quick-find-actions";
 
 /**
@@ -192,6 +193,47 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
             })}
           </CommandGroup>
         )}
+
+        {/* Elevate pass 7: the command menu opens with the jobs, not only the places. */}
+        <CommandGroup heading="Quick actions">
+          {isAdmin ? (
+            <>
+              <CommandItem value="approve payments money collect bills" onSelect={() => go(adminPaymentsHref({}), "Approve payments")}>
+                Approve payments
+              </CommandItem>
+              <CommandItem value="mark attendance present no-show today classes" onSelect={() => go("/admin/schedule?view=ATTENDANCE", "Mark attendance")}>
+                Mark attendance
+              </CommandItem>
+              <CommandItem value="reply inbox support waiting chats" onSelect={() => go("/admin/support", "Reply to people waiting")}>
+                Reply to people waiting
+              </CommandItem>
+              <CommandItem value="message students write announcement" onSelect={() => go(messageComposeHref([]), "Message students")}>
+                Message students
+              </CommandItem>
+              <CommandItem value="add person contact student new" onSelect={() => go("/admin/users", "Add a person")}>
+                Add a person
+              </CommandItem>
+              <CommandItem value="close a day reserve day off holiday" onSelect={() => go("/admin/schedule?view=RESERVED", "Keep a day free")}>
+                Keep a day free
+              </CommandItem>
+            </>
+          ) : (
+            <>
+              <CommandItem value="start practice today finger exercises streak timer" onSelect={() => go("/practice")}>
+                Start today&apos;s practice
+              </CommandItem>
+              <CommandItem value="book extra class session" onSelect={() => go("/lessons?tab=extra")}>
+                Book an extra class
+              </CommandItem>
+              <CommandItem value="pay bill payment zelle history" onSelect={() => go("/billing/history")}>
+                See or pay your bill
+              </CommandItem>
+              <CommandItem value="continue lesson scale next step" onSelect={() => go("/roadmap")}>
+                Continue on your roadmap
+              </CommandItem>
+            </>
+          )}
+        </CommandGroup>
 
         <CommandGroup heading="Go to">
           <CommandItem value="home dashboard start" onSelect={() => go("/dashboard")}>

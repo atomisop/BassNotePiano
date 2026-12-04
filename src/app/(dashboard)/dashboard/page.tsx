@@ -22,6 +22,7 @@ import { HomeRow, HomeRows } from "@/components/home/HomeRow";
 import { GlanceTiles } from "@/components/home/GlanceTiles";
 import { litFromAmounts } from "@/components/ui/KeysProgress";
 import { GlassButton } from "@/components/ui/Glass";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { PathCard } from "@/components/home/ShelfCards";
 import { ActionTiles } from "@/components/ui/ActionTiles";
 import { Shelf, ShelfItem } from "@/components/ui/Shelf";
@@ -142,10 +143,21 @@ export default async function HomePage() {
                 />
               ) : (
                 // The one main action on the hero is glass resting on the artwork (Stage: glass only on what floats over art).
-                <GlassButton asChild onArt style={{ padding: "0.8rem 1.5rem", fontSize: "1rem" }}>
+                <GlassButton asChild onArt className="win-host" style={{ padding: "0.8rem 1.5rem", fontSize: "1rem" }}>
                   <Link href={data.nextStep.href}>
-                    {data.nextStep.cta}
-                    <ArrowRight aria-hidden className="h-4 w-4" />
+                    {/* Elevate pass 3: on hover the button says what today's step wins. */}
+                    <HoverWin
+                      icon={<ArrowRight className="h-4 w-4" />}
+                      win={
+                        data.nextStep.href.startsWith("/practice")
+                          ? practice.streak > 0
+                            ? `Keep your ${practice.streak}-day streak`
+                            : "Start your streak today"
+                          : "Pick up where you left off"
+                      }
+                    >
+                      {data.nextStep.cta}
+                    </HoverWin>
                   </Link>
                 </GlassButton>
               )

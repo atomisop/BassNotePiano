@@ -2568,7 +2568,8 @@ body:has([data-surface="app"]) {
   --ground: 0 0 0;
   --neu-base: 16 16 16;
   --neu-lift: 26 26 26;
-  --neu-alpha: 1;
+  /* Elevate pass 4: content panels are frosted, the wallpaper behind the app (.app-wallpaper) shows through softly. */
+  --neu-alpha: 0.8;
   --card-wash: transparent;
   --card-shade: rgb(0 0 0 / 0.42);
   --card-line: rgb(254 255 250 / 0.09);
@@ -2613,7 +2614,7 @@ body:has([data-surface="app"]) {
   --ground: 254 255 250;
   --neu-base: 255 255 255;
   --neu-lift: 255 255 255;
-  --neu-alpha: 1;
+  --neu-alpha: 0.74;
   --card-wash: transparent;
   --card-shade: rgb(0 0 0 / 0.035);
   --card-line: rgb(0 0 0 / 0.08);
@@ -4080,6 +4081,120 @@ html[data-atom-top] .topbar-atom {
 .stage-float {
   background: rgb(var(--neu-lift));
   box-shadow: var(--neu-float);
+}
+/* Elevate pass 2: rows that belong together share one card (`.setup-group`): the cards inside lose their own fill, edge and gap, and a
+   hairline separates them. */
+.setup-group {
+  overflow: hidden;
+  border-radius: var(--radius-card, 1rem);
+  background: rgb(var(--neu-base) / var(--neu-alpha, 1));
+  box-shadow: var(--neu-raised-low);
+}
+.setup-group > *,
+.setup-group > * > :is(div, section, a) {
+  margin: 0 !important;
+  max-width: none;
+}
+.setup-group :is(.rounded-card) {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+}
+.setup-group > * + * {
+  border-top: 1px solid var(--card-line);
+}
+.setup-group > div:first-child:not(:has(.rounded-card)) {
+  padding: 0.75rem 1rem;
+}
+/* Elevate pass 3: the primary button's win (HoverWin). Both labels share one grid cell so the button keeps its width. */
+.win-swap {
+  display: inline-grid;
+  overflow: hidden;
+  justify-items: center;
+}
+.win-swap > * {
+  grid-area: 1 / 1;
+  transition: transform 260ms var(--ease-ios, ease), opacity 200ms ease;
+}
+.win-gain {
+  transform: translateY(110%);
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .win-host:hover .win-rest,
+  .win-host:focus-visible .win-rest {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+  .win-host:hover .win-gain,
+  .win-host:focus-visible .win-gain {
+    transform: none;
+    opacity: 1;
+  }
+  .win-host:hover .win-icon[data-motion="nudge"] > *,
+  .win-host:focus-visible .win-icon[data-motion="nudge"] > * { animation: win-nudge 900ms ease-in-out infinite; }
+  .win-host:hover .win-icon[data-motion="fly"] > *,
+  .win-host:focus-visible .win-icon[data-motion="fly"] > * { animation: win-fly 1400ms cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+  .win-host:hover .win-icon[data-motion="pop"] > *,
+  .win-host:focus-visible .win-icon[data-motion="pop"] > * { animation: win-pop 1100ms ease-in-out infinite; }
+}
+/* Every send button's paper plane flies away and comes back while hovered (the video's send icon), wherever it is. */
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a):not(:disabled):hover svg[data-icon="Send"] {
+    animation: win-fly 1400ms cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  svg[data-icon="Send"] { animation: none !important; }
+}
+/* Phones and tablets: no hover, so the icon gives a small nudge while the button is held. */
+.win-host:active .win-icon > * {
+  transform: translateX(3px);
+  transition: transform 120ms ease;
+}
+.win-icon { overflow: visible; }
+@keyframes win-nudge {
+  0%, 100% { transform: none; }
+  50% { transform: translateX(4px); }
+}
+@keyframes win-fly {
+  0% { transform: none; opacity: 1; }
+  45% { transform: translate(18px, -14px) rotate(-8deg); opacity: 0; }
+  46% { transform: translate(-18px, 12px); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes win-pop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-3px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .win-swap > * { transition: none; }
+  .win-icon > * { animation: none !important; transform: none !important; }
+}
+html[data-kb-motion="off"] .win-icon > * { animation: none !important; }
+/* Elevate pass 4: the room behind the app. One fixed layer, blurred ONCE (a filter on a still image, painted a single time), so the
+   frosted panels above it cost nothing while the page scrolls; nothing blurs behind each card. Dark: the studio photo dimmed to a warm
+   glow; light: the same, washed out to a faint tint on Mellow White. Reduced transparency: no wallpaper, solid panels. */
+.app-wallpaper {
+  isolation: isolate;
+}
+.app-wallpaper::before {
+  content: "";
+  position: fixed;
+  inset: -80px;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/auth/login-bg.jpg") center / cover no-repeat;
+  filter: blur(64px) saturate(1.15) brightness(0.55);
+  opacity: 0.6;
+}
+[data-mode="light"] .app-wallpaper::before {
+  filter: blur(64px) saturate(1.2) brightness(1.5);
+  opacity: 0.32;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-wallpaper::before { display: none; }
+  .app-wallpaper { --neu-alpha: 1; }
 }
 /* The piano keys as progress (KeysProgress): a lit key presses down into place, one after another. */
 @keyframes keys-progress-press {

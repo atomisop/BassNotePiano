@@ -7,7 +7,8 @@ import { Sparkles } from "@/components/ui/appIcons";
 // can wear the exact same border; the button itself is unchanged apart from
 // making its label, click handler and a few button props configurable.
 // Kept faint on purpose: Atom and the Ask AI button sit on the app surface, so a hint of warmth is enough.
-export const AI_HALO = "0 0 8px 0 rgb(210 58 0 / 0.14)";
+/** Was a faint orange glow around Atom's pieces; empty since the elevate declutter pass (2026-12-04), kept so callers compile. */
+export const AI_HALO = "0 0 0 0 transparent";
 
 export function AiBorder({
   rounded = "rounded-full",
@@ -30,16 +31,12 @@ export function AiBorder({
   /** Solid, quiet ring that makes one slow orbit every 10 seconds and rests in between. */
   calm?: boolean;
 }) {
+  // Elevate pass 1 (declutter, 2026-12-04): the orange-to-amber glow and the spinning arc were decoration, so every AI border is now the
+  // plain hairline ring. The props stay so callers keep compiling; spin, glow, calm and plain all draw the same quiet ring.
+  void spin; void spinClass; void glow; void plain; void calm;
   return (
     <div className={`pointer-events-none absolute inset-0 z-0 overflow-hidden bg-border ${rounded}`}>
-      {(glow || calm) && (
-        <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--color-orange-600),var(--color-amber-300),var(--color-orange-600))] opacity-25" />
-      )}
-      <div hidden={(glow && !calm) || plain}
-        className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,transparent_0%,transparent_35%,var(--color-orange-600)_50%,transparent_65%,transparent_85%,var(--color-amber-300)_100%)] ${calm ? "ai-orbit" : spin ? "animate-spin" : ""} ${spinClass}`}
-        style={spin && !calm ? { animationDuration: "2.5s" } : undefined}
-      />
-      <div className={`absolute inset-0.5 ${surface} ${rounded}`} />
+      <div className={`absolute inset-px ${surface} ${rounded}`} />
     </div>
   );
 }
@@ -84,19 +81,9 @@ const GenerateAIButton = ({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
-      style={
-        calm
-          ? { boxShadow: `var(--neu-raised-low), ${AI_HALO}` }
-          : glow
-          ? {
-              boxShadow:
-                `var(--neu-raised-low), ${AI_HALO}`,
-            }
-          : undefined
-      }
       className={`relative h-10 gap-2 overflow-hidden rounded-full border-transparent px-6 text-primary cursor-pointer ${calm ? "ai-orbit-host" : ""} ${className}`}
     >
-      {/* Continuously animated gradient border */}
+      {/* The quiet hairline border (no glow since the elevate declutter pass) */}
       <AiBorder spin={spin} surface={surface} glow={glow} plain={plain} calm={calm} />
 
       <span className="relative z-10 flex items-center justify-center gap-2">

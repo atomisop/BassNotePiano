@@ -1,6 +1,7 @@
 "use client";
 
 import { AskAiButton } from "@/components/layout/AskAiButton";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -253,9 +254,10 @@ export function MarketingNav() {
             {!isLoggedIn && !loadingSession && (
               <Link
                 href={primary.href}
-                className={`tap inline-flex h-10 items-center justify-center rounded-full px-5 text-small font-semibold transition ${ctaClass}`}
+                className={`win-host tap inline-flex h-10 items-center justify-center rounded-full px-5 text-small font-semibold transition ${ctaClass}`}
               >
-                {primary.label}
+                {/* Elevate pass 3. No trial is promised here: the bar does not know whether the trial is switched on. */}
+                {primary.label === "Get started" ? <HoverWin win="Start learning today">{primary.label}</HoverWin> : primary.label}
               </Link>
             )}
           </div>

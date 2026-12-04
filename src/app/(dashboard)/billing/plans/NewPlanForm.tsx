@@ -1,6 +1,7 @@
 "use client";
 
 import { SwitchLook } from "@/components/ui/switch";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { X } from "@/components/ui/appIcons";
 import type { PaymentPlanTerm } from "@prisma/client";
@@ -664,10 +665,15 @@ export function NewPlanForm({
               if (!acknowledged) return void toast.warning("Tick the box to agree");
               void start();
             }}
-            className={buttonVariants({ variant: "primary", className: cn("w-full sm:w-auto", (busy || !acknowledged) && "opacity-45 saturate-50", !acknowledged && "cursor-not-allowed") })}
+            className={buttonVariants({ variant: "primary", className: cn("w-full sm:w-auto", !busy && acknowledged && "win-host", (busy || !acknowledged) && "opacity-45 saturate-50", !acknowledged && "cursor-not-allowed") })}
           >
             {busy && <MorphingSquare size={14} className="mr-2 shrink-0" />}
-            {busy ? "Starting…" : isParent ? "Start plan" : isFamily ? "Start group plan" : "Start plan"}
+            {busy ? "Starting…" : (
+              // Elevate pass 3: starting a plan is what keeps the weekly time.
+              <HoverWin win={isParent || isFamily ? "Lock in everyone's weekly class" : "Lock in your weekly class"}>
+                {isFamily && !isParent ? "Start group plan" : "Start plan"}
+              </HoverWin>
+            )}
           </button>
         }
       >

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { HoverWin } from "@/components/ui/HoverWin";
+import { StepSection } from "@/components/ui/StepSection";
 import { getAttentionItems, getOverviewStats, getRevenueSummary, getSubscriptionStats, type AttentionItem } from "@/lib/admin";
 import { NeedsYouList } from "@/components/admin/NeedsYouList";
 import { FollowUpList } from "@/components/admin/FollowUpList";
@@ -17,7 +19,7 @@ import { QUIET_ROWS } from "@/components/admin/AdminLead";
 import { messageComposeHref } from "@/lib/commandRecents";
 import { adminPaymentsHref } from "@/lib/adminPaymentLinks";
 import { buttonVariants } from "@/components/ui/button";
-import { ArrowRight, CalendarCheck, ChevronDown, ChevronRight, CreditCard, Inbox, Send } from "@/components/ui/appIcons";
+import { ArrowRight, CalendarCheck, ChevronDown, ChevronRight, Inbox, Send } from "@/components/ui/appIcons";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
@@ -165,45 +167,49 @@ export default async function AdminOverviewPage() {
         follow={<FollowUpList followUps={followUps} />}
       />
 
+      {/* Elevate pass 5 (order of operations, 2026-12-04): the page reads in the order the owner works: collect what's owed, clear today's
+          list, check the numbers, then what can wait (folded). Every figure and link that was here is still here, in its step. */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10">
-        {/* Schedule */}
         <div className="grid min-w-0 grid-cols-1 gap-8">
-          {/* The one band (DESIGN.md, "Band, sheet and tiles"): today's fact, with its two buttons on the sheet. */}
+          <StepSection step={1} title="Collect what's owed" aside={waiting("payments") > 0 ? `${waiting("payments")} to approve` : undefined}>
+            <ul className={PANEL}>
+              <li>
+                <FigureRow
+                  href={adminPaymentsHref({})}
+                  value={waiting("payments") > 0 ? `${formatUsd(stats.pendingRevenueCents)} to approve` : "Nothing to approve"}
+                  label={waiting("payments") > 0 ? `${waiting("payments")} ${waiting("payments") === 1 ? "payment is" : "payments are"} waiting for you` : "Every payment sent in is settled"}
+                />
+              </li>
+              <li>
+                <FigureRow
+                  href="/admin/payment-plans"
+                  value={formatUsd(dueWeek.totalCents)}
+                  label={
+                    <>
+                      Due in 7 days, {dueWeek.items.length} {dueWeek.items.length === 1 ? "bill" : "bills"}
+                      {dueWeek.overdue.length > 0 ? (
+                        <span className="text-red-400"> · {dueWeek.overdue.length} late ({formatUsd(dueWeek.overdueCents)})</span>
+                      ) : (
+                        " · no one is late"
+                      )}
+                    </>
+                  }
+                />
+              </li>
+            </ul>
+          </StepSection>
+
+          <StepSection step={2} title="Clear today's list" aside={today.slots.length > 0 ? `${today.slots.length} ${today.slots.length === 1 ? "class" : "classes"}` : undefined}>
           <HeroBand eyebrow="Today" title={heroTitle} figure={upcoming ? timeEt(upcoming.startsAt) : undefined} meta={heroDetail}>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
               <Link href="/admin/schedule" className={buttonVariants({ variant: "ghost" })}>
                 Schedule
               </Link>
-              <Link href="/admin/today" className={buttonVariants()}>
-                Open today
-                <ArrowRight aria-hidden className="h-4 w-4" />
+              <Link href="/admin/today" className={buttonVariants({ className: "win-host" })}>
+                <HoverWin win="Teach today's classes" icon={<ArrowRight className="h-4 w-4" />}>Open today</HoverWin>
               </Link>
             </div>
           </HeroBand>
-
-          {/* The jobs done most from here, one tap each. The count is in the words, not a bubble: Needs you above is the one number (audit A2). */}
-          <ActionTiles
-            tone="quiet"
-            title="Do next"
-            items={[
-              {
-                href: adminPaymentsHref({}),
-                label: "Payments",
-                detail: waiting("payments") > 0 ? `${waiting("payments")} to approve · ${formatUsdShort(stats.pendingRevenueCents)}` : "Nothing to approve",
-                icon: <CreditCard />,
-              },
-              {
-                href: "/admin/schedule?view=ATTENDANCE",
-                label: "Attendance",
-                detail: waiting("unmarked") > 0 ? `${waiting("unmarked")} ${waiting("unmarked") === 1 ? "class" : "classes"} to mark` : "Everyone is marked",
-                icon: <CalendarCheck />,
-              },
-              { href: "/admin/support", label: "Inbox", detail: waiting("support") > 0 ? `${waiting("support")} waiting for a reply` : "No one is waiting", icon: <Inbox /> },
-              { href: messageComposeHref([]), label: "Message", detail: "Write to a student", icon: <Send /> },
-            ]}
-          />
-
-          {/* Today's classes come straight after the hero that summarises them: the time is each row's point, the names quieter. */}
           {today.slots.length > 0 && (
             <section aria-label="Today's classes" className="min-w-0">
               <SectionHead
@@ -233,8 +239,73 @@ export default async function AdminOverviewPage() {
               </ul>
             </section>
           )}
+            <ActionTiles
+              tone="quiet"
+              title="Also today"
+              items={[
+                {
+                  href: "/admin/schedule?view=ATTENDANCE",
+                  label: "Attendance",
+                  detail: waiting("unmarked") > 0 ? `${waiting("unmarked")} ${waiting("unmarked") === 1 ? "class" : "classes"} to mark` : "Everyone is marked",
+                  icon: <CalendarCheck />,
+                },
+                { href: "/admin/support", label: "Inbox", detail: waiting("support") > 0 ? `${waiting("support")} waiting for a reply` : "No one is waiting", icon: <Inbox /> },
+                { href: messageComposeHref([]), label: "Message", detail: "Write to a student", icon: <Send /> },
+              ]}
+            />
+          </StepSection>
+        </div>
 
-          {/* With nothing booked, the hero already says so; the empty strip would repeat it. */}
+        <div className="grid min-w-0 grid-cols-1 gap-8">
+          <StepSection step={3} title="Check the numbers">
+            {/* The link to Payments sits in the section, not in its heading: a link inside a fold-out heading is a control inside a
+                control (axe nested-interactive). */}
+            <div className="-mt-1 flex justify-end">
+              <Link href="/admin/payments" className="tap group inline-flex min-h-6 items-center gap-0.5 text-small text-slate-400 hover:text-slate-100">
+                Payments
+                <ChevronRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3">
+              <MoneyFigure
+                href="/admin/payments"
+                value={formatUsdShort(revenue.weekCents)}
+                label="This week"
+                hint={weekChange ? `${weekChange} vs last week` : "Last 7 days"}
+                bars={{ values: revenue.weeks.map((w) => w.cents), label: `Money in, each of the last ${revenue.weeks.length} weeks: ${revenue.weeks.map((w) => formatUsdShort(w.cents)).join(", ")}` }}
+              />
+              <MoneyFigure
+                href="/admin/payments"
+                value={formatUsdShort(revenue.monthCents)}
+                label="This month"
+                hint={monthChange ? `${monthChange} vs last month` : "So far this month"}
+                bars={{ values: revenue.months.map((m) => m.cents), label: `Money in, each of the last ${revenue.months.length} months: ${revenue.months.map((m) => `${m.label} ${formatUsdShort(m.cents)}`).join(", ")}` }}
+              />
+            </ul>
+            <ul className={PANEL}>
+              <li>
+                <FigureRow href="/admin/payment-plans" value={formatUsd(subs.monthlyCents)} label={`Every 28 days, from ${subs.active} paying ${subs.active === 1 ? "plan" : "plans"}`} />
+              </li>
+              <li>
+                <FigureRow
+                  href="/admin/payments"
+                  value={formatUsd(stats.totalRevenueCents)}
+                  label={
+                    stats.pendingRevenueCents > 0 ? (
+                      <>
+                        All time, approved · <span className="text-yellow-300">{formatUsd(stats.pendingRevenueCents)} waiting for review</span>
+                      </>
+                    ) : (
+                      "All time, approved"
+                    )
+                  }
+                />
+              </li>
+            </ul>
+          </StepSection>
+
+          {/* Folded: nothing here needs doing today. */}
+          <StepSection step={4} title="When you have time" open={false}>
           {weekStudents > 0 && (
           <section aria-label="The next 7 days" className="min-w-0">
             <SectionHead
@@ -271,78 +342,6 @@ export default async function AdminOverviewPage() {
             </ul>
           </section>
           )}
-        </div>
-
-        {/* Money, then how it is going */}
-        <div className="grid min-w-0 grid-cols-1 gap-8">
-          <section aria-label="Money" className="min-w-0">
-            <SectionHead
-              title="Money"
-              aside={
-                <Link href="/admin/payments" className="tap group inline-flex items-center gap-0.5 text-small text-slate-400 hover:text-slate-100">
-                  Payments
-                  <ChevronRight aria-hidden className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-                </Link>
-              }
-            />
-            {/* The two figures that matter most, big and tabular, each with its period as a small word under it. */}
-            <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3">
-              <MoneyFigure
-                href="/admin/payments"
-                value={formatUsdShort(revenue.weekCents)}
-                label="This week"
-                hint={weekChange ? `${weekChange} vs last week` : "Last 7 days"}
-                bars={{ values: revenue.weeks.map((w) => w.cents), label: `Money in, each of the last ${revenue.weeks.length} weeks: ${revenue.weeks.map((w) => formatUsdShort(w.cents)).join(", ")}` }}
-              />
-              <MoneyFigure
-                href="/admin/payments"
-                value={formatUsdShort(revenue.monthCents)}
-                label="This month"
-                hint={monthChange ? `${monthChange} vs last month` : "So far this month"}
-                bars={{ values: revenue.months.map((m) => m.cents), label: `Money in, each of the last ${revenue.months.length} months: ${revenue.months.map((m) => `${m.label} ${formatUsdShort(m.cents)}`).join(", ")}` }}
-              />
-            </ul>
-            <ul className={PANEL}>
-              <li>
-                <FigureRow href="/admin/payment-plans" value={formatUsd(subs.monthlyCents)} label={`Every 28 days, from ${subs.active} paying ${subs.active === 1 ? "plan" : "plans"}`} />
-              </li>
-              <li>
-                <FigureRow
-                  href="/admin/payment-plans"
-                  value={formatUsd(dueWeek.totalCents)}
-                  label={
-                    <>
-                      Due in 7 days, {dueWeek.items.length} {dueWeek.items.length === 1 ? "bill" : "bills"}
-                      {dueWeek.overdue.length > 0 ? (
-                        <span className="text-red-400"> · {dueWeek.overdue.length} late ({formatUsd(dueWeek.overdueCents)})</span>
-                      ) : (
-                        " · no one is late"
-                      )}
-                    </>
-                  }
-                />
-              </li>
-              <li>
-                <FigureRow
-                  href="/admin/payments"
-                  value={formatUsd(stats.totalRevenueCents)}
-                  label={
-                    stats.pendingRevenueCents > 0 ? (
-                      <>
-                        All time, approved · <span className="text-yellow-300">{formatUsd(stats.pendingRevenueCents)} waiting for review</span>
-                      </>
-                    ) : (
-                      "All time, approved"
-                    )
-                  }
-                />
-              </li>
-            </ul>
-          </section>
-
-          {/* A rough look, kept visibly quieter than the money above it: plain rows, no icons, no big figures. */}
-          <section aria-label="How it is going" className="min-w-0">
-            <SectionHead title="How it's going" />
             <ul className={PANEL}>
               <li>
                 <FigureRow
@@ -377,7 +376,8 @@ export default async function AdminOverviewPage() {
                 </details>
               </li>
             </ul>
-          </section>
+
+          </StepSection>
         </div>
       </div>
     </div>

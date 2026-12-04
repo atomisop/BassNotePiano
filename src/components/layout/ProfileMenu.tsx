@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { OwnerStarBadge } from "@/components/ui/OwnerStar";
 import { popoverVariants } from "@/lib/motionTokens";
 import { startNavigation } from "@/lib/navigationState";
-import { Bell, ClipboardCheck, NotebookPen, ShieldCheck, Users } from "@/components/ui/appIcons";
+import { Bell, ClipboardCheck, Home, NotebookPen, Settings, ShieldCheck, User, Users } from "@/components/ui/appIcons";
 import { useLinkedChildren } from "@/components/parent/useLinkedChildren";
 import { ATTENDANCE_READY_COUNT, OPEN_ATTENDANCE, OPEN_NOTIFICATIONS, OPEN_STUDENT_NOTES, UNREAD_COUNT, announce, listen } from "@/lib/topBarEvents";
 import { SignOut } from "@/components/ui/appIcons";
@@ -181,6 +181,8 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
 
           {appExtras && (
             <div className="md:hidden">
+              {/* Elevate pass 6: every group of the menu is labelled, every item has an icon. */}
+              <MenuGroupLabel>{isOwner ? "Studio" : "Updates"}</MenuGroupLabel>
               <MenuAction icon={<Bell className="h-4 w-4" strokeWidth={1.5} />} label="Inbox" count={unread} onClick={() => { setOpen(false); announce(OPEN_NOTIFICATIONS); }} />
               {isOwner && (
                 <>
@@ -192,33 +194,11 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
             </div>
           )}
 
+          <MenuGroupLabel>Account</MenuGroupLabel>
           {/* Inside the app the dock and sidebar already have Home and Settings; the menu repeats them only on the public pages. */}
-          {!appExtras && (
-            <Link
-              href="/dashboard"
-              onClick={() => setOpen(false)}
-              className="tap block rounded-lg px-2.5 py-2 text-small text-slate-300 transition hover:bg-slate-800/60 hover:text-slate-100"
-            >
-              Home
-            </Link>
-          )}
-          <Link
-            href="/profile"
-            onClick={() => setOpen(false)}
-            className="tap block rounded-lg px-2.5 py-2 text-small text-slate-300 transition hover:bg-slate-800/60 hover:text-slate-100"
-          >
-            Profile
-          </Link>
-          {/* Inside the app Settings is in the dock (and the sidebar); the menu repeats it only on the public pages. */}
-          {!appExtras && (
-            <Link
-              href="/account"
-              onClick={() => setOpen(false)}
-              className="tap block rounded-lg px-2.5 py-2 text-small text-slate-300 transition hover:bg-slate-800/60 hover:text-slate-100"
-            >
-              Settings
-            </Link>
-          )}
+          {!appExtras && <MenuLink href="/dashboard" icon={<Home className="h-4 w-4" strokeWidth={1.5} />} label="Home" onNavigate={() => setOpen(false)} />}
+          <MenuLink href="/profile" icon={<User className="h-4 w-4" strokeWidth={1.5} />} label="Profile" onNavigate={() => setOpen(false)} />
+          {!appExtras && <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label="Settings" onNavigate={() => setOpen(false)} />}
 
           <div className="my-1.5 border-t border-ink/10" />
 
@@ -245,6 +225,11 @@ const ROW = "tap press-soft flex w-full items-center gap-2.5 rounded-lg px-2.5 p
 function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return <span className="ml-auto flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-slate-50 px-1 text-small font-bold text-slate-950">{count > 9 ? "9+" : count}</span>;
+}
+
+/** A short label over a group of menu rows (elevate pass 6). Quiet, so the rows stay the point. */
+function MenuGroupLabel({ children }: { children: React.ReactNode }) {
+  return <p className="px-2.5 pb-1 pt-1.5 text-caption font-medium text-slate-500">{children}</p>;
 }
 
 function MenuAction({ icon, label, count = 0, onClick }: { icon: React.ReactNode; label: string; count?: number; onClick: () => void }) {

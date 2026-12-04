@@ -546,3 +546,38 @@ and the top bar on the new glass; it adds no screen of its own, so the per-skill
 | Left solid, with reason | Onboarding's button row (short steps, nothing scrolls under it); the plan screen's checkout card (owner decision: a plain card); the parent child switcher, the pricing switch and the shop chips (in the page, not floating). |
 | Not done | A floating glass transport bar on Practice and a glass tool rail on the scale page: both need the screen restructured. |
 | Skills applied | `uxkin:no-ui-slop` (one signature built once and reused), `vectorlab-ux-skills:anti-slop` and `surfaces` (glass only where something floats over content or art), `colour-palette` (dark frosted glass on art for white words, measured by axe), `reduced-motion` (key press animation off), `ui-ux-behaves:ui-ux-chart` (keys for steps, bars kept for continuous amounts). |
+
+## Elevate, the seven passes over the whole app (2026-12-04, `.claude/skills/elevate/SKILL.md`)
+
+From the reel the owner shared (a dashboard improved in seven prompts). Rule: no pass skipped; a screen a pass leaves alone says why.
+Rendered after: `STAGE_PHASE=elevate scripts/stage/shots.mjs` (every screen of phases 2 to 7, 390 and 1280, admin also 768, both themes),
+close-ups in `docs/redesign/evidence/elevate/check` (`scripts/stage/elevate-check.mjs`).
+
+| Pass | Screen | What changed, or "nothing: reason" |
+|---|---|---|
+| 1 declutter | Whole app (`scripts/stage/find-glows.mjs`) | The AI button's spinning orange halo and glow (`button-33.tsx`, Ask AI in the top bar and sidebar) became a plain hairline; the sliding pill's coloured glow removed. |
+| 1 declutter | Every other screen | Nothing: the glow scan found no other coloured shadow, gradient without meaning or double border (phase 0 already removed the neumorphic shade). |
+| 2 group | Lessons | The Discord card and the plan summary were two separate cards on one subject (how you attend): now one group (`.setup-group`). |
+| 2 group | Admin Overview | Regrouped by job inside pass 5 (money owed together, today's work together, figures together). |
+| 2 group | Home | Nothing: owner decision 2026-10-30, one hero then quiet rows. |
+| 2 group | Every other screen | Nothing: each already follows `DESIGN.md` "Hierarchy" (one focal point, facts in one card) after the 2026-11-28 audit. |
+| 3 win | Home hero | "Keep your N-day streak" / "Start your streak today" / "Pick up where you left off". |
+| 3 win | Bill bar | Pay now: "Keep your classes". |
+| 3 win | Billing > Payments (and the student page Money section) | Approve: "Collect $X" with the exact amount. |
+| 3 win | Log in, Create account | "Pick up your roadmap"; "Start your N-day free trial" (from the owner's trial setting) or "Start learning". |
+| 3 win | Admin Overview | Open today: "Teach today's classes". |
+| 3 win | Roadmap card, Plans, Practice, scale page, Streak, public nav | "On to scale N", "Lock in your weekly class", streak line, "Unlock the next lesson", "Start learning today". |
+| 3 win | Settings, Friends, Mail, Profile, Leaderboard, About, history, Parent, admin lists | Nothing: no single primary button (lists and forms where every button is a plain action). |
+| 3 win | All | Accessible name stays the plain action (the gain is `aria-hidden`); phones get a press nudge; reduced motion and keyboard actions do not animate. |
+| 4 glass | Signed-in shell | `.app-wallpaper`: the studio photo blurred once, fixed, behind every screen; content panels translucent over it (`--neu-alpha` 0.8 dark, 0.74 light). No per-card blur, so phones stay smooth. `prefers-reduced-transparency` hides the wallpaper and makes panels solid. |
+| 4 glass | Conflict, logged | Overrides the 2026-11-30 "no photo behind any screen" line for the signed-in app: the owner asked for the video's method with no pass skipped. Reversible in one class on `(dashboard)/layout.tsx`. |
+| 4 glass | Public site, auth, receipt | Nothing: public and auth already have their own photo or art; the receipt prints. |
+| 5 order | Admin Overview | Four numbered steps in the order of a working day: 1 Collect what's owed, 2 Clear today's list, 3 Check the numbers, 4 When you have time (folded). `StepSection`, native `details`. |
+| 5 order | Plans, onboarding, sign-up | Nothing: already step forms in working order. |
+| 5 order | Student screens | Nothing: one job each (practice, book, pay); numbering them would add noise. |
+| 6 nav | Profile menu | Groups labelled ("Studio" or "Updates", "Account"), every row has an icon. |
+| 6 nav | Sidebar, admin menu, Settings menu, dock | Nothing: already grouped, labelled and iconed. |
+| 7 search | Top bar on phones | A search icon opens the command menu (computers already had "Search Ctrl K"). |
+| 7 search | Command menu | "Quick actions" first: admin (Approve payments, Mark attendance, Reply to people waiting, Message students, Add a person, Keep a day free), student (Start today's practice, Book an extra class, See or pay your bill, Continue on your roadmap). |
+| 7 search | People, Payments, Lessons search fields | Nothing: they filter the list under them, so they stay. |
+| Checks | axe WCAG 2.2 AA, 17 screens x 2 themes x 2 widths, and every overlay open | 0 violations (the first run found a link inside step 3's heading: moved into the body, `aside` typed as text only). `tsc`, lint, 888 tests, build pass. |

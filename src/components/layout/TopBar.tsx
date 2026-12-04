@@ -6,7 +6,7 @@ import { AdminTopLink } from "./AdminTopLink";
 import { Breadcrumb } from "./Breadcrumb";
 import { FriendsTopLink } from "./FriendsTopLink";
 import { AskAiButton } from "./AskAiButton";
-import { SearchButton, ThemeButton } from "./TopBarTools";
+import { SearchButton, SearchIconButton, ThemeButton } from "./TopBarTools";
 import { LiquidTopBar, type TopBarSlot } from "./LiquidTopBar";
 import { LearnerCredits, LearnerStreak } from "./LearnerTally";
 import { AdminAlertsButton } from "./AdminAlertsButton";
@@ -65,6 +65,7 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
     // Ask AI lives at the foot of the sidebar on a computer; when the admin's sidebar is too tall it comes back here (html[data-atom-top]).
     { label: "Ask AI", node: <AskAiButton />, fx: "pop", className: "topbar-atom-slot" },
     { label: "Search", node: <SearchButton />, fx: "spin", className: "max-lg:hidden!" },
+    { label: "Search", node: <SearchIconButton />, fx: "spin", className: "lg:hidden!" },
     { label: "Theme", node: <ThemeButton />, fx: "spin", className: "max-lg:hidden!" },
     // Owner only: the teacher's notes on each student, and quick Present / No-show for today's classes.
     ...(isOwner

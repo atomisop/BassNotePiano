@@ -1,6 +1,7 @@
 "use client";
 
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { HoverWin } from "@/components/ui/HoverWin";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { AdminListSearch, matchesQuery } from "@/components/admin/AdminListSearch";
 
@@ -758,8 +759,9 @@ export function PaymentQueue({
                   <button type="button" onClick={() => openStep("reject", payment.id)} disabled={busy} className={buttonVariants({ variant: "secondary" })}>
                     Reject
                   </button>
-                  <button type="button" onClick={() => openStep("approve", payment.id)} disabled={busy} className={buttonVariants({ variant: "primary" })}>
-                    Approve
+                  <button type="button" onClick={() => openStep("approve", payment.id)} disabled={busy} className={buttonVariants({ variant: "primary", className: "win-host" })}>
+                    {/* Elevate pass 3: approving collects this exact amount. */}
+                    <HoverWin win={`Collect ${formatUsd(payment.amountCents)}`}>Approve</HoverWin>
                   </button>
                 </>
               )}

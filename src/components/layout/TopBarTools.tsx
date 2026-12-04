@@ -25,6 +25,24 @@ export function SearchButton() {
   );
 }
 
+/**
+ * Elevate pass 7: phones and upright tablets get the command menu too, as one small search button (the full "Search Ctrl K" pill needs
+ * a computer's width and keyboard).
+ */
+export function SearchIconButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_EVENT))}
+      data-search-trigger=""
+      aria-label="Search and quick actions"
+      className="tap press flex h-9 w-9 items-center justify-center rounded-full text-slate-300 hover:text-slate-100"
+    >
+      <Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+    </button>
+  );
+}
+
 /** The light and dark switch. Computers (lg and up) only; the top bar's slot hides it below. */
 export function ThemeButton() {
   const { resolvedTheme, setTheme } = useTheme();
