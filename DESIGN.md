@@ -5,20 +5,22 @@ The rules every screen follows. Tokens live in `src/app/globals.css` (the `@them
 never a raw hex, px size or font name.
 
 ```text
-Feeling:  a calm practice studio on a dark stage: black, white and one burnt orange. Content solid, chrome floating glass.
-Type:     Baloo 2 for page titles only. Inside the app everything else is the system font (SF Pro on Apple devices),
-          labels in sentence case; the public pages use Sora. JetBrains Mono for keys and codes.
+Feeling:  Apple Music (2026-12-04, the owner: "redesign the whole color of the app to apple music colors. UI too"): black or white,
+          flat charcoal / soft grey panels, one Apple Music red, bold system type. Content flat, chrome floating glass.
+Type:     Apple's system face everywhere (SF Pro Text and Display on Apple devices, the platform's system sans elsewhere; nothing is
+          downloaded, `.type-system` in globals.css). Page titles bold with tight tracking (-0.024em), like the Music app's large titles.
           Six steps: caption 12 · small 13 · body 16 · title 20 · headline 24 · hero 28 to 44 (fluid), plus one big figure for counters.
-          Weights: 400 text, 500 labels, 600 titles and buttons. Tabular numbers everywhere in the app.
-Colour:   three colours, 65 / 25 / 10 (2026-11-30): Space Black #000000, Mellow White #FEFFFA, Burnt Orange #D23A00. Dark: ground
-          #000000, surfaces #101010, white text. Light: ground #FEFFFA, surfaces #FFFFFF, black text. An 11-step ramp (slate-50 … slate-950).
-          One accent, Burnt Orange #D23A00 (signal), meaning "your next step" or "tap this": at most 3 per screen.
-          States: success (emerald), warning (amber-300), danger (a crimson red, clearly apart from the orange).
+          Weights: 400 text, 500 labels, 600 buttons, 700 titles. Tabular numbers everywhere in the app.
+Colour:   Dark (default): page #000000, content #1C1C1E, menus and nested rows #2C2C2E, white text, grey labels #A1A1A8 / #98989F.
+          Light: page #FFFFFF, content #F2F2F7, nested rows white, black text, grey labels #545458 / #636366.
+          One accent, Apple Music red: fill #DE1F38 with a white label (4.8:1), red text #FF7A8A on dark and #C4102C on light (signal).
+          It means "your next step" or "tap this": at most 3 per screen. Secondary buttons are Apple's grey fill (rgb 118 118 128 at
+          16% dark, 12% light), never an outline. States: success (green), warning (yellow), danger (red, always with a word).
 Shape:    soft. 8 small controls and chips · 12 buttons' boxes, fields and rows · 16 cards · 24 sheets.
           Buttons and filter chips are full pills. No other radius.
-Depth:    "Stage" (2026-11-30, the owner, docs/redesign/REDESIGN-PLAN.md; replaces neumorphism). Two layers, never mixed.
-          CONTENT (cards, rows, fields, tables) is solid: one step lighter than the page, a hairline edge, a soft shadow that
-          only separates; a field or well is a slightly deeper fill. FLOATING (dock, top bar, sheets, menus, toasts, Atom, the
+Depth:    "Stage" with Apple Music surfaces (2026-12-04). Two layers, never mixed.
+          CONTENT (cards, rows, fields, tables) is flat: a filled panel with no edge and no shadow; a card inside a card is the
+          next fill up, as in Apple's grouped lists. No photo behind the signed-in app. FLOATING (dock, top bar, sheets, menus, toasts, Atom, the
           one main button over art) is liquid glass through `Glass` (src/components/ui/Glass.tsx), at most 16 pieces live;
           `.stage-float` is its solid stand-in. Glass never goes on a card, a row or a table.
 Progress: the piano keys (`KeysProgress`). An octave of white keys, one per step (a day, a lesson, a part of a scale), lit in orange
@@ -44,39 +46,39 @@ Marketing pages may use larger display sizes for their hero only.
 
 ## Colour roles
 
-Updated 2026-11-30 to the owner's black, white and burnt orange palette (65 / 25 / 10). Values are the tokens in
-`src/app/globals.css` and `src/app/themes.css`; those files win if this table drifts.
+Apple Music colours (2026-12-04, the owner; replaces the black / Mellow White / Burnt Orange palette of 2026-11-30). Values are the tokens
+in `src/app/globals.css` and `src/app/themes.css`; those files win if this table drifts. The dark theme (id `ink`) is the default; the
+light theme is id `paper` (labels "Dark" and "Light"). There is ONE accent, Apple Music red, and it means "the next thing to do": the
+primary button, the current tab, progress the person is making. It is never a count.
 
-The dark theme (id `ink`, the default) is 65% Space Black, 25% Mellow White, 10% orange; the light theme (id `paper`) is the same turned
-over. There is ONE accent, Burnt Orange `#D23A00`, and it means "the next thing to do": the primary button, the current tab, progress the
-person is making. It is never a status and never a count.
-
-| Role | Class | Paper (light) | Ink (dark) |
+| Role | Class | Light (`paper`) | Dark (`ink`) |
 |---|---|---|---|
-| Page | `bg-ground`, `bg-slate-950` | `#FEFFFA` | `#000000` |
-| Surface (content) | `bg-neu-base` + `shadow-raised-*` (hairline + soft shadow) | `#FFFFFF` | `#101010` |
-| Field, well | `shadow-pressed-*` (a slightly deeper fill + hairline) | `#FFFFFF` dimmed 3.5% | `#101010` dimmed 42% |
+| Page | `bg-ground`, `bg-slate-950` | `#FFFFFF` | `#000000` |
+| Surface (content) | `bg-neu-base` (flat, no edge) | `#F2F2F7` | `#1C1C1E` |
+| Surface inside a surface, menus | `bg-neu-lift` | `#FFFFFF` | `#2C2C2E` |
+| Grey fill (secondary buttons, wells) | `--card-shade` | rgb 118 118 128 / 12% | rgb 118 118 128 / 16% |
 | Floating (glass) | `Glass`, or `.stage-float` | frosted glass | frosted glass |
-| Text | `text-slate-50` | `#000000` | `#FEFFFA` |
-| Secondary text | `text-slate-300` / `text-slate-400` | `#323230` / `#40403D` | `#C8C9C4` / `#B2B3AE` |
-| Labels and meta | `text-slate-500` (never below `slate-600` for text) | `#4E4E4B` | `#A0A19C` |
-| Accent fill | `bg-signal` + `text-signal-ink` | `#D23A00` + `#FEFFFA` | the same |
-| Accent text | `text-signal-fg` | `#AA2E00` | `#F8632D` |
+| Text | `text-slate-50` | `#000000` | `#FFFFFF` |
+| Secondary text | `text-slate-300` / `text-slate-400` | `#3A3A3C` / `#48484A` | `#D1D1D6` / `#AEAEB2` |
+| Labels and meta | `text-slate-500` (never below `slate-600` for text) | `#545458` | `#A1A1A8` |
+| Accent fill | `bg-signal` + `text-signal-ink` | `#DE1F38` + white | the same |
+| Accent text | `text-signal-fg` | `#C4102C` | `#FF7A8A` |
 | Warning ("check this") | `text-yellow-300` | `#854D0E` | `#FDE047` |
 | Danger (late, failed) | `text-red-400`, `bg-red-500` + white | `#B32318`, `#C2321F` | `#F87171`, `#DC2626` |
 | Success | `text-emerald-400` | `#1F7A45` | `#4ADE80` |
-| A count of things waiting | `CountBadge` (`bg-slate-50/12 text-slate-100`) | grey chip | grey chip |
 
-`amber-*` is the accent's own ramp, so it reads as orange: do not use it for warnings in new code; use `yellow-*`.
+`amber-*` is the accent's own ramp, so it reads as red: do not use it for warnings in new code; use `yellow-*`.
 
-Rules that follow from the orange:
+Rules that follow from the red:
 
-- **The label on an orange fill is Mellow White** (`text-signal-ink`, 4.8:1, APCA Lc 77). Black on `#D23A00` is only 4.3:1 (Lc 32).
-- **Orange text is `text-signal-fg`**, never the accent itself: `#D23A00` is 4.3:1 on black.
-- **Red is a true red and warnings are yellow**, so neither a late bill nor a warning reads as "tap this" orange.
-- The roadmap artwork gradients (`ROADMAP_ARTWORKS`), the drawn piano keys and fretboard, photos and logo files keep their own colours.
+- **The label on a red fill is white** (`text-signal-ink`, 4.8:1). The fill is #DE1F38, a breath deeper than Apple's #FA2D48, which
+  carries a white label at only 3.8:1.
+- **Red text is `text-signal-fg`**, never the fill itself.
+- **Danger is also a red**, so a danger state always carries a word ("Late", "Failed") and never appears as a lone red mark.
+- The roadmap artwork gradients (`ROADMAP_ARTWORKS`, the "album art" of the app), the drawn piano keys and fretboard, photos and logo files
+  keep their own colours.
 
-Checked with the charles-color-analysis skill (`color.py palette` and `contrast`, 2026-11-30).
+Checked with axe-core (WCAG 2.2 AA) on 17 screens, both themes, 390px and 1280px: 0 findings (2026-12-04).
 
 ## Times
 

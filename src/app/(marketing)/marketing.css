@@ -32,18 +32,18 @@
 
 [data-surface="marketing"] {
   /* ---- Neutral ramp: ground ↔ text -----------------------------------
-     The dark theme's ramp (2026-11-30, matching `[data-theme="ink"]` in themes.css exactly): Mellow White text on Space Black. Contrast
+     The dark theme's ramp (Apple Music, 2026-12-04, matching `[data-theme="ink"]` in themes.css exactly): white text on black. Contrast
      ratios are against the ground (--c-s-950). */
-  --c-s-50: 254 255 250;    /* headings, Mellow White  20.9:1 */
-  --c-s-100: 238 239 234;   /* strong body */
-  --c-s-200: 220 221 216;   /* body copy */
-  --c-s-300: 200 201 196;   /* secondary body */
-  --c-s-400: 178 179 174;   /* de-emphasised */
-  --c-s-500: 160 161 156;   /* mono labels           8.4:1 */
-  --c-s-600: 140 141 136;   /* disabled              6.6:1 */
-  --c-s-700: 62 62 60;      /* hairlines, rules */
-  --c-s-800: 34 34 33;      /* raised surface */
-  --c-s-900: 14 14 13;      /* recessed surface */
+  --c-s-50: 255 255 255;    /* headings, white          21:1 (Apple Music dark, 2026-12-04) */
+  --c-s-100: 242 242 247;   /* strong body */
+  --c-s-200: 229 229 234;   /* body copy */
+  --c-s-300: 209 209 214;   /* secondary body */
+  --c-s-400: 174 174 178;   /* de-emphasised */
+  --c-s-500: 152 152 159;   /* labels                 7.3:1 */
+  --c-s-600: 142 142 147;   /* disabled               6.4:1 */
+  --c-s-700: 72 72 74;      /* hairlines, rules */
+  --c-s-800: 56 56 58;      /* raised surface */
+  --c-s-900: 28 28 30;      /* recessed surface */
   --c-s-950: 0 0 0;         /* the ground, Space Black */
 
   /* ---- Accent ramp: Burnt Orange ----------------------------------------
@@ -51,11 +51,11 @@
      orange, #D23A00). `.btn-primary` still reads `--primary` (neutral,
      untouched); selection states, badges, and the hero's own accent read
      this ramp. */
-  --c-a-100: 255 230 214;
-  --c-a-200: 255 196 160;
-  --c-a-300: 246 140 88;
-  --c-a-400: 210 58 0;    /* #D23A00 */
-  --c-a-500: 180 48 0;
+  --c-a-100: 255 226 230;
+  --c-a-200: 255 184 194;
+  --c-a-300: 255 120 136;
+  --c-a-400: 222 31 56;   /* #DE1F38, Apple Music red */
+  --c-a-500: 190 22 46;
 
   /* ---- The scrim rule -------------------------------------------------
      Ratios above are against the bare ground. The homepage's real backdrop

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * orange sits on a colored card. The top left colors keep white text at about 4.5:1 or better.
  */
 export const TILE_COLORS = {
-  sunset: { from: "#bd5634", via: "#8f3d27", to: "#2a1a1c" },
+  sunset: { from: "#d42c46", via: "#9c1c32", to: "#24101a" }, /* Apple Music red (2026-12-04) */
   ocean: { from: "#2f74b5", via: "#24508a", to: "#141a2a" },
   rose: { from: "#c04a63", via: "#8a2f45", to: "#22141c" },
   forest: { from: "#37804f", via: "#2a6040", to: "#13201a" },

@@ -164,7 +164,7 @@ const NIMBUS_CSS = `
    bend), lets taps through, and keeps only a faint tint and its rim so the icon under it stays clear */
 .nimbus-nav[data-bend][data-selector] .nimbus-drop{z-index:2;background:rgba(255,255,255,.06)}
 .nimbus-nav[data-bend][data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.035)}
-.nimbus-nav[data-bend][data-selector="signal"][data-tone] .nimbus-drop{background:rgba(232,100,30,.16)}
+.nimbus-nav[data-bend][data-selector="signal"][data-tone] .nimbus-drop{background:rgba(250,45,72,.16)}
 /* app addition: this app draws every rounded box as a squircle (corner-shape in globals.css), which turned the pill and the selector into
    rounded rectangles, while the water drew a perfectly round pill on top: two outlines that did not meet. Every part here is round. */
 .nimbus-nav,.nimbus-glass,.nimbus-drop,.nimbus-item{corner-shape:round}
@@ -173,8 +173,8 @@ const NIMBUS_CSS = `
   -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08)}
 .nimbus-nav[data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(11,19,43,.06)}
-.nimbus-nav[data-selector="signal"] .nimbus-drop,.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-drop{background:rgba(232,100,30,.24);
-  box-shadow:inset 0 1px 0 rgba(255,200,160,.25),inset 0 0 0 1px rgba(232,100,30,.4)}
+.nimbus-nav[data-selector="signal"] .nimbus-drop,.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-drop{background:rgba(250,45,72,.24);
+  box-shadow:inset 0 1px 0 rgba(255,190,200,.25),inset 0 0 0 1px rgba(250,45,72,.4)}
 .nimbus-nav[data-selector="signal"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#F08A4B}
 .nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#B84A12}
 /* app addition: the neumorphic pill (selector="neu", 2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism").

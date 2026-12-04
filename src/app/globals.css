@@ -113,7 +113,7 @@
   --color-titanium-lo: #4e433d;
 
   /* The one display face, used only for each screen's Hero element. */
-  --font-hero: var(--font-display), ui-rounded, system-ui, sans-serif;
+  --font-hero: var(--font-display), system-ui, sans-serif;
 
   /* The type scale (DESIGN.md): caption 12, small 13, body 16, title 20, headline 24, hero 28 to 44, plus one display figure
      for big counters. Tailwind's own size names land on the same steps, so nothing can sit between them. */
@@ -1082,24 +1082,24 @@
     --knob-stretch: 1.12; /* rule 5 */
   }
 
-  /* The base surfaces, the hairline and the shadow colour, per mode (the palette is in themes.css: Space Black, Mellow White, Burnt Orange).
-     Dark: a black page with surfaces one step lighter; light: a Mellow White page with pure white surfaces. */
+  /* The base surfaces, the hairline and the shadow colour, per mode (the palette is in themes.css: Apple Music, 2026-12-04).
+     Dark: a black page with #1C1C1E content; light: a white page with #F2F2F7 content. */
   [data-mode="dark"] {
-    --ground: 0 0 0; /* #000000, Space Black */
-    --neu-base: 16 16 16; /* content surfaces, one step above the page (Stage) */
-    --neu-lift: 26 26 26;
-    --neu-well: rgb(0 0 0 / 0.42);
+    --ground: 0 0 0; /* #000000 */
+    --neu-base: 28 28 30; /* #1C1C1E, content surfaces */
+    --neu-lift: 44 44 46; /* #2C2C2E, menus and sheets */
+    --neu-well: rgb(255 255 255 / 0.06);
     /* Buttons, chips, toggles AND cards share one soft light-and-shade depth (see --neu-raised-*). */
-    --neu-hi: rgb(254 255 250 / 0.16);
-    --neu-lo: rgb(0 0 0 / 0.9);
-    --neu-top: rgb(254 255 250 / 0.05);
-    --neu-edge: rgb(254 255 250 / 0.1);
+    --neu-hi: rgb(255 255 255 / 0.12);
+    --neu-lo: rgb(0 0 0 / 0.7);
+    --neu-top: rgb(255 255 255 / 0.04);
+    --neu-edge: rgb(84 84 88 / 0.36);
     /* A text field's outline: strong enough to read as a field (3:1 against the card it sits on, WCAG 1.4.11). */
-    --field-edge: rgb(254 255 250 / 0.36);
-    --signal: 210 58 0; /* #D23A00, Burnt Orange */
-    --signal-ink: 254 255 250; /* Mellow White on the orange, 4.8:1 */
+    --field-edge: rgb(255 255 255 / 0.4);
+    --signal: 222 31 56; /* #DE1F38, Apple Music red (fill) */
+    --signal-ink: 255 255 255; /* white on the red, 4.8:1 */
     --signal-glow: 0 0 0 1px rgb(var(--signal) / 0.35), 0 10px 28px -8px rgb(var(--signal) / 0.45);
-    --signal-fg: 248 99 45; /* #F8632D: orange text, 6.6:1 and APCA Lc 45 on the page (#D23A00 itself is 4.3:1 on black) */
+    --signal-fg: 255 122 138; /* #FF7A8A: red text, 8.2:1 on the page, 5.7:1 on #1C1C1E and 4.6:1 on a grey button inside a raised panel */
     /* Pastel tints for pills and chips (classes, practice, payments). A soft wash of the hue over the card, and a light ink. */
     --tint-purple-bg: rgb(167 139 250 / 0.2);
     --tint-purple-fg: rgb(205 195 255);
@@ -1116,19 +1116,19 @@
   }
 
   [data-mode="light"] {
-    --ground: 254 255 250; /* #FEFFFA, Mellow White */
-    --neu-base: 255 255 255; /* content surfaces are pure white on the Mellow White page (Stage) */
+    --ground: 255 255 255; /* #FFFFFF */
+    --neu-base: 242 242 247; /* #F2F2F7, content surfaces */
     --neu-lift: 255 255 255;
-    --neu-well: rgb(0 0 0 / 0.035);
+    --neu-well: rgb(118 118 128 / 0.12);
     --neu-hi: rgb(255 255 255 / 1);
-    --neu-lo: rgb(28 26 18 / 0.2);
+    --neu-lo: rgb(0 0 0 / 0.16);
     --neu-top: rgb(255 255 255 / 0.9);
-    --neu-edge: rgb(0 0 0 / 0.08);
-    --field-edge: rgb(0 0 0 / 0.45);
-    --signal: 210 58 0; /* #D23A00, Burnt Orange */
-    --signal-ink: 254 255 250; /* Mellow White on the orange, 4.8:1 */
+    --neu-edge: rgb(60 60 67 / 0.12);
+    --field-edge: rgb(60 60 67 / 0.55);
+    --signal: 222 31 56; /* #DE1F38, Apple Music red (fill) */
+    --signal-ink: 255 255 255; /* white on the red, 4.8:1 */
     --signal-glow: 0 0 0 1px rgb(var(--signal) / 0.3), 0 10px 24px -10px rgb(var(--signal) / 0.5);
-    --signal-fg: 170 46 0; /* #AA2E00: orange text, 6.5:1 on the page and still 4.5:1 or better on orange-tinted surfaces */
+    --signal-fg: 196 16 44; /* #C4102C: red text, 6.1:1 on the page and 5.4:1 on #F2F2F7 */
     --tint-purple-bg: rgb(222 219 252);
     --tint-purple-fg: rgb(59 54 128);
     --tint-green-bg: rgb(205 238 219);
@@ -1749,7 +1749,7 @@ html[data-kb-motion="off"] .page-arrive {
 }
 [data-surface="app"],
 body:has([data-surface="app"]) {
-  font-family: var(--font-body), ui-rounded, system-ui, sans-serif; /* Nunito: the smooth, rounded face (2026-11-12) */
+  font-family: var(--font-body), system-ui, sans-serif; /* SF Pro on Apple devices (Apple Music look, 2026-12-04) */
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -2565,21 +2565,22 @@ html[data-kb-motion="off"] .cmd-window {
 body:has([data-surface="app"]) {
   /* Stage (2026-11-30): a content surface is one step lighter than the black page with a hairline edge; the soft shadow only separates.
      The token names keep "neu" so every card, field and tab follows without touching call sites: raised = a lifted surface, pressed = a well. */
+  /* Apple Music (2026-12-04): flat content. A card is #1C1C1E on the black page, with no edge and no shade; a menu or sheet is
+     #2C2C2E. The token names keep "neu" so every card, field and tab follows without touching call sites. */
   --ground: 0 0 0;
-  --neu-base: 16 16 16;
-  --neu-lift: 26 26 26;
-  /* Elevate pass 4: content panels are frosted, the wallpaper behind the app (.app-wallpaper) shows through softly. */
-  --neu-alpha: 0.8;
+  --neu-base: 28 28 30;
+  --neu-lift: 44 44 46;
+  --neu-alpha: 1;
   --card-wash: transparent;
-  --card-shade: rgb(0 0 0 / 0.42);
-  --card-line: rgb(254 255 250 / 0.09);
-  --stage-hair: rgb(254 255 250 / 0.1);
-  --stage-hair-strong: rgb(254 255 250 / 0.16);
-  --stage-top: rgb(254 255 250 / 0.05);
-  --stage-drop: rgb(0 0 0 / 0.9);
-  --stage-glass-veil: rgb(0 0 0 / 0.28);
-  --stage-panel-veil: rgb(16 16 16 / 0.55);
-  --stage-float-shadow: inset 0 0 0 1px var(--stage-hair-strong), 0 18px 40px -16px rgb(0 0 0 / 0.95);
+  --card-shade: rgb(118 118 128 / 0.16);
+  --card-line: rgb(84 84 88 / 0.6);
+  --stage-hair: transparent;
+  --stage-hair-strong: rgb(84 84 88 / 0.5);
+  --stage-top: transparent;
+  --stage-drop: rgb(0 0 0 / 0.6);
+  --stage-glass-veil: rgb(28 28 30 / 0.62);
+  --stage-panel-veil: rgb(30 30 32 / 0.7);
+  --stage-float-shadow: inset 0 0 0 0.5px var(--stage-hair-strong), 0 20px 50px -20px rgb(0 0 0 / 0.9);
   --glass-hi: var(--stage-top);
   --glass-lo: var(--stage-drop);
   --glass-rim: var(--stage-top);
@@ -2588,13 +2589,13 @@ body:has([data-surface="app"]) {
   --glass-edge3d: inset 0 1px 0 var(--glass-rim);
   --neu-hi: var(--glass-hi);
   --neu-lo: var(--glass-lo);
-  --neu-raised-low: inset 0 0 0 1px var(--stage-hair), 0 1px 2px rgb(0 0 0 / 0.6);
-  --neu-raised-mid: inset 0 0 0 1px var(--stage-hair), inset 0 1px 0 var(--stage-top), 0 12px 32px -18px var(--stage-drop);
-  --neu-raised-high: inset 0 0 0 1px var(--stage-hair-strong), inset 0 1px 0 var(--stage-top), 0 24px 48px -20px var(--stage-drop);
+  --neu-raised-low: 0 0 0 0 transparent;
+  --neu-raised-mid: 0 0 0 0 transparent;
+  --neu-raised-high: inset 0 0 0 0.5px var(--stage-hair-strong), 0 24px 48px -20px var(--stage-drop);
   --neu-float: var(--stage-float-shadow);
-  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
-  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
-  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair-strong);
+  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade);
+  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade);
+  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 0.5px var(--stage-hair-strong);
   --plane-mid-shadow: var(--neu-raised-mid);
   --plane-front-shadow: var(--neu-raised-high);
   --surface-bg: rgb(var(--neu-base));
@@ -2610,21 +2611,21 @@ body:has([data-surface="app"]) {
 }
 [data-mode="light"] [data-surface="app"],
 [data-mode="light"] body:has([data-surface="app"]) {
-  /* Light: the page is Mellow White, a content surface is pure white with a hairline; the shade is a warm grey. */
-  --ground: 254 255 250;
-  --neu-base: 255 255 255;
+  /* Light: a white page, #F2F2F7 content with no edge, white menus and sheets with a soft shadow (Apple Music, 2026-12-04). */
+  --ground: 255 255 255;
+  --neu-base: 242 242 247;
   --neu-lift: 255 255 255;
-  --neu-alpha: 0.74;
+  --neu-alpha: 1;
   --card-wash: transparent;
-  --card-shade: rgb(0 0 0 / 0.035);
-  --card-line: rgb(0 0 0 / 0.08);
-  --stage-hair: rgb(0 0 0 / 0.08);
-  --stage-hair-strong: rgb(0 0 0 / 0.12);
-  --stage-top: rgb(255 255 255 / 0.9);
-  --stage-drop: rgb(28 26 18 / 0.2);
-  --stage-glass-veil: rgb(255 255 255 / 0.5);
-  --stage-panel-veil: rgb(255 255 255 / 0.72);
-  --stage-float-shadow: inset 0 0 0 1px var(--stage-hair-strong), 0 16px 36px -16px rgb(28 26 18 / 0.3);
+  --card-shade: rgb(118 118 128 / 0.12);
+  --card-line: rgb(60 60 67 / 0.18);
+  --stage-hair: transparent;
+  --stage-hair-strong: rgb(60 60 67 / 0.14);
+  --stage-top: transparent;
+  --stage-drop: rgb(0 0 0 / 0.18);
+  --stage-glass-veil: rgb(249 249 249 / 0.7);
+  --stage-panel-veil: rgb(255 255 255 / 0.78);
+  --stage-float-shadow: inset 0 0 0 0.5px var(--stage-hair-strong), 0 16px 40px -16px rgb(0 0 0 / 0.22);
   --glass-hi: var(--stage-top);
   --glass-lo: var(--stage-drop);
   --glass-rim: var(--stage-top);
@@ -2632,13 +2633,13 @@ body:has([data-surface="app"]) {
   --glass-sheen: none;
   --neu-hi: var(--glass-hi);
   --neu-lo: var(--glass-lo);
-  --neu-raised-low: inset 0 0 0 1px var(--stage-hair), 0 1px 2px rgb(28 26 18 / 0.06);
-  --neu-raised-mid: inset 0 0 0 1px var(--stage-hair), 0 1px 2px rgb(28 26 18 / 0.04), 0 12px 28px -18px var(--stage-drop);
-  --neu-raised-high: inset 0 0 0 1px var(--stage-hair-strong), 0 24px 48px -20px rgb(28 26 18 / 0.26);
+  --neu-raised-low: 0 0 0 0 transparent;
+  --neu-raised-mid: 0 0 0 0 transparent;
+  --neu-raised-high: inset 0 0 0 0.5px var(--stage-hair-strong), 0 24px 48px -20px var(--stage-drop);
   --neu-float: var(--stage-float-shadow);
-  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
-  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair);
-  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 1px var(--stage-hair-strong);
+  --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade);
+  --neu-pressed-mid: inset 0 0 0 100vmax var(--card-shade);
+  --neu-pressed-high: inset 0 0 0 100vmax var(--card-shade), inset 0 0 0 0.5px var(--stage-hair-strong);
   --plane-mid-shadow: var(--neu-raised-mid);
   --plane-front-shadow: var(--neu-raised-high);
   --surface-shadow: var(--neu-raised-mid);
@@ -3140,7 +3141,7 @@ html[data-splash] .bnp-splash {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  border: 2px solid rgb(var(--signal, 210 58 0));
+  border: 2px solid rgb(var(--signal, 222 31 56));
   opacity: 0;
   animation: bnp-splash-ring 1100ms cubic-bezier(0.23, 1, 0.32, 1) 300ms 1 forwards, bnp-splash-ring 1100ms cubic-bezier(0.23, 1, 0.32, 1) 1700ms 1 forwards;
 }
@@ -3272,7 +3273,7 @@ input[type="time"]:disabled {
   transition: opacity var(--tier-fade, 320ms) ease-out;
   will-change: opacity;
   background:
-    radial-gradient(120% 60% at 50% 108%, rgb(210 58 0 / 0.2), rgb(210 58 0 / 0.07) 40%, transparent 68%);
+    radial-gradient(120% 60% at 50% 108%, rgb(222 31 56 / 0.2), rgb(222 31 56 / 0.07) 40%, transparent 68%);
 }
 @keyframes tier-star-rise {
   0% { transform: translateY(0) scale(0.5); opacity: 0; }
@@ -4353,4 +4354,78 @@ html[data-kb-motion="off"] .keys-progress-white[data-on] { animation: none; }
    somewhere else, and two Backs on one screen read "Back Back" (audit P5-6). */
 body:has([data-own-back]) .auth-back-link {
   display: none;
+}
+
+/* ===================================================================
+   Apple Music (2026-12-04, the owner: "redesign the whole color of the app to apple music colors. UI too"). The last word on colour,
+   type and surfaces; it replaces the black / Mellow White / Burnt Orange palette and the Elevate wallpaper. The colours themselves are
+   tokens in themes.css and the [data-mode] / [data-surface="app"] blocks above; this block holds what tokens cannot say.
+   - Type: Apple's system face (SF Pro Text and Display on Apple devices), nothing downloaded. Titles are bold with tight tracking,
+     like the Music app's large titles.
+   - Content is flat: a card is a filled panel (#1C1C1E on black, #F2F2F7 on white) with no edge or shade. A card inside a card is the
+     next fill up (#2C2C2E, or white on light), as in Apple's grouped lists.
+   - Secondary buttons are Apple's grey fill (no edge); the one main button is solid red with a white label.
+   - No photo behind the app: the page is plain black or white.
+   =================================================================== */
+.type-system {
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial,
+    sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  /* The label voice is the same face: the Music app has no monospace. */
+  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+}
+/* Large titles: bold and tight. */
+.font-hero,
+:is([data-surface="app"], body:has([data-surface="app"])) .font-hero {
+  font-weight: 700;
+  letter-spacing: -0.024em;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(h1, h2, .text-headline, .text-title) {
+  letter-spacing: -0.012em;
+}
+
+/* No wallpaper behind the signed-in app. */
+.app-wallpaper::before {
+  display: none;
+}
+
+/* A card inside a card takes the next fill up, so it reads as a grouped row and not as a hole. */
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is([class*="shadow-raised"], .glass-surface, .glass-surface-elevated, .rounded-card):not(button):not(a):not(.color-tile)
+  :is(div, section, article, li)[class*="bg-neu-base"]:not(.color-tile) {
+  background-color: rgb(var(--neu-lift)) !important;
+}
+
+/* Buttons: Apple's grey fill, no edge, a slightly deeper fill while held. */
+:is([data-surface="app"], body:has([data-surface="app"])) :is(.liquid, .neu-btn, .lg-glass:not(.liquid-signal)),
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(button, a)[class*="shadow-raised-low"]:not([class*="bg-signal"]):not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-white"]):not(.liquid-signal) {
+  background: var(--card-shade) !important;
+  box-shadow: none !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(.liquid, .neu-btn, .lg-glass:not(.liquid-signal)):active:not(:disabled),
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(button, a)[class*="shadow-raised-low"]:not([class*="bg-signal"]):not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-white"]):not(.liquid-signal):active:not(:disabled) {
+  background: var(--card-shade) !important;
+  box-shadow: inset 0 0 0 100vmax rgb(var(--c-s-50) / 0.08) !important;
+}
+@media (hover: hover) {
+  :is([data-surface="app"], body:has([data-surface="app"])) .hover\:liquid:hover {
+    background: var(--card-shade) !important;
+    box-shadow: none !important;
+  }
+}
+/* The main button: solid red, no shadow, a darker red while held. */
+:is([data-surface="app"], body:has([data-surface="app"])) .liquid-signal:not(:disabled):not([aria-disabled="true"]) {
+  box-shadow: none !important;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) .liquid-signal:active:not(:disabled) {
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.16) !important;
+}
+
+/* Fields: a grey fill like a search field, with an edge strong enough to see (3:1, WCAG 1.4.11). */
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
+  background-color: rgb(var(--ground));
+  box-shadow: inset 0 0 0 1px var(--field-edge);
 }

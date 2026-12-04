@@ -118,7 +118,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
       appearance={onArt ? "dark" : themeAppearance}
       material={onArt ? "regular" : "clear"}
       interactive
-      tint={primary ? "#D23A00" : undefined}
+      tint={primary ? "#DE1F38" : undefined}
       className={cn(primary && "text-signal-ink", onArt && "text-white", className)}
       {...rest}
     >
