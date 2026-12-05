@@ -1,7 +1,7 @@
 import { ROADMAP_ARTWORKS, type RoadmapArtwork as ArtworkKey } from "@/lib/roadmapRules";
 import { cn } from "@/lib/utils";
 
-/** The colors of a roadmap's picture, falling back to Dusk for an unknown key. */
+/** The colors of a roadmap's picture, falling back to the red one (key "dusk") for an unknown key. */
 export function artworkColors(artwork: string) {
   return ROADMAP_ARTWORKS[artwork as ArtworkKey] ?? ROADMAP_ARTWORKS.dusk;
 }
