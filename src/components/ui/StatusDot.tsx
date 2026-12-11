@@ -12,12 +12,12 @@ const DOT: Record<Tone, string> = {
 };
 
 /**
- * A status as a small colored dot and a word (Active, Overdue, Paused, Email): the one calm status style in the admin, instead of
- * filled, glowing or all-caps pills. The word carries the meaning, so color is never the only signal.
+ * A status as a small grey pill holding a coloured dot and a word (Active, Overdue, Paused, Email), like the demos' pills: calm, never
+ * filled with colour, glowing or all caps. The word carries the meaning, so color is never the only signal.
  */
 export function StatusDot({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-small font-medium text-slate-200", className)}>
+    <span className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-50/8 px-2.5 text-caption font-medium text-slate-200", className)}>
       <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT[tone])} />
       {children}
     </span>

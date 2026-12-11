@@ -93,7 +93,7 @@ export function WeekdayTimePicker({
               }}
               className={cn(chip, "flex min-h-14 flex-col items-center justify-center px-1 py-2", chipState(active))}
             >
-              <span className={cn("text-small font-semibold", active ? "text-signal-fg" : "text-slate-100")}>{DAY_SHORT[d]}</span>
+              <span className={cn("text-small font-semibold", active ? "text-slate-50" : "text-slate-100")}>{DAY_SHORT[d]}</span>
               <span className="text-small text-slate-500">{open > 0 ? `${open} open` : "full"}</span>
             </button>
           );
@@ -134,7 +134,7 @@ export function WeekdayTimePicker({
                   setLooking(null);
                   onSelect(slot);
                 }}
-                className={cn(chip, "flex min-h-11 flex-col items-center justify-center px-1 py-2 text-small font-semibold", chipState(active), active ? "text-signal-fg" : "text-slate-100")}
+                className={cn(chip, "flex min-h-11 flex-col items-center justify-center px-1 py-2 text-small font-semibold", chipState(active), "text-slate-50")}
               >
                 {formatTimeLabel(slot.startTime)}
                 {seatsLeftNote(slot.seats, slot.seatsLeft) && <span className="text-caption font-normal text-slate-500">{seatsLeftNote(slot.seats, slot.seatsLeft)}</span>}

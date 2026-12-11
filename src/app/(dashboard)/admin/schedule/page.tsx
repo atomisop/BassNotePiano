@@ -65,7 +65,6 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
     <div className="md:mt-3">
       <AdminFilterTabs
         label="Schedule views"
-        iconOnly
         items={VIEWS.map((view) => ({
           label: view.label,
           icon: VIEW_ICONS[view.value],

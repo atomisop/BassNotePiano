@@ -203,15 +203,18 @@ export function LessonVideoPlayer({
         )}
 
         {/* Title/subtitle overlay, top-left, fades with the rest of the chrome, cursor-not-allowed guards nothing here since it's decorative text, not a control. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent p-4">
-          {/* Always white: the caption sits on the black video in both themes (slate-* flips to dark in the light theme). */}
-          <p className="text-small text-white">{title}</p>
-          <p className="text-small text-white/75">{subtitle}</p>
-        </div>
+        {!failed && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/50 p-4">
+            {/* Always white: the caption sits on the black video in both themes (slate-* flips to dark in the light theme). */}
+            <p className="text-small text-white">{title}</p>
+            <p className="text-small text-white/75">{subtitle}</p>
+          </div>
+        )}
       </div>
 
       {/* Control bar */}
-      <div className="space-y-2 bg-slate-950 px-4 py-3">
+      {/* The controls stay dark in both themes, so the player reads as one dark object (as on iOS). */}
+      <div data-mode="dark" className="space-y-2 bg-black px-4 py-3">
         <GlassSlider min={0} max={duration || 0} step={0.1} value={currentTime} onChange={handleScrub} aria-label="Seek" />
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

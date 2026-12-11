@@ -17,9 +17,9 @@ export interface ActionTile {
  * The few things people do from a screen, each one tap (DESIGN.md, "Band, sheet and tiles"), drawn as the clean "See it work" rows
  * (2026-12-11): a small rounded icon square, the name bold, one quiet line beside it. One column on a phone, two on a computer. Use two to four; more than
  * that belongs in a list. Icons are cream by default (the owner, 2026-11-28: tiles are for actions on the page, not a second menu; orange stays on the one next
- * action). `tone="accent"` keeps the old orange-tinted icon.
+ * action). Icons are always the quiet grey square, as in the demos (`tone` is kept for callers and ignored).
  */
-export function ActionTiles({ title, items, className, tone = "quiet" }: { title: string; items: ActionTile[]; className?: string; tone?: "accent" | "quiet" }) {
+export function ActionTiles({ title, items, className }: { title: string; items: ActionTile[]; className?: string; tone?: "accent" | "quiet" }) {
   if (items.length === 0) return null;
   return (
     <section aria-label={title} className={cn("@container", className)}>
@@ -38,7 +38,7 @@ export function ActionTiles({ title, items, className, tone = "quiet" }: { title
                 "tap press group relative flex h-full min-h-14 items-center gap-3 rounded-control bg-neu-base px-4 py-2.5 transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               )}
             >
-              <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] [&>svg]:h-[18px] [&>svg]:w-[18px]", tone === "quiet" ? "bg-slate-50/8 text-slate-200" : "bg-signal/16 text-signal-fg")}>
+              <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] [&>svg]:h-[18px] [&>svg]:w-[18px]", "bg-slate-50/8 text-slate-200")}>
                 {item.icon}
               </span>
               <span className="min-w-0 flex-1">

@@ -9,7 +9,7 @@ export const HOME_ROW_CLASS =
 
 /** The icon tile at the start of a row: a small rounded square with a soft orange tint, the same as on the action tiles. */
 export const HOME_ROW_ICON_CLASS =
-  "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-signal/16 text-signal-fg [&_svg]:h-[18px] [&_svg]:w-[18px]";
+  "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-slate-50/8 text-slate-200 [&_svg]:h-[18px] [&_svg]:w-[18px]";
 
 /** A row's inside: a small warm icon, the line, a quieter detail, and whatever sits at the right (a figure, a ring) before the chevron. */
 export function HomeRowInner({ icon, title, detail, trailing }: { icon: ReactNode; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {

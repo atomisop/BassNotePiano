@@ -163,10 +163,10 @@ export function AdminReservations({
             ) : (
               <>
                 <div className="flex gap-2" role="group" aria-label="What to keep">
-                  <button type="button" aria-pressed={whole} onClick={() => setWhole(true)} className={buttonVariants({ variant: "secondary", size: "sm", className: whole ? "shadow-pressed-low! text-signal-fg!" : "" })}>
+                  <button type="button" aria-pressed={whole} onClick={() => setWhole(true)} className={buttonVariants({ variant: "secondary", size: "sm", className: whole ? "bg-signal/16! font-semibold text-slate-50!" : "" })}>
                     Whole day
                   </button>
-                  <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)} className={buttonVariants({ variant: "secondary", size: "sm", className: !whole ? "shadow-pressed-low! text-signal-fg!" : "" })}>
+                  <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)} className={buttonVariants({ variant: "secondary", size: "sm", className: !whole ? "bg-signal/16! font-semibold text-slate-50!" : "" })}>
                     Some hours
                   </button>
                 </div>

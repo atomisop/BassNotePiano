@@ -196,7 +196,7 @@ const NIMBUS_CSS = `
    it changes size on every tap. Colours come from the app's tokens (globals.css). */
 .nimbus-nav[data-selector="stage"]{--n-fg:rgb(var(--c-s-50));--n-fg-soft:rgb(var(--c-s-300))}
 .nimbus-nav[data-selector="stage"] .nimbus-glass{background:var(--stage-glass-veil)!important;overflow:visible;box-shadow:var(--stage-float-shadow)!important}
-.nimbus-nav[data-selector="stage"] .nimbus-drop{background:rgb(var(--signal) / .16)!important;box-shadow:inset 0 0 0 1px rgb(var(--signal) / .3)!important;z-index:-1}
+.nimbus-nav[data-selector="stage"] .nimbus-drop{background:rgb(var(--signal) / .16)!important;box-shadow:none!important;z-index:-1}
 .nimbus-nav[data-selector="stage"] .nimbus-item[aria-current]:not([aria-current="false"]){color:rgb(var(--signal-fg))}
 .nimbus-nav[data-plain]{padding:0;gap:inherit;isolation:auto;font-family:inherit;user-select:auto}
 .nimbus-nav[data-plain] .nimbus-glass,.nimbus-nav[data-plain] .nimbus-water,.nimbus-nav[data-plain] .nimbus-drop{display:none!important}

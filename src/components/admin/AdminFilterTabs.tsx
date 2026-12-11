@@ -30,6 +30,7 @@ export function AdminFilterTabs({
   label,
   mobile = "scroll",
   desktop = "pills",
+  prefix = "Show",
   iconOnly = false,
   inline = false,
 }: {
@@ -39,6 +40,8 @@ export function AdminFilterTabs({
   /** "select" keeps one dropdown at every width, for long lists where a pill row is a wall of buttons. "compact" is a small "Show: ..."
    * menu at every width, for a list's status filter under a row of view pills, so a page never stacks three rows of pills (audit A3). */
   desktop?: "pills" | "select" | "compact";
+  /** The quiet word in front of a compact menu ("Show" by default). */
+  prefix?: string;
   /** Every pill shows its icon before its name (the name is always shown: an icon alone is unguessable). Needs an `icon` on each item. */
   iconOnly?: boolean;
   /** Only the track, at every width, for a caller that puts it in its own sideways-scrolling row next to another control. */
@@ -103,7 +106,7 @@ export function AdminFilterTabs({
   if (desktop === "compact") {
     return (
       <label className="relative inline-flex min-h-11 items-center rounded-full bg-neu-base pl-4 pr-3 shadow-raised-low focus-within:ring-2 focus-within:ring-ring">
-        <span className="text-small text-slate-500">Show</span>
+        <span className="text-small text-slate-500">{prefix}</span>
         <select
           value={current.href}
           onChange={(e) => router.push(e.target.value)}

@@ -106,7 +106,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                     const problems = ([
                       s.billOverdue ? { text: "Bill overdue", tone: "text-red-400", fix: null } : null,
                       !s.discord.connected && !s.inPerson
-                        ? { text: "Not on Discord yet", tone: "text-yellow-300", fix: <DiscordStepsButton studentId={s.studentId} name={s.name} /> }
+                        ? { text: "Not on Discord yet", tone: "text-signal-fg", fix: <DiscordStepsButton studentId={s.studentId} name={s.name} /> }
                         : null,
                     ] as (Problem | null)[]).filter((p): p is Problem => p !== null);
                     return (
@@ -189,7 +189,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
       {/* Earlier classes nobody marked yet, marked right here instead of on Schedule > Attendance. */}
       {stillToMark && stillToMark.total > 0 && (
         <section aria-label="Still to mark" className={`${LIFT} mt-8`}>
-          <h2 className="px-1 text-small font-medium uppercase tracking-caps text-yellow-300">Still to mark · {stillToMark.total}</h2>
+          <h2 className="px-1 text-small font-medium uppercase tracking-caps text-slate-500">Still to mark · {stillToMark.total}</h2>
           <ul className="mt-2 divide-y divide-slate-50/8 rounded-card bg-neu-base shadow-raised-low">
             {stillToMark.rows.map((r) => (
               <li key={r.bookingId} className={`${LIFT} flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between`}>

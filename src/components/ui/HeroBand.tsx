@@ -41,8 +41,8 @@ export function HeroBand({
   // No overflow clipping on the section itself: a menu in the sheet has to open past the card's edge.
   return (
     <section aria-label={eyebrow} className={cn("relative rounded-card", className)}>
-      <div className={cn("band-art clean-highlight relative overflow-hidden", hasSheet ? "rounded-t-card" : "rounded-card")}>
-        <div className="relative px-5 pt-5 pb-5 md:px-6 md:pt-6 md:pb-6">
+      <div className="band-art clean-highlight relative rounded-card">
+        <div className={cn("relative px-5 pt-5 md:px-6 md:pt-6", hasSheet ? "pb-1" : "pb-5 md:pb-6")}>
           <p className="text-small font-medium text-signal-fg">{eyebrow}</p>
           {figure !== undefined && figure !== null ? (
             <>
@@ -55,10 +55,9 @@ export function HeroBand({
           {meta && <div className="mt-2 text-small text-slate-300">{meta}</div>}
           {progress && <KeysProgress {...progress} className="mt-4 max-w-[16rem]" />}
         </div>
+        {/* The actions sit inside the same flat tint, one card as in the demos (no grey sheet under it). */}
+        {hasSheet && <div className="relative px-5 pb-4 pt-3 sm:px-6">{children}</div>}
       </div>
-      {/* The sheet joins the band's foot as one card (audit G9): with frosted glass, a sheet drawn half over the band let the band show
-          through it, which read as two cards colliding. */}
-      {hasSheet && <div className="band-sheet relative rounded-b-card bg-neu-base px-5 pb-4 pt-3 sm:px-6">{children}</div>}
     </section>
   );
 }

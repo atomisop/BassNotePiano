@@ -598,7 +598,9 @@ one highlight on a screen (`HomeHero`, every `HeroBand`, the current scale card)
 and an ordinary solid button (no gradient, no decorative keyboard, no glass on art; the `artwork` / `keys` props are ignored now). Short
 lists (`HomeRows`, `ActionTiles`) are separate 12px rows with an 8px gap and a 36px icon square. No coloured outlines for state. Then (same day, the owner: "clean like iOS apps"): every tab row and pill switch is an iOS segmented control (`.seg-track` /
 `.seg-on`, grey, never red), selection is a fill not a ring, empty states have no box, notices are tints with no border, and a practiced
-day is red (`DESIGN.md` "Clean" 6 to 10, the "iOS" block at the end of globals.css).
+day is red (`DESIGN.md` "Clean" 6 to 14, the "iOS" block at the end of globals.css). A full audit with every design skill followed
+(`docs/UI-AUDIT-LEDGER.md`, "iOS clean pass"): every list is separate rows (one CSS rule), large titles stop at 34px, one row of tabs per
+screen, and a HeroBand's buttons sit inside its tint.
 
 **Owner email**: `OWNER_EMAIL` still wins when set; unset, the owner is the studio owner's own account (named by the owner on 2026-12-11,
 `STUDIO_OWNER_EMAIL` in `adminNotifications.ts`), so the owner tools work before the setting exists.

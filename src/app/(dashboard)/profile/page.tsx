@@ -60,7 +60,7 @@ export default async function ProfilePage() {
         eyebrow="Profile"
         title={
           <span className="flex items-center gap-4">
-            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-50/10 ring-2 ring-slate-50/20">
+            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-50/10">
               {user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={user.image} alt="" className="h-full w-full object-cover" />

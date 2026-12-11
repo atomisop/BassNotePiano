@@ -320,7 +320,7 @@ export function ScheduleClient({
                 )}
               </ActionMenu>
               {nextState.calendarHref && (
-                <a href={nextState.calendarHref} className={buttonVariants({ variant: nextState.joinNow ? "secondary" : "primary", size: "sm" })}>
+                <a href={nextState.calendarHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                   Add to calendar
                 </a>
               )}

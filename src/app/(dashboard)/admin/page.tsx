@@ -176,7 +176,7 @@ export default async function AdminOverviewPage() {
                     href={todayHref(d.dayKey, todayKey)}
                     className={cn(
                       "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      i === 0 ? "bg-neu-lift ring-1 ring-inset ring-slate-50/20" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid",
+                      i === 0 ? "bg-slate-50/12" : "hover:bg-slate-50/6",
                     )}
                   >
                     <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>{" "}

@@ -92,7 +92,7 @@ export function BookingAgenda({
               aria-selected={on}
               onClick={() => setChosenMonth(k)}
               className={`tap shrink-0 rounded-full px-4 py-1.5 text-small font-medium transition ${
-                on ? "bg-neu-lift text-signal-fg shadow-raised-low" : "text-slate-400 hover:text-slate-100"
+                on ? "seg-on text-slate-50" : "text-slate-400 hover:text-slate-100"
               }`}
             >
               {MONTH_SHORT(m.year, m.monthIndex)}

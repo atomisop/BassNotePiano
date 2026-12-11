@@ -67,7 +67,7 @@ type ToastExtras = {
  * short label in the pill and the message as the body; one given its own description keeps its own title.
  */
 /** How long an Undo toast waits before it goes away for good. */
-export const UNDO_MS = 5000;
+export const UNDO_MS = 10000;
 
 const PILL_LABEL = { success: "Done", error: "Something went wrong", warning: "Heads up", info: "Note" } as const;
 

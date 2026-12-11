@@ -178,6 +178,14 @@ Where an older line here disagrees (a band's "colored sky over piano keys", "row
 9. **Practice is red.** A practiced day (`StreakDots`, the Streak heatmap) is a solid red dot or square and a day not practiced a plain
    grey one, as in the streak demo (this replaces the 2026-11-28 "practiced is the text colour" rule).
 10. Secondary buttons are the grey fill (`variant: "secondary"`), never an outlined ghost button. Fields keep their edge (3:1 contrast).
+11. **Every list is separate rows.** A list written as one card split by hairlines (`divide-y` on a `rounded-card` or `glass-surface`) is
+    drawn by one rule at the end of globals.css as separate 12px rows with an 8px gap; a new list can use the same classes and gets it.
+12. **Large titles are iOS size**: `text-hero` tops out at 34px (iOS's large title). A status is a small grey pill (`StatusDot`, `Badge`).
+    Row icons are a grey square (`HomeRow`, `ActionTiles`); red is kept for the screen's one highlight and its one main button.
+13. **One row of tabs per screen.** A second choice (where from, status) is a small "Show" menu beside it (`AdminFilterTabs`
+    `desktop="compact"`, `prefix`), never a second segmented row or a line of extra links. A segmented row never wraps and never holds
+    icons only.
+14. A highlight band (`HeroBand`) is one tint card: its buttons sit inside the tint, not on a grey sheet under it.
 
 ## Spacing
 

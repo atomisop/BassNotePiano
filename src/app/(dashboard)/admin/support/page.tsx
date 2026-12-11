@@ -61,13 +61,13 @@ async function ChatsView(
   return (
     <div>
       <h1 className="sr-only">Support Chat</h1>
-      {/* Chats, emails and your own cases are one row of pills, so an email thread is one tap away (T-pp2: they hid behind a 7-option
-          "Show" menu); the status is the small menu beside them, scoped to the row picked. */}
+      {/* Where the conversations come from (chats, emails, your own cases) and their status are two small menus side by side, so the
+          Inbox has one segmented row above them, not two stacked (iOS pass, 2026-12-11). */}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <div className="-mx-4 max-w-full overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-          <AdminFilterTabs
+        <AdminFilterTabs
             label="Where from"
-            inline
+            desktop="compact"
+            prefix="From"
             items={[
               ...SOURCES.map((source) => ({
                 label: source.value === "EMAIL" ? "Emails" : "Chats",
@@ -77,7 +77,6 @@ async function ChatsView(
               { label: "Assigned to me", href: hrefFor("MINE", "CHAT"), active: mine },
             ]}
           />
-        </div>
         {!mine && (
           <AdminFilterTabs
             label="Status"

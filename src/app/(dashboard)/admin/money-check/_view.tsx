@@ -20,7 +20,7 @@ export async function MoneyCheckView() {
     <div className="mx-auto w-full max-w-2xl">
       <h1 className="sr-only">Money check</h1>
       {/* The result is the hero: how many things do not add up. The explanation is one quiet paragraph under it. */}
-      <p className={`text-headline font-semibold tabular-nums ${issues.length === 0 ? "text-slate-50" : "text-yellow-300"}`}>
+      <p className={`text-headline font-semibold tabular-nums ${"text-slate-50"}`}>
         {issues.length === 0 ? "Everything adds up" : `${issues.length} ${issues.length === 1 ? "thing does" : "things do"} not add up`}
       </p>
       <p className="mt-2 max-w-[70ch] text-small text-slate-500">

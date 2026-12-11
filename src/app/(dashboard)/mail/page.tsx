@@ -6,6 +6,7 @@ import { getServerAuthSession } from "@/lib/auth";
 import { listMail } from "@/lib/mail";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Mail } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
 import { Meta } from "@/components/ui/CardKit";
 import { MarkAllReadButton } from "./MarkAllReadButton";
@@ -34,7 +35,7 @@ export default async function MailPage() {
       {/* The band: how much is unread, the one thing Mail is about. Its sheet holds the one control that goes with it. */}
       {mail.length === 0 ? (
         // Nothing here is news, so no band (U-soc2): the app's one empty state, with no button that only leaves the page.
-        <EmptyState title="No mail yet" description="Messages from the studio, such as a class reminder or a note from your teacher, land here." />
+        <EmptyState icon={<Mail />} title="No mail yet" description="Messages from the studio, such as a class reminder or a note from your teacher, land here." />
       ) : unread > 0 ? (
         <HeroBand eyebrow="Inbox" title="Unread" figure={unread} meta={<Meta items={[`${mail.length} in all`, `Newest ${formatDate(mail[0].createdAt)}`]} />}>
           <div className="pt-3">

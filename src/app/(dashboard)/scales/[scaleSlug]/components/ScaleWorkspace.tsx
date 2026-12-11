@@ -329,7 +329,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
               aria-current={selection.kind === "practice" ? "step" : undefined}
               className={cn(
                 "-mx-2.5 min-w-0 flex-1 rounded-control px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                selection.kind === "practice" ? "bg-signal/10 shadow-[inset_3px_0_0_rgb(var(--signal))]" : "hover:bg-slate-50/5",
+                selection.kind === "practice" ? "bg-signal/10" : "hover:bg-slate-50/5",
               )}
             >
               <span className="block text-small font-semibold text-slate-200">Practice</span>
@@ -688,7 +688,7 @@ function OutlineItem({
       title={disabled ? lockedReason : undefined}
       className={cn(
         "flex min-h-9 w-full items-start gap-3 rounded-control px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed",
-        active ? "bg-signal/10 shadow-[inset_3px_0_0_rgb(var(--signal))]" : "hover:bg-slate-50/5 disabled:hover:bg-transparent",
+        active ? "bg-signal/10" : "hover:bg-slate-50/5 disabled:hover:bg-transparent",
       )}
     >
       <span

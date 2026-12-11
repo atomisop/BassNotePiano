@@ -581,3 +581,53 @@ close-ups in `docs/redesign/evidence/elevate/check` (`scripts/stage/elevate-chec
 | 7 search | Command menu | "Quick actions" first: admin (Approve payments, Mark attendance, Reply to people waiting, Message students, Add a person, Keep a day free), student (Start today's practice, Book an extra class, See or pay your bill, Continue on your roadmap). |
 | 7 search | People, Payments, Lessons search fields | Nothing: they filter the list under them, so they stay. |
 | Checks | axe WCAG 2.2 AA, 17 screens x 2 themes x 2 widths, and every overlay open | 0 violations (the first run found a link inside step 3's heading: moved into the body, `aside` typed as text only). `tsc`, lint, 888 tests, build pass. |
+
+## iOS clean pass (2026-12-11, the owner: "make the real app the same as the demos ... clean like iOS apps")
+
+Reference: the home page's "See it work" demos (`src/components/stageshow`), Apple's segmented control, inset lists and large titles,
+Things 3 and Flighty (one key fact large and calm, the rest quiet). Rendered: 166 full-page screenshots, every signed-in student, parent
+and admin screen at 390 and 1280 (admin also 768), both themes. Rules written to `DESIGN.md` "Clean" 6 to 14.
+
+### Skills
+| Skill | Result |
+|---|---|
+| uxkin:no-ui-slop | Run (UXKIN references unreachable: the MCP failed to connect) |
+| ui-ux-behaves:ui-ux, :review, :ui-ux-table, :ui-ux-tabs, :ui-ux-active, :ui-ux-form, :ui-ux-dialog, :ui-ux-passive, :ui-ux-date, :ui-ux-chart, :copy-check, :walkthrough (book, move, cancel) | Run |
+| ui-design-review:ui-review | Run (student and admin) |
+| design:design-critique, design-skills:design-critique | Run |
+| intuitive-software-design: intuitive-software-design, decision-support-design, multi-role-workflow, product-mental-model, user-task-walkthrough (solo plan and pay), connected-experience-design | Run |
+| vectorlab-ux-skills: ux-audit, anti-slop, colour-palette, typography, spacing, empty-states, page-patterns, surfaces, icon-buttons, viewports, motion, transitions, reduced-motion, keyboard, loaders, forms, labels, defaults, verbs, errors | Run |
+| ux-ui-audit:ux-ui-audit | Run (screenshots and code; contrast measured by the axe run below) |
+| dashboard-design: dashboard-review, data-display, chart | Run (admin, and student Home) |
+| design-skills:design-systems, design:design-system, design-skills:interaction-design | Run |
+| design:accessibility-review, design-skills:accessibility-audit, axe-core | Run: 0 serious or critical, every axe screen, 2 themes, 2 widths |
+| design:ux-copy, design-skills:ux-writing | Run |
+| website-design:web-review, copywriting-kit:copy-diagnose, copy-edit | N/A: marketing pages are outside this job (the signed-in app) |
+| charles-* skills | Not installed in this session |
+
+### Fixed
+| Area | Change |
+|---|---|
+| Tabs | Every tab row and pill switch is an iOS segmented control (`.seg-track`, `.seg-on`), grey, never red; no icon-only segments; a row never wraps; Piano practice modes and the Lessons month tabs use it too |
+| One tab row per screen | Admin Inbox: "From" and "Show" menus replace the second segmented row; Payments: every status in the Show menu, the "Also:" link line removed, no "0 waiting" over the empty state |
+| Selection | A fill, never a ring: chips, times, answers, cards, Settings menu, admin section tabs (underline in the text colour), sidebar flyout, Overview day strip, lesson outline (no red left bar), dock selector (no ring) |
+| Highlights | One red tint per screen: HeroBand's buttons sit inside the tint; the Roadmap's current scale card is grey with its pill; row icons are grey squares |
+| Lists | Every hairline list is separate 12px rows with an 8px gap (one rule in globals.css) |
+| Surfaces | Empty states have no box; warnings, errors and confirmations are tints with no border; banners have no border; outlined ghost buttons and Ask AI are grey buttons; Dialog scrim has no blur |
+| Colour | Yellow text as a third accent removed from admin (plans, people, Today, money check, security, person facts); status is a small grey pill (`StatusDot`) |
+| Type | Large titles stop at 34px (iOS large title) |
+| Gradients | Pay sheet and quiz shine bars, onboarding glow, plan screen wash, scroll line glow and the lesson video's title gradient removed (the title no longer covers the video error); video controls stay dark in both themes |
+| Streak | Practiced days are red dots and squares, as in the streak demo |
+| Motion and time | Undo toasts last 10 seconds; the task spinner respects reduced motion |
+| Admin tasks | Run now and Resume are grey buttons (light-theme contrast; the red is the status beside them) |
+
+### Conflicts with owner decisions, not changed
+The red bill bar on every screen; KeysProgress keys (and their ring on the current key); the switch look; the liquid glass dock and top bar
+and their light red selector; the coloured 3 and 6 Month plan cards (`COLORED_TERMS`); the Overview's numbered steps; one Notify switch per
+screen; plan names "6 Months" (CLAUDE.md names them so); the piano's red target ring (it teaches).
+
+### Left for a separate pass (not part of the look)
+Error copy ("Something went wrong" in many places, a few raw error messages), a guard before a dialog with typed input closes, People's
+always-on checkboxes (a Select mode), the person page's action row and section index at 390, one field look for admin selects and search,
+labels on admin search fields, Activity's raw action codes, Skip / Cancel and Move / Reschedule wording, and Add to calendar vs Move on the
+Next class card.

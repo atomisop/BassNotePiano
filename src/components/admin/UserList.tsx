@@ -163,7 +163,7 @@ export function UserList({
                       row.progress ? <span className="tabular-nums">{row.progress} scales</span> : null,
                       // On a row with the Approve button the button takes the right side, so practice joins the quiet line.
                       row.readyScale && row.practiceDays !== null ? (
-                        <span className={`tabular-nums ${row.practiceDays === 0 ? "text-yellow-300" : ""}`}>{row.practiceDays}/7 practice</span>
+                        <span className={`tabular-nums ${row.practiceDays === 0 ? "text-signal-fg" : ""}`}>{row.practiceDays}/7 practice</span>
                       ) : null,
                       // Last, so a long address is what gets cut short on a phone, never the facts before it.
                       row.name ? row.email : null,
@@ -172,7 +172,7 @@ export function UserList({
                 </div>
                 {!row.readyScale && row.practiceDays !== null && (
                   <span className="shrink-0 text-right" title="Days this week with the full 10 minutes of practice">
-                    <span className={`block text-body font-semibold tabular-nums ${row.practiceDays === 0 ? "text-yellow-300" : "text-slate-50"}`}>{row.practiceDays}/7</span>
+                    <span className={`block text-body font-semibold tabular-nums ${row.practiceDays === 0 ? "text-signal-fg" : "text-slate-50"}`}>{row.practiceDays}/7</span>
                     <span className="block text-caption text-slate-500">practice</span>
                   </span>
                 )}

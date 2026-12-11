@@ -117,7 +117,7 @@
 
   /* The type scale (DESIGN.md): caption 12, small 13, body 16, title 20, headline 24, hero 28 to 44, plus one display figure
      for big counters. Tailwind's own size names land on the same steps, so nothing can sit between them. */
-  --text-hero: clamp(1.75rem, 1.2rem + 1.7vw, 2.75rem);
+  --text-hero: clamp(1.75rem, 1.5rem + 0.8vw, 2.125rem);
   --text-hero--line-height: 1.02;
   --text-hero--letter-spacing: -0.03em;
   --text-figure: clamp(3.25rem, 2.6rem + 2vw, 4rem);
@@ -4548,4 +4548,36 @@ body:has([data-own-back]) .auth-back-link {
 [data-mode="light"] .seg-on {
   background: #ffffff;
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+}
+
+/* Lists are separate rows (Clean rule 2): every list drawn as one card split by hairlines (`divide-y` on a `rounded-card` or
+   `glass-surface` list) becomes the demos' separate 12px rows with an 8px gap, each row on the content fill. One rule, so every list in the
+   app, student and admin, reads the same. */
+[data-surface="app"] :is(ul, ol, div)[class*="divide-y"]:is(.rounded-card, .glass-surface) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  overflow: visible;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+[data-surface="app"] :is(ul, ol, div)[class*="divide-y"]:is(.rounded-card, .glass-surface) > * {
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  border-radius: 12px;
+  background-color: rgb(var(--neu-base));
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+/* No colour wash behind the plan screen and no glow on the scroll line: flat, as in the demos. */
+.tier-wash {
+  display: none !important;
+}
+.scroll-progress {
+  background: rgb(var(--signal)) !important;
+  box-shadow: none !important;
 }

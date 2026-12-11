@@ -131,7 +131,7 @@ async function SystemView() {
           </>
         ) : (
           <>
-            <h2 className="mt-1 text-title font-semibold tabular-nums text-yellow-300">
+            <h2 className="mt-1 text-title font-semibold tabular-nums text-slate-50">
               {realRecent.length} real finding{realRecent.length === 1 ? "" : "s"}
             </h2>
             <p className="mt-1 text-small text-slate-400">
@@ -200,7 +200,7 @@ function ReportsTable({ rows, label }: { rows: ReportRow[]; label: string }) {
               <td className="max-w-[14rem] truncate py-2 pr-3" title={r.page}>{r.page}</td>
               <td className="py-2 pr-3 tabular-nums">{r.count}</td>
               <td className="py-2 pr-3 whitespace-nowrap">{when(r.lastSeenAt)}</td>
-              <td className={`py-2 ${r.noise ? "text-slate-500" : "text-yellow-300"}`}>{r.noise ? "Browser extension, ignore" : "Look at this"}</td>
+              <td className={`py-2 ${r.noise ? "text-slate-500" : "text-signal-fg"}`}>{r.noise ? "Browser extension, ignore" : "Look at this"}</td>
             </tr>
           ))}
         </tbody>
