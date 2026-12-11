@@ -149,12 +149,14 @@ export async function getStillToMark(day: string, take = 25): Promise<{ rows: St
 
 /** How many students have a class on each of the next 7 days (today first, Eastern time): the Overview's week strip. */
 export async function getWeekSchedule(now: Date = new Date()): Promise<{ dayKey: string; weekday: string; day: number; students: number }[]> {
+  // Step by Eastern calendar days, not 24 hours: on the fall-back night 24 hours from late evening is still the same day.
+  const [y, m, dd] = etDayKey(now).split("-").map(Number);
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now.getTime() + i * 86_400_000);
+    const d = new Date(Date.UTC(y, m - 1, dd + i, 12));
     return {
-      dayKey: etDayKey(d),
-      weekday: d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }),
-      day: Number(d.toLocaleDateString("en-US", { timeZone: "America/New_York", day: "numeric" })),
+      dayKey: d.toISOString().slice(0, 10),
+      weekday: d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }),
+      day: d.getUTCDate(),
       students: 0,
     };
   });

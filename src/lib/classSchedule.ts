@@ -147,7 +147,14 @@ export async function resolveRequestedHour(scheduleId: string, occurrenceDateMs:
 export function etWallTimeToUtc(year: number, month: number, day: number, hour: number, minute: number): Date {
   const guess = new Date(Date.UTC(year, month - 1, day, hour, minute));
   const offsetMinutes = getEtOffsetMinutes(guess); // negative for ET (e.g. -300 EST, -240 EDT)
-  return new Date(guess.getTime() - offsetMinutes * 60_000);
+  const first = new Date(guess.getTime() - offsetMinutes * 60_000);
+  // The offset was read at the guess (the wall time read as UTC), which is 4 or 5 hours off the real instant. On the two clock-change
+  // Sundays that lands on the other side of the change for times between about 2:00 and 7:00 ET, so read it again at the answer.
+  const second = getEtOffsetMinutes(first);
+  if (second === offsetMinutes) return first;
+  const retry = new Date(guess.getTime() - second * 60_000);
+  // A wall time the spring change skips (2:30 AM) has no instant of its own: keep the first answer, an hour later.
+  return getEtOffsetMinutes(retry) === second ? retry : first;
 }
 
 /** Today's calendar date as seen in ET, regardless of the server's own timezone. */
