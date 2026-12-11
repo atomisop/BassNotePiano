@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, CalendarCheck, Check, Clock, Flame, Lightbulb, Map, Sparkles, Ticket, Trophy, Users, Video } from "@/components/ui/appIcons";
+import { ArrowRight, CalendarCheck, Check, Clock, Flame, Lightbulb, Sparkles, Ticket, Trophy, Users } from "@/components/ui/appIcons";
 import { getServerAuthSession } from "@/lib/auth";
 import { getHomeData, type HomeChild } from "@/lib/homeData";
 import { getWeeklyLeaderboard } from "@/lib/leaderboard";
@@ -21,10 +21,10 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { HomeRow, HomeRows } from "@/components/home/HomeRow";
 import { GlanceTiles } from "@/components/home/GlanceTiles";
 import { litFromAmounts } from "@/components/ui/KeysProgress";
+import { streakKeys } from "@/lib/keysProgressRules";
 import { GlassButton } from "@/components/ui/Glass";
 import { HoverWin } from "@/components/ui/HoverWin";
 import { PathCard } from "@/components/home/ShelfCards";
-import { ActionTiles } from "@/components/ui/ActionTiles";
 import { Shelf, ShelfItem } from "@/components/ui/Shelf";
 import { BADGES } from "@/lib/badges";
 import { ParentRequestCard } from "@/components/home/ParentRequestCard";
@@ -73,7 +73,7 @@ export default async function HomePage() {
             {data.parentRequests.length > 0 && <ParentRequestCard requests={data.parentRequests} />}
             <HomeHero
               artwork={data.roadmap.artwork}
-              eyebrow={parentOnly ? "Parent mode" : "Start here"}
+              eyebrow={parentOnly ? "Your family" : data.trialEnded ? "Free trial" : "Start here"}
               title={data.nextStep.action}
               detail={data.nextStep.detail}
               actions={
@@ -90,19 +90,13 @@ export default async function HomePage() {
                 </>
               }
             />
-            <ActionTiles
-              title="How it works"
-              items={[
-                { href: "/lessons", label: "Live classes", detail: "A real teacher every week, at a time you pick.", icon: <Video /> },
-                { href: "/roadmap", label: "Your roadmap", detail: "Scales one at a time, opened by your teacher.", icon: <Map /> },
-                { href: "/practice", label: "Daily practice", detail: "10 minutes a day builds your streak and your hands.", icon: <Flame /> },
-              ]}
-            />
+            {/* No "How it works" cards here: a signed-in person is past the pitch, and the hero already names the one way on (G17, U35). */}
             {!parentOnly && <TipLine tip={data.tip} />}
           </div>
           {parentOnly && (
             <div className="grid min-w-0 grid-cols-1 gap-8">
-              <ChildrenRows kids={data.children} />
+              {/* The hero's button already opens Parent mode, so the rows do not offer it a second time (U35). */}
+              <ChildrenRows kids={data.children} parentModeLink={false} />
               <TipLine tip={data.tip} />
             </div>
           )}
@@ -151,7 +145,7 @@ export default async function HomePage() {
                       win={
                         data.nextStep.href.startsWith("/practice")
                           ? practice.streak > 0
-                            ? `Keep your ${practice.streak}-day streak`
+                            ? "Keep your streak going"
                             : "Start your streak today"
                           : "Pick up where you left off"
                       }
@@ -171,16 +165,18 @@ export default async function HomePage() {
           <GlanceTiles
             items={[
               {
-                href: "/practice",
+                // The tile says Streak, so it opens the Streak page; the Week tile (minutes practiced) opens Practice (U10).
+                href: "/streak",
                 label: "Streak",
                 icon: <Flame />,
                 value: String(practice.streak),
                 unit: practice.streak === 1 ? "day" : "days",
-                hint: practice.completedToday ? "Done today" : `${minutesLeft} min left`,
-                meter: { value: Math.min(practice.todaySeconds, DAILY_GOAL_SECONDS), max: DAILY_GOAL_SECONDS, label: practice.completedToday ? "Today's practice is done" : `${minutesLeft} minutes of practice left today` },
+                hint: practice.completedToday ? "Done today" : `${minutesLeft} min left today`,
+                // The same keys as the Week tile beside it: the last seven days, lit for each day the streak covers (G12).
+                keys: streakKeys(practice.streak, practice.completedToday),
               },
               {
-                href: "/streak",
+                href: "/practice",
                 label: "Week",
                 icon: <Clock />,
                 value: String(data.weekMinutes),
@@ -198,9 +194,10 @@ export default async function HomePage() {
                 label: "Credits",
                 icon: <Ticket />,
                 value: formatCredits(data.credits),
-                unit: data.credits === 1 ? "class" : "classes",
+                // The same figure and the same word as the top bar badge: credits free to book with (U12).
+                unit: data.credits === 1 ? "credit" : "credits",
                 // The next class is the This week card's job; this tile is about credits (audit S4).
-                hint: data.credits > 0 ? "Ready to use" : "None left",
+                hint: data.credits > 0 ? "Free to book, 1 credit is 1 class" : "None free to book",
                 alert: data.credits === 0,
               },
             ]}
@@ -237,36 +234,35 @@ export default async function HomePage() {
 
           {data.children.length > 0 && <ChildrenRows kids={data.children} />}
 
-          {/* The studio around you: two tiles, one tap each, and the badges (which open in a sheet) as a row under them. */}
-          <div className="grid min-w-0 gap-3">
-            <ActionTiles
-              title="Studio"
-              items={[
-                {
-                  href: "/leaderboard",
-                  label: "Leaderboard",
-                  detail: myRow ? `You're ${ordinal(myRow.place)} this week` : leader ? `${leader.name} leads with ${leader.minutes} min` : "Nobody has practiced yet",
-                  icon: <Trophy />,
-                },
-                {
-                  href: "/friends",
-                  label: data.friendCount > 0 ? `${data.friendCount} friend${data.friendCount === 1 ? "" : "s"}` : "Friends",
-                  detail:
-                    data.friendsPracticing.length > 0
-                      ? `${data.friendsPracticing.slice(0, 2).join(", ")} ${data.friendsPracticing.length === 1 ? "is" : "are"} practicing`
-                      : data.friendCount > 0
-                        ? "Nobody is practicing right now"
-                        : "Practice is more fun with friends",
-                  icon: <Users />,
-                },
-              ]}
-            />
-            <HomeRows label="Badges">
-              <li>
-                <BadgesSheetButton earnedCodes={data.earnedBadgeCodes} total={BADGES.length} />
-              </li>
-            </HomeRows>
-          </div>
+          {/* The studio around you as rows, not tiles: Leaderboard and Friends only open pages the sidebar already reaches, and tiles
+              are for actions (the owner, 2026-11-28, DESIGN.md "Band, sheet and tiles" 3). The badges open in a sheet. */}
+          <HomeRows title="Studio">
+            <li>
+              <HomeRow
+                href="/leaderboard"
+                icon={<Trophy />}
+                title="Leaderboard"
+                detail={myRow ? `You're ${ordinal(myRow.place)} this week` : leader ? `${leader.name} leads with ${leader.minutes} min` : "Nobody has practiced yet"}
+              />
+            </li>
+            <li>
+              <HomeRow
+                href="/friends"
+                icon={<Users />}
+                title={data.friendCount > 0 ? `${data.friendCount} friend${data.friendCount === 1 ? "" : "s"}` : "Friends"}
+                detail={
+                  data.friendsPracticing.length > 0
+                    ? `${data.friendsPracticing.slice(0, 2).join(", ")} ${data.friendsPracticing.length === 1 ? "is" : "are"} practicing`
+                    : data.friendCount > 0
+                      ? "Nobody is practicing right now"
+                      : "Practice is more fun with friends"
+                }
+              />
+            </li>
+            <li>
+              <BadgesSheetButton earnedCodes={data.earnedBadgeCodes} total={BADGES.length} />
+            </li>
+          </HomeRows>
 
           <TipLine tip={data.tip} className="lg:hidden" />
         </div>
@@ -282,14 +278,16 @@ function ordinal(n: number): string {
 }
 
 /** A parent's children as Home rows: each one's next class and this week's practice, and one tap into their page in Parent mode. */
-function ChildrenRows({ kids }: { kids: HomeChild[] }) {
+function ChildrenRows({ kids, parentModeLink = true }: { kids: HomeChild[]; parentModeLink?: boolean }) {
   return (
     <HomeRows
       title={kids.length === 1 ? "Your child" : "Your children"}
       aside={
-        <Link href="/parent" className="tap inline-flex items-center text-small text-slate-300 underline underline-offset-4 hover:text-slate-50">
-          Parent mode
-        </Link>
+        parentModeLink ? (
+          <Link href="/parent" className="tap inline-flex items-center text-small text-slate-300 underline underline-offset-4 hover:text-slate-50">
+            Parent mode
+          </Link>
+        ) : undefined
       }
     >
       {kids.map((k) => (
@@ -310,7 +308,8 @@ function ChildrenRows({ kids }: { kids: HomeChild[] }) {
 function TipLine({ tip, className }: { tip: { title: string; body: string }; className?: string }) {
   return (
     <aside className={cn("flex items-start gap-3 text-small text-slate-400", className)}>
-      <Lightbulb aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-signal-fg" />
+      {/* Quiet, not red: red is for the next thing to do (G13). */}
+      <Lightbulb aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
       <p>
         <span className="font-semibold text-slate-200">{tip.title}.</span> {tip.body}
       </p>

@@ -75,7 +75,7 @@ export function Checklist({ scale, emphasised }: { scale: ScaleAccessState; emph
       <div className="flex items-center gap-3">
         {/* The three steps as three piano keys, lit when done (the app's progress language); the figure beside it says it in words. */}
         <div className="flex-1" aria-hidden>
-          <KeysProgress lit={done} label={`${doneCount} of 3 steps done`} className="h-4 max-w-[7rem]" />
+          <KeysProgress lit={done} label={`${doneCount} of 3 steps done`} className="max-w-[5.5rem]" />
         </div>
         <span className="shrink-0 text-small font-semibold tabular-nums text-slate-300">
           {doneCount}/3<span className="sr-only"> steps done</span>

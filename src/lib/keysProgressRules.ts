@@ -19,3 +19,20 @@ export function classCountdownKeys(startsAt: Date | string, now: Date = new Date
   const label = days === 0 ? "Your next class is today" : days === 1 ? "1 day until your next class" : `${days} days until your next class`;
   return { lit, label };
 }
+
+/**
+ * A streak as an octave: the last seven days ending today, a key lit for each day the streak covers. Today's key lights once today's
+ * practice is done; until then the streak runs up to yesterday, so the keys before today carry it.
+ */
+export function streakKeys(streak: number, completedToday: boolean): { lit: boolean[]; current: number; label: string } {
+  const days = Math.max(0, Math.floor(streak));
+  const lit = Array.from({ length: 7 }, (_, i) => {
+    if (i === 6) return completedToday && days > 0;
+    const daysBeforeToday = 6 - i;
+    const coveredBeforeToday = completedToday ? days - 1 : days;
+    return daysBeforeToday <= coveredBeforeToday;
+  });
+  const label =
+    days === 0 ? "No streak yet" : `${days}-day streak${completedToday ? ", practiced today" : ", practice today to keep it"}`;
+  return { lit, current: 6, label };
+}

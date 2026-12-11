@@ -4429,3 +4429,12 @@ body:has([data-own-back]) .auth-back-link {
   background-color: rgb(var(--ground));
   box-shadow: inset 0 0 0 1px var(--field-edge);
 }
+
+/* ── Student screens fixes (2026-12-11) ──────────────────────────────────────────────────────────────────────────────────────────
+   Small rules behind the student-screen fixes of docs/CHECKLIST-2026-12-11.md; each names its item. */
+/* U-ply3: the piano keeps 42px white keys for a finger (it scrolls on a phone); with a mouse the keys may narrow so the keyboard fits
+   its card instead of running past it at 1280px. */
+.piano-fit { min-width: calc(var(--piano-whites) * 42px); }
+@media (pointer: fine) {
+  .piano-fit { min-width: calc(var(--piano-whites) * 26px); }
+}

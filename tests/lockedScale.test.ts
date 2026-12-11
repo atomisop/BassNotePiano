@@ -42,6 +42,17 @@ describe("gettingStartedStep", () => {
     // Class applications were removed (2026-11-09): nothing is "being reviewed" any more.
     expect(`${s?.action} ${s?.detail}`).not.toMatch(/apply|application|review/i);
   });
+  it("says the free trial ended, and what is kept, when it ran out (U6)", () => {
+    const s = gettingStartedStep({ kind: "NONE", trialEnded: true });
+    expect(s?.action).toBe("Your free trial ended");
+    expect(s?.detail).toMatch(/progress/);
+    expect(s?.href).toBe("/billing/plans");
+  });
+  it("a locked scale after the trial says the trial ended instead of only pointing at plans", () => {
+    const m = describeLockedScale({ ...base, lockedBecause: "no-plan", trialEnded: true, next: { state: "ALL_UNLOCKED" } });
+    expect(m.heading).toBe("Your free trial ended");
+    expect(m.primary?.href).toBe("/billing/plans");
+  });
   it("stays out of the way of anyone with access", () => {
     for (const kind of ["ADMIN", "PAID", "COMPED", "TRIAL"] as const) expect(gettingStartedStep({ kind })).toBeNull();
   });

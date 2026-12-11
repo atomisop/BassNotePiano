@@ -26,6 +26,8 @@ export interface HomeData {
   name: string | null;
   /** No access (no plan, and the free trial over or off) and not the admin: Home shows the getting-started step instead of the student cards. */
   isNew: boolean;
+  /** No access because the free trial ran out (not because it never started): Home says so (U6). */
+  trialEnded: boolean;
   /** Children this person manages in parent mode (accepted links). A parent who only pays for them is shown them, not a trial pitch. */
   children: HomeChild[];
   /** Parents asking to link to this account, answered right on Home. */
@@ -73,7 +75,7 @@ export async function getHomeData(user: { id: string; role: string; email: strin
   const [roadmap, roadmapList, profile, practice, nextClass, entitlement, heldCredits, weekRows, badges, unlocks, friendRows, linkedChildren, toMe] = await Promise.all([
     getRoadmap(userId),
     roadmapsForViewer(isAdmin),
-    prisma.user.findUnique({ where: { id: userId }, select: { name: true, discordId: true, classCredits: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, discordId: true, classCredits: true, trialEndsAt: true } }),
     getFingerPracticeStatusOnce(userId),
     // Still counts for an hour after it starts, so "Join" is there if they are a little late.
     prisma.classBooking.findFirst({
@@ -111,7 +113,8 @@ export async function getHomeData(user: { id: string; role: string; email: strin
   const showChecklist = !isAdmin && entitlement.kind !== "NONE" && checklist.some((c) => !c.done);
 
   // A parent who only manages children gets Parent mode as their step, not the plan pitch.
-  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length });
+  const trialEnded = entitlement.kind === "NONE" && !!profile?.trialEndsAt && profile.trialEndsAt.getTime() <= now.getTime();
+  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded });
   const resolved = resolveNextStep(roadmap);
   const nextStep: NextStep = starting
     ? { ...resolved, ...starting }
@@ -159,6 +162,7 @@ export async function getHomeData(user: { id: string; role: string; email: strin
   return {
     name: profile?.name ?? null,
     isNew: entitlement.kind === "NONE" && !isAdmin,
+    trialEnded,
     children,
     parentRequests: toMe.requests,
     nextStep,

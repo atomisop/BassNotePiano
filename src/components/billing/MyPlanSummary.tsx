@@ -43,7 +43,8 @@ export async function MyPlanSummary({
   const paused = isPausedNow(plan, new Date());
   const pausedText = isIndefinitePause(plan) || !plan.pauseUntil ? "Until the studio resumes it" : `Until ${dateOnly(plan.pauseUntil)}`;
   const when = daysToDue === 0 ? "today" : daysToDue === 1 ? "tomorrow" : `in ${daysToDue} days`;
-  const classesLeft = `${left} ${left === 1 ? "class" : "classes"} left`;
+  // Not the credit balance (the top bar and Home show that): the classes this paid 28 days still cover, so it says so (U12).
+  const classesLeft = `${left} ${left === 1 ? "class" : "classes"} left this cycle`;
   // A full scholarship: there is no bill, so no amount, no "next bill" and no bill count anywhere on this summary.
   const covered = isCoveredPlan(plan.installmentAmountCents);
   const nextCycle = `Next 28 days start ${dateOnly(due)}`;

@@ -14,6 +14,7 @@ export function KeysProgress({
   label,
   className,
   size = "sm",
+  tone = "accent",
 }: {
   /** One entry per white key: true when that step is done. */
   lit: boolean[];
@@ -22,21 +23,26 @@ export function KeysProgress({
   label: string;
   className?: string;
   size?: "sm" | "md";
+  /** "neutral" lights the keys in the text colour instead of red, for small figures beside the screen's one red thing (Home's tiles). */
+  tone?: "accent" | "neutral";
 }) {
   const blackAfter = new Set([0, 1, 3, 4, 5]);
   return (
     <span
       role="img"
       aria-label={label}
-      className={cn("keys-progress relative flex w-full gap-[2px]", size === "sm" ? "h-6" : "h-10", className)}
+      // Keys are taller than wide, as on a real keyboard: a minimum height (a caller's smaller h-* cannot squash them into a barcode)
+      // and a cap on the width of the row, so each key stays a key at every size (G1).
+      className={cn("keys-progress relative flex w-full gap-[2px]", size === "sm" ? "h-8 min-h-7 max-w-[12rem]" : "h-12 min-h-10 max-w-[16rem]", className)}
     >
       {lit.map((on, i) => (
         <span
           key={i}
           className={cn(
             "keys-progress-white relative block flex-1 rounded-b-[4px] rounded-t-[1px]",
-            on ? "bg-signal" : "bg-slate-50/12",
-            current === i && !on && "ring-1 ring-inset ring-signal-fg/70",
+            // An unlit key is still clearly a key (the last keys used to fade into the surface).
+            on ? (tone === "neutral" ? "bg-slate-50/85" : "bg-signal") : "bg-slate-50/22 shadow-[inset_0_0_0_1px_rgb(var(--c-s-50)/0.14)]",
+            current === i && !on && (tone === "neutral" ? "ring-1 ring-inset ring-slate-50/60" : "ring-1 ring-inset ring-signal-fg/70"),
           )}
           style={on ? { animationDelay: `${i * 45}ms` } : undefined}
           data-on={on ? "" : undefined}
@@ -44,7 +50,8 @@ export function KeysProgress({
           {blackAfter.has(i % 7) && i < lit.length - 1 && (
             <span
               aria-hidden
-              className="keys-progress-black absolute -right-[calc(25%+1px)] top-0 z-10 block h-[58%] w-1/2 rounded-b-[3px] bg-[#0a0a0a] shadow-[0_0_0_1.5px_rgb(var(--neu-base))]"
+              // Between two white keys, about 60% of their height, narrower than a white key: a black key, not a square.
+              className="keys-progress-black absolute -right-[calc(21%+1px)] top-0 z-10 block h-[60%] w-[42%] rounded-b-[3px] bg-[#0a0a0a] shadow-[0_0_0_1.5px_rgb(var(--neu-base))]"
             />
           )}
         </span>

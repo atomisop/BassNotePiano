@@ -9,7 +9,6 @@ import { LESSON_VARIANTS, SCALE_CONTENT } from "@/lib/scale-content";
 import { generateScaleQuiz, stripAnswers } from "@/lib/quiz";
 import { ScaleWorkspace } from "./components/ScaleWorkspace";
 import { FingerPracticeGate } from "./components/FingerPracticeGate";
-import { ReplaceOnMount } from "./components/ReplaceOnMount";
 import { LockedScale } from "./components/LockedScale";
 import { describeLockedScale } from "@/lib/lockedScale";
 import { getNextApproval } from "@/lib/scaleApproval";
@@ -27,23 +26,23 @@ export default async function ScalePage(props: { params: Promise<{ scaleSlug: st
   if (!access) notFound();
 
   if (!access.canAccess) {
-    // No plan at all: the only useful place is the plans page, so go straight there (the card below shows for an instant, and is the fallback).
+    // No plan at all: the card says why the scale is locked (the trial ended, or no plan yet) with the plan button, instead of
+    // sending the student to the plans page without a word (U6).
     const noPlan = (access.lockedBecause ?? "no-plan") === "no-plan";
+    const trialEndsAt = noPlan ? (await prisma.user.findUnique({ where: { id: session.user.id }, select: { trialEndsAt: true } }))?.trialEndsAt : null;
     // Say why it is locked and what to do, instead of bouncing the student somewhere without a word.
     const next = await getNextApproval(session.user.id);
     const previousSlug = next.state === "NEEDS_CHECKLIST" ? next.previousSlug : null;
     const previous = previousSlug ? await prisma.scaleGroup.findUnique({ where: { slug: previousSlug }, select: { code: true, title: true } }) : null;
     const message = describeLockedScale({
       lockedBecause: access.lockedBecause ?? "no-plan",
+      trialEnded: !!trialEndsAt && trialEndsAt.getTime() <= Date.now(),
       next,
       slug: params.scaleSlug,
       previousTitle: previous ? `${previous.code}: ${previous.title}` : null,
     });
     return (
-      <>
-        {noPlan && <ReplaceOnMount href="/billing/plans" />}
-        <LockedScale scaleLabel={`${access.scaleGroup.code}: ${access.scaleGroup.title}`} scaleSlug={params.scaleSlug} message={message} />
-      </>
+      <LockedScale scaleLabel={`${access.scaleGroup.code}: ${access.scaleGroup.title}`} scaleSlug={params.scaleSlug} message={message} />
     );
   }
 
@@ -95,6 +94,7 @@ export default async function ScalePage(props: { params: Promise<{ scaleSlug: st
       quizScore={access.quizScore}
       quizPassThreshold={QUIZ_PASS_THRESHOLD}
       practiceCompleted={access.practiceCompleted}
+      scaleCompleted={access.status === "COMPLETED"}
       freeTrial={freeTrial}
       variant={variants[0] ?? null}
       lessonVariants={LESSON_VARIANTS[scaleGroup.slug] ?? {}}

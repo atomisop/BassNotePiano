@@ -5,6 +5,8 @@ import type { NextApproval } from "@/lib/entitlementRules";
 
 export interface LockedScaleFacts {
   lockedBecause: "no-plan" | "not-yet-approved";
+  /** No plan because the free trial ran out: the message says so instead of only pointing at plans. */
+  trialEnded?: boolean;
   /** The state of the student's next release (computeNextApproval). */
   next: NextApproval;
   /** The scale being opened. */
@@ -25,6 +27,17 @@ export interface LockedScaleMessage {
 }
 
 export function describeLockedScale(f: LockedScaleFacts, locale = "en-US"): LockedScaleMessage {
+  if (f.lockedBecause === "no-plan" && f.trialEnded) {
+    return {
+      heading: "Your free trial ended",
+      lines: [
+        "This scale opens with a class plan. Your progress is kept, and a plan opens every lesson and scale, with a live class every week.",
+      ],
+      primary: { label: "Choose a plan", href: "/billing/plans" },
+      secondary: { label: "Talk to an instructor", href: "/classes" },
+      canAsk: false,
+    };
+  }
   if (f.lockedBecause === "no-plan") {
     return {
       heading: "Start a plan to open your scales",
@@ -78,6 +91,8 @@ export interface GettingStartedInput {
   kind: "ADMIN" | "PAID" | "COMPED" | "TRIAL" | "NONE";
   /** How many children this person manages in parent mode. A parent who only pays for children is not a new student. */
   children?: number;
+  /** The free trial ran out (rather than never started): say so, and what is kept. */
+  trialEnded?: boolean;
 }
 
 export interface GettingStartedStep {
@@ -101,6 +116,16 @@ export function gettingStartedStep(input: GettingStartedInput): GettingStartedSt
       href: "/parent",
       cta: "Open Parent mode",
       secondary: { href: "/billing/plans", cta: "Lessons for me" },
+    };
+  }
+  if (input.trialEnded) {
+    return {
+      action: "Your free trial ended",
+      detail:
+        "Your account, your progress and your friends stay. A class plan opens every lesson and scale, and a live class with your teacher every week.",
+      href: "/billing/plans",
+      cta: "See class plans",
+      secondary: { href: "/classes", cta: "Talk to an instructor" },
     };
   }
   return {
