@@ -44,8 +44,8 @@ const inputClass = "h-11 rounded-lg bg-neu-base px-3 text-body text-slate-100 sh
 
 const FIELDS: { key: keyof PricingFormValues; label: string; unit: "$" | "%"; min: number; max: number; help: string }[] = [
   { key: "pricing.monthlyPlanDollars", label: "1 Month plan price", unit: "$", min: 20, max: 2000, help: "Per 28-day payment, before any term discount. Shown as just under the next $5 ($220 shows as $219.99)." },
-  { key: "pricing.term3DiscountPercent", label: "3 month plan discount", unit: "%", min: 0, max: 60, help: "Off the 1 month price when someone commits to 3 months (3 payments)." },
-  { key: "pricing.term6DiscountPercent", label: "6 month plan discount", unit: "%", min: 0, max: 70, help: "Off the 1 month price when someone commits to 6 months (6 payments)." },
+  { key: "pricing.term3DiscountPercent", label: "3 Months plan discount", unit: "%", min: 0, max: 60, help: "Off the 1 Month price when someone picks 3 Months (3 payments)." },
+  { key: "pricing.term6DiscountPercent", label: "6 Months plan discount", unit: "%", min: 0, max: 70, help: "Off the 1 Month price when someone picks 6 Months (6 payments)." },
   { key: "pricing.familyDiscountPercent", label: "Group plan extra discount", unit: "%", min: 0, max: 50, help: "Extra off, per person, on a group plan." },
   { key: "pricing.extraClassPriceDollars", label: "Extra class price", unit: "$", min: 1, max: 500, help: "One extra 45 minute class, on top of a weekly class or for someone without a plan." },
 ];
@@ -172,15 +172,17 @@ function PricesCard({ initial, onSave }: { initial: PricingFormValues; onSave: P
             </p>
             <div className="mt-2 flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setAsking(false)} disabled={busy} className={buttonVariants({ variant: "secondary", size: "sm" })}>Not yet</button>
-              <button type="button" onClick={() => void save()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+              <button type="button" onClick={() => void save()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm" })}>
                 {busy && <MorphingSquare size={12} />}
                 {busy ? "Saving…" : "Yes, save"}
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex justify-end">
-            <button type="button" disabled={changed.length === 0 || !!parsed.problem} onClick={() => { setMessage(null); setAsking(true); }} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {/* The page's one action stays the red primary; with nothing changed yet it says why it waits instead of looking switched off (T-set1). */}
+            {changed.length === 0 && !parsed.problem && <span className="text-small text-slate-400">Change a price to save it.</span>}
+            <button type="button" disabled={changed.length === 0 || !!parsed.problem} onClick={() => { setMessage(null); setAsking(true); }} className={buttonVariants({ variant: "primary", size: "sm" })}>
               Save prices
             </button>
           </div>
@@ -246,7 +248,7 @@ function DiscountRow({ row, onSet, onClear }: { row: PricingDiscountRow; onSet: 
           <input id={`dp-${row.userId}`} type="number" inputMode="numeric" min={1} max={MAX_PERSONAL_DISCOUNT_PERCENT} value={value} onChange={(e) => setValue(e.target.value)} className={`${inputClass} w-20 font-semibold tabular-nums`} />
           <span className="text-small text-slate-400">% off</span>
           {dirty && (
-            <button type="button" disabled={busy} onClick={() => void run(() => onSet(row.userId, percent, row.note ?? ""))} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+            <button type="button" disabled={busy} onClick={() => void run(() => onSet(row.userId, percent, row.note ?? ""))} className={buttonVariants({ variant: "primary", size: "sm" })}>
               {busy && <MorphingSquare size={12} />}
               Save {percent}%
             </button>
@@ -366,7 +368,7 @@ function AddDiscount({ onSearch, onSet }: { onSearch: Props["onSearch"]; onSet: 
                 </p>
                 <div className="mt-2 flex flex-wrap justify-end gap-2">
                   <button type="button" onClick={() => setAsking(false)} disabled={busy} className={buttonVariants({ variant: "secondary", size: "sm" })}>Not yet</button>
-                  <button type="button" onClick={() => void add()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+                  <button type="button" onClick={() => void add()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm" })}>
                     {busy && <MorphingSquare size={12} />}
                     {busy ? "Saving…" : "Yes, give it"}
                   </button>
@@ -375,7 +377,7 @@ function AddDiscount({ onSearch, onSet }: { onSearch: Props["onSearch"]; onSet: 
             ) : (
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => { setPicked(null); setQuery(""); }} className={buttonVariants({ variant: "secondary", size: "sm" })}>Cancel</button>
-                <button type="button" disabled={!valid} onClick={() => setAsking(true)} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+                <button type="button" disabled={!valid} onClick={() => setAsking(true)} className={buttonVariants({ variant: "primary", size: "sm" })}>
                   {picked.discountPercent > 0 ? "Change discount" : "Give discount"}
                 </button>
               </div>
