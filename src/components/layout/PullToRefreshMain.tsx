@@ -166,7 +166,9 @@ export function PullToRefreshMain({ className, children }: { className: string; 
       if (armed && phaseRef.current !== "armed") {
         setPhase("armed");
         // A light tap where the browser allows it (Android); iOS Safari has no web vibration, the solid ring says the same thing.
-        if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(8);
+        // Chrome refuses (and logs a console error) until the person has tapped the page once, so ask only after that.
+        const nav = typeof navigator === "undefined" ? null : (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } });
+        if (nav && "vibrate" in nav && (nav.userActivation?.hasBeenActive ?? true)) nav.vibrate(8);
       } else if (!armed && phaseRef.current === "armed") {
         setPhase("pulling");
       }
