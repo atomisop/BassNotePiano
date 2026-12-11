@@ -4512,3 +4512,22 @@ body:has([data-own-back]) .auth-back-link {
     display: none;
   }
 }
+
+/* ── Clean (2026-12-11, the owner: "study the See it work section ... implement that cleanliness all over my app") ──────────────────
+   The home page's "See it work" demos are the reference: flat surfaces, one soft red highlight per screen with a small solid red icon
+   square, tiny status pills, no gradients and no decorative art. Where an older rule above disagrees, this block wins. */
+
+/* The highlight card (Home's hero, every HeroBand): the demos' "booked" row, a flat soft red tint over the content fill. Text keeps the
+   theme's own colours, so it reads in both themes without a veil. */
+.clean-highlight {
+  background: color-mix(in srgb, #de1f38 20%, #1c1c1e) !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+[data-mode="light"] .clean-highlight {
+  background: color-mix(in srgb, #de1f38 9%, #ffffff) !important;
+}
+/* The sheet under a highlight band continues the card in the content fill, with no line between them. */
+.band-art.clean-highlight + .band-sheet {
+  border-top: 0;
+}

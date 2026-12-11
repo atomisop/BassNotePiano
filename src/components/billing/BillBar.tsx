@@ -35,7 +35,7 @@ export function BillBar() {
       className={cn(
         // Red at every stage (2026-11-29, the owner: "bill reminder (which should be red btw)"); only the words grow firmer once it is late.
         // A red wash over the card's own frost, so its words stay readable over the photo behind it.
-        "bill-bar flex shrink-0 items-center gap-3 rounded-2xl border border-red-500/50 bg-neu-base bg-[linear-gradient(rgb(var(--c-rd-500)/0.16),rgb(var(--c-rd-500)/0.16))] p-3",
+        "bill-bar flex shrink-0 items-center gap-3 rounded-card bg-neu-base bg-[linear-gradient(rgb(var(--c-rd-500)/0.16),rgb(var(--c-rd-500)/0.16))] p-3",
       )}
     >
       <Icon aria-hidden className={"h-5 w-5 shrink-0 text-red-400"} />

@@ -93,7 +93,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 
 - [x] 🔴 **S1** Zelle payment takeover by rename (see Money)
 - [x] 🟠 **S2** A forged From address counts as verified in the studio inbox (`inboundEmail.ts:115-118`); require aligned DKIM or DMARC
-- [x] ⚪ **S3** `OWNER_EMAIL` falls back to a hard-coded personal Gmail address (`adminNotifications.ts:11`)
+- [x] ⚪ **S3** `OWNER_EMAIL` falls back to a hard-coded personal Gmail address (`adminNotifications.ts:11`)  
+  _Reversed by the owner on 2026-12-11: the owner named their address, so it is the fallback again._
 - [x] 🔴 **T5** Teacher notes default to "Student can see" (`StudentNotesEditor.tsx`, `useState(false)`)
 
 ## Student tasks and screens
@@ -347,7 +348,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 
 ## Before this goes live
 
-- [ ] Set `OWNER_EMAIL` in Netlify (the hard-coded fallback is gone; without it every owner-only tool stays closed)
+- [x] Set `OWNER_EMAIL` in Netlify (the hard-coded fallback is gone; without it every owner-only tool stays closed)  
+  _Done another way (2026-12-11, the owner): the owner's address is the fallback again; the setting still wins when set._
 - [ ] Set `ZELLE_HANDLE` and the Turnstile keys in Netlify (production now says loudly when they are missing)
 - [ ] Give the live Thanksgiving announcement an end date, or turn it off
 - [ ] Check Admin > Roadmaps has Scale 7

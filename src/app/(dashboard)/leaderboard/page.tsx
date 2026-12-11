@@ -58,7 +58,7 @@ export default async function LeaderboardPage() {
             figure={
               <>
                 {ordinal(mine.place)}
-                <span className="ml-2 text-body font-medium text-white/90">of {board.rows.length}</span>
+                <span className="ml-2 text-body font-medium text-slate-300">of {board.rows.length}</span>
               </>
             }
             meta={<Meta items={[`${mine.minutes} min this week`, mine.place === 1 ? (leaders.length > 1 ? "Tied for the lead" : "You lead the studio") : leaderLine]} />}

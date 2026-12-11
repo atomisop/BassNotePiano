@@ -136,7 +136,7 @@ Shared pieces (`src/components/ui/CardKit.tsx`): `CardHead` (eyebrow, title, sub
 The look every main screen shares, learned from a super-app redesign the owner liked: less on the screen, the main thing first, the rest
 one tap away.
 
-1. **One band per screen** (`HeroBand`, `src/components/ui/HeroBand.tsx`): a colored sky over piano keys carrying the screen's ONE fact
+1. **One band per screen** (`HeroBand`, `src/components/ui/HeroBand.tsx`): the clean highlight card (see "Clean") carrying the screen's ONE fact
    (the next class, the amount due, the streak, the count waiting). A figure is `text-hero`; its label is the small line over it. Never
    two bands on a screen, and never a band on a form, a dialog or a detail page that is mostly a list of settings.
 2. **A sheet over the band's edge** holds that fact's controls: one primary button, one or two quiet ones, the rest in More.
@@ -150,6 +150,22 @@ one tap away.
 5. **Filter inside the search**: a list with categories gets one search field with a scope chip or icon pills, not a second row of tabs.
 6. **Quiet cards under it**: `rounded-card bg-neu-base`, flat (no edge, no shadow, see Depth); rows with hairlines for lists (`Hierarchy` 8).
 7. Both themes, 390px and 320px wide, nothing under the dock (`pb-32`), menus never clipped by a rounded parent.
+
+## Clean (2026-12-11, owner: "study the See it work section ... implement that cleanliness all over my app")
+
+The home page's "See it work" demos (`src/components/marketing/SeeItWork.tsx`, the Stageshow scenes) are the reference for every screen.
+Where an older line here disagrees (a band's "colored sky over piano keys", "rows with hairlines"), this wins.
+
+1. **The highlight is a tint, not a picture.** The one big thing on a screen (Home's hero, every `HeroBand`, the current scale card) is a
+   flat soft red card (`.clean-highlight`: 20% red over the content fill in the dark theme, 9% over white in the light theme), text in
+   the theme's own colours, the small label above the title in red. No gradient, no veil, no decorative keyboard, no glass button on it:
+   its button is the ordinary solid main button.
+2. **Rows are separate.** A list of a few rows (`HomeRows`, `ActionTiles`) is separate rounded rows (12px) with an 8px gap, each 56px
+   tall: a 36px rounded-square icon (8px corners), the name bold, one quiet line. Not one card with hairlines, not tall tiles.
+3. **No outlines for state.** A current or chosen item is the tint, not a coloured ring; a notice (the bill reminder) is a tint with no
+   border.
+4. **Status is a small pill** (`Badge`): a short word, quiet grey for ordinary, green for done, red for what needs you.
+5. Progress keys (`KeysProgress`) stay: they carry meaning. Pictures that are content (scale artwork) stay.
 
 ## Spacing
 

@@ -14,7 +14,7 @@ import { DISCORD_INVITE_URL, discordChannelUrl } from "@/lib/discord";
 import { cn } from "@/lib/utils";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { TodayGreeting } from "@/components/dashboard/TodayGreeting";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { JoinClassButton } from "@/components/lessons/JoinClassButton";
 import { CelebrationCard } from "@/components/home/CelebrationCard";
 import { BadgesSheetButton } from "@/components/home/BadgesSheetButton";
@@ -23,7 +23,6 @@ import { HomeRow, HomeRows } from "@/components/home/HomeRow";
 import { GlanceTiles } from "@/components/home/GlanceTiles";
 import { litFromAmounts } from "@/components/ui/KeysProgress";
 import { streakKeys } from "@/lib/keysProgressRules";
-import { GlassButton } from "@/components/ui/Glass";
 import { HoverWin } from "@/components/ui/HoverWin";
 import { PathCard } from "@/components/home/ShelfCards";
 import { Shelf, ShelfItem } from "@/components/ui/Shelf";
@@ -138,8 +137,8 @@ export default async function HomePage() {
                   className={buttonVariants({ size: "lg" })}
                 />
               ) : (
-                // The one main action on the hero is glass resting on the artwork (Stage: glass only on what floats over art).
-                <GlassButton asChild onArt className="win-host" style={{ padding: "0.8rem 1.5rem", fontSize: "1rem" }}>
+                // The hero's one main action is the ordinary solid button (the clean "See it work" look: no glass over art).
+                <Button asChild size="lg" className="win-host">
                   <Link href={data.nextStep.href}>
                     {/* Elevate pass 3: on hover the button says what today's step wins. */}
                     <HoverWin
@@ -157,7 +156,7 @@ export default async function HomePage() {
                       {data.nextStep.cta}
                     </HoverWin>
                   </Link>
-                </GlassButton>
+                </Button>
               )
             }
             progress={{

@@ -63,7 +63,8 @@ export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFr
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
                 "group press-soft relative isolate flex h-full w-full cursor-pointer flex-col rounded-card bg-neu-base p-(--space-card) text-left shadow-raised-mid hover:shadow-raised-high active:shadow-pressed-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isCurrent && "shadow-pressed-mid ring-1 ring-signal",
+                // The current scale is the soft red highlight (the clean look); a card showing its scale picture keeps a thin red edge instead.
+                isCurrent && (artBase ? "ring-1 ring-signal" : "clean-highlight"),
                 locked && "shadow-pressed-low",
                 artBase && "scale-art-card",
               )}

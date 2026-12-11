@@ -60,7 +60,7 @@ function withParentMode(groups: { title: string; items: Item[] }[]): { title: st
  * AppDock; this takes its place on wide screens so nothing floats over the
  * content and every destination has a label. Sits under the fixed TopBar.
  */
-export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: SidebarCard[]; isAdmin: boolean; adminBadges?: AdminNavBadges }) {
+export function AppSidebar({ cards, isAdmin, isOwner = false, adminBadges = {} }: { cards: SidebarCard[]; isAdmin: boolean; isOwner?: boolean; adminBadges?: AdminNavBadges }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   // A parent (anyone with an accepted child) gets Parent mode in the main menu, right under Lessons, so it is one tap from anywhere.
@@ -70,7 +70,12 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
   const adminHub = pathname.startsWith("/admin") ? locateAdminPage(pathname)?.hub.id ?? "overview" : null;
   // The admin's own sections come first; the student screens (still useful to see what a student sees) sit under them as one quiet
   // group, so the owner's sidebar is not a student app with the admin tacked on (audit A5, 2026-11-28).
-  const groups: { title: string; items: Item[] }[] = isAdmin
+  // The owner flips between the two with the Admin switch in the top bar (2026-12-11): the student view is the student's own menu, the
+  // admin view the six sections with no "Student view" row (the switch does that job).
+  const ownerStudentView = isAdmin && isOwner && adminHub === null;
+  const groups: { title: string; items: Item[] }[] = ownerStudentView
+    ? base
+    : isAdmin
     ? [
         {
           title: "Admin",
@@ -90,13 +95,13 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
           return {
             ...g,
             items: [
-              {
+              ...(isOwner ? [] : [{
                 href: "/dashboard",
                 label: "Student view",
                 icon: Home,
                 isActive: (p: string) => student.some((i) => p === i.href || (i.match ?? []).some((m) => p.startsWith(m))),
                 flyout: { title: "Student view", pages: student.map((i) => ({ href: i.href, label: i.label })) },
-              },
+              }]),
               // The owner's own account is "My account" with a person, so it never reads as a second Settings beside the studio's (T23).
               ...g.items.map((i) => (i.href === "/account" ? { ...i, label: "My account", icon: User } : i)),
             ],

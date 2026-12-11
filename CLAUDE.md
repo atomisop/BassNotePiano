@@ -591,6 +591,23 @@ custom names. Use token classes (`text-slate-50/80`, `bg-signal/16`), never `tex
 
 **Apple Music look (2026-12-04, the owner: "redesign the whole color of the app to apple music colors. UI too"; replaces the 2026-11-12 font and the 2026-11-30 palette).** Type is Apple's system face (SF Pro on Apple devices, `.type-system` in globals.css; the Nunito and Baloo 2 files were removed, nothing is downloaded), titles bold and tight. Colours are Apple Music's: dark (`ink`, default) page #000000, content #1C1C1E, nested and menus #2C2C2E; light (`paper`) page #FFFFFF, content #F2F2F7, nested white. The accent is Apple Music red: fill #DE1F38 with a white label (4.8:1; Apple's #FA2D48 is only 3.8:1 with white), red text `--signal-fg` #FF7A8A dark / #C4102C light. Content is flat (no edge, no shadow), secondary buttons are Apple's grey fill (`--card-shade`), and the Elevate wallpaper photo behind the signed-in app is gone (the solid strip behind pinned headings then no longer shows as a black rectangle). The last word is the "Apple Music" block at the end of globals.css; `DESIGN.md` "Colour roles" has the table. Token names (`signal`, `neu-*`, `stage-*`) were kept so no call site changed. Where older lines in this file say orange, Burnt Orange, Mellow White, Nunito or the wallpaper, this wins.
 
+## Clean look and the owner's Admin switch (added 2026-12-11)
+
+**Clean** (`DESIGN.md` "Clean", the last block of globals.css "Clean"): the "See it work" demos on the home page are the reference. The
+one highlight on a screen (`HomeHero`, every `HeroBand`, the current scale card) is the flat soft red `.clean-highlight` with theme text
+and an ordinary solid button (no gradient, no decorative keyboard, no glass on art; the `artwork` / `keys` props are ignored now). Short
+lists (`HomeRows`, `ActionTiles`) are separate 12px rows with an 8px gap and a 36px icon square. No coloured outlines for state.
+
+**Owner email**: `OWNER_EMAIL` still wins when set; unset, the owner is the studio owner's own account (named by the owner on 2026-12-11,
+`STUDIO_OWNER_EMAIL` in `adminNotifications.ts`), so the owner tools work before the setting exists.
+
+**Admin switch** (owner only, `AdminViewSwitch`, `src/lib/adminViewSwitch.ts`, tested): a switch beside the profile picture in the top
+bar at every width (a shield and the switch on a phone, "Admin" and the switch on a computer). On is the admin view (any `/admin` page:
+the dock and the sidebar show the six sections); off is the student view. Each side reopens the page last open there in the tab
+(sessionStorage). The owner's student-view dock has Practice where other admins have Admin (`OWNER_NAV_ITEMS` in `AppDock`), and the
+owner's sidebar shows the student menu in the student view and the six sections (no "Student view" row) in the admin view. Other admins
+keep the Admin tab and the old sidebar.
+
 ## Card deck on computers (added 2026-10-30)
 
 The phone card deck (cards stacking under a heading that stays put, `DeckStack.tsx`, `.deck-card` / `.deck-header` in globals.css) also runs

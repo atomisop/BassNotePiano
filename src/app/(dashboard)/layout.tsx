@@ -113,7 +113,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </a>
       {/* The sidebar comes before the page in the code, so Tab reaches the menu in the order it is drawn (it used to come after the
           whole page). It is fixed, so where it sits here does not move it on screen. */}
-      <AppSidebar cards={sidebarCards} isAdmin={isAdmin} adminBadges={adminBadges} />
+      <AppSidebar cards={sidebarCards} isAdmin={isAdmin} isOwner={isOwner} adminBadges={adminBadges} />
       <div className="app-shell-col shell-lock flex min-w-0 flex-1 flex-col md:pl-52">
         <TopBar isAdmin={isAdmin} isOwner={isOwner} alertCards={isAdmin ? sidebarCards : []} />
         {/* How far down the page you are, in place of a scrollbar (see .scroll-progress in globals.css). */}
@@ -149,7 +149,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </Suspense>
       <DeckStack />
       <div className="md:hidden">
-        <AppDock isAdmin={isAdmin} />
+        <AppDock isAdmin={isAdmin} isOwner={isOwner} />
       </div>
       <CommandMenu isAdmin={isAdmin} isOwner={isOwner} />
             <Suspense fallback={null}>
