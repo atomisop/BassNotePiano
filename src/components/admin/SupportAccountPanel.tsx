@@ -12,8 +12,13 @@ import { NotifyPlaceToggle, useNotifyStudent } from "@/components/admin/NotifyTo
 import { ClassMoveCancelButtons, ScaleReleaseDialog } from "@/components/admin/ClassRowActions";
 import { formatEtShort } from "@/lib/classScheduleLabels";
 import { cn } from "@/lib/utils";
+import { OverdueBillLine } from "@/components/admin/OverdueBillLine";
 import { supportAccountPanelAction, type SupportAccountPanel as PanelData } from "@/app/(dashboard)/admin/inplace-actions";
-import { approvePaymentAction, rejectPaymentAction } from "@/app/(dashboard)/admin/payments/actions";
+import { approvePaymentAction, markBillPaidAction, rejectPaymentAction } from "@/app/(dashboard)/admin/payments/actions";
+import { newIdempotencyKey } from "@/lib/idempotencyClient";
+
+/** Kinds of bill the owner can mark paid (the same list as `markBillPaid`). */
+const MARKABLE = new Set(["PAYMENT_PLAN_INSTALLMENT", "FAMILY_PLAN_START", "FAMILY_PLAN_INSTALLMENT", "CLASS_CREDITS"]);
 
 const PLACE = "support";
 const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -42,6 +47,8 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [scaleOpen, setScaleOpen] = useState(false);
+  const [marking, setMarking] = useState<string | null>(null);
+  const [markKey, setMarkKey] = useState(() => newIdempotencyKey());
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -73,6 +80,26 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
       changed();
     } catch (err) {
       toast.error("Couldn't approve that payment", { description: err instanceof Error && err.message ? err.message : "Try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // T19: money for an unpaid bill arrived another way. The owner's, two taps, the same action as Billing > Payments.
+  async function markPaid(id: string) {
+    setBusy(id);
+    try {
+      const res = await markBillPaidAction(id, notify, markKey);
+      if (!res.ok) {
+        toast.error("Couldn't mark it paid", { description: res.error ?? "Try again." });
+        return;
+      }
+      setMarkKey(newIdempotencyKey());
+      setMarking(null);
+      toast.success("Marked paid");
+      changed();
+    } catch {
+      toast.error("Couldn't mark it paid", { description: "Try again." });
     } finally {
       setBusy(null);
     }
@@ -134,7 +161,11 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
           {person.name ?? person.email}
         </Link>
         <p className="mt-0.5 text-small text-slate-500">{gray.join(" · ")}</p>
-        {bill && bill.value !== "None" && <p className={cn("text-small", bill.warn ? "text-red-300" : "text-slate-500")}>Next bill {bill.value}{bill.warn ? ", late" : ""}</p>}
+        {data.person.overdue ? (
+          <OverdueBillLine bill={data.person.overdue} userId={person.id} name={first} canMarkPaid={data.isOwner} onChanged={changed} className="mt-1" />
+        ) : (
+          bill && bill.value !== "None" && <p className="text-small text-slate-500">Next bill {bill.value}</p>
+        )}
         {person.banned && <p className="text-small text-red-300">Banned</p>}
       </div>
 
@@ -156,6 +187,26 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
                     {STATUS[p.status]} · {p.code}
                   </span>
                 </Link>
+                {p.status === "AWAITING_TRANSFER" && data.isOwner && MARKABLE.has(p.purpose) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {marking === p.id ? (
+                      <>
+                        <span className="text-small text-slate-300">Money arrived another way?</span>
+                        <button type="button" disabled={busy !== null} onClick={() => setMarking(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                          Not yet
+                        </button>
+                        <button type="button" disabled={busy !== null} onClick={() => void markPaid(p.id)} className={buttonVariants({ size: "sm" })}>
+                          {busy === p.id && <MorphingSquare size={12} className="shrink-0" />}
+                          Yes, mark paid
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" disabled={busy !== null} onClick={() => setMarking(p.id)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                        Mark paid
+                      </button>
+                    )}
+                  </div>
+                )}
                 {p.status === "PENDING_REVIEW" && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {/* Approving gives value away, so it is the owner's; anyone may reject. */}

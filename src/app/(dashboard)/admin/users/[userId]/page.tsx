@@ -36,6 +36,9 @@ import { PaymentQueue } from "@/components/admin/PaymentQueue";
 import { approvePaymentAction, cancelBillAction, checkPaymentAction, markBillPaidAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction } from "../../payments/actions";
 import { AdminCancelPlanButton, AdminRecordPaymentButton, AdminResendBillButton, AdminSettleLateButton } from "@/components/admin/AdminPlanMoneyTools";
 import { RemindButton } from "@/components/admin/RemindButton";
+import { OverdueBillLine } from "@/components/admin/OverdueBillLine";
+import { getOverdueBill } from "@/lib/overdueBill";
+import { overdueLabel } from "@/lib/overdueBillRules";
 
 const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
 
@@ -137,6 +140,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
     ) : null;
   // Value first, label under it (DESIGN.md, Hierarchy rule 3); a problem carries colour (a late bill red, no Discord amber), an empty one is muted.
   // `extra` is a quiet line under a fact that belongs to it: the plan's scholarship, discount and later start, Discord's Remind.
+  const overdue = await getOverdueBill(params.userId);
   const billLate = !!plan && plan.nextDueDate.getTime() < Date.now();
   const discountPercent = discountRow?.percent ?? 0;
   const startsLater = !!plan?.startsAt && plan.startsAt.getTime() > Date.now();
@@ -156,11 +160,20 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
       wide: true,
       extra: planExtras.some(Boolean) ? <Meta items={planExtras} /> : undefined,
     },
-    {
-      label: billLate ? "Bill was due" : "Next bill",
-      value: plan && planPaused && isIndefinitePause(plan) ? "Paused" : plan ? when(plan.nextDueDate).replace(/, \d+:\d+ [AP]M$/, "") : "None",
-      tone: billLate ? "danger" : plan ? "default" : "muted",
-    },
+    // An overdue bill reads one way across the admin (T7): "Overdue since <date> · $X", in red, with Remind and Mark paid under it.
+    overdue
+      ? {
+          label: "Bill",
+          value: overdueLabel(overdue),
+          tone: "danger",
+          wide: true,
+          extra: <OverdueBillLine bill={overdue} userId={params.userId} name={firstName} canMarkPaid={isOwner} showLabel={false} />,
+        }
+      : {
+          label: billLate ? "Bill was due" : "Next bill",
+          value: plan && planPaused && isIndefinitePause(plan) ? "Paused" : plan ? when(plan.nextDueDate).replace(/, \d+:\d+ [AP]M$/, "") : "None",
+          tone: billLate ? "danger" : plan ? "default" : "muted",
+        },
     { label: "Credits", value: formatCredits(storedToCredits(profile.user.classCredits)), tone: profile.user.classCredits > 0 ? "default" : "muted" },
     { label: "Next class", value: nextBooking ? when(nextBooking.scheduledAt) : "None booked", tone: nextBooking ? "default" : "muted" },
     {

@@ -9,6 +9,7 @@ import { personActionHref } from "@/lib/commandRecents";
 import { QuickMessageButton } from "@/components/admin/QuickMessageButton";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Fact, Facts } from "@/components/ui/CardKit";
+import { OverdueBillLine } from "@/components/admin/OverdueBillLine";
 
 /**
  * A side panel beside the Accounts list: the person's key facts and their most used jobs, so the list stays in view while you look.
@@ -58,9 +59,26 @@ export function PersonPeekPanel({ userId, onClose }: { userId: string; onClose: 
           {/* Value first, the label small under it; a problem (a late bill, no Discord) is amber. */}
           <Facts columns={2} className="mt-5 border-t border-slate-50/8 pt-4">
             {data.facts.map((f, i) => (
-              <Fact key={f.label} label={f.label} value={f.value} tone={f.warn ? "warning" : "default"} className={i === 0 ? "col-span-2" : undefined} />
+              <Fact
+                key={f.label}
+                label={f.label}
+                value={f.value}
+                tone={f.label === "Bill" && data.overdue ? "danger" : f.warn ? "warning" : "default"}
+                className={i === 0 || (f.label === "Bill" && data.overdue) ? "col-span-2" : undefined}
+              />
             ))}
           </Facts>
+          {data.overdue && (
+            <OverdueBillLine
+              bill={data.overdue}
+              userId={data.id}
+              name={(data.name ?? data.email).split(" ")[0]}
+              canMarkPaid={data.canMarkPaid}
+              showLabel={false}
+              onChanged={() => void personPeekAction(data.id).then((d) => d && setData(d))}
+              className="mt-2"
+            />
+          )}
           {/* One way in (the full page), Message under it, the other everyday jobs as quiet text buttons. */}
           <div className="mt-5 flex flex-col gap-2 border-t border-slate-50/8 pt-4">
             <Link href={`/admin/users/${data.id}`} className={buttonVariants({ size: "sm" })}>Open full page</Link>
