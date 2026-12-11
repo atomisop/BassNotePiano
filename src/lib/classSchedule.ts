@@ -112,6 +112,11 @@ async function assertBookingAllowed(scheduledAt: Date, opts: { family?: boolean;
     throw new ClassBookingError("Booking is by request right now. Pick your times and send a request, and you will be told when it is confirmed.");
   }
   if (opts.family && !(await getBoolSetting("booking.allowFamily"))) throw new ClassBookingError("Family bookings are not available right now.");
+  // The booking horizon the screen offers, held on the server too (a direct call could otherwise book months out).
+  const horizonWeeks = await getNumberSetting("booking.horizonWeeks");
+  if (scheduledAt.getTime() > Date.now() + (horizonWeeks * 7 + 1) * 86_400_000) {
+    throw new ClassBookingError(`Classes can be booked up to ${horizonWeeks} week${horizonWeeks === 1 ? "" : "s"} ahead. Pick an earlier date.`);
+  }
   const minNoticeHours = await getNumberSetting("booking.minNoticeHours");
   if (minNoticeHours > 0 && scheduledAt.getTime() - Date.now() < minNoticeHours * 3_600_000) {
     throw new ClassBookingError(`Classes need to be booked at least ${minNoticeHours} hour${minNoticeHours === 1 ? "" : "s"} ahead.`);
@@ -1334,7 +1339,8 @@ export async function bookFamilyClass(
   // naming themselves, so this has to check every resolved attendee, not
   // just initiatorId.
   const attendeesWithActivePlans = await prisma.paymentPlan.findMany({
-    where: { userId: { in: attendees.map((a) => a.id) }, status: "ACTIVE" },
+    // Any plan still running (a canceled or finished plan keeps its paid weeks), the same test as the weekly limit.
+    where: { userId: { in: attendees.map((a) => a.id) }, OR: livePaymentPlanConditions() },
     select: { userId: true },
   });
   if (attendeesWithActivePlans.length > 0) {
