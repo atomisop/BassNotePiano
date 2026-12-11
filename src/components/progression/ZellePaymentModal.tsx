@@ -28,6 +28,8 @@ export interface ZellePaymentModalProps {
   /** Header eyebrow suffix, e.g. "Session Unlock" or "Lifetime Unlock" */
   eyebrowLabel: string;
   amountCents: number;
+  /** One line at the very top of the sheet (plan, amount, until when the weekly time is held), for a sheet that opens by itself over the page that said it. */
+  summary?: string | null;
   /** Platform's Zelle-registered email or phone handle. */
   zelleHandle: string;
   /** The payment this sheet pays for. Its short code goes in the transfer note so the bank email finds the right payment even when someone else sends the money. */
@@ -85,6 +87,7 @@ export function ZellePaymentModal({
   scaleTitle,
   eyebrowLabel,
   amountCents,
+  summary,
   zelleHandle,
   paymentId,
   checkStatus,
@@ -338,6 +341,7 @@ export function ZellePaymentModal({
                   <h2 id="zelle-modal-title" className="mt-1 text-title text-slate-50 font-semibold">
                     {scaleTitle}
                   </h2>
+                  {summary && <p className="mt-1.5 text-small text-slate-300">{summary}</p>}
                 </div>
                 <button
                   type="button"

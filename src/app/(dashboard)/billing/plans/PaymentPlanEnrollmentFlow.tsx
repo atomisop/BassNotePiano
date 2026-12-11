@@ -36,7 +36,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CHUNKED_CODE_LENGTH, chunkCode } from "@/lib/codeChunks";
 import { CardHead, Meta } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { groupPlanSentence, planBillName, planBillState } from "@/components/billing/planBillState";
+import { groupPlanSentence, paySheetSummary, planBillName, planBillState } from "@/components/billing/planBillState";
 
 function formatUsd(cents: number) {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -471,6 +471,7 @@ export function PaymentPlanEnrollmentFlow({
             paymentId={installment.id}
             onSubmitPayment={submitPlanInstallmentPaymentAction.bind(null, installment.id)}
             startOpen={plan.installmentsPaid === 0 || installment.status === "REJECTED"}
+            summary={paySheetSummary(planLabel, plan, installment)}
           />
         ) : (
           // Between bills, on purpose: one payment every 28 days is the actual product, not "pay as many as you want, whenever you

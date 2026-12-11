@@ -57,6 +57,18 @@ export function planBillState(plan: PlanBillPlan, installment: PlanBillInstallme
   };
 }
 
+/**
+ * The top of the pay sheet when it opens by itself for a first payment: the sheet covers the page's own note, so it says the plan,
+ * the amount and until when the weekly time is held. Null for any other bill (the sheet's title and amount are enough there).
+ */
+export function paySheetSummary(planLabel: string, plan: PlanBillPlan, installment: PlanBillInstallment): string | null {
+  if (plan.installmentsPaid !== 0 || installment.status === "PENDING_REVIEW") return null;
+  const held = plan.heldUntil
+    ? ` Your weekly time is held until ${new Date(plan.heldUntil).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" })}.`
+    : "";
+  return `${planLabel}: first payment of ${usd(installment.amountCents)}.${held}`;
+}
+
 /** Who pays a group plan and how, as one short paragraph. */
 export function groupPlanSentence(group: PlanBillGroup): string {
   const memberView = !group.isPayer;
