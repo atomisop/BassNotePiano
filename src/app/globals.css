@@ -4455,3 +4455,22 @@ body:has([data-own-back]) .auth-back-link {
 [data-mode="light"] .band-sheet {
   background-color: rgb(var(--neu-base)) !important;
 }
+
+/* The command menu (G6): its search field has no box and no square outline of its own; focus shows as the accent underline of the row,
+   which follows the panel's rounded top. The panel's veil is thicker than other floating panels', so the page under it does not read
+   through the results. */
+.cmd-window .cmd-input,
+.cmd-window .cmd-input:focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.cmd-window .cmd-input-row:focus-within {
+  box-shadow: inset 0 -2px 0 rgb(var(--signal-fg));
+}
+[data-mode="dark"] .cmd-window {
+  --stage-panel-veil: rgb(28 28 30 / 0.92);
+}
+[data-mode="light"] .cmd-window {
+  --stage-panel-veil: rgb(255 255 255 / 0.94);
+}

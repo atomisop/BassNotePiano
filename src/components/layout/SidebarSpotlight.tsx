@@ -363,7 +363,9 @@ export function SidebarSpotlight({
   const slots: Slot[] = [];
   if (status && !status.discordConnected) slots.push({ id: "discord", node: () => <DiscordCard />, rail: { icon: Plus, label: "Link your Discord", href: "/api/discord/connect", dot: true } });
   // Home already shows the next class in its This week card, so the sidebar does not repeat it there (audit S4).
-  const server = cards.filter((c) => !(c.kind === "nextClass" && pathname === "/dashboard")).map(slotFor);
+  // Home already shows the next class and the streak (its Streak tile, and the flame in the top bar), so the sidebar does not say them a
+  // third time there (G16).
+  const server = cards.filter((c) => !((c.kind === "nextClass" || c.kind === "streak") && pathname === "/dashboard")).map(slotFor);
   if (!isAdmin && status && status.credits <= 1) {
     const at = server.findIndex((s) => s.id === "nextClass");
     server.splice(at + 1, 0, creditsSlot(status.credits));
