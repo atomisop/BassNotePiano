@@ -93,6 +93,11 @@ export interface GettingStartedInput {
   children?: number;
   /** The free trial ran out (rather than never started): say so, and what is kept. */
   trialEnded?: boolean;
+  /**
+   * A plan made but waiting for its first payment (U-pay1). `payerName` is set when someone else pays it (a group payer or a
+   * parent); `sent` when the first payment was sent in and is being checked; `heldUntil` is when the weekly time is let go.
+   */
+  firstPayment?: { planName: string; amountCents: number; heldUntil: Date; sent?: boolean; payerName?: string | null } | null;
 }
 
 export interface GettingStartedStep {
@@ -108,6 +113,9 @@ export interface GettingStartedStep {
  * trial, so NONE means it ended (or trials are off): the way on is a plan, or a word with an instructor through the class form.
  */
 export function gettingStartedStep(input: GettingStartedInput): GettingStartedStep | null {
+  // A plan waiting for its first payment comes first, even during the trial: its weekly time is let go if nothing arrives.
+  const first = input.firstPayment;
+  if (first && (input.kind === "NONE" || input.kind === "TRIAL")) return firstPaymentStep(first);
   if (input.kind !== "NONE") return null;
   if ((input.children ?? 0) > 0) {
     return {
@@ -134,5 +142,32 @@ export function gettingStartedStep(input: GettingStartedInput): GettingStartedSt
     href: "/billing/plans",
     cta: "See class plans",
     secondary: { href: "/classes", cta: "Talk to an instructor" },
+  };
+}
+
+function firstPaymentStep(first: NonNullable<GettingStartedInput["firstPayment"]>): GettingStartedStep {
+  const amount = (first.amountCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const day = first.heldUntil.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric" });
+  if (first.sent) {
+    return {
+      action: `${first.planName}: payment sent`,
+      detail: `We are checking your ${amount} payment. Your lessons open as soon as it is approved.`,
+      href: "/billing/plans",
+      cta: "See your plan",
+    };
+  }
+  if (first.payerName) {
+    return {
+      action: `${first.planName}: waiting for the first payment`,
+      detail: `${first.payerName} pays for this plan. Your weekly time is held until ${day}, and your lessons open once the payment is approved.`,
+      href: "/billing/plans",
+      cta: "See your plan",
+    };
+  }
+  return {
+    action: `Pay for your ${first.planName} plan`,
+    detail: `Your first payment is ${amount}. Your weekly time is held for you until ${day}; after that it opens to others.`,
+    href: "/billing/plans",
+    cta: `Pay ${amount}`,
   };
 }

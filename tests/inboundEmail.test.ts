@@ -99,14 +99,23 @@ describe("subjects and message ids", () => {
 });
 
 describe("isSenderAuthenticated", () => {
-  const headers = (pairs: [string, string][]) => parseMessageHeaders(JSON.stringify(pairs));
-  it("accepts a DKIM or SPF pass", () => {
-    expect(isSenderAuthenticated(headers([["X-Mailgun-Dkim-Check-Result", "Pass"]]))).toBe(true);
-    expect(isSenderAuthenticated(headers([["X-Mailgun-Spf", "Pass"]]))).toBe(true);
+  const raw = (pairs: [string, string][]) => JSON.stringify(pairs);
+  const check = (pairs: [string, string][], from = "ana@student.com") => isSenderAuthenticated(parseMessageHeaders(raw(pairs)), from, raw(pairs));
+  it("accepts a DKIM pass whose signatures all belong to the From domain", () => {
+    expect(check([["X-Mailgun-Dkim-Check-Result", "Pass"], ["DKIM-Signature", "v=1; a=rsa-sha256; d=student.com; s=k1; b=x"]])).toBe(true);
+    expect(check([["X-Mailgun-Dkim-Check-Result", "Pass"], ["DKIM-Signature", "v=1; d=student.com; b=x"]], "ana@mail.student.com")).toBe(true);
+  });
+  it("rejects an SPF pass alone: it proves the envelope, not the From address", () => {
+    expect(check([["X-Mailgun-Spf", "Pass"]])).toBe(false);
+  });
+  it("rejects a DKIM pass from another domain, or with a foreign signature beside the right one", () => {
+    expect(check([["X-Mailgun-Dkim-Check-Result", "Pass"], ["DKIM-Signature", "v=1; d=attacker.example; b=x"]])).toBe(false);
+    expect(check([["X-Mailgun-Dkim-Check-Result", "Pass"], ["DKIM-Signature", "v=1; d=student.com; b=x"], ["DKIM-Signature", "v=1; d=attacker.example; b=y"]])).toBe(false);
+    expect(check([["X-Mailgun-Dkim-Check-Result", "Pass"]])).toBe(false);
   });
   it("rejects a fail, a softfail and no result", () => {
-    expect(isSenderAuthenticated(headers([["X-Mailgun-Dkim-Check-Result", "Fail"], ["X-Mailgun-Spf", "SoftFail"]]))).toBe(false);
-    expect(isSenderAuthenticated(new Map())).toBe(false);
+    expect(check([["X-Mailgun-Dkim-Check-Result", "Fail"], ["X-Mailgun-Spf", "SoftFail"], ["DKIM-Signature", "v=1; d=student.com; b=x"]])).toBe(false);
+    expect(isSenderAuthenticated(new Map(), "ana@student.com", null)).toBe(false);
   });
 });
 

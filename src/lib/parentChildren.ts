@@ -28,7 +28,17 @@ export interface ChildView {
   id: string;
   name: string;
   email: string;
-  plan: { name: string; billsPaid: number; billsTotal: number; weeklyTime: string | null; nextBillOn: string; paused: boolean } | null;
+  plan: {
+    name: string;
+    billsPaid: number;
+    billsTotal: number;
+    weeklyTime: string | null;
+    nextBillOn: string;
+    paused: boolean;
+    /** What the next bill asks of this child's plan (their share), and who pays it: "You", or the payer's name (U33). */
+    nextBillCents: number;
+    payerLabel: string;
+  } | null;
   creditsLabel: string;
   upcoming: ChildClass[];
   recent: ChildClass[];
@@ -46,7 +56,7 @@ export async function getChildView(parentId: string, childId: string): Promise<C
   const now = new Date();
   const [user, plan, bookings, practice, roadmap] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: childId }, select: { id: true, name: true, email: true, classCredits: true } }),
-    prisma.paymentPlan.findFirst({ where: { userId: childId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
+    prisma.paymentPlan.findFirst({ where: { userId: childId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, include: { familyGroup: { select: { payerId: true, payer: { select: { name: true, email: true } } } } } }),
     prisma.classBooking.findMany({ where: { studentId: childId }, include: { schedule: { select: { label: true } } }, orderBy: { scheduledAt: "desc" }, take: 40 }),
     getStudentPracticeDetail(childId),
     getRoadmap(childId),
@@ -73,6 +83,14 @@ export async function getChildView(parentId: string, childId: string): Promise<C
           weeklyTime,
           nextBillOn: plan.nextDueDate.toISOString(),
           paused: Boolean(plan.pausedAt && plan.pauseUntil && plan.pauseUntil > now),
+          nextBillCents: plan.installmentAmountCents,
+          payerLabel: !plan.familyGroup
+            ? plan.userId === parentId
+              ? "You"
+              : (user.name ?? user.email)
+            : plan.familyGroup.payerId === parentId
+              ? "You"
+              : (plan.familyGroup.payer.name ?? plan.familyGroup.payer.email),
         }
       : null,
     creditsLabel: creditsLabelFromStored(user.classCredits),

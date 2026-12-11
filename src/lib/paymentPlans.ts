@@ -549,10 +549,16 @@ export async function cancelPaymentPlan(planId: string, adminId: string, note: s
 
     // The plan's bill nobody paid is closed with it. Left open, it kept showing "awaiting payment" under a canceled plan.
     // A payment the student already submitted (PENDING_REVIEW) is left for the owner: it may be real money.
-    await tx.zellePayment.updateMany({ where: { paymentPlanId: planId, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } });
+    // A member bill held in a group's combined bill that the payer already sent stays as it is too (M4): closing it would make the
+    // combined bill impossible to approve, though the money was sent.
+    await tx.zellePayment.updateMany({
+      where: { paymentPlanId: planId, status: "AWAITING_TRANSFER", OR: [{ bundleId: null }, { bundle: { status: { not: "PENDING_REVIEW" } } }] },
+      data: { status: "EXPIRED" },
+    });
 
     return current;
   });
+  await resyncBundle(planId);
 
   await createNotification({
     userId: plan.userId,
@@ -577,6 +583,12 @@ export async function cancelPaymentPlan(planId: string, adminId: string, note: s
  * PaymentPlanEnrollmentFlow already shows between installments) before
  * changing anything.
  */
+/** Rebuilds the group's combined bill after one of its member bills was closed here (M10). */
+async function resyncBundle(planId: string): Promise<void> {
+  const { resyncGroupBundleForPlan } = await import("@/lib/paymentBundles");
+  await resyncGroupBundleForPlan(planId);
+}
+
 async function assertNoOpenInstallment(planId: string): Promise<void> {
   // An installment the student opened but never said they paid is just an
   // unpaid bill: close it so canceling or changing plans never waits on
@@ -895,7 +907,7 @@ export async function cancelPaymentPlanBySelf(
         userId: admin.id,
         type: "PLAN_CANCELLATION_FEEDBACK",
         title: "A student canceled their plan",
-        body: `${describePaymentPlan(plan.cadence, plan.term)} was self-canceled. See Payment Plans → Feedback for their reason.`,
+        body: `${describePaymentPlan(plan.cadence, plan.term)} was self-canceled. Their reason is under Billing > Plans > Canceled.`,
         emailCategory: "social",
       }),
     ),
@@ -969,8 +981,8 @@ export async function adminPausePlan(planId: string, adminId: string, until: Dat
   if (!plan) throw new PaymentPlanError("That plan was not found.");
   const blocked = adminPauseBlockedReason(plan, until, now);
   if (blocked) throw new PaymentPlanError(blocked);
-  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, status: "PENDING_REVIEW" }, select: { id: true } });
-  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed. Settle it first.");
+  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, OR: [{ status: "PENDING_REVIEW" }, { bundle: { status: "PENDING_REVIEW" } }] }, select: { id: true } });
+  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed (on its own, or as part of the group's combined bill). Settle it first.");
 
   const span = until ? until.getTime() - now.getTime() : INDEFINITE_PAUSE_MS;
   const pauseUntil = new Date(now.getTime() + span);
@@ -995,6 +1007,7 @@ export async function adminPausePlan(planId: string, adminId: string, until: Dat
       data: { status: "CANCELED", refunded: true, canceledReason: PAUSE_REASON },
     });
   });
+  await resyncBundle(plan.id);
 
   const when = until ? `until ${until.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}` : "until the studio resumes it";
   await logAudit({ actorId: adminId, action: "plan.pause", targetType: "PaymentPlan", targetId: plan.id, detail: `Studio paused the plan ${when}` }).catch(() => undefined);
@@ -1057,8 +1070,8 @@ export async function changePlanBillDate(planId: string, adminId: string, newDay
   const currentKey = etDayKey(plan.nextDueDate);
   const blocked = billDateBlockedReason({ newDay, todayKey: etDayKey(now), currentKey, status: plan.status, paused: isPausedNow(plan, now) });
   if (blocked) throw new PaymentPlanError(blocked);
-  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, status: "PENDING_REVIEW" }, select: { id: true } });
-  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed. Settle it first.");
+  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, OR: [{ status: "PENDING_REVIEW" }, { bundle: { status: "PENDING_REVIEW" } }] }, select: { id: true } });
+  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed (on its own, or as part of the group's combined bill). Settle it first.");
 
   const to = movedDueDate(plan.nextDueDate, currentKey, newDay);
   await prisma.$transaction(async (tx) => {
@@ -1066,6 +1079,7 @@ export async function changePlanBillDate(planId: string, adminId: string, newDay
     if (claimed.count !== 1) throw new PaymentPlanError("This plan just changed. Refresh and try again.");
     await tx.zellePayment.updateMany({ where: { paymentPlanId: plan.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } });
   });
+  await resyncBundle(plan.id);
 
   const label = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
   await logAudit({ actorId: adminId, action: "plan.bill-date", targetType: "PaymentPlan", targetId: plan.id, detail: `Next bill moved from ${label(plan.nextDueDate)} to ${label(to)}` }).catch(() => undefined);

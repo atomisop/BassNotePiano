@@ -9,10 +9,56 @@ import { BADGES } from "@/lib/badges";
 import { STREAK_GOALS } from "@/lib/streakRules";
 import { minutesThisWeek, pickCelebration, weekDayMinutes, weekDayIndex, tipOfTheDay, weekStartKey, type Win } from "@/lib/homeRules";
 import { roadmapsForViewer } from "@/lib/roadmaps";
-import { storedToCredits } from "@/lib/classCreditPricing";
+import { describePaymentPlan, storedToCredits } from "@/lib/classCreditPricing";
 import { FIRST_ROADMAP_ID, summarizeRoadmaps } from "@/lib/roadmapRules";
 import { claimParentInvites, listLinkedChildren, listLinksToChild } from "@/lib/parentLinks";
 import { claimFriendEmailAsks } from "@/lib/social";
+import { getNumberSetting } from "@/lib/siteSettings";
+
+/**
+ * The student's plan when it is still waiting for its first payment (U-pay1): its name, what the first payment is, who pays it,
+ * and the day its weekly time is let go (`payments.firstBillLapseDays` after the plan was made, the daily job's own rule).
+ */
+async function waitingFirstPayment(userId: string) {
+  const plan = await prisma.paymentPlan.findFirst({
+    where: { userId, status: "ACTIVE", installmentsPaid: 0 },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      cadence: true,
+      term: true,
+      createdAt: true,
+      installmentAmountCents: true,
+      familyGroupId: true,
+      familyGroup: { select: { payerId: true, payer: { select: { name: true, email: true } } } },
+    },
+  });
+  if (!plan) return null;
+  const open = ["AWAITING_TRANSFER", "PENDING_REVIEW", "REJECTED"] as const;
+  const payment = plan.familyGroupId
+    ? await prisma.zellePayment.findFirst({
+        where: { familyGroupId: plan.familyGroupId, purpose: "FAMILY_PLAN_START", status: { in: [...open] } },
+        orderBy: { createdAt: "desc" },
+        select: { amountCents: true, status: true },
+      })
+    : await prisma.zellePayment.findFirst({
+        where: { paymentPlanId: plan.id, status: { in: [...open] } },
+        orderBy: { createdAt: "desc" },
+        select: { amountCents: true, status: true },
+      });
+  const amountCents = payment?.amountCents ?? plan.installmentAmountCents;
+  // A covered first bill settles itself: nothing to pay, so no step.
+  if (amountCents <= 0) return null;
+  const days = await getNumberSetting("payments.firstBillLapseDays");
+  const someoneElse = plan.familyGroup && plan.familyGroup.payerId !== userId ? plan.familyGroup.payer : null;
+  return {
+    planName: describePaymentPlan(plan.cadence, plan.term),
+    amountCents,
+    heldUntil: new Date(plan.createdAt.getTime() + days * 24 * 60 * 60 * 1000),
+    sent: payment?.status === "PENDING_REVIEW",
+    payerName: someoneElse ? (someoneElse.name ?? someoneElse.email) : null,
+  };
+}
 
 /** One child a parent manages, as a Home row: the next class and this week's practice, one tap into their page. */
 export interface HomeChild {
@@ -114,7 +160,8 @@ export async function getHomeData(user: { id: string; role: string; email: strin
 
   // A parent who only manages children gets Parent mode as their step, not the plan pitch.
   const trialEnded = entitlement.kind === "NONE" && !!profile?.trialEndsAt && profile.trialEndsAt.getTime() <= now.getTime();
-  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded });
+  const firstPayment = isAdmin ? null : await waitingFirstPayment(userId);
+  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded, firstPayment });
   const resolved = resolveNextStep(roadmap);
   const nextStep: NextStep = starting
     ? { ...resolved, ...starting }

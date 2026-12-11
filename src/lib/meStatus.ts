@@ -39,6 +39,9 @@ async function getBillDue(userId: string): Promise<MeStatus["billDue"]> {
       // A $0 bill (a full scholarship) is never a bill to pay: it settles by itself and the bar never shows for it.
       amountCents: { gt: 0 },
       installmentNumber: { gte: 2 },
+      // A member bill held in a group's combined bill counts only while that combined bill is unpaid too: once the payer has sent it
+      // (under review), the money is on its way and the bar must not turn red (M3).
+      OR: [{ bundleId: null }, { bundle: { status: "AWAITING_TRANSFER" } }],
       paymentPlan: {
         status: "ACTIVE",
         OR: [
@@ -50,11 +53,12 @@ async function getBillDue(userId: string): Promise<MeStatus["billDue"]> {
       },
     },
     orderBy: { createdAt: "asc" },
-    select: { amountCents: true, paymentPlan: { select: { userId: true, nextDueDate: true, familyGroup: { select: { kind: true } } } } },
+    select: { amountCents: true, bundle: { select: { amountCents: true } }, paymentPlan: { select: { userId: true, nextDueDate: true, familyGroup: { select: { kind: true } } } } },
   });
   if (!bill?.paymentPlan) return null;
   return {
-    amountCents: bill.amountCents,
+    // The payer pays the combined bill, so the bar names the whole amount, not one person's share.
+    amountCents: bill.bundle?.amountCents ?? bill.amountCents,
     dueDate: bill.paymentPlan.nextDueDate.toISOString(),
     href: bill.paymentPlan.familyGroup?.kind === "PARENT" && bill.paymentPlan.userId !== userId ? "/parent" : "/billing/plans",
     lapseAfterDays: await getNumberSetting("payments.lapseAfterDays"),

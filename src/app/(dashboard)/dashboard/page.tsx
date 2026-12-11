@@ -147,7 +147,9 @@ export default async function HomePage() {
                           ? practice.streak > 0
                             ? "Keep your streak going"
                             : "Start your streak today"
-                          : "Pick up where you left off"
+                          : data.nextStep.href.startsWith("/billing")
+                            ? "Keep your weekly time"
+                            : "Pick up where you left off"
                       }
                     >
                       {data.nextStep.cta}

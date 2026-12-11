@@ -251,7 +251,7 @@ export function PaymentQueue({
   async function handleApprove(id: string) {
     setBusyId(id);
     try {
-      const h = await toast.held("Approving payment", () => onApprove(id, notify), { mail: notify });
+      const h = await toast.held("Approving payment", () => onApprove(id, notify));
       if (h.undone) return;
       toast.success("Payment approved", { description: whoAndHow(id) });
       router.refresh();
@@ -327,7 +327,7 @@ export function PaymentQueue({
     if (!onMarkPaid) return;
     setBusyId(id);
     try {
-      const h = await toast.held("Marking the bill paid", () => onMarkPaid(id, notify, markKey), { mail: notify });
+      const h = await toast.held("Marking the bill paid", () => onMarkPaid(id, notify, markKey));
       if (h.undone) return;
       const result = h.value;
       if (!result.ok) return void toast.warning(result.error ?? "Could not mark the bill paid.");
@@ -558,9 +558,20 @@ export function PaymentQueue({
           )}
 
           {step === "reject" ? (
-            <div className="mt-4 space-y-2 border-t border-slate-50/8 pt-3">
+            <div
+              className="mt-4 space-y-2 border-t border-slate-50/8 pt-3"
+              // Escape closes the reject box, as it closes every other open step (T30).
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && !busy) {
+                  e.stopPropagation();
+                  setRejectingId(null);
+                  setReason("");
+                }
+              }}
+            >
               <textarea
                 autoFocus
+                aria-label="Reason for rejecting, shown to the student"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Why couldn't this be verified?"

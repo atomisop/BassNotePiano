@@ -83,7 +83,7 @@ const NOTIFICATION_CTA: Partial<Record<NotificationType, NotificationCta>> = {
   CREDITS_EXPIRING_SOON: { label: "Book a class", url: getAppUrl("/lessons"), kind: "notice" },
   // Straight to the weekly-time picker on Lessons, open, so a new time is picked where the classes are.
   RESERVED_SLOT_UNAVAILABLE: { label: "Pick a new time", url: getAppUrl("/lessons?changeTime="), kind: "notice" },
-  PLAN_CANCELLATION_FEEDBACK: { label: "Read feedback", url: getAppUrl("/admin/payment-plans?status=FEEDBACK"), kind: "default" },
+  PLAN_CANCELLATION_FEEDBACK: { label: "Read feedback", url: getAppUrl("/admin/payment-plans?status=CANCELED#cancel-reasons"), kind: "default" },
   // /dashboard, not PAYMENT_APPROVED's own /billing/history: a curriculum
   // family bundle recipient never paid anything themselves, so their own
   // billing history has nothing to do with this, the roadmap they can now

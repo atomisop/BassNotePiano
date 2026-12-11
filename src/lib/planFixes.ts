@@ -45,8 +45,21 @@ export async function resolvePlanFix(err: unknown): Promise<PlanFix | null> {
 
 /** The payment on this plan that is waiting for review, as a refusal the dialog can fix in place. */
 export async function refuseWhileInReview(planId: string, message = "A payment for this plan is waiting for review. Approve or reject it below, then try again."): Promise<void> {
-  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: planId, status: "PENDING_REVIEW" }, select: { id: true } });
-  if (inReview) throw new PlanFixError(message, { kind: "payment", paymentId: inReview.id });
+  const inReview = await findPlanPaymentInReview(planId);
+  if (inReview) throw new PlanFixError(message, { kind: "payment", paymentId: inReview });
+}
+
+/**
+ * The payment on this plan that is being reviewed: the plan's own bill sent in, or a group's combined bill holding this plan's bill
+ * that the payer sent (M4: the member bill itself still reads "awaiting transfer" then). Returns the id to approve or reject.
+ */
+export async function findPlanPaymentInReview(planId: string): Promise<string | null> {
+  const row = await prisma.zellePayment.findFirst({
+    where: { paymentPlanId: planId, OR: [{ status: "PENDING_REVIEW" }, { bundle: { status: "PENDING_REVIEW" } }] },
+    select: { id: true, status: true, bundleId: true },
+  });
+  if (!row) return null;
+  return row.status === "PENDING_REVIEW" || !row.bundleId ? row.id : row.bundleId;
 }
 
 /**

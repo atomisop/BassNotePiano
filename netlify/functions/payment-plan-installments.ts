@@ -234,7 +234,9 @@ export const runPaymentPlanInstallments = () =>
 
   // Past the cutoff with nothing in review: cancel the plan and tell the student.
   const lapseCutoff = new Date(now.getTime() - lapseAfterDays * 24 * 60 * 60 * 1000);
-  const lapsing = await prisma.paymentPlan.findMany({ where: { status: "ACTIVE", nextDueDate: { lte: lapseCutoff } }, select: { id: true } });
+  // Only plans that started (a first bill was paid): one that never started is released by the first-bill rule below, on its own
+  // `payments.firstBillLapseDays` and with its own wording, never told it is "a week overdue" for a plan that never began (M6).
+  const lapsing = await prisma.paymentPlan.findMany({ where: { status: "ACTIVE", installmentsPaid: { gt: 0 }, nextDueDate: { lte: lapseCutoff } }, select: { id: true } });
   let lapsed = 0;
   for (const plan of lapsing) {
     if (await lapsePlanForNonPayment(plan.id).catch(() => false)) lapsed++;

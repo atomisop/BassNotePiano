@@ -258,7 +258,8 @@ export default async function BillingPlansPage(
               {controls && (
                 <PlanControls
                   plan={controls.plan}
-                  canPause={!activePlan.familyGroupId}
+                  // A plan waiting for its first payment has nothing to pause yet (U-pay2).
+                  canPause={!activePlan.familyGroupId && activePlan.installmentsPaid > 0}
                   pauseBlocked={controls.pauseBlocked}
                   pauseNeedsPay={pauseNeedsPayment(controls.pauseBlocked) && payable !== null}
                   bill={
@@ -266,7 +267,12 @@ export default async function BillingPlansPage(
                       ? {
                           id: payable.id,
                           amountCents: payable.amountCents,
-                          title: activePlan.termMonths > 1 ? `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1} of ${activePlan.termMonths}` : `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1}`,
+                          title:
+                            activePlan.installmentsPaid === 0
+                              ? "First bill"
+                              : activePlan.termMonths > 1
+                                ? `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1} of ${activePlan.termMonths}`
+                                : `Bill ${payable.installmentNumber ?? activePlan.installmentsPaid + 1}`,
                           eyebrow: planLabel,
                         }
                       : null

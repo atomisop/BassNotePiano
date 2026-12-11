@@ -677,7 +677,7 @@ export function renderPaymentReceiptEmail(
       opts.copyOf ? `Your copy of the receipt sent to ${escapeHtml(opts.copyOf.name)} (${escapeHtml(opts.copyOf.email)}).` : "Thank you. Your payment is confirmed."
     }</p>
     <p style="margin:0;color:${MAIL.ink};font-size:38px;font-weight:700;line-height:1.1;">${receipt.amountLabel}</p>
-    <p style="margin:8px 0 22px;color:${MAIL.ink};font-size:16px;font-weight:600;">Paid ${escapeHtml(receipt.paidOn)}</p>
+    <p style="margin:8px 0 22px;color:${MAIL.ink};font-size:16px;font-weight:600;">${escapeHtml(receipt.dateLine)}</p>
   `;
 
   // The item and its total, the way a till receipt reads.

@@ -78,7 +78,8 @@ function MiniBars({ values, label }: { values: number[]; label: string }) {
           key={i}
           // Square-ish bars (2px corners): with the larger radius the tallest past bar read as a selected knob (audit A5-14). The current
           // period is the bright one only once it has money; an empty one stays a faint stub like any other empty period.
-          className={cn("block flex-1 rounded-[2px]", i === at && v > 0 ? "bg-slate-200" : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
+          // The current period, empty, is an outlined stub, so "$0" over the bars reads as "this one, the last, is empty" (T-ov1).
+          className={cn("block flex-1 rounded-[2px]", i === at ? (v > 0 ? "bg-slate-200" : "border border-dashed border-slate-50/40") : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
           style={{ height: `${Math.max(12, Math.round((v / max) * 100))}%` }}
         />
       ))}
@@ -137,7 +138,8 @@ export default async function AdminOverviewPage() {
   const nextDay = week.slice(1).find((d) => d.students > 0) ?? null;
   const weekStudents = week.reduce((n, d) => n + d.students, 0);
   const weekChange = changeLabel(revenue.weekCents, revenue.prevWeekCents);
-  const monthChange = changeLabel(revenue.monthCents, revenue.prevMonthCents);
+  // Like with like (T6): this month so far against the same days of last month, never against all of last month.
+  const monthChange = changeLabel(revenue.monthCents, revenue.prevMonthToDateCents);
 
   // The band names the one thing about today: the class coming up (or on now) with its time as the figure, that the day is done, or
   // that there is none.
@@ -324,14 +326,14 @@ export default async function AdminOverviewPage() {
                 href="/admin/payments"
                 value={formatUsdShort(revenue.weekCents)}
                 label="This week"
-                hint={weekChange ? `${weekChange} vs last week` : "Last 7 days"}
+                hint={weekChange ? `${weekChange} vs last week` : revenue.weekCents === 0 && revenue.prevWeekCents > 0 ? `Last 7 days · ${formatUsdShort(revenue.prevWeekCents)} the week before` : "Last 7 days"}
                 bars={{ values: revenue.weeks.map((w) => w.cents), label: `Money in, each of the last ${revenue.weeks.length} weeks: ${revenue.weeks.map((w) => formatUsdShort(w.cents)).join(", ")}` }}
               />
               <MoneyFigure
                 href="/admin/payments"
                 value={formatUsdShort(revenue.monthCents)}
                 label="This month"
-                hint={monthChange ? `${monthChange} vs last month` : "So far this month"}
+                hint={monthChange ? `${monthChange} vs ${revenue.prevMonthToDateLabel}` : revenue.monthCents === 0 && revenue.prevMonthToDateCents > 0 ? `So far · ${formatUsdShort(revenue.prevMonthToDateCents)} in ${revenue.prevMonthToDateLabel}` : "So far this month"}
                 bars={{ values: revenue.months.map((m) => m.cents), label: `Money in, each of the last ${revenue.months.length} months: ${revenue.months.map((m) => `${m.label} ${formatUsdShort(m.cents)}`).join(", ")}` }}
               />
             </ul>

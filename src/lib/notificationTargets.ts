@@ -33,7 +33,7 @@ export const DEFAULT_NOTIFICATION_HREF: Record<NotificationType, string> = {
   CREDITS_EXPIRED: "/billing/plans",
   CREDITS_EXPIRING_SOON: "/lessons",
   RESERVED_SLOT_UNAVAILABLE: "/billing/plans",
-  PLAN_CANCELLATION_FEEDBACK: "/admin/payment-plans?status=FEEDBACK",
+  PLAN_CANCELLATION_FEEDBACK: "/admin/payment-plans?status=CANCELED#cancel-reasons",
   CURRICULUM_ACCESS_GRANTED: "/roadmap",
   RESERVED_SLOT_CHANGED: "/billing/plans",
   CLASS_REMINDER: "/lessons",

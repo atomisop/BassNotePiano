@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { approveZellePayment, cancelOpenBill, deleteZellePayment, getPaymentSummary, markAllPaymentsChecked, markBillPaid, markPaymentChecked, refundZellePayment, rejectZellePayment, undoRefundZellePayment, type PaymentSummary } from "@/lib/payments";
 import { isOwnerEmail } from "@/lib/adminNotifications";
-import { attachReceiptToStudent, dismissReceipt, ignoreSenderFromReceipt, matchReceiptToPayment, previewReceiptForStudent, ReceiptError, type ReceiptStudentTarget } from "@/lib/paymentReceipts";
+import { attachReceiptToStudent, dismissReceipt, ignoreSenderFromReceipt, matchReceiptToPayment, previewReceiptForStudent, ReceiptError, suggestStudentsForReceipt, type ReceiptStudentTarget, type ReceiptSuggestion } from "@/lib/paymentReceipts";
 import { runOnce } from "@/lib/idempotency";
 
 // The admin layout's redirect only protects rendering, Server Actions are
@@ -188,6 +188,13 @@ export async function markBillPaidAction(paymentId: string, notify = true, key?:
 export async function paymentSummaryAction(paymentId: string): Promise<PaymentSummary | null> {
   await requireAdmin();
   return getPaymentSummary(String(paymentId));
+}
+
+/** Owner only: who most likely sent an unmatched email, by its BNP code and its exact amount (T18). Changes nothing. */
+export async function suggestStudentsForReceiptAction(receiptId: string): Promise<ReceiptSuggestion[]> {
+  const admin = await requireAdmin();
+  if (!isOwnerEmail(admin.email)) return [];
+  return suggestStudentsForReceipt(String(receiptId));
 }
 
 /** Owner only: what attaching an unmatched email to this person would pay. Changes nothing. */

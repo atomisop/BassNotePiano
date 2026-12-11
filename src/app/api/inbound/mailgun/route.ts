@@ -89,7 +89,7 @@ export async function POST(req: Request) {
       messageId: parseMessageIds(headers.get("message-id") ?? field("Message-Id"))[0] ?? null,
       fromEmail: sender.email,
       fromName: sender.name,
-      senderVerified: isSenderAuthenticated(headers),
+      senderVerified: isSenderAuthenticated(headers, sender.email, field("message-headers")),
       subject: field("subject"),
       // "stripped-text" is the new part of a reply without the quoted history.
       text: field("stripped-text") || field("body-plain"),
