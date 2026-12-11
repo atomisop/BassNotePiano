@@ -12,7 +12,7 @@ import { FigureLead } from "@/components/admin/AdminLead";
 
 import { SectionPills } from "@/components/admin/SectionPills";
 import { ActivityView } from "../activity/_view";
-import { DataView } from "../data/_view";
+import { DataView, TABS as DATA_VIEWS, dataTabOf } from "../data/_view";
 
 export const metadata = { title: "Admin: System" };
 
@@ -213,9 +213,16 @@ function ReportsTable({ rows, label }: { rows: ReportRow[]; label: string }) {
 export default async function AdminSecurityPage(props: { searchParams: Promise<{ section?: string; q?: string; kind?: string; days?: string; user?: string; page?: string; tab?: string }> }) {
   const sp = await props.searchParams;
   const section = sp.section === "activity" ? "activity" : sp.section === "data" ? "data" : null;
+  // Data's four views are pills in this same row (owner decision log, 2026-12-11): Setup's tabs and this row are the only navigation.
+  const active = section === "data" ? `data:${dataTabOf(sp.tab)}` : section;
+  const items = [
+    { label: "Tasks", value: null },
+    { label: "Activity", value: "activity" },
+    ...DATA_VIEWS.map((t) => ({ label: t.label, value: `data:${t.value}`, href: `/admin/security?section=data&tab=${t.value}` })),
+  ];
   return (
     <div>
-      <SectionPills base="/admin/security" label="System views" active={section} items={[{ label: "Tasks", value: null }, { label: "Activity", value: "activity" }, { label: "Data", value: "data" }]} />
+      <SectionPills base="/admin/security" label="System views" active={active} items={items} wrap />
       {section === "activity" ? <ActivityView searchParams={Promise.resolve(sp)} /> : section === "data" ? <DataView searchParams={Promise.resolve(sp)} /> : <SystemView />}
     </div>
   );

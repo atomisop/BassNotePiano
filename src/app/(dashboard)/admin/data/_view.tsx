@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { Card } from "@/components/ui/Card";
-import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
 import { ChevronRight, Layers, Lightbulb, Music2, Users } from "@/components/ui/appIcons";
 import { getCollectedInventory, getInsightInputs, getPeopleRows, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
 import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/adminInsightsRules";
@@ -11,10 +10,10 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { BulkConfirmButton } from "@/components/admin/BulkConfirmButton";
 import { sendAllFollowUpRemindersAction } from "../followup-actions";
 
-// The four views, picked from a small "Show:" menu (the same control as a list's status filter).
-const TABS = [
+// The four views. They are pills in System's own row (`DATA_VIEWS`, admin/security/page.tsx), so the page has two rows of navigation, not three.
+export const TABS = [
   { value: "scales", label: "Scales", icon: <Music2 /> },
-  { value: "people", label: "People", icon: <Users /> },
+  { value: "people", label: "Students", icon: <Users /> },
   { value: "collected", label: "Collected", icon: <Layers /> },
   { value: "insights", label: "Insights", icon: <Lightbulb /> },
 ] as const;
@@ -22,6 +21,11 @@ type Tab = (typeof TABS)[number]["value"];
 
 const shortDate = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "Never");
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+export type DataTab = Tab;
+export function dataTabOf(raw: string | undefined): Tab {
+  return TABS.some((t) => t.value === raw) ? (raw as Tab) : "scales";
+}
 
 export async function DataView(props: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const sp = await props.searchParams;
@@ -34,17 +38,12 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
       </div>
     );
   }
-  const tab: Tab = TABS.some((t) => t.value === sp.tab) ? (sp.tab as Tab) : "scales";
+  const tab = dataTabOf(sp.tab);
   const q = (sp.q ?? "").slice(0, 80);
 
   return (
     <div>
       <h1 className="sr-only">Data</h1>
-
-      <div className="mt-3">
-        {/* A "Show:" menu, not a third row of tabs under Setup's and System's (audit G15, ADMIN-PATTERN.md). */}
-        <AdminFilterTabs label="Data views" desktop="compact" mobile="select" items={TABS.map((t) => ({ label: t.label, icon: t.icon, href: `/admin/security?section=data&tab=${t.value}`, active: tab === t.value }))} />
-      </div>
 
       <div className="mt-4">
         {tab === "scales" && <ScalesView />}
