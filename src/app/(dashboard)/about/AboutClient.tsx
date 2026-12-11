@@ -21,7 +21,7 @@ const TAB_ICONS = {
 } satisfies Record<string, AppIcon>;
 
 const TABS = [
-  { id: "about", label: "About", detail: `Version ${CURRENT_VERSION}`, icon: TAB_ICONS.about },
+  { id: "about", label: "This app", detail: `Version ${CURRENT_VERSION}`, icon: TAB_ICONS.about },
   { id: "updates", label: "Update notes", detail: CHANGELOG[0] ? `Newest: ${CHANGELOG[0].title}` : "What changed", icon: TAB_ICONS.updates },
   { id: "terms", label: "Terms & refunds", detail: `Updated ${TERMS_LAST_UPDATED}`, icon: TAB_ICONS.terms },
   { id: "privacy", label: "Privacy", detail: `Updated ${PRIVACY_LAST_UPDATED}`, icon: TAB_ICONS.privacy },
@@ -207,10 +207,7 @@ function AboutClientInner() {
     <WideLayout>
       {/* Only ever linked from Settings, see AccountSettings.tsx. */}
       <PageBack href="/account" />
-      <div>
-        <p className="text-caption font-medium uppercase tracking-caps text-slate-500">Info</p>
-        <h1 data-page-title="" className="font-hero text-hero font-bold text-balance mt-1.5 text-slate-50">About</h1>
-      </div>
+      <h1 data-page-title="" className="font-hero text-hero font-bold text-balance text-slate-50">About</h1>
 
       <div className="mt-6 flex flex-col gap-8 lg:flex-row">
         <DesktopAboutNav activeTab={activeTab} onSelect={selectDesktopTab} />

@@ -12,6 +12,8 @@ export interface PlanProgress {
   done: boolean;
   /** When the next bill is due; null once every bill is paid or when it is not known. */
   nextBillAt: Date | null;
+  /** When the next 28 days start, whether or not a bill comes with them (a full scholarship renews after its last bill); null when not known. */
+  nextCycleAt: Date | null;
 }
 
 /** What "Your plan" shows: bills paid, bills left and the 28-day cycles they cover. */
@@ -29,5 +31,6 @@ export function planProgress(input: { installmentsPaid: number; termMonths: numb
     percent: Math.round((billsPaid / billsTotal) * 100),
     done: billsLeft === 0,
     nextBillAt: billsLeft > 0 && next && !Number.isNaN(next.getTime()) ? next : null,
+    nextCycleAt: next && !Number.isNaN(next.getTime()) ? next : null,
   };
 }
