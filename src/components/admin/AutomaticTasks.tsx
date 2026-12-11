@@ -154,7 +154,7 @@ export function AutomaticTasks({ jobs, checkedAt, canPause }: { jobs: TaskRow[];
                       title="Run this task now"
                       // Always named "Run now" (T24); flat and quiet on a healthy row, tinted only on a stopped task, the one to act on.
                       className={`tap inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-small font-medium transition disabled:opacity-50 ${
-                        bad ? "bg-signal/16 text-signal-fg" : "text-slate-500 hover:bg-slate-50/6 hover:text-slate-100"
+                        bad ? "bg-signal text-white" : "text-slate-500 hover:bg-slate-50/6 hover:text-slate-100"
                       }`}
                     >
                       {running === job.name ? <MorphingSquare size={12} /> : <RotateCw aria-hidden className="h-3.5 w-3.5" />}
@@ -170,7 +170,7 @@ export function AutomaticTasks({ jobs, checkedAt, canPause }: { jobs: TaskRow[];
                       title={isPaused ? "Resume this task" : sure === job.name ? "Tap again to pause" : "Pause this task"}
                       // Flat and quiet on a healthy row (the task's state is the thing to read); tinted only when paused or asking "Sure?".
                       className={`tap inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-small font-medium transition disabled:opacity-50 ${
-                        isPaused ? "bg-signal/16 text-signal-fg" : sure === job.name ? "bg-red-500/90 text-white" : "text-slate-500 hover:bg-slate-50/6 hover:text-slate-100"
+                        isPaused ? "bg-signal text-white" : sure === job.name ? "bg-red-500/90 text-white" : "text-slate-500 hover:bg-slate-50/6 hover:text-slate-100"
                       }`}
                     >
                       {isPaused ? <Play aria-hidden className="h-3.5 w-3.5" /> : <Pause aria-hidden className="h-3.5 w-3.5" />}
