@@ -21,6 +21,6 @@ export async function contactSupportFromMailAction(mailId: string): Promise<{ ok
     revalidatePath(`/mail/${mailId}`);
     return { ok: true, escalationId };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof MailError, "contactSupportFromMailAction", "Something went wrong. Please try again.") };
+    return { ok: false, error: knownOrReported(err, err instanceof MailError, "contactSupportFromMailAction", "That didn't go through. Try again.") };
   }
 }

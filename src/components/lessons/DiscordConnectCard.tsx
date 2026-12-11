@@ -9,7 +9,7 @@ const MESSAGES: Record<string, { text: string; good: boolean }> = {
   "linked-nojoin": { text: "Discord connected. Tap Join the server to come in, then your class call will appear before each class.", good: true },
   taken: { text: "That Discord account is already connected to someone else.", good: false },
   denied: { text: "Discord was not connected. You can try again.", good: false },
-  error: { text: "Something went wrong connecting Discord. Please try again.", good: false },
+  error: { text: "Discord didn't connect. Try again.", good: false },
 };
 
 /** Lets a student connect Discord, which is how their private class call knows who to let in. */

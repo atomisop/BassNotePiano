@@ -631,3 +631,15 @@ Error copy ("Something went wrong" in many places, a few raw error messages), a 
 always-on checkboxes (a Select mode), the person page's action row and section index at 390, one field look for admin selects and search,
 labels on admin search fields, Activity's raw action codes, Skip / Cancel and Move / Reschedule wording, and Add to calendar vs Move on the
 Next class card.
+
+### iOS clean pass, second round (2026-12-11)
+
+The four items the first round left for a separate pass are fixed:
+
+- **Error copy**: all 158 "Something went wrong" messages now say what did not happen and what to do ("That didn't go through. Try again.", "Your plan didn't start. Try again.", "That code didn't work. Ask for a new one."). No code compared those strings.
+- **Typed text is never lost by a stray tap**: `Dialog` asks "Discard what you typed?" (Keep editing / Discard) when the X, the backdrop, Escape or a swipe down would close it after a text field inside was edited. A page closing it after a save is not asked.
+- **People checkboxes**: hidden until "Select" (beside the search box), "Done" hides them and clears the choice, as iOS lists do. The payments queue keeps its checkboxes (bulk approval is its daily job).
+- **Wording on Lessons**: one set for a class: "Move this week" and "Skip this week" for the weekly plan class, "Move class" and "Cancel class" for a one-off. Parent mode keeps "Move this class" / "Skip this class", consistent within itself.
+
+Kept by the owner's earlier decisions (not design findings to undo): the red bill bar, the coloured 3 and 6 Month plan cards, the piano-key progress, the glass dock and top bar.
+Checks: tsc, lint, 987 tests, build, axe serious/critical 0, the guard and Select mode tried in a browser at 390 and 1280.

@@ -24,7 +24,7 @@ async function requireAdminId(): Promise<string> {
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 function fail(err: unknown): { ok: false; error: string } {
-  return { ok: false, error: knownOrReported(err, err instanceof Error, "action", "Something went wrong.") };
+  return { ok: false, error: knownOrReported(err, err instanceof Error, "action", "That didn't go through. Try again.") };
 }
 
 /** The students with a class today (US Eastern time), for the Student Notes panel. */

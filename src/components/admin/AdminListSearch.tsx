@@ -1,5 +1,7 @@
 "use client";
 
+import type React from "react";
+
 import { Search } from "@/components/ui/appIcons";
 
 /**
@@ -19,12 +21,15 @@ export function AdminListSearch({
   placeholder,
   shown,
   total,
+  trailing,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   shown: number;
   total: number;
+  /** A control at the end of the same line, such as a list's Select button. */
+  trailing?: React.ReactNode;
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -44,6 +49,7 @@ export function AdminListSearch({
           {shown} of {total}
         </p>
       )}
+      {trailing && <div className="ml-auto shrink-0">{trailing}</div>}
     </div>
   );
 }

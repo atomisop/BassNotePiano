@@ -148,7 +148,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
     const signInResult = await signIn("credentials", { email, code: result.autoCode, secondStep: needsSecondStep ? secondStep : undefined, redirect: false });
     if (signInResult?.error) {
       if (signInResult.error === PAYMENT_LOCKED_CODE) return window.location.assign(PAYMENT_LOCKED_PATH);
-      setError(signInResult.error === BANNED_ERROR_CODE ? BANNED_MESSAGE : "Something went wrong logging in. Try again.");
+      setError(signInResult.error === BANNED_ERROR_CODE ? BANNED_MESSAGE : "Signing in didn't go through. Try again.");
       setSubmitting(false);
       return;
     }

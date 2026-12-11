@@ -60,7 +60,7 @@ function VerifyEmailForm() {
 
     const result = await verifyEmailAction(email, code, readSignupClaim(email));
     if (!result.ok) {
-      setError(result.error ?? "Something went wrong.");
+      setError(result.error ?? "That didn't go through. Try again.");
       setSubmitting(false);
       return;
     }

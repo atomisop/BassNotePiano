@@ -47,6 +47,6 @@ export async function submitClassRegistrationAction(
   } catch (err) {
     // Only our own plain validation messages go back to the visitor; a database error's text never does.
     const own = err instanceof Error && err.constructor === Error;
-    return { ok: false, error: own ? (err as Error).message : "Something went wrong. Try again." };
+    return { ok: false, error: own ? (err as Error).message : "That didn't go through. Try again." };
   }
 }

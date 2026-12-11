@@ -113,6 +113,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ATOM_UNAVAILABLE_MESSAGE, code: "atom_unavailable" }, { status: 503 });
     }
     reportError(err, "POST /api/assistant");
-    return NextResponse.json({ error: "Something went wrong. Try again in a moment." }, { status: 500 });
+    return NextResponse.json({ error: "That didn't go through. Try again in a moment." }, { status: 500 });
   }
 }

@@ -78,7 +78,7 @@ export function ChildClasses({
     const result = await (picking === "book"
       ? parentBookClassAction(childId, slot.scheduleId, slot.occurrenceDateMs, slot.chunkIndex)
       : parentMoveClassAction(childId, picking, slot.scheduleId, slot.occurrenceDateMs, slot.chunkIndex)
-    ).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    ).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setBusy(null);
     // Shown inside the sheet, beside the times, so the parent can pick another one at once.
     if (!result.ok) return setError(result.error);
@@ -93,7 +93,7 @@ export function ChildClasses({
     setPicking(null);
     setBusy(c.id);
     const dayText = formatDateTime(c.scheduledAt).replace(/, \d+:\d+ [AP]M ET$/, "");
-    const hold = await toast.held(`Skipping ${dayText}`, () => parentCancelClassAction(childId, c.id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: true });
+    const hold = await toast.held(`Skipping ${dayText}`, () => parentCancelClassAction(childId, c.id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: true });
     setBusy(null);
     if (hold.undone) return;
     const result = hold.value;

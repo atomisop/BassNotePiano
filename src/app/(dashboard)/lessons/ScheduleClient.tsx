@@ -124,7 +124,7 @@ export function ScheduleClient({
       result = hold.value;
     } catch {
       setSkippingId(null);
-      setSkipError("Something went wrong. Check your connection and try again.");
+      setSkipError("That didn't go through. Check your connection and try again.");
       return;
     }
     announceChange("booking");
@@ -260,7 +260,7 @@ export function ScheduleClient({
                 />
                 {c.canChange && canCancel && (
                   <button type="button" onClick={() => void handleSkip(booking)} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
-                    Skip this class
+                    Skip this week
                   </button>
                 )}
               </ActionMenu>
@@ -315,7 +315,7 @@ export function ScheduleClient({
                 />
                 {nextState.canChange && canCancel && (
                   <button type="button" onClick={() => void handleSkip(next)} disabled={nextState.busy} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
-                    Skip this class
+                    Skip this week
                   </button>
                 )}
               </ActionMenu>

@@ -73,7 +73,7 @@ export function ParentLinksPanel() {
   async function send() {
     const typed = email.trim();
     setBusy("send");
-    const result = await sendParentLinkAction(typed).catch(() => ({ ok: false, status: null, error: "Something went wrong. Try again." }));
+    const result = await sendParentLinkAction(typed).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again." }));
     setBusy(null);
     if (!result.ok) return void toast.warning(result.error ?? "Could not send.");
     toast.success(result.status === "ACCEPTED" ? "Already linked" : result.status === "DECLINED" ? "They declined recently" : "Request sent");
@@ -87,12 +87,12 @@ export function ParentLinksPanel() {
     setBusy(key);
     // Ending or withdrawing a link cannot be taken back once done, so those wait for Undo; sending a request goes at once.
     const slow = key.startsWith("end:") || key.startsWith("cancel:");
-    const hold = slow ? await toast.held(done.replace(/^Link ended$/, "Ending the link").replace(/^Request withdrawn$/, "Withdrawing the request"), () => work().catch(() => ({ ok: false, error: "Something went wrong. Try again." })), { mail: true }) : null;
+    const hold = slow ? await toast.held(done.replace(/^Link ended$/, "Ending the link").replace(/^Request withdrawn$/, "Withdrawing the request"), () => work().catch(() => ({ ok: false, error: "That didn't go through. Try again." })), { mail: true }) : null;
     if (hold?.undone) {
       setBusy(null);
       return;
     }
-    const result = hold ? hold.value : await work().catch(() => ({ ok: false, error: "Something went wrong. Try again." }));
+    const result = hold ? hold.value : await work().catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
     setBusy(null);
     if (result && result.ok === false) return void toast.warning(result.error ?? "Could not do that.");
     toast.success(done);

@@ -499,7 +499,7 @@ export function CustomerProfile({
       router.refresh();
       setPendingAction(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
     } finally {
       setBusy(false);
     }

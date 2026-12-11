@@ -34,7 +34,7 @@ async function requireAdmin() {
 
 type Fail = { ok: false; error: string };
 const KNOWN = [PaymentPlanError, ClassBookingError, ClassScheduleError];
-const failed = (err: unknown, fallback = "Something went wrong. Try again."): Fail => ({ ok: false, error: KNOWN.some((E) => err instanceof E) ? (err as Error).message : fallback });
+const failed = (err: unknown, fallback = "That didn't go through. Try again."): Fail => ({ ok: false, error: KNOWN.some((E) => err instanceof E) ? (err as Error).message : fallback });
 /** A typed time from the browser, rebuilt from plain values (an action's input is only typed at compile time). */
 const typed = (t: unknown): TypedWeeklyTime => {
   const v = (t ?? {}) as { dayOfWeek?: unknown; startTime?: unknown };

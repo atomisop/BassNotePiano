@@ -27,7 +27,7 @@ export async function resetPasswordAction(email: string, code: string, newPasswo
     return { ok: false as const, error: REASON_MESSAGES[result.reason] };
   }
   if (!result.userId) {
-    return { ok: false as const, error: "Something went wrong. Request a new code." };
+    return { ok: false as const, error: "That code didn't work. Ask for a new one." };
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
@@ -49,7 +49,7 @@ export async function resetPasswordAction(email: string, code: string, newPasswo
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return null;
     throw err;
   });
-  if (!user) return { ok: false as const, error: "Something went wrong. Request a new code." };
+  if (!user) return { ok: false as const, error: "That code didn't work. Ask for a new one." };
 
   try {
     await sendPasswordChangedEmail(user.email, user.name);

@@ -28,7 +28,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     return NextResponse.json(thread);
   } catch (err) {
     reportError(err, "GET /api/assistant/support/[id] failed");
-    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
+    return NextResponse.json({ error: "That didn't go through. Try again." }, { status: 500 });
   }
 }
 
@@ -67,6 +67,6 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     }
   } catch (err) {
     reportError(err, "POST /api/assistant/support/[id] failed");
-    return NextResponse.json({ error: "Something went wrong sending that. Please try again." }, { status: 500 });
+    return NextResponse.json({ error: "That didn't send. Try again." }, { status: 500 });
   }
 }

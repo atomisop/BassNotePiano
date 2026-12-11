@@ -122,6 +122,6 @@ export async function sendMessageAction(
     return { ok: true, summary };
   } catch (err) {
     if (!(err instanceof MailError)) reportError(err, "sendMessageAction");
-    return { ok: false, error: knownOrReported(err, err instanceof MailError, "sendMessageAction", "Something went wrong.") };
+    return { ok: false, error: knownOrReported(err, err instanceof MailError, "sendMessageAction", "That didn't go through. Try again.") };
   }
 }

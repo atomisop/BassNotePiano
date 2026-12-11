@@ -186,7 +186,7 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
       body,
       // An unchanged last day is left alone, so fixing the words of an announcement that already ended is not refused as "in the past".
       lastDay === (announcementLastDay(announcement.endsAt ? new Date(announcement.endsAt) : null) ?? "") ? undefined : lastDay,
-    ).catch(() => ({ ok: false as const, error: "Something went wrong." }));
+    ).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     setEditing(false);

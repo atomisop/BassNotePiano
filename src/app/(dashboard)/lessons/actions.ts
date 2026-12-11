@@ -194,7 +194,7 @@ export async function contactSupportAboutBookingAction(
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
     reportError(err, "contactSupportAboutBookingAction");
-    return { ok: false, error: "Something went wrong. Please try again." };
+    return { ok: false, error: "That didn't go through. Try again." };
   }
 }
 
@@ -222,6 +222,6 @@ export async function contactSupportAboutBookingProblemAction(
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
     reportError(err, "contactSupportAboutBookingProblemAction");
-    return { ok: false, error: "Something went wrong. Please try again." };
+    return { ok: false, error: "That didn't go through. Try again." };
   }
 }

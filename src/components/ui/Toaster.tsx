@@ -69,7 +69,7 @@ type ToastExtras = {
 /** How long an Undo toast waits before it goes away for good. */
 export const UNDO_MS = 10000;
 
-const PILL_LABEL = { success: "Done", error: "Something went wrong", warning: "Heads up", info: "Note" } as const;
+const PILL_LABEL = { success: "Done", error: "That didn't go through", warning: "Heads up", info: "Note" } as const;
 
 /**
  * A toast for something the person just did (T37): the action is the title ("Adjusting credits") and the body says how long Undo
@@ -213,7 +213,7 @@ async function run<T>(
     return value;
   } catch (err) {
     sileo.dismiss(id);
-    const text = typeof messages.error === "function" ? messages.error(err) : (messages.error ?? "Something went wrong. Try again.");
+    const text = typeof messages.error === "function" ? messages.error(err) : (messages.error ?? "That didn't go through. Try again.");
     sileo.error(withBody("error", text));
     throw err;
   }

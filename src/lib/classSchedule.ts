@@ -1159,7 +1159,7 @@ export async function bookClassBundle(studentId: string, selections: BundleBooki
         ...selection,
         ok: false,
         bookingId: null,
-        error: err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "Something went wrong.",
+        error: err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "That didn't go through. Try again.",
       });
     }
   }

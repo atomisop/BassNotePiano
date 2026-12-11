@@ -21,7 +21,7 @@ export async function sendSupportChatMessageAction(body: string) {
     await sendSupportChatMessage(await requireUserId(), body);
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AssistantEscalationError, "sendSupportChatMessageAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AssistantEscalationError, "sendSupportChatMessageAction", "That didn't go through. Try again.") };
   }
 }
 

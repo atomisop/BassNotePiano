@@ -133,7 +133,7 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
       setResult(outcome);
       setStep("result");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong grading the quiz.");
+      setError(err instanceof Error ? err.message : "Your quiz couldn't be graded. Try again.");
       setStep("question");
     }
   }

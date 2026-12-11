@@ -52,7 +52,7 @@ export function PausePlanCard({
     if (hold.undone) return;
     const result = hold.value;
     if (!result.ok) {
-      const message = result.error ?? "Something went wrong. Try again.";
+      const message = result.error ?? "That didn't go through. Try again.";
       setError(message);
       toast.error("Couldn't pause your plan", { description: message });
       setConfirming(false);

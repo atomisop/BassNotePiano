@@ -30,7 +30,7 @@ export function AdminEditPaymentButton({ paymentId, amountCents, paidAt }: { pay
     const cents = Math.round(Number(amount) * 100);
     if (!Number.isFinite(cents) || amount.trim() === "") return void toast.warning("Type the amount, like 169.99.");
     setBusy(true);
-    const result = await editPaymentAction(paymentId, cents, day).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    const result = await editPaymentAction(paymentId, cents, day).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setBusy(false);
     if (!result.ok) return void toast.warning(result.error);
     toast.success(result.message);

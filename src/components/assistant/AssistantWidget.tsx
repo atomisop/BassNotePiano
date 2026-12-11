@@ -601,7 +601,7 @@ export function AssistantWidget() {
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setError(data?.error ?? "Something went wrong. Try again in a moment.");
+        setError(data?.error ?? "That didn't go through. Try again in a moment.");
         // Atom could not answer at all (not a one-off hiccup): put a person one tap away.
         if (data?.code === "atom_unavailable") offerHandoff();
         return;
@@ -635,7 +635,7 @@ export function AssistantWidget() {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setThreadMessages((prev) => prev.filter((m) => m.id !== pendingId));
-        setError(data?.error ?? "Something went wrong sending that. Try again in a moment.");
+        setError(data?.error ?? "That didn't send. Try again in a moment.");
         return;
       }
       setThreadMessages(data.messages);

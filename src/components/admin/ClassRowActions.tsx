@@ -111,7 +111,7 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
     const result = await (useOwn
       ? adminMoveBookingToTimeAction(row.bookingId, day!, ownTime, notify, overridePlanHold, allowSecond)
       : adminMoveBookingAction(row.bookingId, picked!.scheduleId, picked!.occurrenceDateMs, picked!.chunkIndex, notify, overridePlanHold, allowSecond)
-    ).catch(() => ({ ok: false as const, error: "Something went wrong.", planHold: false, secondClass: false }));
+    ).catch(() => ({ ok: false as const, error: "That didn't go through. Try again.", planHold: false, secondClass: false }));
     setBusy(false);
     if (!result.ok) {
       // A typed time that lands on a plan's weekly time, or a day that already has a class, is only found out by the server: ask, then try again.
@@ -295,7 +295,7 @@ export function ScaleReleaseDialog({
   async function release(force: boolean) {
     setBusy(true);
     setError(null);
-    const result = await releaseNextScaleAction(userId, force, notify, key.current).catch(() => ({ ok: false as const, error: "Something went wrong.", canForce: false }));
+    const result = await releaseNextScaleAction(userId, force, notify, key.current).catch(() => ({ ok: false as const, error: "That didn't go through. Try again.", canForce: false }));
     setBusy(false);
     if (!result.ok) {
       setCanForce(result.canForce);
@@ -452,7 +452,7 @@ export function ClassRowMenu({ row, notifyPlace }: { row: ClassActionRow; notify
     const next = !inPerson;
     setBusy(true);
     setInPerson(next);
-    const result = await setClassInPersonAction(row.bookingId, next, notify).catch(() => ({ ok: false as const, error: "Something went wrong." }));
+    const result = await setClassInPersonAction(row.bookingId, next, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setBusy(false);
     if (!result.ok) {
       setInPerson(!next);
@@ -557,7 +557,7 @@ export function ClassMessageButton({ studentIds, label }: { studentIds: string[]
     setError(null);
     const hold = await toast.held(
       `Sending to ${count} ${count === 1 ? "student" : "students"}`,
-      () => messageClassAction(studentIds, title.trim(), body.trim(), sendEmail, key.current).catch(() => ({ ok: false as const, error: "Something went wrong." })),
+      () => messageClassAction(studentIds, title.trim(), body.trim(), sendEmail, key.current).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })),
       { mail: sendEmail },
     );
     setBusy(false);

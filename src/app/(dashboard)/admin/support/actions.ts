@@ -71,7 +71,7 @@ export async function sendSupportReplyAction(escalationId: string, body: string)
     revalidatePath("/", "layout"); // the unread and waiting counts in the admin menu
     return { ok: true as const, transferredTo: null };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AssistantEscalationError, "sendSupportReplyAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AssistantEscalationError, "sendSupportReplyAction", "That didn't go through. Try again.") };
   }
 }
 

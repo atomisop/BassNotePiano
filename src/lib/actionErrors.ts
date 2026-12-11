@@ -5,7 +5,7 @@ import { reportError } from "@/lib/reportError";
  * shown as it is. Anything else is a bug or an outage: the person reads the plain fallback, and the error itself goes to GlitchTip
  * (reportError) so it is not lost in a server log nobody reads.
  */
-export function knownOrReported(err: unknown, known: boolean, where: string, fallback = "Something went wrong."): string {
+export function knownOrReported(err: unknown, known: boolean, where: string, fallback = "That didn't go through. Try again."): string {
   if (known && err instanceof Error) return err.message;
   reportError(err, where);
   return fallback;

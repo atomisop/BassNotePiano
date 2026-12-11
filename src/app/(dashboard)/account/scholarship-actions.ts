@@ -33,6 +33,6 @@ export async function claimScholarshipAction(code: string): Promise<ClaimResult>
   } catch (err) {
     if (err instanceof ScholarshipError || err instanceof RateLimitError) return { ok: false, error: err.message };
     console.error("Scholarship claim failed:", err);
-    return { ok: false, error: "Something went wrong. Please try again." };
+    return { ok: false, error: "That didn't go through. Try again." };
   }
 }

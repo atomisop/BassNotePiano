@@ -52,6 +52,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     reportError(err, "POST /api/assistant/feedback failed");
-    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
+    return NextResponse.json({ error: "That didn't go through. Try again." }, { status: 500 });
   }
 }

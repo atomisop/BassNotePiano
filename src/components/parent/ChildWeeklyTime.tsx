@@ -36,7 +36,7 @@ export function ChildWeeklyTime({ childId, hasTime = true }: { childId: string; 
   async function move() {
     if (!picked) return;
     setMoving(true);
-    const result = await parentMoveWeeklyTimeAction(childId, picked.scheduleId, picked.chunkIndex).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    const result = await parentMoveWeeklyTimeAction(childId, picked.scheduleId, picked.chunkIndex).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setMoving(false);
     if (!result.ok) return void toast.warning(result.error);
     toast.success(hasTime ? `Weekly time moved to ${picked.label}` : `Weekly time set to ${picked.label}. Their classes are booked.`);
@@ -92,7 +92,7 @@ export function EndChildPlanButton({ childId }: { childId: string }) {
   async function end() {
     if (!sure) return setSure(true);
     setBusy(true);
-    const hold = await toast.held("Ending the plan", () => parentEndChildPlanAction(childId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: true });
+    const hold = await toast.held("Ending the plan", () => parentEndChildPlanAction(childId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: true });
     setBusy(false);
     setSure(false);
     if (hold.undone) return;

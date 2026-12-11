@@ -191,7 +191,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
     setBusy(true);
     const hold = await toast.held(
       "Setting up the plan",
-      () => planSetupApplyAction(input, key, notify).catch(() => ({ ok: false, error: "Something went wrong. Check the plan before trying again." as string | null, result: undefined })),
+      () => planSetupApplyAction(input, key, notify).catch(() => ({ ok: false, error: "That didn't go through. Check the plan before you try again." as string | null, result: undefined })),
       { mail: notify },
     );
     setBusy(false);
@@ -221,7 +221,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
         else await approvePaymentAction(fix.payment.id, notify);
       }
     } catch {
-      message = "Something went wrong. Try again.";
+      message = "That didn't go through. Try again.";
     }
     setFixBusy(false);
     if (message) return void toast.warning(message);
