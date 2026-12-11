@@ -15,6 +15,8 @@ import { toast } from "@/components/ui/Toaster";
 import { DAY_NAMES } from "@/lib/weeklyTimeRules";
 import { personActionHref } from "@/lib/commandRecents";
 import { Fact, Facts, Meta } from "@/components/ui/CardKit";
+import type { SignUpLinkResult } from "@/lib/signUpLink";
+import { SignUpLinkFallback } from "@/components/admin/SignUpLinkFallback";
 
 const STATUS_LABEL: Record<string, string> = { INTERESTED: "Interested", TRIAL: "Trial", ACTIVE: "Active", PAUSED: "Paused" };
 const selectClass =
@@ -266,15 +268,20 @@ export function ContactAccountCard({
   email: string | null;
   account: { id: string; name: string } | null;
   heldTimes: { key: string; label: string }[];
-  onSendSignUp: (contactId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onSendSignUp: (contactId: string) => Promise<SignUpLinkResult>;
 }) {
   const [pending, start] = useTransition();
   const [sent, setSent] = useState<string | null>(null);
+  const [fallback, setFallback] = useState<{ link: string; phone?: string | null; error: string } | null>(null);
 
   function send() {
     start(async () => {
-      const result = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
-      if (!result.ok) return void toast.warning(result.error);
+      const result: SignUpLinkResult = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      if (!result.ok) {
+        if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
+        return void toast.warning(result.error);
+      }
+      setFallback(null);
       setSent(result.message);
       toast.success(result.message);
     });
@@ -320,6 +327,7 @@ export function ContactAccountCard({
                 <Send aria-hidden className="mr-1.5 h-3.5 w-3.5" />
                 {sent ? "Sign-up link sent" : "Send sign-up link"}
               </Button>
+              {fallback && <SignUpLinkFallback {...fallback} />}
             </div>
           )}
         </div>
@@ -448,12 +456,13 @@ export function ClassFormEntry({
   sent: string;
   onRemove: (registrationId: string) => Promise<Result>;
   /** "Send sign-up link": the studio's own invitation to make an account with the address on the form. */
-  onSendSignUp?: (registrationId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onSendSignUp?: (registrationId: string) => Promise<SignUpLinkResult>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [sending, startSending] = useTransition();
   const [linkSent, setLinkSent] = useState(false);
+  const [fallback, setFallback] = useState<{ link: string; phone?: string | null; error: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dial = phone.replace(/[^\d+]/g, "");
   const action = buttonVariants({ variant: "secondary", size: "sm", className: "tap gap-1.5" });
@@ -465,8 +474,12 @@ export function ClassFormEntry({
     if (!onSendSignUp) return;
     setError(null);
     startSending(async () => {
-      const result = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
-      if (!result.ok) return void toast.warning(result.error);
+      const result: SignUpLinkResult = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      if (!result.ok) {
+        if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
+        return void toast.warning(result.error);
+      }
+      setFallback(null);
       setLinkSent(true);
       toast.success(result.message);
     });
@@ -520,6 +533,7 @@ export function ClassFormEntry({
           Remove
         </Button>
       </div>
+      {fallback && <SignUpLinkFallback {...fallback} />}
       <ErrorLine error={error} />
     </div>
   );
