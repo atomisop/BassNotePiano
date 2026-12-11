@@ -721,6 +721,8 @@ export async function bookClass(
     isAdminAssisted?: boolean;
     /** Studio only (with isAdminAssisted): book into a weekly time another student's plan keeps, after the studio said yes on screen. */
     overridePlanHold?: boolean;
+    /** With isAdminAssisted: still apply the student's one class a day and one class a week rules (a booking request the student asked for). */
+    studentRules?: boolean;
   } = {},
 ) {
   const overridePlanHold = Boolean(options.isAdminAssisted && options.overridePlanHold);
@@ -822,6 +824,14 @@ export async function bookClass(
         if (!options.isAdminAssisted) {
           await assertNoOtherBookingSameDay(tx, studentId, occurrenceDate, scheduleId);
           await assertWithinSubscriberWeeklyLimit(tx, studentId, occurrenceDate, { scheduleId });
+        } else if (options.studentRules) {
+          // Said to the studio, about the student.
+          await assertNoOtherBookingSameDay(tx, studentId, occurrenceDate, scheduleId).catch(() => {
+            throw new ClassBookingError("They already have a class that day, and a student has one class a day. Move that class first, or book this one yourself.");
+          });
+          await assertWithinSubscriberWeeklyLimit(tx, studentId, occurrenceDate, { scheduleId }).catch(() => {
+            throw new ClassBookingError("They already have their class that week, and their plan pays for one a week. Book it yourself if it is an extra class.");
+          });
         }
 
         const [user, pending] = await Promise.all([
@@ -907,9 +917,9 @@ export async function adminBookClass(
   occurrenceDateMs: number,
   chunkIndex: number,
   creditsToBook?: number,
-  options: { overridePlanHold?: boolean } = {},
+  options: { overridePlanHold?: boolean; studentRules?: boolean } = {},
 ) {
-  return bookClass(studentId, scheduleId, occurrenceDateMs, chunkIndex, creditsToBook, { isAdminAssisted: true, overridePlanHold: options.overridePlanHold });
+  return bookClass(studentId, scheduleId, occurrenceDateMs, chunkIndex, creditsToBook, { isAdminAssisted: true, overridePlanHold: options.overridePlanHold, studentRules: options.studentRules });
 }
 
 /**
