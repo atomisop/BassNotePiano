@@ -3,7 +3,8 @@ import { rewardReferralForFirstPayment } from "@/lib/referrals";
 import { noticePaymentReceived } from "@/lib/studentNotices";
 import { getAdminRecipients, notifyAdmins } from "@/lib/adminNotifications";
 import { settleWithStoredReceipt } from "@/lib/paymentEmail";
-import { PaymentPlanCadence, PaymentPlanTerm, type PaymentPurpose, type Prisma, type ZellePaymentStatus } from "@prisma/client";
+import { PaymentPlanCadence, PaymentPlanTerm, Prisma, type PaymentPurpose, type ZellePaymentStatus } from "@prisma/client";
+import { countLivePlanHolders } from "@/lib/seatLoad";
 import { prisma } from "@/lib/prisma";
 import { AccessDeniedError, unlockScaleForUser, grantCurriculumAccess } from "@/lib/access";
 import { grantCredits } from "@/lib/creditLedger";
@@ -1238,6 +1239,31 @@ function formatUsdCents(cents: number): string {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+/** Per person: the stored credits a refund took back and when they would have expired (null: they never expire). */
+export type RefundCreditsTaken = Record<string, { taken: number; expiresAt: string | null }>;
+
+export function readRefundCreditsTaken(value: unknown): RefundCreditsTaken | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out: RefundCreditsTaken = {};
+  for (const [userId, entry] of Object.entries(value as Record<string, unknown>)) {
+    const e = entry as { taken?: unknown; expiresAt?: unknown } | null;
+    if (!e || typeof e.taken !== "number" || !Number.isInteger(e.taken) || e.taken <= 0) continue;
+    out[userId] = { taken: e.taken, expiresAt: typeof e.expiresAt === "string" ? e.expiresAt : null };
+  }
+  return out;
+}
+
+/** A plan's credits expire at the end of their cycle; a refunded plan bill's credits, once returned, keep that same end (not forever). */
+async function refundedCreditsExpiry(userId: string, paymentPlanId: string | null): Promise<string | null> {
+  if (!paymentPlanId) return null;
+  const grant = await prisma.creditGrant.findFirst({
+    where: { userId, source: "PAYMENT_PLAN_INSTALLMENT", expiresAt: { not: null }, OR: [{ paymentPlanId }, { paymentPlanId: null }] },
+    orderBy: { expiresAt: "desc" },
+    select: { expiresAt: true },
+  });
+  return grant?.expiresAt?.toISOString() ?? null;
+}
+
 /**
  * Marks a verified payment as refunded. The money itself goes back outside the
  * app (Zelle); this keeps the books and the student's account in step:
@@ -1247,7 +1273,7 @@ function formatUsdCents(cents: number): string {
 export async function refundZellePayment(
   paymentId: string,
   admin: { id: string; email: string | null },
-  opts: { note: string; removeCredits: boolean; cancelPlan: boolean; cancelClasses?: boolean },
+  opts: { note: string; removeCredits: boolean; cancelPlan: boolean; cancelClasses?: boolean; /** Internal: a member bill refunded as part of its group's combined bill; the payer is told once instead (M7). */ partOfBundle?: boolean },
 ): Promise<{ warnings: string[] }> {
   const warnings: string[] = [];
   const note = opts.note.trim();
@@ -1263,9 +1289,17 @@ export async function refundZellePayment(
     const members = await prisma.zellePayment.findMany({ where: { bundleId: payment.id, status: "VERIFIED" }, select: { id: true } });
     await prisma.zellePayment.updateMany({ where: { id: payment.id, status: "VERIFIED" }, data: { status: "REFUNDED", refundedAt: new Date(), refundNote: note } });
     for (const m of members) {
-      const r = await refundZellePayment(m.id, admin, opts);
+      const r = await refundZellePayment(m.id, admin, { ...opts, partOfBundle: true });
       warnings.push(...r.warnings);
     }
+    // The payer sent the money, so the payer hears about the refund, once, for the whole amount (not each member, who may be a child).
+    await createNotification({
+      userId: payment.userId,
+      type: "CREDIT_ADJUSTED",
+      title: "Payment refunded",
+      body: `${formatUsdCents(payment.amountCents)} was refunded. ${note}`,
+      emailCategory: "payments",
+    }).catch((err) => console.error("Refund notification failed (non-blocking):", err));
     await logAudit({ actorId: admin.id, actorEmail: admin.email, action: "payment.refund", targetType: "ZellePayment", targetId: paymentId, detail: `${formatUsdCents(payment.amountCents)} combined group bill refunded for ${members.length} member bill(s). ${note}` });
     return { warnings };
   }
@@ -1277,6 +1311,8 @@ export async function refundZellePayment(
   });
   if (flipped.count === 0) throw new Error("Only a verified payment can be refunded.");
 
+  // What this refund really takes back, per person, so Undo refund can return exactly that and no more (M2).
+  const creditsTaken: RefundCreditsTaken = {};
   // Cancel the classes first: a booked class holds its credits, so canceling it lets the take-back below reach the whole amount.
   let canceledClasses = 0;
   if (opts.cancelClasses) {
@@ -1300,7 +1336,10 @@ export async function refundZellePayment(
     });
     const free = Math.max(0, payment.user.classCredits - (held._sum.creditsSpent ?? 0));
     const take = Math.min(free, payment.lessonQuantity);
-    if (take > 0) await adjustUserCredits(admin.id, payment.userId, -take, `Refund: ${note}`);
+    if (take > 0) {
+      await adjustUserCredits(admin.id, payment.userId, -take, `Refund: ${note}`);
+      creditsTaken[payment.userId] = { taken: take, expiresAt: await refundedCreditsExpiry(payment.userId, payment.paymentPlanId) };
+    }
     if (take < payment.lessonQuantity) {
       warnings.push(
         `Only ${creditsLabelFromStored(take)} of ${creditsLabelFromStored(payment.lessonQuantity)} were taken back; the rest are held by this student's upcoming classes. Adjust them under Credits once those classes are done or canceled.`,
@@ -1318,7 +1357,10 @@ export async function refundZellePayment(
         const held = await prisma.classBooking.aggregate({ where: { studentId: plan.userId, status: "SCHEDULED" }, _sum: { creditsSpent: true } });
         const free = Math.max(0, plan.user.classCredits - (held._sum.creditsSpent ?? 0));
         const take = Math.min(free, plan.creditsPerInstallment);
-        if (take > 0) await adjustUserCredits(admin.id, plan.userId, -take, `Refund: ${note}`);
+        if (take > 0) {
+          await adjustUserCredits(admin.id, plan.userId, -take, `Refund: ${note}`);
+          creditsTaken[plan.userId] = { taken: (creditsTaken[plan.userId]?.taken ?? 0) + take, expiresAt: await refundedCreditsExpiry(plan.userId, plan.id) };
+        }
         if (take < plan.creditsPerInstallment) warnings.push("Some of a family member's credits are held by their upcoming classes and were not taken back.");
       }
       if (opts.cancelPlan && plan.status === "ACTIVE") {
@@ -1329,6 +1371,7 @@ export async function refundZellePayment(
       }
     }
   }
+  await prisma.zellePayment.update({ where: { id: paymentId }, data: { refundCreditsTaken: creditsTaken } });
   // Refunding a bill without ending the plan leaves the plan counting that bill as paid, with the next bill date as it was. That is
   // right for a duplicate payment but wrong for a month that did not happen, so say so instead of leaving it to be noticed later.
   if (!opts.cancelPlan && payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlanId) {
@@ -1355,13 +1398,15 @@ export async function refundZellePayment(
     }
   }
 
-  await createNotification({
-    userId: payment.userId,
-    type: "CREDIT_ADJUSTED",
-    title: "Payment refunded",
-    body: `${formatUsdCents(payment.amountCents)} was refunded. ${note}`,
-    emailCategory: "payments",
-  }).catch((err) => console.error("Refund notification failed (non-blocking):", err));
+  if (!opts.partOfBundle) {
+    await createNotification({
+      userId: payment.userId,
+      type: "CREDIT_ADJUSTED",
+      title: "Payment refunded",
+      body: `${formatUsdCents(payment.amountCents)} was refunded. ${note}`,
+      emailCategory: "payments",
+    }).catch((err) => console.error("Refund notification failed (non-blocking):", err));
+  }
 
   await logAudit({
     actorId: admin.id,
@@ -1387,22 +1432,40 @@ export async function undoRefundZellePayment(
   const warnings: string[] = [];
   const payment = await prisma.zellePayment.findUniqueOrThrow({ where: { id: paymentId }, include: { user: { select: { email: true } } } });
   if (payment.status !== "REFUNDED") throw new Error("Only a refunded payment can be undone.");
-  const flipped = await prisma.zellePayment.updateMany({ where: { id: paymentId, status: "REFUNDED" }, data: { status: "VERIFIED", refundedAt: null, refundNote: null } });
+  const flipped = await prisma.zellePayment.updateMany({ where: { id: paymentId, status: "REFUNDED" }, data: { status: "VERIFIED", refundedAt: null, refundNote: null, refundCreditsTaken: Prisma.DbNull } });
   if (flipped.count === 0) throw new Error("Only a refunded payment can be undone.");
+  // Only the credits this refund really took come back, each with the end date they had (M2). A refund made before that was recorded
+  // returns none: the amount it took is not known, so the owner adds them by hand under Credits if they should come back.
+  const taken = readRefundCreditsTaken(payment.refundCreditsTaken);
+  const restoreTaken = async () => {
+    if (!opts.restoreCredits) return;
+    if (!taken) {
+      if (payment.purpose !== "FAMILY_PLAN_INSTALLMENT") warnings.push("No credits were returned: this refund was made before the app recorded what it took. Add them under Credits if they should come back.");
+      return;
+    }
+    const now = Date.now();
+    for (const [userId, entry] of Object.entries(taken)) {
+      const expiresAt = entry.expiresAt ? new Date(entry.expiresAt) : null;
+      if (expiresAt && expiresAt.getTime() <= now) {
+        warnings.push(`${creditsLabelFromStored(entry.taken)} were not returned: they would have expired on ${expiresAt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}.`);
+        continue;
+      }
+      await adjustUserCredits(admin.id, userId, entry.taken, "Refund undone", {
+        grant: expiresAt ? { source: "PAYMENT_PLAN_INSTALLMENT", expiresAt, paymentPlanId: payment.paymentPlanId ?? undefined } : { source: "ADMIN_ADJUSTMENT", expiresAt: null },
+      });
+    }
+  };
 
   if (payment.purpose === "FAMILY_PLAN_INSTALLMENT") {
     const members = await prisma.zellePayment.findMany({ where: { bundleId: payment.id, status: "REFUNDED" }, select: { id: true } });
     for (const m of members) warnings.push(...(await undoRefundZellePayment(m.id, admin, opts)).warnings);
   } else {
-    if (opts.restoreCredits && payment.lessonQuantity && payment.lessonQuantity > 0) {
-      await adjustUserCredits(admin.id, payment.userId, payment.lessonQuantity, "Refund undone");
-    }
+    await restoreTaken();
     const planIds: string[] = [];
     if (payment.paymentPlanId) planIds.push(payment.paymentPlanId);
     if (payment.purpose === "FAMILY_PLAN_START" && payment.familyGroupId) {
-      const group = await prisma.paymentPlan.findMany({ where: { familyGroupId: payment.familyGroupId }, select: { id: true, userId: true, creditsPerInstallment: true } });
+      const group = await prisma.paymentPlan.findMany({ where: { familyGroupId: payment.familyGroupId }, select: { id: true } });
       planIds.push(...group.map((g) => g.id));
-      if (opts.restoreCredits) for (const g of group) if (g.creditsPerInstallment > 0) await adjustUserCredits(admin.id, g.userId, g.creditsPerInstallment, "Refund undone");
     }
     if (opts.reactivatePlan) {
       for (const planId of planIds) {
@@ -1417,10 +1480,35 @@ export async function undoRefundZellePayment(
             warnings.push(other ? "The plan was not restored: this person already has another running plan. Use Restart canceled plan on their page if you still want it back." : "The plan was not restored: the account is banned.");
             continue;
           }
-          const counts = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: planId }, select: { installmentsPaid: true, termMonths: true } });
+          const counts = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: planId }, select: { installmentsPaid: true, termMonths: true, nextDueDate: true, reservedScheduleId: true, reservedChunkIndex: true } });
           const restoredStatus = counts.installmentsPaid >= counts.termMonths ? "COMPLETED" : "ACTIVE"; // a finished plan comes back finished
-          await prisma.paymentPlan.update({ where: { id: planId }, data: { status: restoredStatus, canceledAt: null, canceledById: null, cancellationNote: null, cancellationReason: null, cancellationReasonNote: null } });
-          warnings.push("A plan ended by the refund is running again. Classes canceled with it were not brought back.");
+          // As Restart canceled plan does (M1): the next bill is never in the past (a past one would lapse the plan again on the next run
+          // and lock the payer out for money they paid), and the weekly time comes back only while it still has a free seat.
+          const now = new Date();
+          const nextDueDate = restoredStatus === "ACTIVE" && counts.nextDueDate < now ? now : counts.nextDueDate;
+          let keptTime = true;
+          await prisma.$transaction(
+            async (tx) => {
+              if (restoredStatus === "ACTIVE" && counts.reservedScheduleId && counts.reservedChunkIndex !== null) {
+                const window = await tx.classSchedule.findUnique({ where: { id: counts.reservedScheduleId }, select: { seats: true } });
+                keptTime = (await countLivePlanHolders(tx, counts.reservedScheduleId, counts.reservedChunkIndex, { planIds: [planId] })) < (window?.seats ?? 1);
+              }
+              const claimed = await tx.paymentPlan.updateMany({
+                where: { id: planId, status: "CANCELED" },
+                data: { status: restoredStatus, nextDueDate, canceledAt: null, canceledById: null, cancellationNote: null, cancellationReason: null, cancellationReasonNote: null, ...(keptTime ? {} : { reservedScheduleId: null, reservedChunkIndex: null }) },
+              });
+              if (claimed.count !== 1) throw new Error("This plan just changed. Refresh and try again.");
+            },
+            { isolationLevel: "Serializable" },
+          );
+          if (restoredStatus === "ACTIVE" && keptTime && counts.reservedScheduleId) {
+            await bookReservedWindowForPlan(planId).catch((err) => console.error("Booking the restored plan's classes failed (non-blocking):", err));
+          }
+          warnings.push(
+            keptTime
+              ? "A plan ended by the refund is running again. Classes canceled with it were not brought back."
+              : "A plan ended by the refund is running again, but its weekly time was taken in the meantime. Pick a new one with Weekly time.",
+          );
         }
       }
     }
@@ -1446,6 +1534,11 @@ export async function cancelOpenBill(paymentId: string, admin: { id: string; ema
       await tx.zellePayment.updateMany({ where: { bundleId: paymentId, status: { in: ["AWAITING_TRANSFER", "REJECTED"] } }, data: { status: "EXPIRED" } });
     }
   });
+  // One member's bill closed on its own: the combined bill that held it is rebuilt now (M10).
+  if (payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.bundleId) {
+    const { resyncGroupBundleForPlan } = await import("@/lib/paymentBundles");
+    await resyncGroupBundleForPlan(payment.paymentPlanId);
+  }
   await logAudit({ actorId: admin.id, actorEmail: admin.email, action: "payment.cancel-bill", targetType: "ZellePayment", targetId: paymentId, detail: `${formatUsdCents(payment.amountCents)} bill for ${payment.user.email} was ${payment.status}` });
 }
 

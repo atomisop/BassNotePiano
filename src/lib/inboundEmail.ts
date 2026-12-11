@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { dkimSignatureDomains, domainAligned } from "@/lib/paymentInbound";
 
 // Pure helpers for email that arrives at music@bassnotepiano.com through a
 // Mailgun route and lands in Support Chat's Email tab (see
@@ -111,10 +112,21 @@ export function replySubject(subject: string | null): string {
   return /^re\s*:/i.test(base) ? base.slice(0, 200) : `Re: ${base}`.slice(0, 200);
 }
 
-/** True when Mailgun's own checks say the sender really owns the domain it claims (DKIM or SPF passed). */
-export function isSenderAuthenticated(headers: Map<string, string>): boolean {
-  const pass = (value: string | undefined) => Boolean(value) && value!.split("\n").every((v) => v.trim().toLowerCase() === "pass");
-  return pass(headers.get("x-mailgun-dkim-check-result")) || pass(headers.get("x-mailgun-spf"));
+/**
+ * True when the From address is proven, not just the sending server (S2): Mailgun's DKIM check passed AND every DKIM signature on the
+ * message belongs to the From address's own domain (or a parent of it). SPF alone proves only the envelope sender, which a stranger can
+ * set to any domain they own while writing a student's address in From, so it no longer counts. Mailgun reports one verdict for the
+ * whole message, so a stranger's real signature beside a forged one in the student's name is not trusted either (same rule as the
+ * payment inbox, `checkForwardedBankMail`).
+ */
+export function isSenderAuthenticated(headers: Map<string, string>, fromEmail: string, rawHeaders: string | null | undefined): boolean {
+  const verdict = headers.get("x-mailgun-dkim-check-result");
+  const dkimPass = Boolean(verdict) && verdict!.split("\n").every((v) => v.trim().toLowerCase() === "pass");
+  if (!dkimPass) return false;
+  const fromDomain = fromEmail.split("@")[1]?.toLowerCase();
+  if (!fromDomain) return false;
+  const signed = dkimSignatureDomains(rawHeaders);
+  return signed.length > 0 && signed.every((domain) => domainAligned(domain, fromDomain));
 }
 
 /** The studio inbox: music@ on the main domain or on any of its subdomains (a forwarded copy arrives at music@inbox.bassnotepiano.com). */

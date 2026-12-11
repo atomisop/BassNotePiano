@@ -1649,6 +1649,9 @@ model ZellePayment {
   reviewedAt  DateTime? // staff/automation made a decision
   refundedAt  DateTime?
   refundNote  String?
+  // What the refund really took back, so Undo refund returns exactly that: { "<userId>": { "taken": <stored half-classes>, "expiresAt": <ISO or null> } }.
+  // Null on refunds made before this was recorded (Undo refund then returns no credits and says so).
+  refundCreditsTaken Json?
 
   reviewedById    String?
   reviewedBy      User?   @relation("PaymentReviewer", fields: [reviewedById], references: [id])

@@ -14,6 +14,10 @@ export interface RevenueSummary {
   /** This calendar month so far (Eastern time), and all of last month. */
   monthCents: number;
   prevMonthCents: number;
+  /** Last month up to the same day of the month as today (Nov 1 to 10 on Dec 10), so "this month vs last month" compares like with like (T6). */
+  prevMonthToDateCents: number;
+  /** "Nov 1 to 10": the span prevMonthToDateCents covers. */
+  prevMonthToDateLabel: string;
   /** The last `weeks` 7-day stretches, oldest first; the last one is this week. */
   weeks: RevenueBucket[];
   /** The last `months` calendar months, oldest first; the last one is this month. */
@@ -44,8 +48,14 @@ export function summariseRevenue(rows: { at: Date; amountCents: number }[], now:
   const prevMonth = monthKeyBefore(thisMonth, 1);
   let prevMonthCents = 0;
 
+  const todayOfMonth = Number(etDayKey(now).slice(8, 10));
+  const prevMonthDays = new Date(Date.UTC(Number(prevMonth.slice(0, 4)), Number(prevMonth.slice(5, 7)), 0)).getUTCDate();
+  const prevSpanEnd = Math.min(todayOfMonth, prevMonthDays);
+  let prevMonthToDateCents = 0;
+
   for (const r of rows) {
-    const age = now.getTime() - r.at.getTime();
+    // A payment dated later today (a corrected day is noon Eastern) still counts in this week, as it does in this month (T-ov1).
+    const age = Math.max(0, now.getTime() - r.at.getTime());
     if (age >= 0) {
       const w = Math.floor(age / (7 * DAY));
       if (w < weeks) weekBuckets[weeks - 1 - w].cents += r.amountCents;
@@ -53,19 +63,23 @@ export function summariseRevenue(rows: { at: Date; amountCents: number }[], now:
     const mk = etDayKey(r.at).slice(0, 7);
     const mi = monthKeys.indexOf(mk);
     if (mi >= 0) monthBuckets[mi].cents += r.amountCents;
-    if (mk === prevMonth) prevMonthCents += r.amountCents;
+    if (mk === prevMonth) {
+      prevMonthCents += r.amountCents;
+      if (Number(etDayKey(r.at).slice(8, 10)) <= prevSpanEnd) prevMonthToDateCents += r.amountCents;
+    }
   }
 
-  const prevWeekCents = rows
-    .filter((r) => now.getTime() - r.at.getTime() >= 7 * DAY && now.getTime() - r.at.getTime() < 14 * DAY)
-    .reduce((n, r) => n + r.amountCents, 0);
-  const weekCents = rows.filter((r) => now.getTime() - r.at.getTime() >= 0 && now.getTime() - r.at.getTime() < 7 * DAY).reduce((n, r) => n + r.amountCents, 0);
+  // The figures are the bars' own last values, so a figure can never disagree with the bar under it (T-ov1).
+  const weekCents = weekBuckets[weeks - 1].cents;
+  const prevWeekCents = weeks > 1 ? weekBuckets[weeks - 2].cents : rows.filter((r) => now.getTime() - r.at.getTime() >= 7 * DAY && now.getTime() - r.at.getTime() < 14 * DAY).reduce((n, r) => n + r.amountCents, 0);
 
   return {
     weekCents,
     prevWeekCents,
-    monthCents: rows.filter((r) => etDayKey(r.at).slice(0, 7) === thisMonth).reduce((n, r) => n + r.amountCents, 0),
+    monthCents: monthBuckets[months - 1].cents,
     prevMonthCents,
+    prevMonthToDateCents,
+    prevMonthToDateLabel: prevSpanEnd === 1 ? `${MONTH[Number(prevMonth.slice(5)) - 1]} 1` : `${MONTH[Number(prevMonth.slice(5)) - 1]} 1 to ${prevSpanEnd}`,
     weeks: weekBuckets,
     months: monthBuckets,
   };

@@ -83,8 +83,10 @@ export async function getOverviewTrends(months = 6): Promise<OverviewTrends> {
       select: { createdAt: true },
     }),
     prisma.zellePayment.findMany({
-      where: { purpose: { not: "FAMILY_PLAN_INSTALLMENT" }, status: "VERIFIED", updatedAt: { gte: start } },
-      select: { updatedAt: true, amountCents: true },
+      // By the day the money was approved (reviewedAt, as the revenue summary does), never updatedAt: any later edit to the row would
+      // move the payment into another month (M9).
+      where: { purpose: { not: "FAMILY_PLAN_INSTALLMENT" }, status: "VERIFIED", OR: [{ reviewedAt: { gte: start } }, { reviewedAt: null, createdAt: { gte: start } }] },
+      select: { reviewedAt: true, createdAt: true, amountCents: true },
     }),
   ]);
 
@@ -106,7 +108,7 @@ export async function getOverviewTrends(months = 6): Promise<OverviewTrends> {
     if (i !== undefined) buckets[i].signups += 1;
   }
   for (const p of payments) {
-    const i = index.get(keyOf(p.updatedAt));
+    const i = index.get(keyOf(p.reviewedAt ?? p.createdAt));
     if (i !== undefined) buckets[i].revenueCents += p.amountCents;
   }
 

@@ -8,7 +8,7 @@
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
-import { recordCreditGrant, drawDownCredits } from "@/lib/creditLedger";
+import { recordCreditGrant, drawDownCredits, type GrantCreditsOptions } from "@/lib/creditLedger";
 
 export class CreditAdjustmentError extends Error {}
 
@@ -84,7 +84,7 @@ export async function adjustUserCredits(
   amount: number,
   reasonNote: string,
   /** respectHeld: a hand-made deduction may not eat credits that booked classes are holding (the admin credit screen sets it). */
-  options: { respectHeld?: boolean } = {},
+  options: { respectHeld?: boolean; /** How the credits added are recorded in the ledger (default: an admin adjustment that never expires). */ grant?: GrantCreditsOptions } = {},
 ): Promise<{ balance: number }> {
   if (!Number.isInteger(amount) || amount === 0) {
     throw new CreditAdjustmentError("Amount must be a non-zero whole number.");
@@ -126,7 +126,7 @@ export async function adjustUserCredits(
   // kind); a deduction draws down existing grants the same way a real spend
   // would.
   if (amount > 0) {
-    await recordCreditGrant(userId, amount, { source: "ADMIN_ADJUSTMENT", expiresAt: null });
+    await recordCreditGrant(userId, amount, options.grant ?? { source: "ADMIN_ADJUSTMENT", expiresAt: null });
   } else {
     await drawDownCredits(userId, Math.abs(amount));
   }
