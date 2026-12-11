@@ -1433,8 +1433,11 @@
       padding 240ms var(--ease-ios),
       gap 240ms var(--ease-ios);
   }
-  html[data-sidebar-anim] .app-shell-col {
-    transition: padding-left 240ms var(--ease-ios);
+  /* The page area's left padding is NOT transitioned (V12): animating it laid out the whole page on every frame. It snaps to its new
+     value once, and SidebarToggle slides the page and the top bar's controls from where they were by transform (FLIP), which the
+     compositor runs. The sidebar's own width still eases: it is fixed and contained, so only its own few rows lay out. */
+  .app-sidebar {
+    contain: layout style;
   }
   html[data-sidebar-anim] .app-sidebar .sb-item {
     transition: padding 240ms var(--ease-ios), gap 240ms var(--ease-ios), background-color 200ms, color 200ms, box-shadow 200ms, scale var(--dur-base) var(--ease-ios);
@@ -1506,9 +1509,6 @@
   }
   html[data-sidebar="collapsed"] .topbar-shell {
     padding-left: 4.25rem;
-  }
-  html[data-sidebar-anim] .topbar-shell {
-    transition: padding-left 240ms var(--ease-ios);
   }
   /* The rail stacks the logo above the fold button, both centred. */
   html[data-sidebar="collapsed"] .app-sidebar .sb-header {
