@@ -4,16 +4,14 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, ChevronDown, CreditCard, Inbox, LayoutDashboard, Settings, Users, type AppIcon } from "@/components/ui/appIcons";
-import { Dialog } from "@/components/ui/Dialog";
 import { SharedLayout, SharedLayoutGroup } from "@/components/ui/SharedLayout";
 import { WaitingDot } from "@/components/ui/CountBadge";
-import { ADMIN_HUBS, hubWaiting, locateAdminPage, splitHubPages, type AdminHub, type AdminHubId, type AdminNavBadges } from "@/lib/adminNav";
+import { ADMIN_HUBS, adminPlaceLabel, hubWaiting, locateAdminPage, splitHubPages, type AdminHub, type AdminHubId, type AdminNavBadges } from "@/lib/adminNav";
 
 /**
  * The admin menu: six choices (Overview, Billing, People, Classes, Inbox, Setup). Each one holds its related pages as tabs
  * (`AdminSectionTabs`, drawn under the menu on every admin page), so seventeen pages are one tap away without seventeen choices
- * on screen. From md up the six are a list on the left; on phones they are one bar naming where you are, which opens a sheet of six
- * equal rows. The shape of the menu lives in `lib/adminNav.ts`.
+ * on screen. From md up the app's sidebar lists the six; on phones they are the dock on an admin page, and one line names where you are. The shape of the menu lives in `lib/adminNav.ts`.
  */
 export type { AdminNavBadges };
 
@@ -71,76 +69,33 @@ export function AdminSideRail({ badges }: { badges: AdminNavBadges }) {
 }
 
 /**
- * Phones: one bar that names the section you are on and opens a sheet of the six. Nothing scrolls, and each row says what is inside
- * it, so nobody has to guess where a page went.
+ * Phones: one quiet line that says where you are, section and page ("Classes · Schedule"), since no admin page shows a title. The six
+ * sections themselves are the phone dock on an admin page (`AppDock`), so this is not a second menu; the page's tabs sit under it.
  */
-export function AdminPhoneMenu({ badges }: { badges: AdminNavBadges }) {
+export function AdminPhoneWhere({ badges }: { badges: AdminNavBadges }) {
+  const pathname = usePathname();
   const current = useCurrentHub();
-  const [open, setOpen] = useState(false);
   const CurrentIcon = HUB_ICON[current.id];
-  const waiting = ADMIN_HUBS.reduce((sum, hub) => sum + hubWaiting(hub, badges), 0);
-
+  // Something waiting in ANOTHER section: the dock has no dots, so it is said here.
+  const elsewhere = ADMIN_HUBS.filter((hub) => hub.id !== current.id).reduce((sum, hub) => sum + hubWaiting(hub, badges), 0);
   return (
-    <div className="md:hidden [&:not(:last-child)]:mb-2">
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={`Admin menu, you are in ${current.label}${waiting > 0 ? `, ${waiting} waiting` : ""}`}
-        className="tap press-soft flex h-11 w-full items-center gap-2.5 rounded-full bg-neu-base px-4 text-left text-small font-medium text-slate-100 shadow-raised-low ring-1 ring-inset ring-slate-50/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <CurrentIcon className="h-4 w-4 shrink-0 text-signal-fg" strokeWidth={2.1} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{current.label}</span>
-        <Count count={waiting} />
-        <span className="flex items-center gap-1 text-slate-400">
-          Menu
-          <ChevronDown aria-hidden className="h-4 w-4" />
+    <p className="flex h-9 items-center gap-2 px-1 text-small font-medium text-slate-200 md:hidden">
+      <CurrentIcon className="h-4 w-4 shrink-0 text-signal-fg" strokeWidth={2.1} aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{adminPlaceLabel(pathname)}</span>
+      {elsewhere > 0 && (
+        <span className="flex items-center gap-1.5 text-caption text-slate-400">
+          <Count count={elsewhere} />
+          Waiting elsewhere
         </span>
-      </button>
-
-      <Dialog open={open} onOpenChange={setOpen} title="Admin menu">
-        <nav aria-label="Admin sections">
-          <ul className="grid grid-cols-1 gap-2">
-            {ADMIN_HUBS.map((hub) => {
-              const active = hub.id === current.id;
-              const Icon = HUB_ICON[hub.id];
-              const count = hubWaiting(hub, badges);
-              return (
-                <li key={hub.id}>
-                  <Link
-                    href={hub.pages[0].href}
-                    prefetch
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={`press-soft flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      active ? "bg-neu-lift text-signal-fg shadow-pressed-low" : "bg-neu-base text-slate-100 shadow-raised-low"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.1 : 1.75} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-body font-semibold leading-tight">{hub.label}</span>
-                        <Count count={count} />
-                      </span>
-                      {hub.pages.length > 1 && (
-                        <span className="block truncate text-small leading-tight text-slate-400">{hub.pages.map((p) => p.label).join(", ")}</span>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </Dialog>
-    </div>
+      )}
+    </p>
   );
 }
 
 export function AdminNav({ badges = {} }: { badges?: AdminNavBadges }) {
   return (
     <>
-      <AdminPhoneMenu badges={badges} />
+      <AdminPhoneWhere badges={badges} />
       <AdminSideRail badges={badges} />
     </>
   );

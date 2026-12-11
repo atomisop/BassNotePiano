@@ -58,7 +58,7 @@ const NOTIFICATION_CTA: Partial<Record<NotificationType, NotificationCta>> = {
   BANNER_PHONE: { label: "Add my number", url: getAppUrl("/account?tab=account#phone"), kind: "default" },
   BANNER_DISCORD: { label: "Connect Discord", url: getAppUrl("/api/discord/connect"), kind: "default" },
   BANNER_PRACTICE: { label: "Start practice", url: getAppUrl("/practice"), kind: "default" },
-  CLASS_REGISTRATION_RECEIVED: { label: "See their details", url: getAppUrl("/admin/contacts?show=application"), kind: "default" },
+  CLASS_REGISTRATION_RECEIVED: { label: "See their details", url: getAppUrl("/admin/users?filter=classform"), kind: "default" },
   CLASS_REGISTRATION_APPROVED: { label: "Go to your dashboard", url: getAppUrl("/dashboard"), kind: "default" },
   CLASS_REGISTRATION_REJECTED: { label: "View details", url: getAppUrl("/dashboard"), kind: "notice" },
   LESSON_BOOKING_RECEIVED: { label: "Review booking", url: getAppUrl("/admin/schedule?view=ATTENDANCE"), kind: "default" },
@@ -83,7 +83,7 @@ const NOTIFICATION_CTA: Partial<Record<NotificationType, NotificationCta>> = {
   CREDITS_EXPIRING_SOON: { label: "Book a class", url: getAppUrl("/lessons"), kind: "notice" },
   // Straight to the weekly-time picker on Lessons, open, so a new time is picked where the classes are.
   RESERVED_SLOT_UNAVAILABLE: { label: "Pick a new time", url: getAppUrl("/lessons?changeTime="), kind: "notice" },
-  PLAN_CANCELLATION_FEEDBACK: { label: "Read feedback", url: getAppUrl("/admin/payment-plans?status=FEEDBACK"), kind: "default" },
+  PLAN_CANCELLATION_FEEDBACK: { label: "Read feedback", url: getAppUrl("/admin/payment-plans?status=CANCELED#cancel-reasons"), kind: "default" },
   // /dashboard, not PAYMENT_APPROVED's own /billing/history: a curriculum
   // family bundle recipient never paid anything themselves, so their own
   // billing history has nothing to do with this, the roadmap they can now

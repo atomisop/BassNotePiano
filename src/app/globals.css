@@ -579,6 +579,9 @@
  * so min-height applies to them.
  */
 @utility tap {
+  /* At least 24px with a mouse too (WCAG 2.5.8, audit P4: footer links and table controls measured 16 to 20px); larger on touch. */
+  min-height: 24px;
+  min-width: 24px;
   @media (pointer: coarse) {
     min-height: 36px;
     min-width: 36px;
@@ -1430,8 +1433,11 @@
       padding 240ms var(--ease-ios),
       gap 240ms var(--ease-ios);
   }
-  html[data-sidebar-anim] .app-shell-col {
-    transition: padding-left 240ms var(--ease-ios);
+  /* The page area's left padding is NOT transitioned (V12): animating it laid out the whole page on every frame. It snaps to its new
+     value once, and SidebarToggle slides the page and the top bar's controls from where they were by transform (FLIP), which the
+     compositor runs. The sidebar's own width still eases: it is fixed and contained, so only its own few rows lay out. */
+  .app-sidebar {
+    contain: layout style;
   }
   html[data-sidebar-anim] .app-sidebar .sb-item {
     transition: padding 240ms var(--ease-ios), gap 240ms var(--ease-ios), background-color 200ms, color 200ms, box-shadow 200ms, scale var(--dur-base) var(--ease-ios);
@@ -1503,9 +1509,6 @@
   }
   html[data-sidebar="collapsed"] .topbar-shell {
     padding-left: 4.25rem;
-  }
-  html[data-sidebar-anim] .topbar-shell {
-    transition: padding-left 240ms var(--ease-ios);
   }
   /* The rail stacks the logo above the fold button, both centred. */
   html[data-sidebar="collapsed"] .app-sidebar .sb-header {
@@ -1594,30 +1597,29 @@
     translate: 0 0;
   }
 }
-/* The orange pill glides to the open page: a little spring in its travel, the same curve in the sidebar and in Settings' menu. */
+/* The orange pill glides to the open page, the same curve in the sidebar and in Settings' menu. It travels by transform (no overshoot);
+   only its own size eases, and it is absolutely placed, so nothing around it is laid out again. */
 .sliding-pill {
   transition:
-    top 460ms cubic-bezier(0.22, 1.1, 0.36, 1),
-    left 380ms var(--ease-ios),
-    width 380ms var(--ease-ios),
-    height 300ms var(--ease-ios);
+    transform 320ms var(--ease-ios),
+    width 240ms var(--ease-ios),
+    height 240ms var(--ease-ios);
 }
-/* A new page settles in: it sharpens from a soft blur and rises a few pixels (PageArrive.tsx adds the class, once per page change).
-   The opacity starts well above zero so the skeleton it replaces never gives way to an empty screen. */
+/* A new page settles in: a 200ms fade and a 6px rise, no overshoot and no blur (PageArrive.tsx adds the class, once per page change;
+   it plays on every navigation, so it stays short, and a blur would repaint the whole page each time). The opacity starts well above
+   zero so the skeleton it replaces never gives way to an empty screen. */
 @keyframes page-arrive {
   from {
     opacity: 0.55;
-    filter: blur(6px);
-    translate: 0 10px;
+    translate: 0 6px;
   }
   to {
     opacity: 1;
-    filter: blur(0);
     translate: 0 0;
   }
 }
 .page-arrive {
-  animation: page-arrive 340ms var(--ease-ios) both;
+  animation: page-arrive 200ms var(--ease-ios) both;
 }
 html[data-kb-motion="off"] .page-arrive {
   animation: none;
@@ -2073,42 +2075,8 @@ input[type="radio"],
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Wave reveal: anything laid out in a grid inside the signed-in app (cards, stat tiles, rows of buttons)
-   arrives one after another from left to right, a few milliseconds apart, so content loads like a wave
-   instead of all at once. The delay grows with the child's position and stops growing at the 12th, so a
-   long grid never waits more than about half a second. `backwards` fill leaves no transform behind (a
-   leftover transform would become the containing block of fixed children). Opt out with `no-wave` on the
-   grid (the calendar day cells do). Reduced motion gets none of it.
-   --------------------------------------------------------------------------- */
-@keyframes wave-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  #app-scroll .grid:not(.no-wave) > * {
-    animation: wave-in 420ms var(--ease-ios, ease-out) backwards;
-    animation-delay: 540ms;
-  }
-  #app-scroll .grid:not(.no-wave) > :nth-child(1) { animation-delay: 0ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(2) { animation-delay: 45ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(3) { animation-delay: 90ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(4) { animation-delay: 135ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(5) { animation-delay: 180ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(6) { animation-delay: 225ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(7) { animation-delay: 270ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(8) { animation-delay: 315ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(9) { animation-delay: 360ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(10) { animation-delay: 405ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(11) { animation-delay: 450ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(12) { animation-delay: 495ms; }
-}
+/* The wave reveal (grid children fading in one after another) was removed (2026-12-11): it played on every navigation and kept arrived
+   content invisible for up to about a second. A page change has one motion, the page's own settle (.page-arrive). */
 
 /* ---------------------------------------------------------------------------
    On-screen keyboard (phones and tablets only). KeyboardAvoider publishes the visible area's size while a field is
@@ -2502,11 +2470,23 @@ html[data-kb-motion="off"] .cmd-window {
   --lg-hairline: rgb(0 0 0 / 0.1);
 }
 
+/* The top bar's height before BarTitle.tsx has measured it (--bar-h): the server-drawn page must start where the measured one will, or
+   every page jumps once the app's code runs. It is the header's own box (TopBar.tsx): on a phone the top padding (--card-top + 0.375rem),
+   the 54px pill (42px items in 6px of padding) and 1rem below; from md up the top padding and the 3rem row. */
+:root {
+  --bar-h-guess: calc(max(0.5rem, env(safe-area-inset-top, 0px)) + 0.375rem + 3.375rem + 1rem);
+}
+@media (min-width: 768px) {
+  :root {
+    --bar-h-guess: calc(max(0.375rem, env(safe-area-inset-top)) + 3rem);
+  }
+}
+
 /* The top bar floats: the page starts at the very top and scrolls under it (no black strip reserved above the page). The first content
    still begins below the bar, by padding inside the scroll area. A notice banner, when there is one, takes the bar's room instead. */
 .app-scroll-under-bar {
   /* --bar-h is the real height of the top card (BarTitle.tsx), which grows by a row when a page title sits in it on phones. */
-  padding-top: calc(var(--bar-h, calc(max(0.375rem, env(safe-area-inset-top)) + 3rem)) + 1rem);
+  padding-top: calc(var(--bar-h, var(--bar-h-guess)) + 1rem);
 }
 /* On phones the page's own heading moves into the top card (BarTitle.tsx); what it copied is hidden here. */
 @media (max-width: 767.98px) {
@@ -2519,7 +2499,7 @@ html[data-kb-motion="off"] .cmd-window {
   }
   html .app-shell-col > .announcement-banner,
   html .app-shell-col > .bill-bar {
-    margin-top: calc(var(--bar-h, calc(max(0.375rem, env(safe-area-inset-top)) + 3rem)) + 0.5rem);
+    margin-top: calc(var(--bar-h, var(--bar-h-guess)) + 0.5rem);
   }
   html .app-shell-col > .announcement-banner ~ .bill-bar {
     margin-top: 0.75rem;
@@ -4350,6 +4330,56 @@ html[data-kb-motion="off"] .keys-progress-white[data-on] { animation: none; }
   box-shadow: none !important;
 }
 
+/* Selects and date fields drawn like the app's other fields, not the system's grey box (G9: Add person, Scholarships, Pause): no OS
+   bevel, one chevron at the right in the field's own text colour, and the date picker's icon quiet in both themes. The control is still
+   the native one, so a phone opens its own wheel or calendar. */
+:is([data-surface="app"], body:has([data-surface="app"])) select:not([data-bare]):not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  border-radius: 12px;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='rgb(235 235 245)' stroke-opacity='0.6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 16px;
+}
+[data-mode="light"] :is([data-surface="app"], body:has([data-surface="app"])) select:not([data-bare]):not([multiple]),
+:is([data-surface="app"], body:has([data-surface="app"]))[data-mode="light"] select:not([data-bare]):not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='rgb(60 60 67)' stroke-opacity='0.6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(input[type="date"], input[type="time"]) {
+  border-radius: 12px;
+  padding-left: 0.875rem;
+  padding-right: 0.75rem;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(input[type="date"], input[type="time"])::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+/* On a phone the admin's section bar and tabs live in the top bar (AdminBarSlot). With no strip behind the bar, page text showed through
+   between the pills; on an admin page the bar is drawn on the page's own colour instead, so what is pinned reads as pinned (T32). */
+@media (max-width: 767.98px) {
+  .topbar-shell:has(#bar-admin-slot:not(:empty)) {
+    background: rgb(var(--ground));
+  }
+}
+/* Every search box is one style (G7): Apple's grey fill with no outline, so a search never looks like a form field to fill in. Written
+   after the general field rules so it wins over them. */
+:is([data-surface="app"], body:has([data-surface="app"])) input[type="search"] {
+  background-color: rgb(118 118 128 / 0.24) !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  border-radius: 12px;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) input[type="search"]:focus-visible {
+  outline: 2px solid rgb(var(--signal-fg));
+  outline-offset: 1px;
+}
+[data-mode="light"] :is([data-surface="app"], body:has([data-surface="app"])) input[type="search"] {
+  background-color: rgb(118 118 128 / 0.12) !important;
+}
+
 /* A sign-in step with its own Back in the card (verify email, reset password) shows only that one; the corner "Back to homepage" went
    somewhere else, and two Backs on one screen read "Back Back" (audit P5-6). */
 body:has([data-own-back]) .auth-back-link {
@@ -4392,7 +4422,7 @@ body:has([data-own-back]) .auth-back-link {
 /* A card inside a card takes the next fill up, so it reads as a grouped row and not as a hole. */
 :is([data-surface="app"], body:has([data-surface="app"]))
   :is([class*="shadow-raised"], .glass-surface, .glass-surface-elevated, .rounded-card):not(button):not(a):not(.color-tile)
-  :is(div, section, article, li)[class*="bg-neu-base"]:not(.color-tile) {
+  :is(div, section, article, li)[class*="bg-neu-base"]:not(.color-tile):not(.band-sheet) {
   background-color: rgb(var(--neu-lift)) !important;
 }
 
@@ -4428,4 +4458,57 @@ body:has([data-own-back]) .auth-back-link {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
   background-color: rgb(var(--ground));
   box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+
+/* ── Student screens fixes (2026-12-11) ──────────────────────────────────────────────────────────────────────────────────────────
+   Small rules behind the student-screen fixes of docs/CHECKLIST-2026-12-11.md; each names its item. */
+/* U-ply3: the piano keeps 42px white keys for a finger (it scrolls on a phone); with a mouse the keys may narrow so the keyboard fits
+   its card instead of running past it at 1280px. */
+.piano-fit { min-width: calc(var(--piano-whites) * 42px); }
+@media (pointer: fine) {
+  .piano-fit { min-width: calc(var(--piano-whites) * 26px); }
+}
+
+/* A band's colour (HeroBand). In the dark theme it runs down to the artwork's near-black foot; in the light theme that foot read as a
+   muddy brown-grey on the white page (G3), so the band ends on a deeper shade of its own middle colour and the shade over it is lighter. */
+.color-tile.band-art {
+  background: linear-gradient(180deg, var(--band-from) 0%, var(--band-via) 52%, var(--band-to) 100%);
+}
+[data-mode="light"] .color-tile.band-art {
+  background: linear-gradient(180deg, var(--band-from) 0%, var(--band-via) 60%, color-mix(in srgb, var(--band-via) 78%, black) 100%);
+}
+[data-mode="light"] .band-art > .band-shade {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.08));
+}
+/* The sheet under a band is the band's own surface, never the page (G2): in the light theme it was white on white, so its buttons
+   floated. It keeps the content fill and a hairline under the band. */
+[data-mode="light"] .band-sheet {
+  background-color: rgb(var(--neu-base)) !important;
+}
+
+/* The command menu (G6): its search field has no box and no square outline of its own; focus shows as the accent underline of the row,
+   which follows the panel's rounded top. The panel's veil is thicker than other floating panels', so the page under it does not read
+   through the results. */
+.cmd-window .cmd-input,
+.cmd-window .cmd-input:focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.cmd-window .cmd-input-row:focus-within {
+  box-shadow: inset 0 -2px 0 rgb(var(--signal-fg));
+}
+[data-mode="dark"] .cmd-window {
+  --stage-panel-veil: rgb(28 28 30 / 0.92);
+}
+[data-mode="light"] .cmd-window {
+  --stage-panel-veil: rgb(255 255 255 / 0.94);
+}
+
+/* T32: a page whose pinned bar already jumps and goes back to the top (the admin student page sets data-scroll-assist-inline) keeps
+   ScrollAssist's floating buttons off its phone layout, where they covered the right edge of its cards. */
+@media (max-width: 767.98px) {
+  html[data-scroll-assist-inline] .scroll-assist-float {
+    display: none;
+  }
 }

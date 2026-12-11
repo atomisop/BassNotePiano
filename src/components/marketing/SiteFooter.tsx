@@ -17,6 +17,11 @@ const EXPLORE_LINKS = [
   { href: "/shop", label: "Shop" },
 ];
 
+/** min-h-6: every footer link is at least 24px tall with a mouse too (the `tap` utility only grows it on touch). */
+const FOOTER_LINK = "tap inline-flex min-h-6 items-center text-slate-300 transition hover:text-slate-50";
+
+const CONTACT_EMAIL = "music@bassnotepiano.com";
+
 const LEGAL_LINKS = [
   { href: "/terms", label: "Terms & refund policy" },
   { href: "/privacy", label: "Privacy policy" },
@@ -43,7 +48,7 @@ export function SiteFooter() {
                 partial-color version, the one spot that got missed when the
                 nav's was updated. Fully accent-colored at the time; neutral
                 again now under the "premium black and white" pass. */}
-            <Link href="/" className="flex items-center gap-2">
+            <Link href="/" className="flex min-h-6 items-center gap-2">
               <BrandLogo height={22} className="text-slate-50" />
               <span className="font-serif text-small font-bold lowercase tracking-tight text-slate-50">
                 Bass Note Piano
@@ -53,7 +58,7 @@ export function SiteFooter() {
               href={DISCORD_INVITE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="tap mt-4 inline-flex items-center gap-2 text-small text-slate-500 transition hover:text-slate-50"
+              className="tap mt-4 inline-flex min-h-6 items-center gap-2 text-small text-slate-500 transition hover:text-slate-50"
             >
               <DiscordIcon size={18} className="text-discord" />
               Join our Discord
@@ -70,7 +75,7 @@ export function SiteFooter() {
             <ul className="mt-4 flex flex-col gap-3 text-small">
               {EXPLORE_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="tap inline-flex items-center text-slate-300 transition hover:text-slate-50">
+                  <Link href={link.href} className={FOOTER_LINK}>
                     {link.label}
                   </Link>
                 </li>
@@ -83,19 +88,19 @@ export function SiteFooter() {
             <ul className="mt-4 flex flex-col gap-3 text-small">
               {isLoggedIn ? (
                 <li>
-                  <Link href="/dashboard" className="tap inline-flex items-center text-slate-300 transition hover:text-slate-50">
+                  <Link href="/dashboard" className={FOOTER_LINK}>
                     Dashboard
                   </Link>
                 </li>
               ) : (
                 <>
                   <li>
-                    <Link href="/login" className="tap inline-flex items-center text-slate-300 transition hover:text-slate-50">
+                    <Link href="/login" className={FOOTER_LINK}>
                       Log in
                     </Link>
                   </li>
                   <li>
-                    <Link href="/register" className="tap inline-flex items-center text-slate-300 transition hover:text-slate-50">
+                    <Link href="/register" className={FOOTER_LINK}>
                       Create account
                     </Link>
                   </li>
@@ -103,7 +108,7 @@ export function SiteFooter() {
               )}
               {LEGAL_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="tap inline-flex items-center text-slate-300 transition hover:text-slate-50">
+                  <Link href={link.href} className={FOOTER_LINK}>
                     {link.label}
                   </Link>
                 </li>
@@ -117,7 +122,11 @@ export function SiteFooter() {
             slate-500 sits at instead. Caught by an axe-core pass; this line
             was the one real text-contrast failure on the marketing site. */}
         <div className="border-t border-ink/5 py-6 text-center text-small text-slate-500">
-          © {new Date().getFullYear()} Bass Note Piano.
+          © {new Date().getFullYear()} Bass Note Piano. Contact us at{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2 transition hover:text-slate-50">
+            {CONTACT_EMAIL}
+          </a>
+          .
         </div>
       </div>
     </footer>

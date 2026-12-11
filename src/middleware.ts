@@ -4,6 +4,7 @@ import { getToken } from "next-auth/jwt";
 import { buildStrictCsp, isProtectedPath, newNonce } from "@/lib/csp";
 import { isWrongRecipient, RECIPIENT_HINT_PARAM, RECIPIENT_PARAM } from "@/lib/recipientTag";
 import { onboardingRedirect } from "@/lib/inPlaceLinks";
+import { movedAdminAddress } from "@/lib/oldAdminAddress";
 
 // Edge middleware can't hit Postgres directly, so it only handles what the
 // NextAuth JWT can answer on its own: signed in, onboarded, admin or not.
@@ -79,6 +80,9 @@ export async function middleware(req: NextRequest) {
     if (token.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
+    // A page merged into another one: a real redirect here, so the admin layout never renders twice (React #310).
+    const moved = movedAdminAddress(pathname, req.nextUrl.searchParams);
+    if (moved) return NextResponse.redirect(new URL(moved, req.url), 307);
     return next();
   }
 

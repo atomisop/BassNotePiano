@@ -21,6 +21,8 @@ export interface ScaleListRowsProps {
   onRowClick: (scale: ScaleAccessState) => void;
   /** On phones, rows from this position on are hidden (the roadmap's "Show all" button reveals them). */
   phoneHiddenFrom?: number;
+  /** The group's heading already says the rows' state, so no row repeats it. */
+  groupState?: boolean;
 }
 
 /**
@@ -30,7 +32,7 @@ export interface ScaleListRowsProps {
  * grid, not a re-skin of it, so a student can scan all 15 without heavy
  * scrolling.
  */
-export function ScaleListRows({ roadmap, currentSlug, onRowClick, phoneHiddenFrom }: ScaleListRowsProps) {
+export function ScaleListRows({ roadmap, currentSlug, onRowClick, phoneHiddenFrom, groupState = false }: ScaleListRowsProps) {
   return (
     <motion.ol
       variants={listContainer}
@@ -63,7 +65,7 @@ export function ScaleListRows({ roadmap, currentSlug, onRowClick, phoneHiddenFro
                   <span className={`line-clamp-2 min-w-0 text-body font-semibold leading-snug sm:truncate ${locked ? "text-slate-400" : "text-slate-50"}`}>
                     {scale.scaleGroup.title}
                   </span>
-                  {scale.scaleGroup.kinitName && (
+                  {scale.scaleGroup.kinitName && scale.scaleGroup.kinitName !== scale.scaleGroup.title && (
                     <span className="hidden shrink-0 text-small text-slate-500 sm:inline">{scale.scaleGroup.kinitName}</span>
                   )}
                 </span>
@@ -92,7 +94,7 @@ export function ScaleListRows({ roadmap, currentSlug, onRowClick, phoneHiddenFro
               >
                 {locked && <LockIcon />}
                 {state?.tone === "success" && <CheckIcon />}
-                <span className="sr-only sm:not-sr-only">{state?.label ?? STATUS_LABEL[scale.status]}</span>
+                {groupState ? <span className="sr-only">{state?.label}</span> : <span className="sr-only sm:not-sr-only">{state?.label ?? STATUS_LABEL[scale.status]}</span>}
               </span>
             </button>
           </motion.li>

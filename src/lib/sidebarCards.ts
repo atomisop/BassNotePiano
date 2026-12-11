@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { etDayKey, getFingerPracticeStatusOnce } from "@/lib/fingerPractice";
-import { getFifthClassOffer } from "@/lib/paymentPlans";
-import { findStoppedJobsOnce } from "@/lib/jobRun";
+import { getNeedsYouRows } from "@/lib/needsYouData";
 
 /**
  * The cards in the empty space at the bottom of the desktop sidebar. Each one is a small, true fact about the signed-in
@@ -11,13 +10,12 @@ import { findStoppedJobsOnce } from "@/lib/jobRun";
  */
 export type SidebarCard =
   | { kind: "nextClass"; scheduledAt: string; durationMinutes: number }
-  | { kind: "fifthClass"; scheduledAt: string; priceCents: number }
   | { kind: "scaleUnlocked"; scaleCode: string; slug: string }
   | { kind: "scaleWaiting"; scaleCode: string }
   | { kind: "streak"; streak: number; practicedToday: boolean; todaySeconds: number }
   | { kind: "continueLesson"; slug: string; scaleCode: string; lessonTitle: string; lessonNumber: number; done: number; total: number }
   | { kind: "friendsPracticing"; names: string[]; total: number }
-  | { kind: "needsYou"; items: { label: string; count: number; href: string }[]; total: number }
+  | { kind: "needsYou"; items: { id?: string; label: string; count: number; href: string }[]; total: number }
   | { kind: "todayClasses"; count: number; next: string | null }
   | { kind: "jobsStopped"; count: number };
 
@@ -31,13 +29,12 @@ export async function getSidebarCards(userId: string, role: string, isOwner: boo
 async function getStudentCards(userId: string): Promise<SidebarCard[]> {
   const now = new Date();
   const today = etDayKey(now);
-  const [booking, fifth, progress, practice, friendIds] = await Promise.all([
+  const [booking, progress, practice, friendIds] = await Promise.all([
     prisma.classBooking.findFirst({
       where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gte: new Date(now.getTime() - CLASS_MINUTES * 60_000), lte: new Date(now.getTime() + 14 * DAY_MS) } },
       orderBy: { scheduledAt: "asc" },
       select: { scheduledAt: true },
     }),
-    getFifthClassOffer(userId).catch(() => null),
     prisma.scaleProgress.findMany({
       where: { userId },
       select: { unlockedAt: true, completedAt: true, scaleGroup: { select: { id: true, slug: true, code: true, order: true } } },
@@ -53,7 +50,6 @@ async function getStudentCards(userId: string): Promise<SidebarCard[]> {
 
   const cards: SidebarCard[] = [];
   if (booking) cards.push({ kind: "nextClass", scheduledAt: booking.scheduledAt.toISOString(), durationMinutes: CLASS_MINUTES });
-  if (fifth) cards.push({ kind: "fifthClass", scheduledAt: fifth.scheduledAt.toISOString(), priceCents: fifth.priceCents });
 
   // Teacher approval: a scale opened in the last 3 days, or a finished scale waiting for the teacher's OK.
   const unlocked = progress.filter((p) => p.unlockedAt);
@@ -111,35 +107,11 @@ async function getStudentCards(userId: string): Promise<SidebarCard[]> {
 }
 
 async function getAdminCards(userId: string, isOwner: boolean): Promise<SidebarCard[]> {
-  const now = new Date();
-  const [payments, chats, unmarked, todays, stopped] = await Promise.all([
-    prisma.zellePayment.count({ where: { status: "PENDING_REVIEW" } }),
-    prisma.assistantEscalation.count({ where: { status: "OPEN" } }),
-    prisma.classBooking.count({ where: { status: "SCHEDULED", scheduledAt: { lt: new Date(now.getTime() - 3 * 3_600_000) } } }),
-    prisma.classBooking.findMany({
-      where: { status: "SCHEDULED", scheduledAt: { gte: new Date(now.getTime() - CLASS_MINUTES * 60_000), lte: new Date(now.getTime() + DAY_MS) } },
-      orderBy: { scheduledAt: "asc" },
-      select: { scheduledAt: true },
-    }),
-    isOwner ? findStoppedJobsOnce().catch(() => []) : Promise.resolve([] as string[]),
-  ]);
-
-  const cards: SidebarCard[] = [];
-  const items = [
-    { label: payments === 1 ? "Payment to review" : "Payments to review", count: payments, href: "/admin/payments" },
-    { label: chats === 1 ? "Open support chat" : "Open support chats", count: chats, href: "/admin/support" },
-    { label: unmarked === 1 ? "Finished class to mark" : "Finished classes to mark", count: unmarked, href: "/admin/schedule?view=ATTENDANCE" },
-  ].filter((i) => i.count > 0);
-  if (stopped.length > 0) cards.push({ kind: "jobsStopped", count: stopped.length });
-  if (items.length > 0) cards.push({ kind: "needsYou", items, total: items.reduce((n, i) => n + i.count, 0) });
-
-  const todayKey = etDayKey(now);
-  const sameDay = todays.filter((b) => etDayKey(b.scheduledAt) === todayKey);
-  if (sameDay.length > 0) {
-    const upcoming = sameDay.find((b) => b.scheduledAt.getTime() > now.getTime()) ?? null;
-    // Several students can share one start time: count distinct class times, not seats.
-    cards.push({ kind: "todayClasses", count: new Set(sameDay.map((b) => b.scheduledAt.getTime())).size, next: upcoming ? upcoming.scheduledAt.toISOString() : null });
-  }
+  // The alerts button shows exactly the Overview's Needs you list, read from the same place (T28): one row per job, the same counts,
+  // so the badge, the list and the Overview always agree (T4). Stopped tasks are one of its rows.
+  const rows = await getNeedsYouRows();
   void userId;
-  return cards;
+  void isOwner;
+  if (rows.length === 0) return [];
+  return [{ kind: "needsYou", items: rows.map((r) => ({ id: r.id, label: r.text, count: r.count, href: r.href })), total: rows.reduce((n, r) => n + r.count, 0) }];
 }

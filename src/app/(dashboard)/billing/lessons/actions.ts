@@ -12,6 +12,7 @@ import {
   createFamilyBundlePayment,
   createExtraClassPayment,
   createFifthClassPayment,
+  cancelOwnUnpaidBill,
   getOwnPaymentStatus,
   ExtraCreditsError,
   FamilyBundleError,
@@ -22,9 +23,10 @@ import { RateLimitError } from "@/lib/rateLimit";
 
 // Individual a-la-carte credit purchasing (createClassCreditsPendingPaymentAction)
 // was removed once Payment Plans (/billing/plans) covered every solo case,
-// this file is Family bundle only now. submitClassCreditsPaymentAction stays
-// exported: FamilyBundleFlow still submits its Zelle reference through it,
-// the name predating the split between the two purchase paths.
+// this file is the retired family bundle and the extra class only now.
+// submitClassCreditsPaymentAction stays exported: the Lessons page still
+// submits a Zelle reference through it, the name predating the split
+// between the two purchase paths.
 export async function submitClassCreditsPaymentAction(paymentId: string, payload: ZelleReferenceSubmission) {
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/billing/lessons");
@@ -161,3 +163,17 @@ export async function getPaymentStatusAction(paymentId: string): Promise<string 
   return getOwnPaymentStatus(session.user.id, paymentId);
 }
 
+
+/** U4: the student closes an extra-class bill they opened and have not paid or sent in. */
+export async function cancelOwnUnpaidBillAction(paymentId: string): Promise<{ ok: boolean; error: string | null }> {
+  const session = await getServerAuthSession();
+  if (!session?.user) redirect("/login?callbackUrl=/billing/history");
+  try {
+    await cancelOwnUnpaidBill(session.user.id, String(paymentId));
+    revalidatePath("/lessons");
+    revalidatePath("/billing/history");
+    return { ok: true, error: null };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "That bill could not be closed. Please try again." };
+  }
+}

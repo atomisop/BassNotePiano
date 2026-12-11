@@ -330,7 +330,7 @@ export async function listDirectory(query = "", kind: PersonKind | "ALL" = "ALL"
         phone: form.phone,
         detail: form.instrument,
         status: null,
-        href: `/admin/contacts?show=application&q=${encodeURIComponent(form.email)}`,
+        href: `/admin/users?filter=classform&q=${encodeURIComponent(form.email)}`,
         classesTaken: 0,
         lastClass: null,
         nextClass: null,

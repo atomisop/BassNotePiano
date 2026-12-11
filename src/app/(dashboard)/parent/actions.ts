@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { FriendReviewError, removeChildFriend, respondToFriendReview } from "@/lib/friendParentReview";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -23,7 +24,8 @@ import {
   type LinkedChild,
   type ParentRequest,
 } from "@/lib/parentLinks";
-import { bookClass, cancelClassBooking, ClassBookingError, getReservableSlots, getUpcomingOccurrences, rescheduleClassBooking } from "@/lib/classSchedule";
+import { bookClass, cancelClassBooking, ClassBookingError, getReservableSlots, getUpcomingOccurrences, hasLivePaymentPlan, rescheduleClassBooking } from "@/lib/classSchedule";
+import { childRuleRefuses, forParent, type ChildClassDay } from "@/lib/parentBookingRules";
 import { cancelPaymentPlanBySelf, changeReservedSlot, PaymentPlanError } from "@/lib/paymentPlans";
 import { getHoldChoices } from "@/lib/contacts";
 import { PLAN_CADENCE_CREDITS_PER_WEEK } from "@/lib/classCreditPricing";
@@ -38,7 +40,12 @@ async function requireUser() {
 
 type Fail = { ok: false; error: string };
 const messageOf = (err: unknown, fallback = "Something went wrong. Try again."): string =>
-  err instanceof ParentLinkError || err instanceof FriendReviewError || err instanceof ClassBookingError || err instanceof PaymentPlanError || err instanceof RateLimitError ? err.message : fallback;
+  knownOrReported(
+    err,
+    err instanceof ParentLinkError || err instanceof FriendReviewError || err instanceof ClassBookingError || err instanceof PaymentPlanError || err instanceof RateLimitError,
+    "parent action",
+    fallback,
+  );
 
 // ---------------------------------------------------------------------------
 // Linking (settings and the plan form)
@@ -123,7 +130,7 @@ export async function parentMoveClassAction(childId: string, bookingId: string, 
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: messageOf(err) };
+    return { ok: false, error: forParent(messageOf(err)) };
   }
 }
 
@@ -135,7 +142,7 @@ export async function parentBookClassAction(childId: string, scheduleId: string,
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: messageOf(err) };
+    return { ok: false, error: forParent(messageOf(err)) };
   }
 }
 
@@ -147,11 +154,23 @@ export interface OpenClassSlot {
   label: string | null;
 }
 
-/** The next open class times a child could be booked or moved into. */
-export async function childOpenSlotsAction(childId: string): Promise<{ ok: true; slots: OpenClassSlot[] } | Fail> {
+/**
+ * The open class times a child could be booked into, or `movingId` moved into. Times the rules would refuse (a second class that
+ * day, or a second class that week on a plan) are left out, so the parent is never offered a time and then refused (U8).
+ */
+export async function childOpenSlotsAction(childId: string, movingId?: string | null): Promise<{ ok: true; slots: OpenClassSlot[] } | Fail> {
   try {
     await actingFor(childId);
-    const open = (await getUpcomingOccurrences(childId)).filter((o) => !o.isBooked).slice(0, 40);
+    const [occurrences, weeklyLimited, own] = await Promise.all([
+      getUpcomingOccurrences(childId),
+      hasLivePaymentPlan(childId),
+      prisma.classBooking.findMany({
+        where: { studentId: childId, status: { in: ["SCHEDULED", "COMPLETED"] }, occurrenceDate: { gte: new Date(Date.now() - 8 * 86_400_000) } },
+        select: { id: true, occurrenceDate: true, status: true },
+      }),
+    ]);
+    const classes: ChildClassDay[] = own.map((b) => ({ id: b.id, occurrenceDateMs: b.occurrenceDate.getTime(), status: b.status === "COMPLETED" ? "COMPLETED" : "SCHEDULED" }));
+    const open = occurrences.filter((o) => !o.isBooked && !childRuleRefuses(o.occurrenceDate.getTime(), classes, { weeklyLimited, movingId }));
     return { ok: true, slots: open.map((o) => ({ scheduleId: o.scheduleId, occurrenceDateMs: o.occurrenceDate.getTime(), chunkIndex: o.chunkIndex, scheduledAt: o.scheduledAt.toISOString(), label: o.label })) };
   } catch (err) {
     return { ok: false, error: messageOf(err) };

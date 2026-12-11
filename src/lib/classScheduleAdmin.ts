@@ -3,6 +3,7 @@
 // time and slot rules.
 
 import { noticeAttendanceRecorded } from "@/lib/studentNotices";
+import { mapLimit } from "@/lib/concurrency";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { formatEtDateTime } from "@/lib/classScheduleLabels";
 import type { AttendanceStatus } from "@prisma/client";
@@ -10,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { getRoadmap, type ScaleAccessState } from "@/lib/access";
 import { resolveNextStep } from "@/lib/next-step";
+import { getDoneLast7ByUser } from "@/lib/practiceActivity";
 import { drawDownCredits, recordCreditGrant } from "@/lib/creditLedger";
 import { ClassBookingError, chunksForSchedule, computeScheduledAt, endOfThisWeekEt, nextOccurrenceDates } from "@/lib/classSchedule";
 
@@ -68,6 +70,9 @@ export interface AdminOccurrenceRosterEntry {
       flipped-classroom-style live session (teacher circulates by level
       instead of teaching one lockstep lesson to everyone). */
   focus: RosterFocus;
+  /** Days of the daily finger practice done in the last 7, for a student on a running plan (practice is only expected of them);
+      null otherwise. Shown in place of the curriculum's next step, which read "Put in the practice" on every row (T11). */
+  practicedDaysLast7: number | null;
 }
 
 export interface AdminOccurrenceGroup {
@@ -206,9 +211,14 @@ export async function getAdminOccurrences(): Promise<AdminOccurrenceGroup[]> {
   // Only classes still waiting for an attendance call show where the student is in the curriculum, so the many
   // already-marked classes in the 60-day window cost no roadmap lookup at all (this was most of the page's load time).
   const studentIds = Array.from(new Set(bookings.filter((b) => b.status === "SCHEDULED" && !b.attendance).map((b) => b.student.id)));
-  const focusByStudent = new Map(
-    await Promise.all(studentIds.map(async (id) => [id, summarizeFocus(await getRoadmap(id))] as const)),
-  );
+  const [focusEntries, onPlan, practiced] = await Promise.all([
+    // A few at a time: each lookup is several queries, and a long roster all at once would take every database connection.
+    mapLimit(studentIds, 4, async (id) => [id, summarizeFocus(await getRoadmap(id))] as const),
+    prisma.paymentPlan.findMany({ where: { userId: { in: studentIds }, status: "ACTIVE" }, select: { userId: true } }),
+    getDoneLast7ByUser(studentIds),
+  ]);
+  const focusByStudent = new Map(focusEntries);
+  const practiceByStudent = new Map(onPlan.map((p) => [p.userId, practiced.get(p.userId) ?? 0]));
 
   const groups = new Map<string, AdminOccurrenceGroup>();
   for (const b of bookings) {
@@ -241,6 +251,7 @@ export async function getAdminOccurrences(): Promise<AdminOccurrenceGroup[]> {
       inPerson: b.inPerson,
       familyBookingGroupId: b.familyBookingGroupId,
       focus: focusByStudent.get(b.student.id) ?? { scaleOrder: null, scaleLabel: "", action: "" },
+      practicedDaysLast7: practiceByStudent.get(b.student.id) ?? null,
     });
   }
 

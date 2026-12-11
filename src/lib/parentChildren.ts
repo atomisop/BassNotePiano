@@ -11,6 +11,8 @@ export interface ChildClass {
   label: string | null;
   status: "SCHEDULED" | "COMPLETED" | "CANCELED";
   attended: boolean | null;
+  /** Stored credits the class holds (half-classes), so a skip can say what comes back. */
+  creditsSpent: number;
 }
 
 export interface ChildScaleRow {
@@ -28,7 +30,17 @@ export interface ChildView {
   id: string;
   name: string;
   email: string;
-  plan: { name: string; billsPaid: number; billsTotal: number; weeklyTime: string | null; nextBillOn: string; paused: boolean } | null;
+  plan: {
+    name: string;
+    billsPaid: number;
+    billsTotal: number;
+    weeklyTime: string | null;
+    nextBillOn: string;
+    paused: boolean;
+    /** What the next bill asks of this child's plan (their share), and who pays it: "You", or the payer's name (U33). */
+    nextBillCents: number;
+    payerLabel: string;
+  } | null;
   creditsLabel: string;
   upcoming: ChildClass[];
   recent: ChildClass[];
@@ -46,7 +58,7 @@ export async function getChildView(parentId: string, childId: string): Promise<C
   const now = new Date();
   const [user, plan, bookings, practice, roadmap] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: childId }, select: { id: true, name: true, email: true, classCredits: true } }),
-    prisma.paymentPlan.findFirst({ where: { userId: childId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
+    prisma.paymentPlan.findFirst({ where: { userId: childId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, include: { familyGroup: { select: { payerId: true, payer: { select: { name: true, email: true } } } } } }),
     prisma.classBooking.findMany({ where: { studentId: childId }, include: { schedule: { select: { label: true } } }, orderBy: { scheduledAt: "desc" }, take: 40 }),
     getStudentPracticeDetail(childId),
     getRoadmap(childId),
@@ -57,10 +69,13 @@ export async function getChildView(parentId: string, childId: string): Promise<C
     label: b.schedule.label,
     status: b.status === "CANCELED" ? "CANCELED" : b.status === "COMPLETED" ? "COMPLETED" : "SCHEDULED",
     attended: b.attendance === null ? null : b.attendance === "PRESENT",
+    creditsSpent: b.creditsSpent,
   });
   const upcoming = bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt > now).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime()).map(toRow);
   const recent = bookings.filter((b) => b.status === "COMPLETED" || (b.status === "SCHEDULED" && b.scheduledAt <= now)).slice(0, 8).map(toRow);
-  const weeklyTime = plan ? await describeReservedSlot(plan.id) : null;
+  // "Tuesdays 5:00 PM ET": a class time always names its zone once (U13).
+  const slotText = plan ? await describeReservedSlot(plan.id) : null;
+  const weeklyTime = slotText ? `${slotText} ET` : null;
   return {
     id: user.id,
     name: user.name ?? user.email,
@@ -73,6 +88,14 @@ export async function getChildView(parentId: string, childId: string): Promise<C
           weeklyTime,
           nextBillOn: plan.nextDueDate.toISOString(),
           paused: Boolean(plan.pausedAt && plan.pauseUntil && plan.pauseUntil > now),
+          nextBillCents: plan.installmentAmountCents,
+          payerLabel: !plan.familyGroup
+            ? plan.userId === parentId
+              ? "You"
+              : (user.name ?? user.email)
+            : plan.familyGroup.payerId === parentId
+              ? "You"
+              : (plan.familyGroup.payer.name ?? plan.familyGroup.payer.email),
         }
       : null,
     creditsLabel: creditsLabelFromStored(user.classCredits),

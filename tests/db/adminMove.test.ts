@@ -161,3 +161,30 @@ describe("an admin moves a class in one step", () => {
     });
   });
 });
+
+describe("the studio's Reschedule never needs a second credit (T1)", () => {
+  it("moves a class with the student's credits all spoken for, and asks before a second class that day", async () => {
+    const tight = await makeUser(tag, "Tight Credits", { classCredits: 2 });
+    try {
+      // Two booked classes on 2 stored credits (one class's worth): nothing is free, but the moving class carries its own credit.
+      const at = computeScheduledAt(from, dateAt(15), chunksForSchedule(from)[0]);
+      const moving = await prisma.classBooking.create({ data: { studentId: tight.id, scheduleId: from.id, occurrenceDate: dateAt(15), scheduledAt: at, creditsSpent: 2 } });
+      const other = target(16);
+      const blocker = await prisma.classBooking.create({ data: { studentId: tight.id, scheduleId: from.id, occurrenceDate: other.date, scheduledAt: new Date(other.at.getTime() - 3 * 3_600_000), creditsSpent: 2 } });
+      const dest = target(17);
+      await rescheduleClassBooking(tight.id, moving.id, to.id, dest.ms, 0, undefined, { byAdmin: true });
+      const now = await prisma.classBooking.findFirstOrThrow({ where: { studentId: tight.id, scheduleId: to.id, status: "SCHEDULED" } });
+      expect(now.occurrenceDate.getTime()).toBe(dest.ms);
+
+      // Onto a day that already has their other class: worded for the studio, and a yes lets it through.
+      await expect(rescheduleClassBooking(tight.id, now.id, to.id, other.ms, 0, undefined, { byAdmin: true })).rejects.toThrow(/They already have a class that day/);
+      await rescheduleClassBooking(tight.id, now.id, to.id, other.ms, 0, undefined, { byAdmin: true, allowSecondClassThatDay: true });
+      expect(await prisma.classBooking.count({ where: { studentId: tight.id, occurrenceDate: other.date, status: "SCHEDULED" } })).toBe(2);
+      void blocker;
+    } finally {
+      await prisma.classBooking.deleteMany({ where: { studentId: tight.id } });
+      await prisma.notification.deleteMany({ where: { userId: tight.id } });
+      await prisma.user.delete({ where: { id: tight.id } });
+    }
+  });
+});

@@ -1,9 +1,10 @@
 "use client";
 
+import { ATTENDANCE_READY_COUNT, announce } from "@/lib/topBarEvents";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowRight, CalendarCheck, CalendarDays, Flame, Hourglass, Inbox, PlayCircle, Plus, Sparkles, Ticket, Users, type AppIcon } from "@/components/ui/appIcons";
+import { AlertTriangle, ArrowRight, CalendarCheck, CalendarDays, ChevronRight, Flame, Hourglass, Inbox, PlayCircle, Plus, Sparkles, Ticket, Users, type AppIcon } from "@/components/ui/appIcons";
 import { useMeStatus } from "@/components/layout/MeStatusProvider";
 import { DiscordIcon } from "@/components/ui/icons";
 import { DAILY_GOAL_SECONDS } from "@/lib/fingerPracticeConstants";
@@ -110,14 +111,12 @@ type Rail = { icon: AppIcon; label: string; href: string; count?: number; warn?:
 type Slot = { id: string; node: (now: number | null) => ReactNode; rail?: Rail };
 
 /** What matters most comes first: a stopped system, things waiting, today's classes, then the gentle nudges. The Discord invitation leads until it is linked. */
-const RANK: Record<string, number> = { discord: 0, jobsStopped: 1, needsYou: 2, todayClasses: 3, nextClass: 4, credits: 5, scaleUnlocked: 6, fifthClass: 7, continueLesson: 8, streak: 9, friendsPracticing: 10, scaleWaiting: 11 };
+const RANK: Record<string, number> = { discord: 0, jobsStopped: 1, needsYou: 2, todayClasses: 3, nextClass: 4, credits: 5, scaleUnlocked: 6, continueLesson: 8, streak: 9, friendsPracticing: 10, scaleWaiting: 11 };
 
 function railFor(card: SidebarCard): Rail | undefined {
   switch (card.kind) {
     case "nextClass":
       return { icon: CalendarCheck, label: "Next class", href: "/lessons", dot: true };
-    case "fifthClass":
-      return { icon: Plus, label: "Extra class available", href: "/lessons?tab=extra", dot: true };
     case "scaleUnlocked":
       return { icon: Sparkles, label: `${card.scaleCode} is open`, href: `/scales/${card.slug}`, dot: true };
     case "scaleWaiting":
@@ -131,7 +130,7 @@ function railFor(card: SidebarCard): Rail | undefined {
     case "needsYou":
       return { icon: Inbox, label: `${card.total} waiting`, href: card.items[0]?.href ?? "/admin", count: card.total, warn: true };
     case "todayClasses":
-      return { icon: CalendarDays, label: `Today: ${card.count} ${card.count === 1 ? "class" : "classes"}`, href: "/admin/today", count: card.count };
+      return { icon: CalendarDays, label: `Today: ${card.count} ${card.count === 1 ? "class" : "classes"}`, href: "/admin/schedule?view=TODAY", count: card.count };
     case "jobsStopped":
       return { icon: AlertTriangle, label: `${card.count} automatic ${card.count === 1 ? "task" : "tasks"} stopped`, href: "/admin/security#tasks", count: card.count, warn: true };
   }
@@ -157,18 +156,6 @@ function rawSlotFor(card: SidebarCard): Slot {
             </Shell>
           );
         },
-      };
-    case "fifthClass":
-      return {
-        id: "fifthClass",
-        node: (now) => (
-          <Shell href="/lessons?tab=extra" icon={Plus} label="Extra class" cta="Add it">
-            <Big>A fifth class fits this month</Big>
-            <Sub>
-              {now === null ? " " : when(card.scheduledAt)} · ${(card.priceCents / 100).toFixed(card.priceCents % 100 === 0 ? 0 : 2)}
-            </Sub>
-          </Shell>
-        ),
       };
     case "scaleUnlocked":
       return {
@@ -238,11 +225,12 @@ function rawSlotFor(card: SidebarCard): Slot {
         node: () => (
           <Shell icon={Inbox} label="Needs you now">
             <ul className="-mx-1.5 grid gap-0.5">
-              {card.items.slice(0, 4).map((item) => (
+              {/* Every row of Needs you, in its words ("3 payments to approve"), so the count is said once (T28). */}
+              {card.items.map((item) => (
                 <li key={item.href + item.label}>
                   <Link href={item.href} prefetch className="tap flex items-center justify-between gap-2 rounded-control px-1.5 py-1 text-small text-slate-200 hover:bg-slate-800/50">
                     <span className="truncate">{item.label}</span>
-                    <span className="rounded-full bg-slate-50/10 px-2 font-semibold tabular-nums text-slate-100">{item.count}</span>
+                    <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                   </Link>
                 </li>
               ))}
@@ -254,7 +242,7 @@ function rawSlotFor(card: SidebarCard): Slot {
       return {
         id: "todayClasses",
         node: (now) => (
-          <Shell href="/admin/today" icon={CalendarDays} label="Today" cta="Open today">
+          <Shell href="/admin/schedule?view=TODAY" icon={CalendarDays} label="Today" cta="Open today">
             <Big>
               {card.count} {card.count === 1 ? "class" : "classes"} today
             </Big>
@@ -361,9 +349,12 @@ export function SidebarSpotlight({
   }, []);
 
   const slots: Slot[] = [];
-  if (status && !status.discordConnected) slots.push({ id: "discord", node: () => <DiscordCard />, rail: { icon: Plus, label: "Link your Discord", href: "/api/discord/connect", dot: true } });
+  // The studio's own Discord link is not work waiting for it, so the owner's alerts never carry it (G22, T28).
+  if (!isAdmin && status && !status.discordConnected) slots.push({ id: "discord", node: () => <DiscordCard />, rail: { icon: Plus, label: "Link your Discord", href: "/api/discord/connect", dot: true } });
   // Home already shows the next class in its This week card, so the sidebar does not repeat it there (audit S4).
-  const server = cards.filter((c) => !(c.kind === "nextClass" && pathname === "/dashboard")).map(slotFor);
+  // Home already shows the next class and the streak (its Streak tile, and the flame in the top bar), so the sidebar does not say them a
+  // third time there (G16).
+  const server = cards.filter((c) => !((c.kind === "nextClass" || c.kind === "streak") && pathname === "/dashboard")).map(slotFor);
   if (!isAdmin && status && status.credits <= 1) {
     const at = server.findIndex((s) => s.id === "nextClass");
     server.splice(at + 1, 0, creditsSlot(status.credits));
@@ -377,6 +368,11 @@ export function SidebarSpotlight({
   // and one without adding 1. Today's classes are news, not work, so they add nothing.
   const attention = slots.reduce((sum, s) => (!s.rail || !(s.rail.warn || s.rail.dot) ? sum : sum + Math.max(1, s.rail.count ?? 0)), 0);
   useEffect(() => onAttention?.(attention), [attention, onAttention]);
+  // The attendance shortcut's badge is Needs you's "classes to mark" row, from these same cards (T4, G19).
+  const toMark = isAdmin ? (cards.find((c) => c.kind === "needsYou") as Extract<SidebarCard, { kind: "needsYou" }> | undefined)?.items.find((i) => i.id === "unmarked")?.count ?? 0 : 0;
+  useEffect(() => {
+    if (isAdmin) announce(ATTENDANCE_READY_COUNT, toMark);
+  }, [isAdmin, toMark]);
 
   if (mode === "list") {
     return slots.length === 0 ? (

@@ -21,6 +21,10 @@ export interface MeStatus {
   streak: number;
   /** The team's replies in the person's Support thread they have not opened yet: part of the bell's count. */
   unreadMessages: number;
+  /** Unread bell notices (every kind but NEW_MESSAGE): the bell's count. The list itself loads only when the bell is opened. */
+  unreadNotifications: number;
+  /** Unread messages in Mail: part of the bell's count. */
+  unreadMail: number;
   /** The newest unread nudge from a friend in the last 6 hours (shown once as a banner), or null. */
   pendingNudge: { id: string; title: string } | null;
   /** A plan bill this person pays that is open and not yet sent (their own, or a child's on a parent plan), from the day it opens until it is paid: the bill bar. */
@@ -39,6 +43,9 @@ async function getBillDue(userId: string): Promise<MeStatus["billDue"]> {
       // A $0 bill (a full scholarship) is never a bill to pay: it settles by itself and the bar never shows for it.
       amountCents: { gt: 0 },
       installmentNumber: { gte: 2 },
+      // A member bill held in a group's combined bill counts only while that combined bill is unpaid too: once the payer has sent it
+      // (under review), the money is on its way and the bar must not turn red (M3).
+      OR: [{ bundleId: null }, { bundle: { status: "AWAITING_TRANSFER" } }],
       paymentPlan: {
         status: "ACTIVE",
         OR: [
@@ -50,11 +57,12 @@ async function getBillDue(userId: string): Promise<MeStatus["billDue"]> {
       },
     },
     orderBy: { createdAt: "asc" },
-    select: { amountCents: true, paymentPlan: { select: { userId: true, nextDueDate: true, familyGroup: { select: { kind: true } } } } },
+    select: { amountCents: true, bundle: { select: { amountCents: true } }, paymentPlan: { select: { userId: true, nextDueDate: true, familyGroup: { select: { kind: true } } } } },
   });
   if (!bill?.paymentPlan) return null;
   return {
-    amountCents: bill.amountCents,
+    // The payer pays the combined bill, so the bar names the whole amount, not one person's share.
+    amountCents: bill.bundle?.amountCents ?? bill.amountCents,
     dueDate: bill.paymentPlan.nextDueDate.toISOString(),
     href: bill.paymentPlan.familyGroup?.kind === "PARENT" && bill.paymentPlan.userId !== userId ? "/parent" : "/billing/plans",
     lapseAfterDays: await getNumberSetting("payments.lapseAfterDays"),
@@ -62,7 +70,7 @@ async function getBillDue(userId: string): Promise<MeStatus["billDue"]> {
 }
 
 export async function getMeStatus(userId: string): Promise<MeStatus> {
-  const [user, held, practice, support, billDue, nudge] = await Promise.all([
+  const [user, held, practice, support, billDue, nudge, unreadNotifications, unreadMail] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { classCredits: true, discordId: true } }),
     prisma.classBooking.aggregate({ where: { studentId: userId, status: "SCHEDULED" }, _sum: { creditsSpent: true } }),
     getFingerPracticeStatusOnce(userId),
@@ -73,6 +81,9 @@ export async function getMeStatus(userId: string): Promise<MeStatus> {
       orderBy: { createdAt: "desc" },
       select: { id: true, title: true },
     }),
+    // The bell's counts ride on this one poll, so the bell never polls on its own (same rule as getUnreadCount / getMailUnreadCount).
+    prisma.notification.count({ where: { userId, readAt: null, type: { not: "NEW_MESSAGE" } } }),
+    prisma.mailMessage.count({ where: { userId, readAt: null } }),
   ]);
   const heldUnits = held._sum.creditsSpent ?? 0;
   const freeUnits = Math.max(0, (user?.classCredits ?? 0) - heldUnits);
@@ -83,6 +94,8 @@ export async function getMeStatus(userId: string): Promise<MeStatus> {
     practicedToday: practice.completedToday,
     streak: practice.streak,
     unreadMessages: support,
+    unreadNotifications,
+    unreadMail,
     billDue,
     pendingNudge: nudge,
   };

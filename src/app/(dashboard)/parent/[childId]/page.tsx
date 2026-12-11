@@ -38,8 +38,7 @@ export default async function ParentChildPage({ params, searchParams }: { params
     <WideLayout>
       <div data-deck-header className="deck-header -mt-4 pt-4">
         <PageBack href="/parent" />
-        <p className="text-small font-medium uppercase tracking-caps text-slate-50/80">Parent mode</p>
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-hero text-hero font-bold text-balance text-slate-50">{view.name}</h1>
           <ChildSwitcher currentId={childId} kids={kids} />
         </div>
@@ -86,10 +85,12 @@ export default async function ParentChildPage({ params, searchParams }: { params
               ))}
             </section>
           ) : null}
-          <ChildFriends key="friends" childId={childId} childName={view.name} reviews={friendReviews} friends={childFriends} />
+          {/* A friendship waiting for the parent's yes is news, so it sits up here; a quiet friends list goes last (U34). */}
+          {friendReviews.length > 0 && <ChildFriends key="friends" childId={childId} childName={view.name} reviews={friendReviews} friends={childFriends} />}
           </>
         }
       />
+      {friendReviews.length === 0 && <ChildFriends childId={childId} childName={view.name} reviews={friendReviews} friends={childFriends} />}
     </WideLayout>
   );
 }

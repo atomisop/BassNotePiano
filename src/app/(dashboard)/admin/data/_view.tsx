@@ -2,17 +2,18 @@ import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { Card } from "@/components/ui/Card";
-import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
 import { ChevronRight, Layers, Lightbulb, Music2, Users } from "@/components/ui/appIcons";
 import { getCollectedInventory, getInsightInputs, getPeopleRows, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
 import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/adminInsightsRules";
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { BulkConfirmButton } from "@/components/admin/BulkConfirmButton";
+import { sendAllFollowUpRemindersAction } from "../followup-actions";
 
-// The four views, picked from a small "Show:" menu (the same control as a list's status filter).
-const TABS = [
+// The four views. They are pills in System's own row (`DATA_VIEWS`, admin/security/page.tsx), so the page has two rows of navigation, not three.
+export const TABS = [
   { value: "scales", label: "Scales", icon: <Music2 /> },
-  { value: "people", label: "People", icon: <Users /> },
+  { value: "people", label: "Students", icon: <Users /> },
   { value: "collected", label: "Collected", icon: <Layers /> },
   { value: "insights", label: "Insights", icon: <Lightbulb /> },
 ] as const;
@@ -20,6 +21,11 @@ type Tab = (typeof TABS)[number]["value"];
 
 const shortDate = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "Never");
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+export type DataTab = Tab;
+export function dataTabOf(raw: string | undefined): Tab {
+  return TABS.some((t) => t.value === raw) ? (raw as Tab) : "scales";
+}
 
 export async function DataView(props: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const sp = await props.searchParams;
@@ -32,17 +38,12 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
       </div>
     );
   }
-  const tab: Tab = TABS.some((t) => t.value === sp.tab) ? (sp.tab as Tab) : "scales";
+  const tab = dataTabOf(sp.tab);
   const q = (sp.q ?? "").slice(0, 80);
 
   return (
     <div>
       <h1 className="sr-only">Data</h1>
-
-      <div className="mt-3">
-        {/* A "Show:" menu, not a third row of tabs under Setup's and System's (audit G15, ADMIN-PATTERN.md). */}
-        <AdminFilterTabs label="Data views" desktop="compact" mobile="select" items={TABS.map((t) => ({ label: t.label, icon: t.icon, href: `/admin/security?section=data&tab=${t.value}`, active: tab === t.value }))} />
-      </div>
 
       <div className="mt-4">
         {tab === "scales" && <ScalesView />}
@@ -471,12 +472,23 @@ async function InsightsView() {
                     <span className="font-medium text-slate-200">Try this: </span>
                     {i.tryThis}
                   </p>
-                  {i.href && (
-                    <Link href={i.href} className="tap mt-1 inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 hover:text-slate-50">
-                      Open it
-                      <ChevronRight aria-hidden className="h-4 w-4" />
-                    </Link>
-                  )}
+                  <div className="mt-1 flex flex-wrap items-center gap-3">
+                    {/* The reminder the finding suggests is sent from here, not from another page (T38). */}
+                    {i.remind && (
+                      <BulkConfirmButton
+                        label="Send the reminder"
+                        question={`Send the "${i.remind.title}" reminder to everyone it applies to? Anyone already reminded today is skipped.`}
+                        confirmLabel="Yes, remind them"
+                        onConfirm={sendAllFollowUpRemindersAction.bind(null, i.remind.kind)}
+                      />
+                    )}
+                    {i.href && (
+                      <Link href={i.href} className="tap inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 hover:text-slate-50">
+                        Open it
+                        <ChevronRight aria-hidden className="h-4 w-4" />
+                      </Link>
+                    )}
+                  </div>
                 </Card>
               ))}
             </div>

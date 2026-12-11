@@ -5,6 +5,7 @@ import { OWNER_EMAIL } from "../../src/lib/adminNotifications";
 import { sendNotificationEmailWithCta, getAppUrl } from "../../src/lib/email";
 import { findMailChainProblem } from "../../src/lib/mailProbe";
 import { findPaymentPipelineProblem } from "../../src/lib/paymentPipelineStatus";
+import { hasQueuedEmails, sendQueuedEmails } from "../../src/lib/emailOutbox";
 import { pingMonitor, problemsFromStatuses, runWatchdog } from "../../src/lib/jobWatchdog";
 
 const ALERT_ROW = "watchdog-alert";
@@ -30,6 +31,8 @@ export const runJobWatchdog = () =>
       sendEmail: (subject, body) => sendNotificationEmailWithCta(OWNER_EMAIL, subject, body, { label: "Open admin", url: getAppUrl("/admin") }),
       ping: (problems) => pingMonitor(process.env.HEALTHCHECK_PING_URL, problems),
     });
+    // Announcement or message emails a background run did not finish go out within half an hour (one count when nothing waits).
+    if (await hasQueuedEmails()) await sendQueuedEmails({ budgetMs: 8_000 }).catch((err) => console.error("Email outbox catch-up failed:", err));
     console.log(`Job watchdog: ${result.problems.length} problem(s)${result.alerted ? ", alert sent" : ""}${result.recovered ? ", recovery sent" : ""}`);
     return { statusCode: 200 };
   });

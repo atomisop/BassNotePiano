@@ -53,6 +53,8 @@ export interface Insight {
   /** One concrete thing to try. */
   tryThis: string;
   href?: string;
+  /** A follow-up reminder the page can send right there (T38), with the title it is known by. */
+  remind?: { kind: "overdue" | "atRisk"; title: string };
 }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -123,8 +125,9 @@ export function buildInsights(input: InsightInputs): Insight[] {
         tone: "fix",
         title: "Fewer students are practicing than last week",
         evidence: `${now}% of ${learners} learners practiced this week, down from ${before}% the week before.`,
-        tryThis: "Send a practice reminder from People to follow up with on the Overview, and mention the streak in your next class.",
+        tryThis: "Send the practice reminder below, and mention the streak in your next class.",
         href: "/admin/users?filter=idle",
+        remind: { kind: "atRisk", title: "Not practicing" },
       });
     } else if (now < 50) {
       out.push({
@@ -166,7 +169,7 @@ export function buildInsights(input: InsightInputs): Insight[] {
       title: "Attendance is not being marked",
       evidence: `${unmarked} of ${held} classes in the last 30 days have no attendance.`,
       tryThis: "Mark attendance on Classes > Today right after each class; credits and no-show figures depend on it.",
-      href: "/admin/today",
+      href: "/admin/schedule?view=TODAY",
     });
   }
   if (held + canceledByStudent >= MIN_SAMPLE * 2 && canceledByStudent / (held + canceledByStudent) >= 0.25) {
@@ -236,8 +239,9 @@ export function buildInsights(input: InsightInputs): Insight[] {
       tone: overdue / active >= 0.4 ? "fix" : "watch",
       title: "A lot of bills are late",
       evidence: `${overdue} of ${active} running plans have an overdue bill (${pct(overdue, active)}%).`,
-      tryThis: "Send the one-click bill reminder from the Overview, and check that payment emails are reaching the app (Billing > Payments).",
+      tryThis: "Send the bill reminder below, and check that payment emails are reaching the app (Billing > Payments).",
       href: "/admin/payment-plans",
+      remind: { kind: "overdue", title: "Payment overdue" },
     });
   }
 

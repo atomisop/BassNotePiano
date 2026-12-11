@@ -1,6 +1,6 @@
 "use client";
 
-import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { NotifyNote, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pause, Play } from "@/components/ui/appIcons";
@@ -18,7 +18,11 @@ export interface PlanPauseState {
   until: string | null;
 }
 
-const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+/** "YYYY-MM-DD" `days` from today on the studio's Eastern calendar. */
+const etDateIn = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const tomorrow = () => etDateIn(1);
+/** A pause opens on one week, the shortest a family takes away; a 1-day pause was the old default and never what was meant (T16). */
+const inOneWeek = () => etDateIn(7);
 
 /**
  * Next to a plan's Active badge. Running plan: Pause opens a small box that asks until when, with the date and the Pause button, and
@@ -27,10 +31,10 @@ const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 
 export function AdminPausePlanButton({ planId, state, compact = false }: { planId: string; state: PlanPauseState; compact?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(tomorrow());
+  const [date, setDate] = useState(inOneWeek());
   const [busy, setBusy] = useState<"date" | "indefinite" | "resume" | null>(null);
   // The same "Notify" choice as the student page and the Plans list this button sits on.
-  const [notify, setNotify] = useNotifyStudent("student-changes");
+  const [notify] = useNotifyStudent("student-changes");
 
   async function run(kind: "date" | "indefinite" | "resume") {
     setBusy(kind);
@@ -77,12 +81,25 @@ export function AdminPausePlanButton({ planId, state, compact = false }: { planI
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className={button}>
+      <button
+        type="button"
+        onClick={() => {
+          setDate(inOneWeek());
+          setOpen(true);
+        }}
+        aria-haspopup="dialog"
+        className={button}
+      >
         <Pause aria-hidden className="mr-1.5 h-3.5 w-3.5" />
         Pause
       </button>
       <Dialog open={open} onOpenChange={(next) => busy === null && setOpen(next)} title="Pause until when?">
-        <NotifyToggle on={notify} onChange={setNotify} className="mb-3" />
+        <NotifyNote on={notify} className="mb-3" />
+        {/* What a pause does, before the button that does it (T16). */}
+        <p className="mb-3 text-small text-slate-300">
+          Their weekly time stays theirs. The next bill and their credits&apos; expiry move out by the length of the pause, and classes
+          inside it are canceled with no charge.
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="date"

@@ -29,8 +29,8 @@ export type TopBarSlot = {
 export function LiquidTopBar({ slots }: { slots: TopBarSlot[] }) {
   const { resolvedTheme } = useTheme();
   const pathname = usePathname();
-  // Phones and computers rest the selector on a different first item: the logo on a phone (the path is hidden there), the path on a
-  // computer (the logo is in the sidebar there). A new page puts it back.
+  // At rest the selector sits under the page path on a computer; on a phone there is no path, and resting it on the logo made the
+  // logo read as a selected tab (U40), so it rests on nothing. A new page puts it back.
   const [phone, setPhone] = useState(false);
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767px)");
@@ -39,7 +39,7 @@ export function LiquidTopBar({ slots }: { slots: TopBarSlot[] }) {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
-  const home = phone ? 0 : 1;
+  const home = phone ? -1 : 1;
   const [active, setActive] = useState(1);
   useEffect(() => setActive(home), [pathname, home]);
 

@@ -8,7 +8,16 @@ import { createNotification, type CreateNotificationParams } from "@/lib/notific
  * Employees page by the owner only, decide what the others get.
  */
 
-export const OWNER_EMAIL = (process.env.OWNER_EMAIL ?? "isaacberhanu777@gmail.com").toLowerCase();
+/**
+ * The owner's address comes only from the server setting OWNER_EMAIL (S3: no personal address in the source). Unset, nobody is the owner:
+ * the placeholder below is an address no one can hold (.invalid never resolves), so owner-only tools stay closed instead of opening for a
+ * guessed person, and the server log says why on every start in production.
+ */
+const OWNER_EMAIL_PLACEHOLDER = "owner-not-configured@example.invalid";
+export const OWNER_EMAIL = (process.env.OWNER_EMAIL?.trim() || OWNER_EMAIL_PLACEHOLDER).toLowerCase();
+if (!process.env.OWNER_EMAIL?.trim() && process.env.NODE_ENV === "production") {
+  console.error("OWNER_EMAIL is not set: no account is the owner, owner-only tools are closed and owner emails go nowhere. Set it in the site's environment.");
+}
 
 export { ADMIN_NOTIFICATION_GROUPS, ADMIN_NOTIFICATION_KINDS, type AdminNotificationGroup, type AdminNotificationKind } from "@/lib/adminNotificationKinds";
 

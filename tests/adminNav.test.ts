@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_HUBS, allAdminPages, hubWaiting, locateAdminPage, splitHubPages } from "@/lib/adminNav";
+import { ADMIN_HUBS, adminPlaceLabel, allAdminPages, hubWaiting, isAdminPath, locateAdminPage, splitHubPages } from "@/lib/adminNav";
 
 describe("admin menu", () => {
   it("has six choices", () => {
@@ -49,6 +49,12 @@ describe("locateAdminPage", () => {
   it("counts a student's own page as People", () => {
     expect(locateAdminPage("/admin/users/abc123")?.page.label).toBe("People");
   });
+  it("lights the page that now holds an older address", () => {
+    expect(locateAdminPage("/admin/contacts/abc123")?.page.label).toBe("People");
+    expect(locateAdminPage("/admin/contacts")?.hub.id).toBe("people");
+    expect(locateAdminPage("/admin/today")?.page.label).toBe("Schedule");
+    expect(locateAdminPage("/admin/announcements")?.hub.id).toBe("inbox");
+  });
   it("returns null for an address in no hub", () => {
     expect(locateAdminPage("/admin/unknown")).toBeNull();
     expect(locateAdminPage("/admin/paymentsx")).toBeNull();
@@ -78,5 +84,26 @@ describe("splitHubPages", () => {
     const { tabs, more } = splitHubPages(hub);
     expect(tabs.map((p) => p.href)).toEqual(["/a"]);
     expect(more.map((p) => p.href)).toEqual(["/b"]);
+  });
+});
+
+describe("adminPlaceLabel", () => {
+  it("names the section and the page on a phone, once when the section is one page", () => {
+    expect(adminPlaceLabel("/admin/schedule")).toBe("Classes · Schedule");
+    expect(adminPlaceLabel("/admin/today")).toBe("Classes · Schedule");
+    expect(adminPlaceLabel("/admin/data")).toBe("Setup · System");
+    expect(adminPlaceLabel("/admin/payment-plans")).toBe("Billing · Plans");
+    expect(adminPlaceLabel("/admin/users/abc")).toBe("People");
+    expect(adminPlaceLabel("/admin")).toBe("Overview");
+    expect(adminPlaceLabel("/admin/unknown")).toBe("Overview");
+  });
+});
+
+describe("isAdminPath", () => {
+  it("is true only for admin addresses", () => {
+    expect(isAdminPath("/admin")).toBe(true);
+    expect(isAdminPath("/admin/users/1")).toBe(true);
+    expect(isAdminPath("/administer")).toBe(false);
+    expect(isAdminPath("/dashboard")).toBe(false);
   });
 });

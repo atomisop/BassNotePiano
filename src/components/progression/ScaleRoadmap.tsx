@@ -93,11 +93,19 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
   const current = roadmap.find((s) => s.canAccess && s.status !== "COMPLETED");
   const currentSlug = current?.scaleGroup.slug ?? null;
 
-  const inProgress = roadmap.filter((s) => s.status !== "COMPLETED");
+  // Active is what the student can open now. A closed scale is not active: it sits in its own group below, under one heading that
+  // says what it waits for, instead of the same words on every card (U30, G15).
+  const inProgress = roadmap.filter((s) => s.status !== "COMPLETED" && s.canAccess);
+  const waiting = roadmap.filter((s) => s.status !== "COMPLETED" && !s.canAccess);
   const completed = roadmap.filter((s) => s.status === "COMPLETED");
   const shown = tab === "completed" ? completed : inProgress;
-  const hiddenOnPhone = Math.max(0, shown.length - PHONE_VISIBLE);
+  const closed = tab === "completed" ? [] : waiting;
+  const total = shown.length + closed.length;
+  const hiddenOnPhone = Math.max(0, total - PHONE_VISIBLE);
   const phoneHiddenFrom = showAllOnPhone || hiddenOnPhone === 0 ? undefined : PHONE_VISIBLE;
+  const closedHiddenFrom = phoneHiddenFrom === undefined ? undefined : Math.max(0, phoneHiddenFrom - shown.length);
+  // One word for the closed state: "Waiting for teacher" when the teacher opens them, "Locked" without a plan.
+  const closedHeading = closed.some((s) => s.lockedBecause !== "not-yet-approved") ? "Locked" : "Waiting for teacher";
 
   function handleCardClick(scale: ScaleAccessState) {
     // A locked scale opens a page that says why it is locked and what to do about it.
@@ -118,7 +126,7 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
             { id: "completed", label: "Done", count: completed.length },
           ]}
         />
-        {shown.length > 0 && (
+        {total > 0 && (
           <div ref={toggleRef}>
             <ScaleViewToggle value={view} onChange={handleViewChange} />
           </div>
@@ -126,14 +134,26 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
       </div>
 
       <div className="mt-2">
-        {shown.length === 0 ? (
+        {total === 0 ? (
           <EmptyState
             title={tab === "completed" ? "No finished scales yet" : "Every scale is finished"}
           />
-        ) : view === "grid" ? (
+        ) : shown.length === 0 ? null : view === "grid" ? (
           <ScaleCardGrid roadmap={shown} currentSlug={currentSlug} onCardClick={handleCardClick} phoneHiddenFrom={phoneHiddenFrom} artBase={artBase} />
         ) : (
           <ScaleListRows roadmap={shown} currentSlug={currentSlug} onRowClick={handleCardClick} phoneHiddenFrom={phoneHiddenFrom} />
+        )}
+        {closed.length > 0 && (
+          <section aria-label={closedHeading} className={shown.length > 0 ? "mt-8" : undefined}>
+            <h3 className={closedHiddenFrom === 0 ? "mb-3 px-1 text-caption font-medium uppercase tracking-caps text-slate-500 max-md:hidden" : "mb-3 px-1 text-caption font-medium uppercase tracking-caps text-slate-500"}>
+              {closedHeading} · {closed.length}
+            </h3>
+            {view === "grid" ? (
+              <ScaleCardGrid roadmap={closed} currentSlug={null} onCardClick={handleCardClick} phoneHiddenFrom={closedHiddenFrom} artBase={artBase} groupState />
+            ) : (
+              <ScaleListRows roadmap={closed} currentSlug={null} onRowClick={handleCardClick} phoneHiddenFrom={closedHiddenFrom} groupState />
+            )}
+          </section>
         )}
         {hiddenOnPhone > 0 && (
           <button
@@ -142,7 +162,7 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
             onClick={() => setShowAllOnPhone((v) => !v)}
             className="tap mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-neu-base px-4 py-2.5 text-small font-semibold text-slate-100 shadow-raised-low active:shadow-pressed-low md:hidden"
           >
-            {showAllOnPhone ? "Show fewer" : `Show all ${shown.length} scales`}
+            {showAllOnPhone ? "Show fewer" : `Show all ${total} scales`}
           </button>
         )}
       </div>

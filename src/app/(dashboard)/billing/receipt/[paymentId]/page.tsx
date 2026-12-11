@@ -35,7 +35,7 @@ export default async function ReceiptPage(props: { params: Promise<{ paymentId: 
           {receipt.title}
         </h1>
         <p className="mt-1 text-figure font-semibold tabular-nums leading-none text-slate-50">{receipt.amountLabel}</p>
-        <p className="mt-2 text-body text-slate-300">Paid {receipt.paidOn}</p>
+        <p className="mt-2 text-body text-slate-300">{receipt.dateLine}</p>
 
         <table className="mt-8 w-full text-body">
           <caption className="sr-only">What was paid for</caption>
@@ -48,7 +48,7 @@ export default async function ReceiptPage(props: { params: Promise<{ paymentId: 
             </tr>
             <tr className="border-t border-(--neu-edge)">
               <th scope="row" className="py-3 text-left font-semibold text-slate-50">
-                Total paid
+                {receipt.totalLabel}
               </th>
               <td className="py-3 text-right font-semibold tabular-nums text-slate-50">{receipt.amountLabel}</td>
             </tr>

@@ -188,7 +188,7 @@ type OpenPayment = {
   /** FAMILY_PLAN_START payments belong to the family's payer, who is also the only account that may settle them. */
   purpose?: string;
   /** Set on a monthly bill of a family plan member: only the family's one payer may settle it. */
-  paymentPlan?: { familyGroup?: { payer: { name: string | null; payerAliases: { name: string }[] } } | null } | null;
+  paymentPlan?: { familyGroup?: { payerId?: string; payer: { name: string | null; payerAliases: { name: string }[] } } | null } | null;
 };
 
 /** The one payer of the family this payment belongs to, or null for any other payment. */
@@ -337,6 +337,30 @@ async function approveFromReceipt(paymentId: string, receipt: { id: string; send
   }
 }
 
+/**
+ * How far a name match can be trusted (S1). The account's own name is typed by the student and can be changed at any time, so on its own
+ * it proves nothing: someone could rename themselves to the name on another person's unmatched transfer. So:
+ *  - "trusted": the sender is a payer name the owner confirmed (a PayerAlias), or the account already had a payment settled from a bank
+ *    email under this same sender name that the owner checked (the name was proven by real money before);
+ *  - "refuse": the sender's name also belongs to a DIFFERENT account, so whose money it is is not clear: a person decides;
+ *  - "review": otherwise the payment settles, but stays in the owner's unchecked list to be confirmed.
+ */
+export async function nameMatchTrust(payment: OpenPayment, senderName: string): Promise<"trusted" | "review" | "refuse"> {
+  const familyPayer = familyPayerOf(payment);
+  const payer = familyPayer ?? payment.user;
+  const payerId = familyPayer && payment.purpose !== "FAMILY_PLAN_START" && payment.purpose !== "FAMILY_PLAN_INSTALLMENT" ? payment.paymentPlan?.familyGroup?.payerId : payment.userId;
+  if (payer.payerAliases.some((alias) => namesMatch(alias.name, senderName))) return "trusted";
+  if (!payerId) return "review";
+  if (await senderBelongsToAnotherAccount(senderName, payerId)) return "refuse";
+  const proven = await prisma.zellePayment.findMany({
+    where: { userId: payerId, status: "VERIFIED", checkedAt: { not: null }, matchedVia: { in: ["code", "name"] }, senderName: { not: null } },
+    select: { senderName: true },
+    orderBy: { reviewedAt: "desc" },
+    take: 20,
+  });
+  return proven.some((row) => namesMatch(row.senderName, senderName)) ? "trusted" : "review";
+}
+
 const openPaymentSelect = {
   id: true,
   purpose: true,
@@ -347,7 +371,7 @@ const openPaymentSelect = {
   userId: true,
   createdAt: true,
   user: { select: { name: true, phone: true, payerAliases: { select: { name: true } } } },
-  paymentPlan: { select: { familyGroup: { select: { payer: { select: { name: true, payerAliases: { select: { name: true } } } } } } } },
+  paymentPlan: { select: { familyGroup: { select: { payerId: true, payer: { select: { name: true, payerAliases: { select: { name: true } } } } } } } },
 } as const;
 
 export type IngestOutcome = "ignored" | "duplicate" | "approved" | "stored" | "unreadable";
@@ -540,9 +564,12 @@ export async function ingestPaymentEmail(
     if (alone) picked = { payment: alone.payment, via: "amount", duplicate: alone.duplicate };
   }
   const match = picked?.payment ?? null;
-  if (picked && (await getBoolSetting("payments.emailAutoApprove"))) {
+  // A name match is only as good as the name (S1): a name the student could have chosen leaves the payment unchecked, and a name another
+  // account also has settles nothing.
+  const nameTrust = picked?.via === "name" ? await nameMatchTrust(picked.payment, receipt.senderName) : null;
+  if (picked && nameTrust !== "refuse" && (await getBoolSetting("payments.emailAutoApprove"))) {
     // The weaker ways in leave the payment in the owner's unchecked list to be confirmed.
-    const needsCheck = Boolean(picked.duplicate) || picked.via === "phone" || picked.via === "amount" || picked.via === "codeTypo";
+    const needsCheck = Boolean(picked.duplicate) || picked.via === "phone" || picked.via === "amount" || picked.via === "codeTypo" || nameTrust === "review";
     if (await approveFromReceipt(picked.payment.id, receipt, { needsCheck, via: picked.via })) return "approved";
   }
   if (!match && (await getBoolSetting("payments.amountMismatchNotice"))) await warnAboutAmountMismatch(receipt).catch((err) => console.error("Amount mismatch notice failed (non-blocking):", err));
@@ -658,7 +685,9 @@ export async function settleWithStoredReceipt(paymentId: string): Promise<boolea
   const certain = matches.length > 1 ? matches.filter((receipt) => memoHasReferenceFor(receipt.memo, payment.id)) : matches;
   if (certain.length === 1) {
     const via = receiptMatchVia(payment as OpenPayment, certain[0]) ?? undefined;
-    return approveFromReceipt(payment.id, certain[0], { via, needsCheck: via === "phone" });
+    const nameTrust = via === "name" ? await nameMatchTrust(payment as OpenPayment, certain[0].senderName) : null;
+    if (nameTrust === "refuse") return false;
+    return approveFromReceipt(payment.id, certain[0], { via, needsCheck: via === "phone" || nameTrust === "review" });
   }
   if (certain.length > 1) return false;
   // A family member's bill has no softer rules: only the family's payer can settle it, by name or code.
@@ -684,6 +713,9 @@ export async function settleWithStoredReceipt(paymentId: string): Promise<boolea
   // not from a known person on a different account.
   if (receipts.length !== 1) return false;
   const [receipt] = receipts;
+  // Same rule as an arriving email (pickByAmountAlone): a whole-dollar amount (the $55 extra class) is an everyday transfer, never claimed
+  // by amount alone, so the order of the email and the student's tap cannot change the outcome (M5).
+  if (payment.amountCents % 100 === 0) return false;
   if (!(await getBoolSetting("payments.matchByAmount"))) return false;
   const full = await prisma.zellePayment.findUnique({ where: { id: payment.id }, select: { userId: true, createdAt: true } });
   if (!full || Date.now() - full.createdAt.getTime() > AMOUNT_ALONE_MAX_AGE_MS) return false;

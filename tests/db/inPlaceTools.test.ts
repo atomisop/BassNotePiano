@@ -140,7 +140,7 @@ describe("Needs you rows that open in place", () => {
     const b = await prisma.classBooking.create({ data: { studentId: s.id, scheduleId: slotId, occurrenceDate: new Date(Date.UTC(1999, 0, 3)), scheduledAt: when, creditsSpent: 2 } });
     const unmarked = (await getNeedsYouItems("unmarked", { isOwner: false, take: 1000 })).find((i) => i.key === b.id)!;
     expect(unmarked.action).toEqual({ kind: "mark", id: b.id });
-    expect(unmarked.href).toMatch(/^\/admin\/today\?day=\d{4}-\d{2}-\d{2}$/);
+    expect(unmarked.href).toMatch(/^\/admin\/schedule\?view=TODAY&day=\d{4}-\d{2}-\d{2}$/);
 
     const r = await prisma.bookingRequest.create({ data: { studentId: s.id, scheduleId: slotId, occurrenceDate: new Date(Date.UTC(2031, 0, 7)), scheduledAt: new Date(Date.now() + 5 * DAY), chunkIndex: 0 } });
     const req = (await getNeedsYouItems("requests", { isOwner: false, take: 1000 })).find((i) => i.key === r.id)!;

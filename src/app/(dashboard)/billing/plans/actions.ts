@@ -222,7 +222,7 @@ export async function enrollFamilyPlanAction(
   if (await hasParentControl(session.user.id)) return { ok: false, planId: null, startPaymentId: null, amountCents: null, memberCount: 0, error: PARENT_CONTROL_MESSAGE };
   return runOnce(session.user.id, "enroll-family-plan", idempotencyKey, () => enrollFamily(session.user.id, term, reservedScheduleId, reservedChunkIndex, memberEmails, expectedFirstPaymentCents), {
     isSuccess: (r) => r.ok,
-    whileRunning: { ok: false, planId: null, startPaymentId: null, amountCents: null, memberCount: 0, error: "Starting the family plan. One moment." },
+    whileRunning: { ok: false, planId: null, startPaymentId: null, amountCents: null, memberCount: 0, error: "Starting the group plan. One moment." },
   });
 }
 

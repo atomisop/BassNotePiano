@@ -32,7 +32,7 @@ const FEATURES = [
 ];
 
 const SCREENS = [
-  { key: "roadmap", label: "Roadmap", src: "/screenshots/roadmap.webp", title: "Your roadmap", caption: "Your next step, weekly streak, progress and badges on one screen.", alt: "Roadmap showing the next step, a four day streak, progress and badges" },
+  { key: "roadmap", label: "Roadmap", src: "/screenshots/roadmap.webp", title: "Your roadmap", caption: "Your next step, streak, practice time and path on one screen.", alt: "Home showing the next step, a six day streak, this week's practice and the path of scales" },
   { key: "path", label: "Path", src: "/screenshots/path.webp", title: "Scale by scale", caption: "Each scale unlocked by your teacher as you finish the last.", alt: "List of scales with the current scale's module, practice and quiz progress" },
   { key: "lesson", label: "Lessons", src: "/screenshots/lesson.webp", title: "Video lessons", caption: "Watch the lesson, then practice on the instrument right below it.", alt: "A video lesson with playback controls and a virtual piano underneath" },
   { key: "piano", label: "Piano", src: "/screenshots/piano.webp", title: "Virtual piano", caption: "Tap any key to hear it. The scale lights up in whichever key you choose.", alt: "Virtual piano with the C major scale highlighted" },
@@ -40,10 +40,10 @@ const SCREENS = [
   { key: "bass", label: "Bass", src: "/screenshots/bass.webp", title: "Virtual bass", caption: "Four strings, every note of the scale, one tap to hear it.", alt: "Virtual bass fretboard showing the scale notes" },
   { key: "chords", label: "Chords", src: "/screenshots/chords.webp", title: "Native chords", caption: "Every chord that belongs to the scale, with a play button on each.", alt: "List of the scale's chords with play buttons" },
   { key: "metronome", label: "Metronome", src: "/screenshots/metronome.webp", title: "Built-in metronome", caption: "Set your tempo and time signature without leaving the lesson.", alt: "Metronome with tempo slider and time signature options" },
-  { key: "classes", label: "Classes", src: "/screenshots/classes.webp", title: "Live classes", caption: "Book time with your teacher, live over Discord.", alt: "Calendar of available live class times with Book buttons" },
+  { key: "classes", label: "Classes", src: "/screenshots/classes.webp", title: "Live classes", caption: "Book time with your teacher, live over Discord.", alt: "Lessons screen with the next live class and the weekly class time" },
   { key: "profile", label: "Profile", src: "/screenshots/profile.webp", title: "Streaks and badges", caption: "Practice daily, earn badges, and watch your streak grow.", alt: "Profile page with the weekly streak and earned badges" },
   { key: "settings", label: "Settings", src: "/screenshots/settings.webp", title: "Your settings", caption: "Notifications, themes, billing and privacy, all in one place.", alt: "Account settings menu" },
-  { key: "light", label: "Light mode", src: "/screenshots/light.webp", title: "Light or dark", caption: "Pick the look that suits the room you practice in.", alt: "Roadmap shown in the light theme" },
+  { key: "light", label: "Light mode", src: "/screenshots/light.webp", title: "Light or dark", caption: "Pick the look that suits the room you practice in.", alt: "Home shown in the light theme" },
 ];
 
 export function Solution() {

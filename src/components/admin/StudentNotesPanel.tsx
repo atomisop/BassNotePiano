@@ -12,7 +12,7 @@ import { StudentNotesEditor } from "@/components/admin/StudentNotesEditor";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 function timeOf(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 }
 
 /**
@@ -138,6 +138,7 @@ export function StudentNotesPanel() {
                 <div className="relative mt-1.5">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                   <input
+                    type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search by name or email"

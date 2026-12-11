@@ -32,6 +32,10 @@ describe("buildStudentIcs", () => {
     expect(ics.split("\r\n").length).toBeGreaterThan(10);
     expect(ics.endsWith("\r\n")).toBe(true);
   });
+  it("escapes a semicolon and a comma in text (B10)", () => {
+    const ics = buildStudentIcs([{ id: "b1", scheduledAt: new Date("2026-11-05T17:00:00Z"), minutes: 45 }], "https://discord.gg/x;y,z", new Date("2026-11-01T00:00:00Z"));
+    expect(ics).toContain("https://discord.gg/x\\;y\\,z");
+  });
   it("is a valid empty calendar with no classes", () => {
     const ics = buildStudentIcs([], "https://discord.gg/x", new Date());
     expect(ics).toContain("BEGIN:VCALENDAR");

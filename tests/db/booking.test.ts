@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ getServerAuthSession: async () => null, authOptions: {} }));
-import { bookClass, cancelClassBooking, rescheduleClassBooking, nextOccurrenceDates, ClassBookingError } from "@/lib/classSchedule";
+import { bookClass, bookFamilyClass, cancelClassBooking, rescheduleClassBooking, nextOccurrenceDates, ClassBookingError } from "@/lib/classSchedule";
 import { makeUser, newTag, prisma } from "./helpers";
 
 const tag = newTag("bk");
@@ -29,6 +29,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await prisma.notification.deleteMany({ where: { userId: { in: extraRows.users } } });
   await prisma.classBooking.deleteMany({ where: { studentId: { in: extraRows.users } } });
+  await prisma.creditGrant.deleteMany({ where: { userId: { in: extraRows.users } } });
   await prisma.paymentPlan.deleteMany({ where: { id: { in: extraRows.plans } } });
   await prisma.classSchedule.deleteMany({ where: { id: { in: extraRows.schedules } } });
   await prisma.user.deleteMany({ where: { id: { in: extraRows.users } } });
@@ -93,5 +94,28 @@ describe("one credit-booked class a week for a subscriber", () => {
     extraRows.users.push(poor.id);
     const m = nextOccurrenceDates(1, 8)[7];
     await expect(bookClass(poor.id, mon.id, ms(m), 0, 2)).rejects.toThrow(/credit/);
+  });
+});
+
+describe("server-side limits the screen also shows", () => {
+  it("refuses a date past the booking horizon (B13)", async () => {
+    const far = new Date(nextOccurrenceDates(1, 1)[0].getTime() + 15 * 7 * 86_400_000);
+    await expect(bookClass(plainStu.id, mon.id, ms(far), 0, 2)).rejects.toThrow(/weeks ahead/);
+  });
+
+  it("keeps a student whose finished plan still runs (credits live) out of ad hoc family classes (B12)", async () => {
+    const friend = await makeUser(tag, "Friend Fay", { classCredits: 100, emailVerified: new Date() });
+    const lapsed = await makeUser(tag, "Lapsing Lou", { classCredits: 100, emailVerified: new Date() });
+    extraRows.users.push(friend.id, lapsed.id);
+    await prisma.friendRequest.create({ data: { senderId: friend.id, receiverId: lapsed.id, status: "ACCEPTED" } });
+    const p = await prisma.paymentPlan.create({
+      data: { userId: lapsed.id, cadence: "MIN_60_WEEKLY", term: "MONTHLY", installmentAmountCents: 24000, creditsPerInstallment: 8, termMonths: 1, installmentsPaid: 1, nextDueDate: new Date(Date.now() + 20 * 86_400_000), status: "COMPLETED" },
+    });
+    extraRows.plans.push(p.id);
+    await prisma.creditGrant.create({ data: { userId: lapsed.id, source: "PAYMENT_PLAN_INSTALLMENT", paymentPlanId: p.id, creditsGranted: 8, creditsRemaining: 8, expiresAt: new Date(Date.now() + 20 * 86_400_000) } });
+    const date = nextOccurrenceDates(3, 8)[5];
+    const emails = (await prisma.user.findMany({ where: { id: { in: [friend.id, lapsed.id] } }, select: { email: true } })).map((u) => u.email);
+    await expect(bookFamilyClass(friend.id, wed.id, ms(date), 0, emails)).rejects.toThrow(/active payment plan/);
+    await prisma.friendRequest.deleteMany({ where: { senderId: friend.id } });
   });
 });

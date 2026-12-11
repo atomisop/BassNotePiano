@@ -20,7 +20,6 @@ import {
 import { DAILY_GOAL_SECONDS, type FingerPracticeStatus } from "@/lib/fingerPracticeConstants";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { announceChange } from "@/lib/liveEvents";
-import { PageBack } from "@/components/ui/BackLink";
 
 type Instrument = "PIANO" | "GUITAR";
 
@@ -71,6 +70,14 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
   const lit = activeStep === null ? null : activeStep % section.steps.length;
   const litKey = lit === null ? null : positions[lit];
   const litFinger = lit === null ? null : section.steps[lit].finger;
+  // Every key the section uses carries its finger (U-pr1), so the keyboard says the same as the chips above it before you press Start.
+  const fingerAt = useMemo(() => {
+    const map = new Map<number, number>();
+    positions.forEach((key, i) => {
+      if (!map.has(key)) map.set(key, section.steps[i].finger);
+    });
+    return map;
+  }, [positions, section]);
 
   return (
     <div className="rounded-2xl bg-neu-base p-4 shadow-raised-low">
@@ -83,6 +90,7 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
             {group.map(({ step, i }) => (
               <span
                 key={i}
+                role="img"
                 aria-label={`${step.note}, finger ${step.finger}`}
                 className={`flex h-12 w-10 flex-col items-center justify-center rounded-lg transition ${
                   lit === i ? "bg-signal text-signal-ink" : "bg-neu-lift text-slate-100"
@@ -103,10 +111,10 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
           <div
             key={i}
             className={`relative flex flex-1 items-end justify-center rounded-b-md pb-1 text-small font-bold transition ${
-              litKey === i ? "bg-signal text-signal-ink" : "bg-[#FEFFFA] text-black/70"
+              litKey === i ? "bg-signal text-signal-ink" : fingerAt.has(i) ? "bg-[#FFE3E7] text-black" : "bg-[#FEFFFA] text-black/70"
             }`}
           >
-            {litKey === i ? litFinger : "CDEFGAB"[i % 7]}
+            {litKey === i ? litFinger : fingerAt.has(i) ? fingerAt.get(i) : "CDEFGAB"[i % 7]}
             {[0, 1, 3, 4, 5].includes(i % 7) && i < KEY_COUNT - 1 && (
               <span className="absolute right-0 top-0 z-10 h-[56%] w-[52%] translate-x-[calc(50%+1px)] rounded-b-sm bg-black" />
             )}
@@ -334,7 +342,6 @@ export function PracticeClient({
   return (
     <div className="grid gap-4 md:gap-(--space-group)">
       <div data-deck-header className="deck-header -mt-4 pt-6">
-        <PageBack href="/dashboard" />
         <h1 className="font-hero text-hero font-bold text-balance text-slate-50">Finger exercises</h1>
       </div>
 
@@ -465,7 +472,8 @@ export function PracticeClient({
           ]}
         />
 
-        <div className="-mx-4 flex touch-pan-x snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] md:-mx-5 md:px-5 [&::-webkit-scrollbar]:hidden">
+        {/* The row fades out at its far edge (U-pr3), so it reads as a row that carries on and not as a cut-off chip. */}
+        <div className="-mx-4 flex touch-pan-x snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [scrollbar-width:none] md:-mx-5 md:px-5 [&::-webkit-scrollbar]:hidden">
           {exercises.map((e) => (
             <button
               key={e.id}

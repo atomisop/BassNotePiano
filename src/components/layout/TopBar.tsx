@@ -26,6 +26,9 @@ import { BarTitle } from "./BarTitle";
  * Component.
  */
 export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean; isOwner: boolean; alertCards?: SidebarCard[] }) {
+  // Needs you's "classes to mark", for the attendance shortcut's badge (the alerts list carries the same row).
+  const needs = alertCards.find((c) => c.kind === "needsYou");
+  const toMark = needs && needs.kind === "needsYou" ? (needs.items.find((i) => i.id === "unmarked")?.count ?? 0) : 0;
   // fixed, not in-flow: this used to be a plain flex child (relative z-30)
   // that never scrolled away purely because it sat outside `<main>`'s own
   // scroll area in `(dashboard)/layout.tsx`, structurally sound, but a
@@ -71,7 +74,7 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
     ...(isOwner
       ? [
           { label: "Student notes", node: <StudentNotesPanel />, fx: "wave" as const, className: "max-md:hidden!" },
-          { label: "Attendance", node: <AdminAttendanceQuickPanel />, fx: "drop" as const, className: "max-md:hidden!" },
+          { label: "Attendance", node: <AdminAttendanceQuickPanel initialToMark={toMark} />, fx: "drop" as const, className: "max-md:hidden!" },
         ]
       : []),
     // An admin's Friends and Admin shortcuts are reached from the sidebar and the profile menu; they stay mounted for that menu only.

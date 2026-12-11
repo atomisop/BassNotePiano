@@ -19,7 +19,7 @@ import { WhatsNewProvider } from "@/components/layout/WhatsNewProvider";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 import { AddToHomePrompt } from "@/components/pwa/AddToHomePrompt";
-import { CommandMenu } from "@/components/layout/CommandMenu";
+import { LazyCommandMenu as CommandMenu } from "@/components/layout/LazyCommandMenu";
 import { OwnerStarProvider } from "@/components/ui/OwnerStar";
 import { isOwnerEmail, OWNER_EMAIL } from "@/lib/adminNotifications";
 import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";

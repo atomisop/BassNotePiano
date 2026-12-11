@@ -27,6 +27,8 @@ export interface ZelleUnlockGateProps {
   compact?: boolean;
   /** Open the pay sheet as soon as the page loads. Off on pages with other things to read first (Parent mode). */
   startOpen?: boolean;
+  /** The pay sheet's top line (see ZellePaymentModal). */
+  summary?: string | null;
 }
 
 export function ZelleUnlockGate({
@@ -41,6 +43,7 @@ export function ZelleUnlockGate({
   onSubmitPayment,
   compact = false,
   startOpen = true,
+  summary,
 }: ZelleUnlockGateProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(startOpen && (status === "AWAITING_TRANSFER" || status === "REJECTED"));
@@ -103,6 +106,7 @@ export function ZelleUnlockGate({
         scaleTitle={scaleTitle}
         eyebrowLabel={eyebrowLabel}
         amountCents={amountCents}
+        summary={summary}
         zelleHandle={zelleHandle}
         paymentId={paymentId}
         onSubmit={handleSubmit}

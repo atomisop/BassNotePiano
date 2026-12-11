@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { isAdminPath } from "@/lib/adminNav";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { OwnerStarBadge } from "@/components/ui/OwnerStar";
 import { popoverVariants } from "@/lib/motionTokens";
 import { startNavigation } from "@/lib/navigationState";
-import { Bell, ClipboardCheck, Home, NotebookPen, Settings, ShieldCheck, User, Users } from "@/components/ui/appIcons";
+import { Bell, ClipboardCheck, Home, Music2, NotebookPen, Settings, ShieldCheck, Trophy, User, Users } from "@/components/ui/appIcons";
 import { useLinkedChildren } from "@/components/parent/useLinkedChildren";
 import { ATTENDANCE_READY_COUNT, OPEN_ATTENDANCE, OPEN_NOTIFICATIONS, OPEN_STUDENT_NOTES, UNREAD_COUNT, announce, listen } from "@/lib/topBarEvents";
 import { SignOut } from "@/components/ui/appIcons";
@@ -50,6 +52,8 @@ export interface ProfileMenuProps {
  * JWT/session.
  */
 export function ProfileMenu({ name, username, email, image, isOwner = false, triggerClassName, appExtras, placement = "down" }: ProfileMenuProps) {
+  // On an admin page a phone's dock is the six admin sections, so Home and Settings come back here.
+  const onAdmin = isAdminPath(usePathname() ?? "");
   const [open, setOpen] = useState(false);
   // Counts the hidden top bar buttons announce, shown here and on the picture (phones only).
   const [unread, setUnread] = useState(0);
@@ -179,6 +183,16 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
             </>
           )}
 
+          {/* Practice and the Leaderboard have no tab in the dock; the sidebar lists them from lg up, so below that they live here (U9, U25). */}
+          {appExtras && (
+            <div className="lg:hidden">
+              <MenuGroupLabel>Practice</MenuGroupLabel>
+              <MenuLink href="/practice" icon={<Music2 className="h-4 w-4" strokeWidth={1.5} />} label="Practice" onNavigate={() => setOpen(false)} />
+              <MenuLink href="/leaderboard" icon={<Trophy className="h-4 w-4" strokeWidth={1.5} />} label="Leaderboard" onNavigate={() => setOpen(false)} />
+              <div className="my-1.5 border-t border-ink/10" />
+            </div>
+          )}
+
           {appExtras && (
             <div className="md:hidden">
               {/* Elevate pass 6: every group of the menu is labelled, every item has an icon. */}
@@ -186,7 +200,7 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
               <MenuAction icon={<Bell className="h-4 w-4" strokeWidth={1.5} />} label="Inbox" count={unread} onClick={() => { setOpen(false); announce(OPEN_NOTIFICATIONS); }} />
               {isOwner && (
                 <>
-                  <MenuAction icon={<ClipboardCheck className="h-4 w-4" strokeWidth={1.5} />} label="Class bookings and attendance" count={activeBookings} onClick={() => { setOpen(false); announce(OPEN_ATTENDANCE); }} />
+                  <MenuAction icon={<ClipboardCheck className="h-4 w-4" strokeWidth={1.5} />} label="Today's classes" count={activeBookings} onClick={() => { setOpen(false); announce(OPEN_ATTENDANCE); }} />
                   <MenuAction icon={<NotebookPen className="h-4 w-4" strokeWidth={1.5} />} label="Student notes" onClick={() => { setOpen(false); announce(OPEN_STUDENT_NOTES); }} />
                 </>
               )}
@@ -195,10 +209,11 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
           )}
 
           <MenuGroupLabel>Account</MenuGroupLabel>
-          {/* Inside the app the dock and sidebar already have Home and Settings; the menu repeats them only on the public pages. */}
-          {!appExtras && <MenuLink href="/dashboard" icon={<Home className="h-4 w-4" strokeWidth={1.5} />} label="Home" onNavigate={() => setOpen(false)} />}
+          {/* Inside the app the dock and sidebar already have Home and Settings; the menu repeats them on the public pages and on an
+              admin page (where a phone's dock is the admin menu). */}
+          {(!appExtras || onAdmin) && <MenuLink href="/dashboard" icon={<Home className="h-4 w-4" strokeWidth={1.5} />} label="Home" onNavigate={() => setOpen(false)} />}
           <MenuLink href="/profile" icon={<User className="h-4 w-4" strokeWidth={1.5} />} label="Profile" onNavigate={() => setOpen(false)} />
-          {!appExtras && <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label="Settings" onNavigate={() => setOpen(false)} />}
+          {(!appExtras || onAdmin) && <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label="Settings" onNavigate={() => setOpen(false)} />}
 
           <div className="my-1.5 border-t border-ink/10" />
 

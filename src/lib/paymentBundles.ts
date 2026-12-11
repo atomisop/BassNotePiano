@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { runAfterResponse } from "@/lib/afterResponse";
 import { approveZellePayment } from "@/lib/payments";
 import { sendPaymentReceipt } from "@/lib/paymentReceipt";
-import { reportError } from "@/lib/reportError";
 
 /**
  * One bill a cycle for a group (family plan or parent mode) instead of one per person. Each member still has their own 28-day bill row,
@@ -65,6 +65,22 @@ export async function syncGroupBundle(groupId: string, zelleHandle: string): Pro
   });
 }
 
+/**
+ * After a member bill was closed or changed outside this file (a plan canceled, paused or its bill date moved, a bill canceled), the
+ * group's combined bill is rebuilt at once, so the payer never sees an out-of-date total until the next daily run (M10). Never throws.
+ */
+export async function resyncGroupBundleForPlan(planId: string | null | undefined): Promise<void> {
+  if (!planId) return;
+  try {
+    const plan = await prisma.paymentPlan.findUnique({ where: { id: planId }, select: { familyGroupId: true } });
+    if (!plan?.familyGroupId) return;
+    const { zelleHandle } = await import("@/lib/zelleHandle");
+    await syncGroupBundle(plan.familyGroupId, zelleHandle());
+  } catch (err) {
+    console.error(`Rebuilding the combined bill for plan ${planId} failed (non-blocking):`, err);
+  }
+}
+
 /** The bundle a member's open bill sits in, if any (the bundle is what the payer sees and pays). */
 export async function bundleOf(paymentId: string) {
   const row = await prisma.zellePayment.findUnique({ where: { id: paymentId }, select: { bundle: true } });
@@ -98,5 +114,6 @@ export async function approveBundlePayment(bundleId: string, reviewerId: string 
     data: { status: "VERIFIED", reviewedAt: new Date(), reviewedById: reviewerId, autoApproved: opts?.auto === true },
   });
   if (won.count !== 1) return;
-  await sendPaymentReceipt(bundleId).catch((err) => reportError(err, `sendPaymentReceipt ${bundleId}`));
+  // The one receipt goes after the response (T2), like every approval's notices.
+  await runAfterResponse(`sendPaymentReceipt ${bundleId}`, () => sendPaymentReceipt(bundleId));
 }

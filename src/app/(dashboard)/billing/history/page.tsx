@@ -19,6 +19,7 @@ import { payAgainPath } from "@/lib/inPlaceLinks";
 import { Callout, Meta } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { HistoryPayButton } from "./HistoryPayButton";
+import { CancelOwnBillButton } from "./CancelOwnBillButton";
 
 const STATUS_LABEL: Record<string, string> = {
   AWAITING_TRANSFER: "Waiting for your payment",
@@ -58,7 +59,7 @@ function describePayment(payment: {
     return { eyebrow: "Group plan", title: "Combined 28-day bill" };
   }
   if (payment.purpose === "FAMILY_PLAN_START") {
-    return { eyebrow: "Family plan", title: "Combined first payment" };
+    return { eyebrow: "Group plan", title: "Combined first payment" };
   }
   if (payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlan) {
     return {
@@ -123,6 +124,8 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
   // shows when it is due ("Due Dec 5"), not the day it opened, which read as already late; anything else the day it was made.
   const day = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric" });
   const dateOf = (payment: Payment) => {
+    // A $0 covered cycle was never paid: it reads "Covered on <date>" (U39).
+    if (freeCycle(payment)) return `Covered on ${day(payment.reviewedAt ?? payment.updatedAt)}`;
     if (payment.status === "VERIFIED") return day(payment.reviewedAt ?? payment.updatedAt);
     const open = payment.status === "AWAITING_TRANSFER" || payment.status === "REJECTED";
     if (open && payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlan?.nextDueDate) return `Due ${day(payment.paymentPlan.nextDueDate)}`;
@@ -138,9 +141,11 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
   const heroText = hero ? describePayment(hero) : null;
 
   // A few rows shown, the rest folded (opened when a link asks for a payment that sits in the folded part).
+  // The band at the top already tells the hero's payment in full, so the list leaves it out instead of repeating it word for word (U29).
+  const listed = hero ? payments.filter((p) => p.id !== hero.id) : payments;
   const SHOWN = 5;
-  const first = payments.slice(0, SHOWN);
-  const rest = payments.slice(SHOWN);
+  const first = listed.slice(0, SHOWN);
+  const rest = listed.slice(SHOWN);
   const restHoldsTarget = Boolean(pay && rest.some((p) => p.id === pay));
 
   const row = (payment: Payment, i: number) => {
@@ -160,7 +165,13 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
               column a word wide (audit, 2026-11-29); now the status wraps instead. */}
           <div className="flex max-w-[45%] items-center justify-end gap-1.5 pt-0.5 text-right">
             {freeCycle(payment) ? null : tone ? <StatusDot tone={tone}>{STATUS_LABEL[payment.status]}</StatusDot> : <span className="text-small text-slate-500">{STATUS_LABEL[payment.status]}</span>}
-            {paid && <ChevronRight aria-hidden className="h-4 w-4 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-slate-300" />}
+            {/* A visible word, not a hidden "Receipt:" label that read as empty (U39): the row says where it goes. */}
+            {paid && (
+              <span className="inline-flex items-center gap-0.5 text-small text-slate-400 group-hover:text-slate-200">
+                Receipt
+                <ChevronRight aria-hidden className="h-4 w-4 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-slate-300" />
+              </span>
+            )}
           </div>
         </div>
         {payment.status === "REJECTED" && payment.rejectionReason && <p className="mt-1.5 text-small text-red-400">Reason: {payment.rejectionReason}</p>}
@@ -174,8 +185,6 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
             href={`/billing/receipt/${payment.id}`}
             className="group -mx-2 block rounded-control px-2 py-0.5 transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {/* Named by what it shows, with "Receipt" said first (a separate label left out the visible "Paid", axe). */}
-            <span className="sr-only">Receipt: </span>
             {body}
           </Link>
         ) : (
@@ -193,7 +202,8 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
           ) : paidBySomeoneElse.has(payment.id) ? (
             <p className="mt-1.5 text-small text-slate-500">The person who pays for your plan sends this one.</p>
           ) : (
-            <div className="flex justify-end">
+            <div className="flex items-center justify-end gap-2">
+              {payment.purpose === "CLASS_CREDITS" && payment.status === "AWAITING_TRANSFER" && !payment.submittedAt && <CancelOwnBillButton paymentId={payment.id} />}
               <HistoryPayButton
                 paymentId={payment.id}
                 rejected={payment.status === "REJECTED"}
@@ -238,6 +248,11 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
               {toPay ? (
                 <div key="pay" className="space-y-3 pb-1 pt-3">
                   {toPay.status === "REJECTED" && toPay.rejectionReason && <Callout tone="danger">Reason: {toPay.rejectionReason}</Callout>}
+                  {toPay.purpose === "CLASS_CREDITS" && toPay.status === "AWAITING_TRANSFER" && !toPay.submittedAt && (
+                    <div className="flex justify-end">
+                      <CancelOwnBillButton paymentId={toPay.id} />
+                    </div>
+                  )}
                   <HistoryPayButton
                     hero
                     paymentId={toPay.id}
@@ -261,8 +276,9 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
 
 
           {/* One list of rows, not a pile of boxes: the amount and its state first, what it was for and when quiet under it. */}
-          <section aria-label="All payments">
-            <h2 className="px-1 text-caption font-medium uppercase tracking-caps text-slate-500">All payments</h2>
+          {listed.length > 0 && (
+          <section aria-label={hero ? "Earlier payments" : "All payments"}>
+            <h2 className="px-1 text-caption font-medium uppercase tracking-caps text-slate-500">{hero ? "Earlier payments" : "All payments"}</h2>
             <ul className="mt-3 divide-y divide-slate-50/8 rounded-card bg-neu-base px-4 shadow-raised-low sm:px-5">
               {first.map(row)}
               {rest.length > 0 && (
@@ -277,6 +293,7 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
               )}
             </ul>
           </section>
+          )}
         </div>
       )}
     </div>

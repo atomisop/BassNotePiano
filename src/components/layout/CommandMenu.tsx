@@ -262,8 +262,8 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
           <CommandItem value="parent mode children kids progress pay" onSelect={() => go("/parent")}>
             Parent mode
           </CommandItem>
-          <CommandItem value="account settings" onSelect={() => go("/account")}>
-            Settings
+          <CommandItem value="account settings my account" onSelect={() => go("/account")}>
+            {isAdmin ? "My account" : "Settings"}
             {hint("/account")}
           </CommandItem>
         </CommandGroup>
@@ -332,9 +332,9 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               Studio overview
             {hint("/admin")}
             </CommandItem>
-            <CommandItem value="admin today classes teaching day" onSelect={() => go("/admin/today", "Today")}>
+            <CommandItem value="admin today classes teaching day" onSelect={() => go("/admin/schedule?view=TODAY", "Today")}>
               Today
-              {hint("/admin/today")}
+              {hint("/admin/schedule?view=TODAY")}
             </CommandItem>
             <CommandItem value="admin contacts class form people applicants" onSelect={() => go("/admin/users?filter=classform", "Class form")}>
               Contacts
@@ -359,33 +359,33 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               Support chat
               {hint("/admin/support")}
             </CommandItem>
-            <CommandItem value="admin messages write mail" onSelect={() => go("/admin/messages", "Messages")}>
+            <CommandItem value="admin messages write mail" onSelect={() => go("/admin/support?section=messages", "Messages")}>
               Messages
             </CommandItem>
-            <CommandItem value="admin announcements announce everyone news" onSelect={() => go("/admin/messages?tab=announcements", "Announcements")}>
+            <CommandItem value="admin announcements announce everyone news" onSelect={() => go("/admin/support?section=messages&tab=announcements", "Announcements")}>
               Announcements
             </CommandItem>
             <CommandItem value="admin accounts people users" onSelect={() => go("/admin/users", "Accounts")}>
               Accounts
             </CommandItem>
-            <CommandItem value="admin pricing prices discount percent off plan" onSelect={() => go("/admin/pricing", "Pricing and discounts")}>
+            <CommandItem value="admin pricing prices discount percent off plan" onSelect={() => go("/admin/payment-plans?section=prices", "Pricing and discounts")}>
               Pricing and discounts
             </CommandItem>
             <CommandItem value="admin credits grant adjust" onSelect={() => go("/admin/payments?tab=credits", "Grant or take credits")}>
               Grant or take credits
             </CommandItem>
-            <CommandItem value="admin settings owner switches" onSelect={() => go("/admin/settings", "Settings")}>
-              Settings
+            <CommandItem value="admin settings owner switches" onSelect={() => go("/admin/settings", "Studio settings")}>
+              Studio settings
             </CommandItem>
             {isOwner && (
               <>
-                <CommandItem value="admin activity log audit changes history" onSelect={() => go("/admin/activity", "Activity")}>
+                <CommandItem value="admin activity log audit changes history" onSelect={() => go("/admin/security?section=activity", "Activity")}>
                   Activity
                 </CommandItem>
                 <CommandItem value="admin system automatic tasks jobs security page views" onSelect={() => go("/admin/security", "System")}>
                   System
                 </CommandItem>
-                <CommandItem value="admin roadmaps scales chapters curriculum" onSelect={() => go("/admin/roadmaps", "Roadmaps")}>
+                <CommandItem value="admin roadmaps scales chapters curriculum" onSelect={() => go("/admin/lessons?section=roadmaps", "Roadmaps")}>
                   Roadmaps
                 </CommandItem>
               </>

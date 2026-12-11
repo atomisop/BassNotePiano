@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Map, Music2, Trophy, CalendarCheck, Users, Settings, Globe, ArrowUpRight, ShieldCheck, type AppIcon } from "@/components/ui/appIcons";
+import { Home, Map, Music2, Trophy, CalendarCheck, Users, Settings, Globe, ArrowUpRight, ShieldCheck, User, type AppIcon } from "@/components/ui/appIcons";
 import GenerateAIButton from "@/components/ui/button-33";
 import { SidebarSpotlight } from "@/components/layout/SidebarSpotlight";
 import type { SidebarCard } from "@/lib/sidebarCards";
@@ -97,7 +97,8 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                 isActive: (p: string) => student.some((i) => p === i.href || (i.match ?? []).some((m) => p.startsWith(m))),
                 flyout: { title: "Student view", pages: student.map((i) => ({ href: i.href, label: i.label })) },
               },
-              ...g.items,
+              // The owner's own account is "My account" with a person, so it never reads as a second Settings beside the studio's (T23).
+              ...g.items.map((i) => (i.href === "/account" ? { ...i, label: "My account", icon: User } : i)),
             ],
           };
         }),
@@ -222,7 +223,8 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
         </Link>
         <SidebarToggle />
       </div>
-      <SlidingPill rect={sel} tone={isAdmin ? "soft" : "solid"} />
+      {/* A quiet fill for the open page, the same for students and the admin: red is for the next thing to do, not for where you are (G8, G13). */}
+      <SlidingPill rect={sel} tone="soft" />
       {groups.map((group) => (
         <div key={group.title} className="sb-group relative z-10">
           <p className="sb-group-title px-2.5 pb-1.5 text-small font-medium text-slate-500">{group.title}</p>
@@ -260,10 +262,8 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                     aria-current={active ? "page" : undefined}
                     className={`sb-item group/sb press-soft relative flex h-10 items-center gap-3 rounded-xl px-3 text-small font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       active
-                        ? // Until the pill has been measured (the server's first paint) the open page carries its own orange fill, so its dark label is never alone on the dark ground.
-                          isAdmin
-                          ? `text-slate-50 ${sel ? "" : "bg-slate-50/10"}`
-                          : `text-signal-ink ${sel ? "" : "bg-signal"}`
+                        ? // Until the pill has been measured (the server's first paint) the open page carries its own quiet fill.
+                          `text-slate-50 ${sel ? "" : "bg-slate-50/10"}`
                         : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100"
                     }`}
                   >
@@ -280,7 +280,7 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                       <WaitingDot label={`${badge} waiting`} className="sb-badge sb-dot ml-auto" />
                     )}
                     {badge > 0 && !isAdmin && (
-                      <span className={`sb-badge ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-small font-bold ${active ? "bg-[rgb(var(--signal-ink))] text-[rgb(var(--signal))]" : "bg-slate-50 text-slate-950"}`}>
+                      <span className={`sb-badge ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-small font-bold bg-slate-50 text-slate-950`}>
                         {badge > 9 ? "9+" : badge}
                       </span>
                     )}

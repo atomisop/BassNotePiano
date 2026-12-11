@@ -12,7 +12,8 @@ import { needsYouRowSpec, type NeedsYouItem, type NeedsYouKind } from "@/lib/nee
 
 const ET = "America/New_York";
 const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
-const when = (d: Date) => d.toLocaleString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+// A class time names its zone once, like every other class time (D2).
+const when = (d: Date) => `${d.toLocaleString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
 const dateOnly = (d: Date) => d.toLocaleDateString("en-US", { timeZone: ET, month: "short", day: "numeric" });
 const who = (u: { name: string | null; email: string }) => u.name ?? u.email;
 
@@ -131,7 +132,7 @@ export async function getNeedsYouItems(kind: NeedsYouKind, opts: { isOwner: bool
         key: b.id,
         title: who(b.student),
         detail: when(b.scheduledAt),
-        href: `/admin/today?day=${etDayKey(b.scheduledAt)}`,
+        href: `/admin/schedule?view=TODAY&day=${etDayKey(b.scheduledAt)}`,
         action: { kind: "mark", id: b.id },
       }));
     }

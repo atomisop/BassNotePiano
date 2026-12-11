@@ -27,6 +27,8 @@ export interface ScaleCardGridProps {
   phoneHiddenFrom?: number;
   /** Where the scale pictures live, or null for plain cards. */
   artBase?: string | null;
+  /** The group's heading already says the cards' state ("Waiting for teacher"), so no card repeats it. */
+  groupState?: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ export interface ScaleCardGridProps {
  * - locked scales are gray and quieter all through, never green.
  * The section's one green button is "Continue" in the next-step card above, so card actions here stay quiet text.
  */
-export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFrom, artBase = null }: ScaleCardGridProps) {
+export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFrom, artBase = null, groupState = false }: ScaleCardGridProps) {
   return (
     <motion.ol
       variants={gridContainer}
@@ -48,7 +50,7 @@ export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFr
       {roadmap.map((scale, index) => {
         const locked = !scale.canAccess;
         const isCurrent = scale.scaleGroup.slug === currentSlug;
-        const state = scaleState(scale, isCurrent);
+        const state = groupState ? null : scaleState(scale, isCurrent);
         // A closed scale's state word already says what it is waiting for; only a missing plan gets a line of its own.
         // The current scale's card adds no second "Continue": the band above already carries it (audit S10). The whole card still opens it.
         const cta = isCurrent ? null : locked ? (scale.lockedBecause === "not-yet-approved" ? null : ctaLabel(scale)) : ctaLabel(scale);
@@ -67,17 +69,17 @@ export function ScaleCardGrid({ roadmap, currentSlug, onCardClick, phoneHiddenFr
               )}
             >
               {artBase && <ScaleArt src={`${artBase}/${scale.scaleGroup.slug}.jpg`} locked={locked} />}
-              {/* When the card is too narrow for both on one line (four columns beside the notices column), the state drops under the
-                  scale number instead of being cut off. */}
-              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                <p className="whitespace-nowrap pt-0.5 text-caption font-medium uppercase tracking-caps text-slate-500">{scale.scaleGroup.code}</p>
-                {state && <ScaleStateLabel state={state} className="whitespace-nowrap" />}
+              {/* The state sits in a fixed one-line slot beside the scale number, so every card's title starts at the same height (G14). */}
+              <div className="flex min-h-6 flex-nowrap items-start justify-between gap-x-3">
+                <p className="min-w-0 truncate pt-0.5 text-caption font-medium uppercase tracking-caps text-slate-500">{scale.scaleGroup.code}</p>
+                {state && <ScaleStateLabel state={state} className="shrink-0 whitespace-nowrap" />}
               </div>
 
               <h3 className={cn("mt-1 text-title font-semibold text-balance", locked ? "text-slate-400" : "text-slate-50")}>
                 {scale.scaleGroup.title}
               </h3>
-              {scale.scaleGroup.kinitName && <p className={cn("mt-0.5 text-small", locked ? "text-slate-500" : "text-slate-400")}>{scale.scaleGroup.kinitName}</p>}
+              {/* No subtitle that only repeats the title ("Bati Major / Bati Major", G15). */}
+              {scale.scaleGroup.kinitName && scale.scaleGroup.kinitName !== scale.scaleGroup.title && <p className={cn("mt-0.5 text-small", locked ? "text-slate-500" : "text-slate-400")}>{scale.scaleGroup.kinitName}</p>}
 
               <div className="flex-1" />
 

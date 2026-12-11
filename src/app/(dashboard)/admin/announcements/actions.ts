@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
@@ -18,15 +19,16 @@ async function requireAdminId(): Promise<string> {
   return session.user.id;
 }
 
-export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean) {
+export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean, lastDay?: string | null) {
   try {
     const adminId = await requireAdminId();
-    await createAnnouncement(adminId, title, body, sendEmail);
+    await createAnnouncement(adminId, title, body, sendEmail, typeof lastDay === "string" ? lastDay : null);
     await logAudit({ actorId: adminId, action: "announcement.create", targetType: "Announcement", targetId: "new", detail: `${title}${sendEmail ? " (also emailed)" : ""}` }).catch(() => undefined);
-    revalidatePath("/admin/announcements");
+    revalidatePath("/admin/messages");
+    revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "createAnnouncementAction", "Something went wrong.") };
   }
 }
 
@@ -35,10 +37,11 @@ export async function setAnnouncementActiveAction(id: string, active: boolean) {
     const adminId = await requireAdminId();
     await setAnnouncementActive(id, active);
     await logAudit({ actorId: adminId, action: "announcement.active", targetType: "Announcement", targetId: id, detail: active ? "Turned on" : "Turned off" }).catch(() => undefined);
-    revalidatePath("/admin/announcements");
+    revalidatePath("/admin/messages");
+    revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "setAnnouncementActiveAction", "Something went wrong.") };
   }
 }
 
@@ -47,22 +50,23 @@ export async function deleteAnnouncementAction(id: string) {
     const adminId = await requireAdminId();
     await deleteAnnouncement(id);
     await logAudit({ actorId: adminId, action: "announcement.delete", targetType: "Announcement", targetId: id, detail: "Deleted" }).catch(() => undefined);
-    revalidatePath("/admin/announcements");
+    revalidatePath("/admin/messages");
+    revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "deleteAnnouncementAction", "Something went wrong.") };
   }
 }
 
-export async function updateAnnouncementAction(id: string, title: string, body: string) {
+export async function updateAnnouncementAction(id: string, title: string, body: string, lastDay?: string | null) {
   try {
     const adminId = await requireAdminId();
-    await updateAnnouncement(id, title, body);
+    await updateAnnouncement(id, title, body, typeof lastDay === "string" ? lastDay : lastDay === null ? "" : undefined);
     await logAudit({ actorId: adminId, action: "announcement.edit", targetType: "Announcement", targetId: id, detail: `Announcement edited: "${title.trim().slice(0, 120)}"` }).catch(() => undefined);
     revalidatePath("/admin/messages");
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "updateAnnouncementAction", "Something went wrong.") };
   }
 }

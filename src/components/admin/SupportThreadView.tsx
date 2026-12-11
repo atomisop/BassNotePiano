@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CANNED_REPLIES } from "@/lib/cannedReplies";
+import { CANNED_REPLIES, PROSPECT_REPLIES } from "@/lib/cannedReplies";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { SupportMessageSender } from "@prisma/client";
@@ -25,6 +25,8 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { toast } from "@/components/ui/Toaster";
 import { ArrowRight, ChevronRight } from "@/components/ui/appIcons";
 import { SupportAccountPanel } from "@/components/admin/SupportAccountPanel";
+import { SupportProspectPanel } from "@/components/admin/SupportProspectPanel";
+import type { SupportProspect } from "@/lib/supportProspect";
 import { nextOpenSupportThreadAction } from "@/app/(dashboard)/admin/inplace-actions";
 
 const THREAD_POLL_MS = 2_500;
@@ -78,9 +80,11 @@ export interface SupportThreadViewProps {
   currentAdminId: string;
   /** The list this conversation was opened from, so Back returns to the same tab and filter. */
   backHref: string;
+  /** For a thread with no account on it: who the sender is in People (an account with their address, or the entry that holds it). */
+  prospect?: SupportProspect | null;
 }
 
-export function SupportThreadView({ initial, admins, currentAdminId, backHref }: SupportThreadViewProps) {
+export function SupportThreadView({ initial, admins, currentAdminId, backHref, prospect = null }: SupportThreadViewProps) {
   const router = useRouter();
   const [detail, setDetail] = useState(initial);
   const [reply, setReply] = useState("");
@@ -97,6 +101,12 @@ export function SupportThreadView({ initial, admins, currentAdminId, backHref }:
 
   const { thread } = detail;
   const isEmail = thread.source === "EMAIL";
+  // The account beside the chat: the thread's own, or an account that has the sender's address (an email thread is not always linked).
+  const accountId = thread.user?.id ?? (prospect?.kind === "account" ? prospect.userId : null);
+  const newcomer = !accountId && prospect?.kind === "none" ? prospect : null;
+  // Someone with no account cannot open Home or Lessons, so they get the replies written for a newcomer (T20).
+  const replies = newcomer ? PROSPECT_REPLIES : CANNED_REPLIES;
+  const hasSide = Boolean(accountId || newcomer);
   const open = detail.status === "OPEN";
 
   const poll = usePoll(
@@ -202,7 +212,7 @@ export function SupportThreadView({ initial, admins, currentAdminId, backHref }:
       <PageBack href={backHref} />
 
       {/* The chat, and beside it (below it on a phone) the account it belongs to, so its problem is fixed without leaving. */}
-      <div className={thread.user ? "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" : "min-w-0"}>
+      <div className={hasSide ? "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" : "min-w-0"}>
       {/* Tall enough to use the screen, short enough that the reply box ends above the floating dock. */}
       <div className="glass-surface flex h-[calc(100dvh-21rem)] min-h-[360px] min-w-0 flex-col overflow-hidden lg:h-[calc(100dvh-19rem)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-50/8 px-4 py-3">
@@ -350,7 +360,7 @@ export function SupportThreadView({ initial, admins, currentAdminId, backHref }:
         )}
 
         <div className="flex gap-1.5 overflow-x-auto border-t border-slate-50/8 px-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Saved replies">
-          {CANNED_REPLIES.map((c) => (
+          {replies.map((c) => (
             <button
               key={c.label}
               type="button"
@@ -401,7 +411,8 @@ export function SupportThreadView({ initial, admins, currentAdminId, backHref }:
           </button>
         </form>
       </div>
-      {thread.user && <SupportAccountPanel userId={thread.user.id} />}
+      {accountId && <SupportAccountPanel userId={accountId} />}
+      {newcomer && <SupportProspectPanel threadId={thread.id} prospect={newcomer} />}
       </div>
     </div>
   );

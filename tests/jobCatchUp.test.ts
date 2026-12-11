@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATCH_UP_SLOTS, dueCatchUps, latestSlotTime } from "@/lib/jobCatchUp";
+import { CATCH_UP_SLOTS, dueCatchUps, latestSlotTime, nextCatchUpCheck } from "@/lib/jobCatchUp";
 
 const d = (iso: string) => new Date(iso);
 const credit = CATCH_UP_SLOTS[0]; // 09:00 UTC
@@ -57,5 +57,25 @@ describe("dueCatchUps", () => {
     expect(first).toHaveLength(3);
     const second = dueCatchUps(d("2026-10-28T19:10:00Z"), lastOk("2026-10-28T19:00:05Z", "2026-10-28T19:00:20Z", "2026-10-28T19:00:30Z"));
     expect(second).toEqual([]);
+  });
+});
+
+describe("nextCatchUpCheck", () => {
+  const allDone = (at: Date) => Object.fromEntries(CATCH_UP_SLOTS.map((s) => [s.name, at]));
+
+  it("is null while something is due", () => {
+    const now = new Date("2026-12-11T10:00:00Z");
+    expect(nextCatchUpCheck(now, {})).toBeNull();
+  });
+
+  it("when everything ran today, is tomorrow's first slot plus the grace", () => {
+    const now = new Date("2026-12-11T14:00:00Z");
+    expect(nextCatchUpCheck(now, allDone(new Date("2026-12-11T13:30:00Z")))?.toISOString()).toBe("2026-12-12T09:20:00.000Z");
+  });
+
+  it("a slot still inside its grace is checked again when the grace ends", () => {
+    const now = new Date("2026-12-11T09:05:00Z");
+    const lastOk = allDone(new Date("2026-12-10T13:30:00Z"));
+    expect(nextCatchUpCheck(now, lastOk)?.toISOString()).toBe("2026-12-11T09:20:00.000Z");
   });
 });

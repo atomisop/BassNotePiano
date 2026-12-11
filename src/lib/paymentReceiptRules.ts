@@ -38,6 +38,10 @@ export interface Receipt {
   title: string;
   amountLabel: string;
   paidOn: string;
+  /** The line under the amount: "Paid November 12, 2026", or "Covered on November 12, 2026" for a $0 covered bill (U39). */
+  dateLine: string;
+  /** The total row's name: "Total paid", or "Total" when nothing was paid. */
+  totalLabel: string;
   /** The single line item: what was bought. */
   item: string;
   rows: { label: string; value: string }[];
@@ -113,6 +117,8 @@ export function buildReceipt(f: ReceiptFacts): Receipt {
     title: "Receipt",
     amountLabel: covered ? "Covered" : usd(f.amountCents),
     paidOn: longDate(f.paidAt),
+    dateLine: covered ? `Covered on ${longDate(f.paidAt)}` : `Paid ${longDate(f.paidAt)}`,
+    totalLabel: covered ? "Total" : "Total paid",
     item: receiptItem(f),
     rows,
   };

@@ -553,6 +553,8 @@ model Announcement {
   admin     User     @relation("AnnouncementAuthor", fields: [createdBy], references: [id], onDelete: Cascade)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  // When it stops showing (the start of the Eastern day after the last day chosen); null shows it until it is turned off.
+  endsAt    DateTime?
 
   dismissals AnnouncementDismissal[]
 
@@ -1346,6 +1348,7 @@ model AssistantEscalation {
   @@index([identifier, createdAt])
   @@index([source, status, createdAt])
   @@index([assignedToId])
+  @@index([userId])
 }
 
 enum SupportThreadSource {
@@ -1384,6 +1387,7 @@ model SupportMessage {
   createdAt      DateTime             @default(now())
 
   @@index([escalationId, createdAt])
+  @@index([identifier])
 }
 
 // ---------------------------------------------------------------------------
@@ -1649,6 +1653,9 @@ model ZellePayment {
   reviewedAt  DateTime? // staff/automation made a decision
   refundedAt  DateTime?
   refundNote  String?
+  // What the refund really took back, so Undo refund returns exactly that: { "<userId>": { "taken": <stored half-classes>, "expiresAt": <ISO or null> } }.
+  // Null on refunds made before this was recorded (Undo refund then returns no credits and says so).
+  refundCreditsTaken Json?
 
   reviewedById    String?
   reviewedBy      User?   @relation("PaymentReviewer", fields: [reviewedById], references: [id])
@@ -1830,6 +1837,7 @@ model ClassBooking {
   @@index([reservedByPlanId])
   // Classes by status and time: classes to mark, today's classes and the next 7 days, on every admin page (2026-10-31 speed pass).
   @@index([status, scheduledAt])
+  @@index([discordChannelId])
 }
 
 // Audit trail for every manual admin change to a student's classCredits
@@ -1880,6 +1888,7 @@ model JobRun {
   note  String?
 
   @@index([name, ranAt])
+  @@index([ranAt])
 }
 
 // Who did what for the actions that change money, access or roles.
@@ -1894,6 +1903,7 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+  @@index([targetId])
 }
 
 // Owner switches that are not tied to one alert, e.g. automatic approvals.

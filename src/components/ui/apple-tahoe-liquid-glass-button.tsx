@@ -49,7 +49,7 @@ export interface LiquidGlassOptions {
   mode?: LiquidGlassMode;
   /**
    * Opt in to press/drag spring physics and the pointer-tracked glow
-   * (hover highlight, click grow, drag squish). Off by default — plain
+   * (hover highlight, click grow, drag squish). Off by default, plain
    * surfaces stay inert; enable for buttons and controls.
    */
   interactive?: boolean;
@@ -115,6 +115,21 @@ const glassButtonVariants = cva(
 // Environment
 // --------------------------------------------------------------------------
 
+// Every glass piece mounted in one commit is measured in one pass before paint: all the reads, then all the writes. Measuring each
+// piece on its own forced a fresh layout per piece (a write from one piece invalidated the next one's read), part of the load freeze.
+type MeasureJob = { read: () => { w: number; h: number; radius: number } | null; apply: (size: { w: number; h: number; radius: number } | null) => void };
+let measureQueue: MeasureJob[] = [];
+function batchMeasure(read: MeasureJob["read"], apply: MeasureJob["apply"]): void {
+  measureQueue.push({ read, apply });
+  if (measureQueue.length > 1) return;
+  queueMicrotask(() => {
+    const jobs = measureQueue;
+    measureQueue = [];
+    const sizes = jobs.map((job) => job.read());
+    jobs.forEach((job, i) => job.apply(sizes[i]));
+  });
+}
+
 const useIsoLayoutEffect =
   typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
@@ -122,7 +137,7 @@ let detectedEngine: GlassEngine | null = null;
 
 /** Chromium renders SVG filters in backdrop-filter; the others frost.
  * Chrome's UA contains "Safari/", so Safari is detected by NOT having any
- * Chromium token — never by the presence of "Safari" alone. */
+ * Chromium token, never by the presence of "Safari" alone. */
 export function detectEngine(): GlassEngine {
   if (detectedEngine) return detectedEngine;
   if (typeof navigator === "undefined") return "webkit";
@@ -160,7 +175,7 @@ function detectMode(): "refract" | "frost" {
 }
 
 // --------------------------------------------------------------------------
-// Springs — verbatim port of core/spring.ts
+// Springs, verbatim port of core/spring.ts
 // --------------------------------------------------------------------------
 
 interface SpringOptions {
@@ -265,7 +280,7 @@ function resolveMotion(motion: GlassMotion | undefined): GlassMotion {
 }
 
 // --------------------------------------------------------------------------
-// Material presets — core/materials.ts
+// Material presets, core/materials.ts
 // --------------------------------------------------------------------------
 
 const MATERIALS = {
@@ -275,7 +290,7 @@ const MATERIALS = {
   },
   regular: {
     // Tuned down from the reference (7.33 / 23 / 21.8): same construction,
-    // less milk — content stays readable through the frost.
+    // less milk, content stays readable through the frost.
     blur: 4.5,
     light: { fillSigma: 15, fillOpacity: 0.34, tone: [0.36, 0.67, -0.1113, 1.1031] as const },
     dark: { fillSigma: 14, fillOpacity: 0.65, tone: [0.105, 0.83, -0.2091, 1.0648] as const },
@@ -283,7 +298,7 @@ const MATERIALS = {
 } as const;
 
 // --------------------------------------------------------------------------
-// Tone tables — dom/material-graph.ts (nested adds the in-glass light
+// Tone tables, dom/material-graph.ts (nested adds the in-glass light
 // response: a dark clear glass inside another glass reads differently)
 // --------------------------------------------------------------------------
 
@@ -328,7 +343,7 @@ function tintChannels(tint: string | undefined): [number, number, number] | unde
 }
 
 // --------------------------------------------------------------------------
-// Lissé squircle outline — exact port of @lisse/core 0.7.2's corner
+// Lissé squircle outline, exact port of @lisse/core 0.7.2's corner
 // construction (path.js Y() + buildSquircle TR segment), tessellated like
 // core/shape.ts:51-71 so the maps and the clip share one outline.
 // --------------------------------------------------------------------------
@@ -524,7 +539,7 @@ function outlineField(
     }
     // Nearest point ON each polyline segment (the WGSL shape() approach:
     // segment.xy + edge * sat(dot(p-s, edge)/dot(edge,edge))), not to the
-    // sample points — point-to-point overestimates where the curve runs
+    // sample points, point-to-point overestimates where the curve runs
     // parallel to an edge and rotates the normal along with it.
     let best2 = Infinity, bx = 0, by = 0, bnx = 0, bny = 0;
     const n = run.length / 4;
@@ -568,7 +583,7 @@ function resolveRadius(value: string, w: number, h: number): number {
 }
 
 // --------------------------------------------------------------------------
-// Map planes — canvas port of gpu/maps.wgsl over the squircle outline
+// Map planes, canvas port of gpu/maps.wgsl over the squircle outline
 // --------------------------------------------------------------------------
 
 const sat = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -696,7 +711,7 @@ function renderCanvases(
 }
 
 // --------------------------------------------------------------------------
-// Capsule 3-slice baking — dom/map-image.ts:13-17. Beyond two heights, a
+// Capsule 3-slice baking, dom/map-image.ts:13-17. Beyond two heights, a
 // capsule's ends don't depend on its width: bake once at 3×height and slice
 // the caps, stretching only the uniform middle.
 // --------------------------------------------------------------------------
@@ -813,7 +828,7 @@ function capsuleBake(h: number, radius: number, o: PlaneOptions): MapCanvases {
 }
 
 // --------------------------------------------------------------------------
-// Shared filter host — scene-level composition, lite: identical geometry +
+// Shared filter host, scene-level composition, lite: identical geometry +
 // params share ONE <filter> in a single document-level defs host, so a
 // toolbar of identical buttons costs one filter and one set of maps.
 // --------------------------------------------------------------------------
@@ -928,7 +943,7 @@ function filterMarkup(opts: {
 }
 
 // --------------------------------------------------------------------------
-// Interaction — dom/interaction.ts port
+// Interaction, dom/interaction.ts port
 // --------------------------------------------------------------------------
 
 const claimed = new WeakSet<Event>();
@@ -1259,13 +1274,22 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
       );
     };
 
-    const measure = () => {
-      raf = 0;
+    // Reading (offsetWidth, computed style) and writing (a shared SVG filter into the page) are split so the pieces on a screen are
+    // measured together: every read first, then every write, instead of one forced layout per piece (see batchMeasure).
+    const read = () => {
       const w = Math.round(lens.offsetWidth);
       const h = Math.round(lens.offsetHeight);
-      if (w < 2 || h < 2) return;
+      if (w < 2 || h < 2) return null;
+      return { w, h, radius: Math.round(resolveRadius(getComputedStyle(lens).borderTopLeftRadius, w, h)) };
+    };
+    const measure = () => {
+      raf = 0;
+      apply(read());
+    };
+    const apply = (size: { w: number; h: number; radius: number } | null) => {
+      if (disposed || !size) return;
+      const { w, h, radius } = size;
       setElementSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
-      const radius = Math.round(resolveRadius(getComputedStyle(lens).borderTopLeftRadius, w, h));
       const prev = mapRef.current;
       if (
         fluidRef.current?.fluid &&
@@ -1301,7 +1325,7 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
     const observer = new ResizeObserver(() => {
       if (!raf) raf = requestAnimationFrame(measure);
     });
-    measure();
+    batchMeasure(read, apply);
     observer.observe(lens);
     return () => {
       disposed = true;
@@ -1413,7 +1437,7 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
           ) : null}
         </>
       ) : null}
-      {/* Pointer glow — styles.css: --lg-glow drives position and strength. */}
+      {/* Pointer glow, styles.css: --lg-glow drives position and strength. */}
       {interactive ? (
         <span
           aria-hidden
@@ -1452,7 +1476,7 @@ function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
 }
 
 // --------------------------------------------------------------------------
-// asChild — a minimal in-file replacement for Radix's Slot. The single child
+// asChild, a minimal in-file replacement for Radix's Slot. The single child
 // element becomes the glass surface: our props are merged onto it (handlers
 // composed, className/style/refs combined) and the glass layers are injected
 // as its first children.

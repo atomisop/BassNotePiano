@@ -89,7 +89,10 @@ export function UserList({
   return (
     <div>
       <AdminListSearch value={query} onChange={handleSearchChange} placeholder="Search a name or email" shown={rows.length} total={rows.length} />
-      <NotifyToggle on={notify} onChange={setNotify} label="Notify students when I release a scale" className="mb-4 mt-3 px-1" />
+      {/* The switch belongs to the one action it changes, releasing a scale, so it shows only when someone is ready for one (T34). */}
+      {rows.some((r) => r.readyScale) && (
+        <NotifyToggle on={notify} onChange={setNotify} label="Notify students when I release a scale" className="mb-4 mt-3 px-1" />
+      )}
 
       {error && <p className="mb-3 text-small text-red-400">{error}</p>}
 
@@ -149,7 +152,7 @@ export function UserList({
                 className={`tap flex min-w-0 flex-1 items-center gap-3 py-3 ${peekId === row.id ? "text-signal-fg" : ""}`}
               >
                 {/* Name first and bright, every other fact in one quiet line under it (a role is a word there, not a badge). The one
-                    figure that matters, this week's practice, sits on the right, amber when it is a problem. */}
+                    figure that matters, this week's practice, sits on the right, yellow when it is a problem. */}
                 <div className="min-w-0 flex-1">
                   <p className={`truncate text-body font-semibold ${peekId === row.id ? "text-signal-fg" : "text-slate-50"}`}>{row.name ?? row.email}</p>
                   <Meta

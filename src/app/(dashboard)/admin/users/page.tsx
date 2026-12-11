@@ -59,7 +59,10 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
   };
   const doneByUser = await getDoneLast7ByUser(users.filter((u) => expectedToPractice(u.id)).map((u) => u.id));
 
+  // Students only, by name (T34): the admins are listed under Staff, and a list in no stated order was hard to scan.
   const rows: UserListRow[] = users
+    .filter((u) => u.role !== "ADMIN")
+    .sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email, "en", { sensitivity: "base" }))
     .map((u) => {
       const p = progressById.get(u.id);
       const ready = p && p.hasCurriculumAccess && p.accessKind !== "ADMIN" && p.nextApproval.state === "READY" ? p.nextApproval.nextSlug : null;
@@ -124,7 +127,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
                         ? `complimentary account${rows.length === 1 ? "" : "s"}`
                         : `account${rows.length === 1 ? "" : "s"}`
           }
-          meta={[query.trim() ? `Matching "${query.trim()}"` : null, everyone && noAccount.length > 0 ? `${noAccount.length} not signed up yet` : null].filter(Boolean).join(" · ") || undefined}
+          meta={[query.trim() ? `Matching "${query.trim()}"` : null, !contactsOnly && rows.length > 1 ? "By name" : null, everyone && noAccount.length > 0 ? `${noAccount.length} not signed up yet` : null].filter(Boolean).join(" · ") || undefined}
         />
         {isOwner && (
           <a href="/api/admin/export?type=people" className={buttonVariants({ variant: "ghost", size: "sm" })}>

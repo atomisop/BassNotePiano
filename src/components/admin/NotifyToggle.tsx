@@ -8,7 +8,8 @@ const EVENT = "bnp-notify-student";
 
 /**
  * The "Notify student" choice for one place where the studio changes something (credits, a class, a plan, a payment...). Off by default:
- * a change is not announced only because it was made. Each place remembers its last choice on this device. The value goes to the action,
+ * a change is not announced only because it was made. Places that cancel or move several students' classes at once (Close a day,
+ * Cancel all upcoming, Move everyone with it) and payment results pass `defaultOn`. Each place remembers its last choice on this device. The value goes to the action,
  * which runs quietly when it is false (src/lib/notifyScope.ts).
  */
 export function useNotifyStudent(place: string, defaultOn = false): [boolean, (on: boolean) => void] {
@@ -54,4 +55,12 @@ export function NotifyToggle({ on, onChange, label = "Notify student", className
       </label>
     </div>
   );
+}
+
+/**
+ * Inside a dialog opened from a page that already has the switch for its place (the student page's "Notify ... when I change something"):
+ * one quiet line saying what that switch will do, instead of a second switch to keep in step (G21).
+ */
+export function NotifyNote({ on, className = "" }: { on: boolean; className?: string }) {
+  return <p className={`text-small text-slate-400 ${className}`}>{on ? "They will be told, as the switch on their page says." : "Done quietly: the switch on their page is off."}</p>;
 }

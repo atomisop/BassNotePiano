@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { withStudentNotice } from "@/lib/notifyScope";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -159,7 +160,7 @@ export async function lateSettlementPreviewAction(planId: string): Promise<{ ok:
   try {
     return { ok: true, preview: await getLateSettlementPreview(planId) };
   } catch (err) {
-    return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Try again.", fix: await resolvePlanFix(err) };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "lateSettlementPreviewAction", "Something went wrong. Try again."), fix: await resolvePlanFix(err) };
   }
 }
 
@@ -179,7 +180,7 @@ export async function settleLatePaymentAction(planId: string, input: LateSettlem
           const done = await settleLatePayment(planId, admin.id, input);
           return { ok: true, error: null, newDueDate: done.newDueDate.toISOString() };
         } catch (err) {
-          return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Check the plan before trying again.", fix: await resolvePlanFix(err) };
+          return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "settleLatePaymentAction", "Something went wrong. Check the plan before trying again."), fix: await resolvePlanFix(err) };
         }
       },
       { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Already working on it." } as { ok: boolean; error: string | null; newDueDate?: string; fix?: PlanFix | null } },
@@ -196,7 +197,7 @@ export async function planBuilderContextAction(userId: string): Promise<{ ok: tr
   try {
     return { ok: true, context: await getPlanBuilderContext(userId) };
   } catch (err) {
-    return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Try again.", fix: await resolvePlanFix(err) };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderContextAction", "Something went wrong. Try again."), fix: await resolvePlanFix(err) };
   }
 }
 
@@ -207,7 +208,7 @@ export async function planBuilderPreviewAction(input: PlanBuilderInput): Promise
   try {
     return { ok: true, preview: await previewPlanBuilder(input) };
   } catch (err) {
-    return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Try again." };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderPreviewAction", "Something went wrong. Try again.") };
   }
 }
 
@@ -225,7 +226,7 @@ export async function planBuilderApplyAction(input: PlanBuilderInput, key?: stri
           const done = await applyPlanBuilder(admin.id, input);
           return { ok: true, error: null as string | null, result: done as PlanBuilderResult | undefined };
         } catch (err) {
-          return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Check the plan before trying again.", result: undefined as PlanBuilderResult | undefined };
+          return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderApplyAction", "Something went wrong. Check the plan before trying again."), result: undefined as PlanBuilderResult | undefined };
         }
       },
       { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Already working on it." as string | null, result: undefined as PlanBuilderResult | undefined } },
@@ -242,7 +243,7 @@ export async function planSetupContextAction(userId: string): Promise<{ ok: true
   try {
     return { ok: true, context: await getPlanSetupContext(String(userId)) };
   } catch (err) {
-    return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Try again." };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupContextAction", "Something went wrong. Try again.") };
   }
 }
 
@@ -253,7 +254,7 @@ export async function planSetupPreviewAction(input: PlanSetupInput): Promise<{ o
   try {
     return { ok: true, preview: await previewPlanSetup(cleanSetupInput(input)) };
   } catch (err) {
-    return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Try again." };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupPreviewAction", "Something went wrong. Try again.") };
   }
 }
 
@@ -272,7 +273,7 @@ export async function planSetupApplyAction(input: PlanSetupInput, key?: string, 
           const done = await applyPlanSetup(admin.id, clean);
           return { ok: true, error: null as string | null, result: done as PlanSetupResult | undefined };
         } catch (err) {
-          return { ok: false, error: err instanceof PaymentPlanError ? err.message : "Something went wrong. Check the plan before trying again.", result: undefined as PlanSetupResult | undefined };
+          return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupApplyAction", "Something went wrong. Check the plan before trying again."), result: undefined as PlanSetupResult | undefined };
         }
       },
       { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Already working on it." as string | null, result: undefined as PlanSetupResult | undefined } },

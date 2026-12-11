@@ -10,6 +10,7 @@ import { LiquidNavbar, NimbusIcons, type LiquidNavItem, type NimbusFx } from "@/
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { NAV_BEND, NAV_SELECTOR } from "@/lib/navSelector";
 import { themeMode } from "@/lib/themes";
+import { ADMIN_HUBS, isAdminPath, locateAdminPage } from "@/lib/adminNav";
 
 /** Each tab's icon and the little scene it plays when tapped (the liquid navbar's own icons and scenes, 2026-11-29). */
 const DOCK_ICONS: Record<string, { icon: React.ReactNode; fx: NimbusFx }> = {
@@ -19,6 +20,13 @@ const DOCK_ICONS: Record<string, { icon: React.ReactNode; fx: NimbusFx }> = {
   friends: { icon: NimbusIcons.friends, fx: "wave" },
   admin: { icon: NimbusIcons.shield, fx: "pop" },
   settings: { icon: NimbusIcons.gear, fx: "spin" },
+  // The six admin sections, on an admin page (one menu on a phone, not a student dock plus an admin bar).
+  "hub-overview": { icon: NimbusIcons.grid, fx: "pop" },
+  "hub-billing": { icon: NimbusIcons.card, fx: "pop" },
+  "hub-people": { icon: NimbusIcons.friends, fx: "wave" },
+  "hub-classes": { icon: NimbusIcons.calendar, fx: "drop" },
+  "hub-inbox": { icon: NimbusIcons.inbox, fx: "pop" },
+  "hub-setup": { icon: NimbusIcons.gear, fx: "spin" },
 };
 
 export interface AppDockProps {
@@ -53,6 +61,10 @@ const NAV_ITEMS = [
   { href: "/account", label: "Settings", icon: "settings", dataTour: "nav-settings" },
 ] as const;
 const ADMIN_NAV_ITEMS = NAV_ITEMS.map((item) => (item.href === "/friends" ? { href: "/admin", label: "Admin", icon: "admin" } : item));
+// On an admin page the dock IS the admin menu: the six sections from `lib/adminNav.ts`, each opening its first page. Home is the profile
+// menu's first row there.
+const ADMIN_HUB_ITEMS = ADMIN_HUBS.map((hub) => ({ href: hub.pages[0].href, label: hub.label, icon: `hub-${hub.id}` }));
+type DockItem = { href: string; label: string; icon: string; dataTour?: string };
 
 /**
  * The phone's bottom navigation: the liquid glass navbar ("Waterline", `components/ui/liquid-glass-navbar.tsx`), an exact copy of its
@@ -65,8 +77,9 @@ const ADMIN_NAV_ITEMS = NAV_ITEMS.map((item) => (item.href === "/friends" ? { hr
  * scroll reset after the keyboard closes.
  */
 export function AppDock({ isAdmin = false }: AppDockProps) {
-  const items = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
   const pathname = usePathname();
+  const adminMode = isAdmin && isAdminPath(pathname);
+  const items: readonly DockItem[] = adminMode ? ADMIN_HUB_ITEMS : isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { resolvedTheme } = useTheme();
@@ -113,13 +126,16 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
 
   function isActive(item: { href: string }) {
     const at = pendingHref ?? pathname;
-    // Each page lights the tab it belongs to (audit G19: on Plans, receipts and Practice the dock said Home). A scale's page and Practice
-    // are the Roadmap's; the leaderboard is Friends'; billing, the profile, mail and parent mode live under Settings.
+    // Admin sections: the section the address belongs to (a student's page is People's, Today is Classes').
+    if (adminMode) return (locateAdminPage(at)?.hub.pages[0].href ?? "/admin") === item.href;
+    // Each page lights the tab it really belongs to, or none (U-nav1): a scale's page is the Roadmap's, the leaderboard is Friends',
+    // the profile and About are Settings'. Practice, Streak, billing, Mail and Parent mode have no tab of their own, so no tab is lit
+    // there (a wrong tab said "you are in Settings" on a bill).
     const under = (prefixes: string[]) => prefixes.some((p) => at === p || at.startsWith(`${p}/`));
     if (at === item.href) return true;
-    if (item.href === "/roadmap") return under(["/scales", "/practice", "/streak"]);
-    if (item.href === "/friends") return under(["/leaderboard", "/messages"]);
-    if (item.href === "/account") return under(["/billing", "/profile", "/mail", "/parent", "/about", "/support"]);
+    if (item.href === "/roadmap") return under(["/scales"]);
+    if (item.href === "/friends") return under(["/leaderboard"]);
+    if (item.href === "/account") return under(["/profile", "/about", "/support"]);
     if (item.href === "/admin") return at.startsWith("/admin/");
     return false;
   }
@@ -133,7 +149,8 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
       href: item.href,
       icon: look.icon,
       fx: look.fx,
-      attrs: { "data-prerender": "", "data-tour": "dataTour" in item ? item.dataTour : undefined },
+      // Admin pages are never prerendered (opening some of them marks things read).
+      attrs: adminMode ? undefined : { "data-prerender": "", "data-tour": item.dataTour },
       // The current tab again means "take me to the top" (it would only reload the same page).
       onSelect: current
         ? (e) => {
@@ -163,11 +180,12 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
         <LiquidNavbar
           className="dock-nimbus"
           items={navItems}
-          active={active === -1 ? undefined : active}
+          // -1 lights no tab (a page with no tab of its own).
+          active={active}
           defaultActive={Math.max(active, 0)}
           tone={themeMode(resolvedTheme) === "dark" ? "dark" : "light"}
           linkComponent={Link}
-          ariaLabel="Tabs"
+          ariaLabel={adminMode ? "Admin sections" : "Tabs"}
           selector={NAV_SELECTOR}
           bend={NAV_BEND}
         />

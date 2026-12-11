@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { getServerAuthSession } from "@/lib/auth";
 import { getSupportChat, sendSupportChatMessage, markSupportChatRead, type SupportChat } from "@/lib/messagesSupport";
 import { AssistantEscalationError } from "@/lib/support";
@@ -20,7 +21,7 @@ export async function sendSupportChatMessageAction(body: string) {
     await sendSupportChatMessage(await requireUserId(), body);
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AssistantEscalationError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AssistantEscalationError, "sendSupportChatMessageAction", "Something went wrong.") };
   }
 }
 

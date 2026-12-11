@@ -14,11 +14,11 @@ import { StatusDot } from "@/components/ui/StatusDot";
 
 type TabId = "progress" | "practice" | "classes" | "plan";
 
-const DOT: Record<"done" | "partial" | "missed", string> = { done: "bg-emerald-400", partial: "bg-amber-400/70", missed: "bg-slate-700" };
+const DOT: Record<"done" | "partial" | "missed", string> = { done: "bg-emerald-400", partial: "bg-yellow-400/70", missed: "bg-slate-700" };
 
 function dayLabel(day: string) {
   const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 // Class times are the studio's (Eastern), the same as the weekly time written beside them, and the same on the server and in the browser.
@@ -152,7 +152,17 @@ export function ChildView({
             <div className="rounded-card bg-neu-base p-5 shadow-raised-low">
               <CardHead as="p" eyebrow="Plan" title={view.plan.name} status={view.plan.paused ? <StatusDot tone="warning">Paused</StatusDot> : undefined} />
               <Facts className="mt-4">
-                <Fact label="Next bill" value={view.plan.paused ? "Paused" : formatDateTime(view.plan.nextBillOn).replace(/, \d+:\d+ [AP]M( ET)?$/, "")} />
+                <Fact
+                  label="Next bill"
+                  value={
+                    view.plan.paused
+                      ? "Paused"
+                      : view.plan.nextBillCents === 0
+                        ? `${formatDateTime(view.plan.nextBillOn).replace(/, \d+:\d+ [AP]M( ET)?$/, "")} · Covered`
+                        : `${formatDateTime(view.plan.nextBillOn).replace(/, \d+:\d+ [AP]M( ET)?$/, "")} · ${(view.plan.nextBillCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" })}`
+                  }
+                />
+                {!view.plan.paused && view.plan.nextBillCents > 0 && <Fact label="Paid by" value={view.plan.payerLabel} />}
                 <Fact label="Bills paid" value={`${view.plan.billsPaid} of ${view.plan.billsTotal}`} />
                 <Fact label="Class credits" value={view.creditsLabel} />
                 <Fact label="Weekly time" value={view.plan.weeklyTime ?? "None (books with credits)"} tone={view.plan.weeklyTime ? "default" : "muted"} />
@@ -164,9 +174,9 @@ export function ChildView({
                 </Callout>
               )}
               <CardFoot className="justify-between">
-                {/* Ending the plan is the one destructive action: quiet, at the far end from the everyday one, still two taps. */}
+                {/* The everyday action first; ending the plan, the one destructive action, comes last, quiet and still two taps (U33). */}
+                {view.canMoveWeeklyTime ? <ChildWeeklyTime childId={view.id} hasTime={view.hasWeeklyTime} /> : <span />}
                 <EndChildPlanButton childId={view.id} />
-                {view.canMoveWeeklyTime && <ChildWeeklyTime childId={view.id} hasTime={view.hasWeeklyTime} />}
               </CardFoot>
             </div>
           ) : (

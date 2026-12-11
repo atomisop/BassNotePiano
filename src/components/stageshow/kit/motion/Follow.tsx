@@ -118,7 +118,12 @@ export function Follow({ to, stiffness = 0.25, className, style, children, ...re
       wake.current = () => {}
     }
   }, [stiffness, reduced])
-  useLayoutEffect(() => wake.current(), [to?.x, to?.y, to?.width, to?.height, !to])
+  const toX = to?.x
+  const toY = to?.y
+  const toWidth = to?.width
+  const toHeight = to?.height
+  const hidden = !to
+  useLayoutEffect(() => wake.current(), [toX, toY, toWidth, toHeight, hidden])
   return (
     <div {...rest} ref={el} className={`ss-follow${className ? ` ${className}` : ''}`} data-show={to ? true : undefined} style={{ ...style, ...(reduced ? { transition: 'none' } : null) }}>
       {children}

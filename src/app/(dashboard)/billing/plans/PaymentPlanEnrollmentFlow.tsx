@@ -36,7 +36,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CHUNKED_CODE_LENGTH, chunkCode } from "@/lib/codeChunks";
 import { CardHead, Meta } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { groupPlanSentence, planBillName, planBillState } from "@/components/billing/planBillState";
+import { groupPlanSentence, paySheetSummary, planBillName, planBillState } from "@/components/billing/planBillState";
 
 function formatUsd(cents: number) {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -216,7 +216,7 @@ function SwitchToFamilyPanel({
               {typed.map((e, i) => (
                 <li key={e + i} className="flex items-center justify-between gap-2 text-slate-300">
                   <span className="min-w-0 truncate">{e}</span>
-                  <span className={states[i] === "ACCEPTED" ? "text-emerald-400" : states[i] === "DECLINED" ? "text-amber-300" : "text-slate-400"}>
+                  <span className={states[i] === "ACCEPTED" ? "text-emerald-400" : states[i] === "DECLINED" ? "text-yellow-300" : "text-slate-400"}>
                     {states[i] === "ACCEPTED" ? "Accepted" : states[i] === "DECLINED" ? "Declined" : states[i] === "SENDING" ? "Sending…" : states[i] === "PENDING" ? "Waiting for them" : "Not invited yet"}
                   </span>
                 </li>
@@ -471,6 +471,7 @@ export function PaymentPlanEnrollmentFlow({
             paymentId={installment.id}
             onSubmitPayment={submitPlanInstallmentPaymentAction.bind(null, installment.id)}
             startOpen={plan.installmentsPaid === 0 || installment.status === "REJECTED"}
+            summary={paySheetSummary(planLabel, plan, installment)}
           />
         ) : (
           // Between bills, on purpose: one payment every 28 days is the actual product, not "pay as many as you want, whenever you

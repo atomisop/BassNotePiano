@@ -1,10 +1,12 @@
+import { creditSplitLabel } from "@/lib/creditSplit";
+import { heldCreditsByUser } from "@/lib/creditHeld";
 import { prisma } from "@/lib/prisma";
 import { etDayKey } from "@/lib/fingerPractice";
 import { getDoneLast7ByUser } from "@/lib/practiceActivity";
 import { discordLinkState } from "@/lib/discordLinkState";
-import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { getNextScales, type NextScaleInfo } from "@/lib/nextScaleSummary";
 import { easternDayStart, easternDayWindow } from "@/lib/teachingDayRules";
+import { labelForDay } from "@/lib/classScheduleLabels";
 
 export interface TodayStudent {
   bookingId: string;
@@ -32,7 +34,8 @@ export interface TodaySlot {
   students: TodayStudent[];
 }
 
-const TERM_LABEL: Record<string, string> = { MONTHLY: "Monthly", TERM_3: "3-month", TERM_6: "6-month", TERM_12: "Yearly" };
+// The plan names people read everywhere else (1 Month, 3 Months, 6 Months); Yearly is retired and only labels old rows.
+const TERM_LABEL: Record<string, string> = { MONTHLY: "1 Month", TERM_3: "3 Months", TERM_6: "6 Months", TERM_12: "Yearly" };
 
 /**
  * Everything the teacher needs for one day's classes (Eastern time), grouped by start time, in one read. Today by default; `day`
@@ -43,7 +46,8 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
   const window = easternDayWindow(dayKey);
   const bookings = await prisma.classBooking.findMany({
     where: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: window.from, lt: window.to } },
-    orderBy: { scheduledAt: "asc" },
+    // By time, then by id: rows sharing a time keep their place when one is marked (T9: a marked row jumped to the bottom).
+    orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
       scheduledAt: true,
@@ -68,10 +72,15 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
   const ids = [...new Set(today.map((b) => b.student.id))];
   if (ids.length === 0) return { dayKey, slots: [] };
 
-  // A first class is one with no class finished before this day (for today: before now, as before).
+  // A first class is one with no class finished before this day (for today: before now, as before). The day's own classes never
+  // count, so marking a first class present keeps its "First class" flag (T9).
   const firstBefore = dayKey === etDayKey(now) ? now : easternDayStart(dayKey);
-  const [completed, notes, progress, practice, nextScales] = await Promise.all([
-    prisma.classBooking.groupBy({ by: ["studentId"], where: { studentId: { in: ids }, status: "COMPLETED", scheduledAt: { lt: firstBefore } }, _count: { _all: true } }),
+  const [completed, notes, progress, practice, nextScales, held] = await Promise.all([
+    prisma.classBooking.groupBy({
+      by: ["studentId"],
+      where: { studentId: { in: ids }, status: "COMPLETED", scheduledAt: { lt: firstBefore }, id: { notIn: today.map((b) => b.id) } },
+      _count: { _all: true },
+    }),
     prisma.studentNote.findMany({ where: { studentId: { in: ids } }, orderBy: { createdAt: "desc" }, select: { studentId: true, body: true, createdAt: true } }),
     prisma.scaleProgress.findMany({
       where: { userId: { in: ids }, unlockedAt: { not: null }, completedAt: null },
@@ -80,6 +89,7 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
     }),
     getDoneLast7ByUser(ids),
     getNextScales(ids),
+    heldCreditsByUser(ids),
   ]);
   const done = new Map(completed.map((c) => [c.studentId, c._count._all]));
   const noteBy = new Map<string, { body: string; at: Date }>();
@@ -100,7 +110,8 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
       inPerson: b.inPerson,
       firstClass: (done.get(s.id) ?? 0) === 0,
       discord: discordLinkState({ discordId: s.discordId, discordUsername: s.discordUsername }),
-      credits: creditsLabelFromStored(s.classCredits),
+      // Free and booked, as the student page and the booking rules count them (T3).
+      credits: creditSplitLabel(s.classCredits, held.get(s.id) ?? 0),
       planLabel: plan ? TERM_LABEL[plan.term] ?? plan.term : null,
       // A plan that costs nothing (a full scholarship) has no bill to be late with.
       billOverdue: Boolean(plan && plan.installmentAmountCents > 0 && plan.nextDueDate.getTime() < now.getTime()),
@@ -110,7 +121,7 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
       nextScale: nextScales.get(s.id) ?? null,
     };
     const key = b.scheduledAt.getTime();
-    const slot = slots.get(key) ?? { startsAt: b.scheduledAt, label: b.schedule.label, students: [] };
+    const slot = slots.get(key) ?? { startsAt: b.scheduledAt, label: labelForDay(b.schedule.label, b.scheduledAt), students: [] };
     slot.students.push(row);
     slots.set(key, slot);
   }
@@ -143,18 +154,20 @@ export async function getStillToMark(day: string, take = 25): Promise<{ rows: St
   ]);
   return {
     total,
-    rows: rows.map((b) => ({ bookingId: b.id, studentId: b.student.id, name: b.student.name ?? b.student.email, scheduledAt: b.scheduledAt, label: b.schedule.label, inPerson: b.inPerson })),
+    rows: rows.map((b) => ({ bookingId: b.id, studentId: b.student.id, name: b.student.name ?? b.student.email, scheduledAt: b.scheduledAt, label: labelForDay(b.schedule.label, b.scheduledAt), inPerson: b.inPerson })),
   };
 }
 
 /** How many students have a class on each of the next 7 days (today first, Eastern time): the Overview's week strip. */
 export async function getWeekSchedule(now: Date = new Date()): Promise<{ dayKey: string; weekday: string; day: number; students: number }[]> {
+  // Step by Eastern calendar days, not 24 hours: on the fall-back night 24 hours from late evening is still the same day.
+  const [y, m, dd] = etDayKey(now).split("-").map(Number);
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now.getTime() + i * 86_400_000);
+    const d = new Date(Date.UTC(y, m - 1, dd + i, 12));
     return {
-      dayKey: etDayKey(d),
-      weekday: d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }),
-      day: Number(d.toLocaleDateString("en-US", { timeZone: "America/New_York", day: "numeric" })),
+      dayKey: d.toISOString().slice(0, 10),
+      weekday: d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }),
+      day: d.getUTCDate(),
       students: 0,
     };
   });

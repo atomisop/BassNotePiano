@@ -7,7 +7,7 @@ let firstPage = true;
 
 /**
  * Wraps one page. It re-mounts on every move between pages (it lives in template.tsx), so it plays the arrival once per page: the page
- * sharpens from a soft blur and rises a few pixels (`.page-arrive` in globals.css). Nothing else on the screen moves.
+ * fades in over 200ms and rises 6px (`.page-arrive` in globals.css). Nothing else on the screen moves.
  */
 export function PageArrive({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -19,7 +19,7 @@ export function PageArrive({ children }: { children: ReactNode }) {
       return;
     }
     el.classList.add("page-arrive");
-    const done = window.setTimeout(() => el.classList.remove("page-arrive"), 420);
+    const done = window.setTimeout(() => el.classList.remove("page-arrive"), 260);
     return () => window.clearTimeout(done);
   }, []);
   return <div ref={ref}>{children}</div>;

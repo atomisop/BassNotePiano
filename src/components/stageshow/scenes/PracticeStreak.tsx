@@ -1,6 +1,7 @@
 'use client'
 
 import { Badge, Button, Icon, LockScreen, Notification, Phone, Roll, Row, DemoLine, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
+import { AppMark } from './AppMark'
 import '../bnp-look.css'
 import './streak.css'
 
@@ -93,7 +94,7 @@ export function PracticeStreak() {
               <LockScreen size="satellite" stack="top">
                 <div className="ps-notice" data-show={s.notice}>
                   <Notification
-                    icon={<img src="/logo-mark.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />}
+                    icon={<AppMark />}
                     title="7 day streak"
                     body="You practiced every day this week. Keep it going."
                   />

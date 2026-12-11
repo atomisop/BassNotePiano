@@ -42,6 +42,17 @@ describe("gettingStartedStep", () => {
     // Class applications were removed (2026-11-09): nothing is "being reviewed" any more.
     expect(`${s?.action} ${s?.detail}`).not.toMatch(/apply|application|review/i);
   });
+  it("says the free trial ended, and what is kept, when it ran out (U6)", () => {
+    const s = gettingStartedStep({ kind: "NONE", trialEnded: true });
+    expect(s?.action).toBe("Your free trial ended");
+    expect(s?.detail).toMatch(/progress/);
+    expect(s?.href).toBe("/billing/plans");
+  });
+  it("a locked scale after the trial says the trial ended instead of only pointing at plans", () => {
+    const m = describeLockedScale({ ...base, lockedBecause: "no-plan", trialEnded: true, next: { state: "ALL_UNLOCKED" } });
+    expect(m.heading).toBe("Your free trial ended");
+    expect(m.primary?.href).toBe("/billing/plans");
+  });
   it("stays out of the way of anyone with access", () => {
     for (const kind of ["ADMIN", "PAID", "COMPED", "TRIAL"] as const) expect(gettingStartedStep({ kind })).toBeNull();
   });
@@ -57,5 +68,30 @@ describe("Home for a parent", () => {
   });
   it("a parent learning too (with access) is not given the parent step", () => {
     expect(gettingStartedStep({ kind: "PAID", children: 2 })).toBeNull();
+  });
+});
+
+describe("Home for a plan waiting for its first payment (U-pay1)", () => {
+  const first = { planName: "6 Months", amountCents: 17999, heldUntil: new Date("2026-12-13T17:00:00Z") };
+  it("names the plan, the amount and the hold deadline, with Pay $X as the button", () => {
+    const s = gettingStartedStep({ kind: "NONE", firstPayment: first });
+    expect(s?.action).toContain("6 Months");
+    expect(s?.cta).toBe("Pay $179.99");
+    expect(s?.detail).toContain("$179.99");
+    expect(s?.detail).toContain("Dec 13");
+    expect(s?.href).toBe("/billing/plans");
+  });
+  it("also shows during the trial, since the weekly time is let go", () => {
+    expect(gettingStartedStep({ kind: "TRIAL", firstPayment: first })?.cta).toBe("Pay $179.99");
+  });
+  it("never asks a member to pay what someone else pays, and says a sent payment is being checked", () => {
+    const member = gettingStartedStep({ kind: "NONE", firstPayment: { ...first, payerName: "Ana Ruiz" } });
+    expect(member?.cta).not.toMatch(/Pay/);
+    expect(member?.detail).toContain("Ana Ruiz");
+    const sent = gettingStartedStep({ kind: "NONE", firstPayment: { ...first, sent: true } });
+    expect(sent?.cta).not.toMatch(/Pay/);
+  });
+  it("leaves anyone with paid access alone", () => {
+    expect(gettingStartedStep({ kind: "PAID", firstPayment: first })).toBeNull();
   });
 });

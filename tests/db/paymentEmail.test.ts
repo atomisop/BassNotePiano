@@ -250,12 +250,12 @@ describe("the phone number asked when paying", () => {
     expect([row.autoApproved, row.checkedAt]).toEqual([true, null]);
   });
 
-  it("a name match with the right number is confirmed as before", async () => {
+  it("a name match with the right number clears (left unchecked the first time: the account's own name proves nothing yet)", async () => {
     const phone = freshPhone();
     const u = await student("Nia Namer");
     const p = await openPayment(u.id, 15002, "AWAITING_TRANSFER", phone);
     expect(await emailWithPhone("Nia Namer", "150.02", phone)).toBe("approved");
-    expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: p.id } })).checkedAt).not.toBeNull();
+    expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: p.id } })).status).toBe("VERIFIED");
   });
 
   it("two students who typed the same number settle nothing from it", async () => {
@@ -370,13 +370,13 @@ describe("clearing a payment by its exact amount", () => {
     await saveSetting("payments.matchByAmount", true);
   });
 
-  it("reads a SoFi email and clears a name match as confirmed", async () => {
+  it("reads a SoFi email and clears a name match (unchecked: a first name match waits for the owner)", async () => {
     const u = await student("Selma Sofi");
     const p = await openPayment(u.id, 19901, "AWAITING_TRANSFER");
     expect(await sofiEmail("SELMA SOFI", "199.01")).toBe("approved");
     const r = await row(p.id);
     expect([r.status, r.matchedVia]).toEqual(["VERIFIED", "name"]);
-    expect(r.checkedAt).not.toBeNull();
+    expect(r.checkedAt).toBeNull();
     expect(r.senderName).toBe("SELMA SOFI");
   });
 
@@ -484,13 +484,21 @@ describe("when the student submits after the money email already arrived", () =>
     expect([r.status, r.matchedVia, r.checkedAt]).toEqual(["VERIFIED", "amount", null]);
   });
 
-  it("clears it by the name, confirmed", async () => {
+  it("clears it by the name, unchecked the first time", async () => {
     expect(await sofiEmail("LENA LATE", "199.22")).toBe("stored");
     const u = await student("Lena Late");
     const p = await submittedPayment(u.id, 19922);
     expect(await settleWithStoredReceipt(p.id)).toBe(true);
     const r = await row(p.id);
-    expect([r.matchedVia, r.checkedAt === null]).toEqual(["name", false]);
+    expect([r.matchedVia, r.checkedAt === null]).toEqual(["name", true]);
+  });
+
+  it("whole-dollar amount (the $55 extra class) is never claimed by amount alone when the email came first (M5)", async () => {
+    expect(await sofiEmail("WALT WHOLE", "155.00")).toBe("stored");
+    const u = await student("Someone Else");
+    const p = await submittedPayment(u.id, 15500);
+    expect(await settleWithStoredReceipt(p.id)).toBe(false);
+    expect((await row(p.id)).status).toBe("PENDING_REVIEW");
   });
 
   it("clears it by a code with a typo, and leaves it to be checked", async () => {
@@ -653,5 +661,41 @@ describe("ignoring the owner's own transfers", () => {
   it("refuses a single-word sender", async () => {
     const r = await prisma.processedPaymentEmail.create({ data: { messageId: `${tag}-one-${++counter}`, method: "ZELLE", senderName: "Madonna", amountCents: 100 } });
     await expect(ignoreSenderFromReceipt({ receiptId: r.id, admin })).rejects.toThrow(/too loose/);
+  });
+});
+
+
+describe("a name match cannot take someone else's money (S1)", () => {
+  it("renaming yourself to the sender of an unmatched transfer settles nothing when that name is another account's", async () => {
+    const victim = await student("Vera Victim");
+    // Vera paid early: no open bill, so the email is stored unmatched.
+    expect(await zelleEmail("Vera Victim", "177.77")).toBe("stored");
+    const thief = await student("Tom Thief");
+    await prisma.user.update({ where: { id: thief.id }, data: { name: "Vera Victim" } });
+    const p = await openPayment(thief.id, 17777);
+    expect(await settleWithStoredReceipt(p.id)).toBe(false);
+    expect(await status(p.id)).toBe("PENDING_REVIEW");
+    expect(victim.id).not.toBe(thief.id);
+  });
+
+  it("a name the owner confirmed (a payer alias) clears as checked", async () => {
+    const u = await student("Alma Aliased");
+    await prisma.payerAlias.create({ data: { userId: u.id, name: "Roberto Paysalot" } });
+    const p = await openPayment(u.id, 17778, "AWAITING_TRANSFER");
+    expect(await zelleEmail("Roberto Paysalot", "177.78")).toBe("approved");
+    const r = await prisma.zellePayment.findUniqueOrThrow({ where: { id: p.id } });
+    expect([r.status, r.matchedVia, r.checkedAt === null]).toEqual(["VERIFIED", "name", false]);
+  });
+
+  it("a name already proven by an earlier checked payment clears as checked", async () => {
+    const u = await student("Petra Proven");
+    const first = await openPayment(u.id, 17779, "AWAITING_TRANSFER");
+    expect(await zelleEmail("Petra Proven", "177.79")).toBe("approved");
+    expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: first.id } })).checkedAt).toBeNull();
+    // The owner looks at it and confirms it.
+    await prisma.zellePayment.update({ where: { id: first.id }, data: { checkedAt: new Date() } });
+    const second = await openPayment(u.id, 17780, "AWAITING_TRANSFER");
+    expect(await zelleEmail("Petra Proven", "177.80")).toBe("approved");
+    expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: second.id } })).checkedAt).not.toBeNull();
   });
 });

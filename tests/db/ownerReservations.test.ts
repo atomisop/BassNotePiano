@@ -90,3 +90,17 @@ describe("the studio moving a whole plan", () => {
     void chunksForSchedule;
   });
 });
+
+describe("a reservation over a weekly plan's time", () => {
+  it("names the plan holder instead of silently dropping a week not booked yet", async () => {
+    const holder = await makeUser(tag, "Far Holder", { classCredits: 8 });
+    const plan = await prisma.paymentPlan.create({
+      data: { userId: holder.id, cadence: OFFERED_PLAN_CADENCE, term: "TERM_3", installmentAmountCents: 5500, creditsPerInstallment: 8, termMonths: 3, installmentsPaid: 1, nextDueDate: new Date(Date.now() + 25 * DAY), reservedScheduleId: dest.id, reservedChunkIndex: 0 },
+    });
+    // Far past the booking horizon: no class is on the calendar for that week yet.
+    const far = new Date(nextOccurrenceDates(4, 1)[0].getTime() + 18 * 7 * DAY);
+    await expect(createOwnerReservation(admin.id, { ...contact, date: iso(far), hours: [{ scheduleId: dest.id, chunkIndex: 0 }] })).rejects.toThrow(/'s weekly class is on that time/);
+    await prisma.paymentPlan.delete({ where: { id: plan.id } });
+    await prisma.user.delete({ where: { id: holder.id } });
+  });
+});

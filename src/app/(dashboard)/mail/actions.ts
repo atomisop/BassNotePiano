@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import { getMailUnreadCount, markAllMailRead, openSupportCaseFromMail, MailError } from "@/lib/mail";
@@ -20,6 +21,6 @@ export async function contactSupportFromMailAction(mailId: string): Promise<{ ok
     revalidatePath(`/mail/${mailId}`);
     return { ok: true, escalationId };
   } catch (err) {
-    return { ok: false, error: err instanceof MailError ? err.message : "Something went wrong. Please try again." };
+    return { ok: false, error: knownOrReported(err, err instanceof MailError, "contactSupportFromMailAction", "Something went wrong. Please try again.") };
   }
 }

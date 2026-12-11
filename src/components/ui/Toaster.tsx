@@ -41,9 +41,10 @@ export function Toaster() {
   return (
     <SileoToaster
       // Top centre: Atom (bottom right) and the dock (bottom) both live at the
-      // bottom of every screen, so a toast there would sit under them.
+      // bottom of every screen, so a toast there would sit under them. It drops
+      // just under the top bar (T37): over it, it covered the page path.
       position="top-center"
-      offset={{ top: "calc(env(safe-area-inset-top, 0px) + 0.5rem)" }}
+      offset={{ top: "calc(var(--bar-h, calc(env(safe-area-inset-top, 0px) + 4.25rem)) + 0.5rem)" }}
       options={{ fill }}
     />
   );
@@ -70,6 +71,22 @@ export const UNDO_MS = 5000;
 
 const PILL_LABEL = { success: "Done", error: "Something went wrong", warning: "Heads up", info: "Note" } as const;
 
+/**
+ * A toast for something the person just did (T37): the action is the title ("Adjusting credits") and the body says how long Undo
+ * lasts, under the success check rather than the generic "Note" pill and its lifebuoy.
+ */
+function actionToast(title: string, button: { title: string; onClick: () => void }, options: { description?: SileoOptions["description"]; duration: number; holdMs: number }) {
+  return sileo.success({
+    title,
+    description: options.description ?? `Undo within ${Math.round(options.holdMs / 1000)} seconds.`,
+    duration: options.duration,
+    // Undo stays in view for the whole hold: by default the toast folds its body (the Undo) away after 4 seconds, which left a 10 second
+    // hold with no way to take it back for the last 6.
+    autopilot: { collapse: options.holdMs },
+    button,
+  });
+}
+
 function withBody(kind: keyof typeof PILL_LABEL, title: string, description?: SileoOptions["description"]) {
   return description ? { title, description } : { title: PILL_LABEL[kind], description: title };
 }
@@ -88,20 +105,14 @@ function show(kind: "success" | "error" | "warning" | "info") {
  * ignored. Use it for quick actions that are cheap to reverse (a removed item, a dismissed notice) instead of a confirm step.
  */
 function undo(title: string, onUndo: () => void | Promise<void>, extras: Omit<ToastExtras, "action"> = {}) {
-  return sileo.info({
-    ...withBody("info", title, extras.description),
-    duration: extras.duration ?? UNDO_MS,
-    button: {
-      title: "Undo",
-      onClick: () => {
-        void onUndo();
-      },
-    },
-  });
+  const duration = extras.duration ?? UNDO_MS;
+  return actionToast(title, { title: "Undo", onClick: () => void onUndo() }, { description: extras.description, duration: duration ?? UNDO_MS, holdMs: duration ?? UNDO_MS });
 }
 
 /** Emails go out 10 seconds after the click (the Undo button is still on screen for the first 5); everything else runs after 5. */
 export const MAIL_HOLD_MS = 10000;
+/** How long a held toast stays (without its Undo) after the hold ends, waiting for the action's own result toast to take its place. */
+const HELD_TAIL_MS = 4000;
 
 type HeldOptions = { mail?: boolean; description?: SileoOptions["description"] };
 type HeldResult<T> = { undone: true } | { undone: false; value: T };
@@ -115,6 +126,14 @@ type HeldResult<T> = { undone: true } | { undone: false; value: T };
 function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions = {}): Promise<HeldResult<T>> {
   return new Promise((resolve, reject) => {
     let settled = false;
+    // T2: until the action has really run, leaving the page asks first. A request sent while the page unloads can be dropped by the
+    // browser (a credit grant left at "Applying..." never landed), so the warning stays up until the server has answered.
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    const done = () => window.removeEventListener("beforeunload", warn);
     const finish = () => {
       clearTimeout(timer);
       window.removeEventListener("pagehide", go);
@@ -125,24 +144,41 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
       finish();
       Promise.resolve()
         .then(run)
-        .then((value) => resolve({ undone: false, value }), reject);
+        .then(
+          (value) => {
+            done();
+            resolve({ undone: false, value });
+          },
+          (err) => {
+            done();
+            reject(err);
+          },
+        );
     };
-    const timer = setTimeout(go, options.mail ? MAIL_HOLD_MS : UNDO_MS);
+    // The toast stays up, and says so, for exactly as long as the action is held: a mail action held 10 seconds behind a toast that
+    // said "5 seconds" and vanished left the person 5 seconds with nothing on screen and no Undo.
+    const holdMs = options.mail ? MAIL_HOLD_MS : UNDO_MS;
+    const timer = setTimeout(go, holdMs);
     // Closing the tab inside the window must not lose what the person asked for.
     window.addEventListener("pagehide", go);
-    sileo.info({
-      ...withBody("info", title, options.description),
-      duration: UNDO_MS,
-      button: {
+    actionToast(
+      title,
+      {
         title: "Undo",
         onClick: () => {
           if (settled) return;
           settled = true;
           finish();
+          done();
+          // Replaces the "Skipping..." toast at once, so it never sits there for the rest of its time after it was taken back.
+          sileo.success({ ...withBody("success", "Undone. Nothing changed."), duration: 2500 });
           resolve({ undone: true });
         },
       },
-    });
+      // The toast outlives the hold by a little: every toast shares one slot, and a toast still leaving when the action's own follow-up
+      // ("Skipped Mon, Dec 14. 1 credit back.") arrives takes that follow-up away with it. Still up, the follow-up simply replaces it.
+      { description: options.description, duration: holdMs + HELD_TAIL_MS, holdMs },
+    );
   });
 }
 
@@ -169,7 +205,7 @@ async function run<T>(
   work: Promise<T>,
   messages: { loading: string; success: string | ((value: T) => string); error?: string | ((err: unknown) => string) },
 ): Promise<T> {
-  const id = sileo.info({ title: messages.loading, duration: null });
+  const id = sileo.show({ title: messages.loading, type: "loading", duration: null });
   try {
     const value = await work;
     sileo.dismiss(id);

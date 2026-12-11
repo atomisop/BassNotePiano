@@ -3,9 +3,9 @@ import { lockForNonPayment } from "@/lib/paymentLock";
 import { countLivePlanHolders, findFullInstant } from "@/lib/seatLoad";
 import { addBillingCycles } from "@/lib/billingCycle";
 import { noticePlanUpdated } from "@/lib/studentNotices";
-import { getNumberSetting } from "@/lib/siteSettings";
+import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
 import { getAdminRecipients, notifyAdmins } from "@/lib/adminNotifications";
-import { addMinutesToHHmm } from "@/lib/classScheduleLabels";
+import { addMinutesToHHmm, formatEtDateTime } from "@/lib/classScheduleLabels";
 import { PaymentPlanCadence, PaymentPlanTerm, PlanCancellationReason, type Prisma, type PaymentPlan, type PaymentPlanStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hasFirstAndLastName } from "@/lib/studentName";
@@ -20,14 +20,13 @@ import { scholarshipPercentsFor } from "@/lib/scholarshipPercents";
 import {
   chunksForSchedule,
   classesInWindow,
-  classStartsInWindow,
   classOccurrencesInWindow,
   livePaymentPlanConditions,
   nextOccurrenceDates,
   computeScheduledAt,
   createReservedBookingIfAbsent,
   getEffectiveClassCredits,
-  OCCURRENCES_PER_SLOT, CANCELLATION_CUTOFF_HOURS } from "@/lib/classSchedule";
+  OCCURRENCES_PER_SLOT } from "@/lib/classSchedule";
 import { createNotification } from "@/lib/notifications";
 import { grantCredits } from "@/lib/creditLedger";
 import { adminPauseBlockedReason, INDEFINITE_PAUSE_MS, isPausedNow, PAUSE_REASON, pauseBlockedReason, pauseSpanMs } from "@/lib/planPause";
@@ -35,6 +34,7 @@ import { pauseMovesSentence } from "@/lib/planSetupRules";
 import { logAudit } from "@/lib/audit";
 import { billDateBlockedReason, movedDueDate } from "@/lib/billDateRules";
 import { etDayKey } from "@/lib/fingerPractice";
+import { weekRangeForOccurrence } from "@/lib/bookingRules";
 
 export class PaymentPlanError extends Error {}
 
@@ -550,10 +550,16 @@ export async function cancelPaymentPlan(planId: string, adminId: string, note: s
 
     // The plan's bill nobody paid is closed with it. Left open, it kept showing "awaiting payment" under a canceled plan.
     // A payment the student already submitted (PENDING_REVIEW) is left for the owner: it may be real money.
-    await tx.zellePayment.updateMany({ where: { paymentPlanId: planId, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } });
+    // A member bill held in a group's combined bill that the payer already sent stays as it is too (M4): closing it would make the
+    // combined bill impossible to approve, though the money was sent.
+    await tx.zellePayment.updateMany({
+      where: { paymentPlanId: planId, status: "AWAITING_TRANSFER", OR: [{ bundleId: null }, { bundle: { status: { not: "PENDING_REVIEW" } } }] },
+      data: { status: "EXPIRED" },
+    });
 
     return current;
   });
+  await resyncBundle(planId);
 
   await createNotification({
     userId: plan.userId,
@@ -578,6 +584,12 @@ export async function cancelPaymentPlan(planId: string, adminId: string, note: s
  * PaymentPlanEnrollmentFlow already shows between installments) before
  * changing anything.
  */
+/** Rebuilds the group's combined bill after one of its member bills was closed here (M10). */
+async function resyncBundle(planId: string): Promise<void> {
+  const { resyncGroupBundleForPlan } = await import("@/lib/paymentBundles");
+  await resyncGroupBundleForPlan(planId);
+}
+
 async function assertNoOpenInstallment(planId: string): Promise<void> {
   // An installment the student opened but never said they paid is just an
   // unpaid bill: close it so canceling or changing plans never waits on
@@ -690,7 +702,12 @@ export async function changePaymentPlanTerm(userId: string, newTerm: PaymentPlan
  */
 export async function changeReservedSlot(userId: string, newScheduleId: string, newChunkIndex: number, options: { byAdmin?: boolean } = {}) {
   const byAdmin = Boolean(options.byAdmin);
-  const { plan, chunk, schedule } = await prisma.$transaction(
+  // A weekly time move cancels and rebooks classes, so the owner's own switches and cutoff for students apply (the studio is not bound by them).
+  if (!byAdmin && !((await getBoolSetting("cancel.studentCanReschedule")) && (await getBoolSetting("cancel.studentCanCancel")))) {
+    throw new PaymentPlanError("Weekly times can't be changed in the app right now. Message us and we'll help.");
+  }
+  const cutoffHours = byAdmin ? 0 : await getNumberSetting("cancel.cutoffHours");
+  const { plan } = await prisma.$transaction(
     async (tx) => {
       const plan = await tx.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" } });
       if (!plan) throw new PaymentPlanError("You don't have an active payment plan.");
@@ -730,18 +747,18 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
       // Same cutoff as cancelling a class: a class that starts within the
       // cutoff has to be attended (or sorted out with support), so the standing
       // time cannot be moved out from under it.
-      const startingSoon = byAdmin ? null : await tx.classBooking.findFirst({
+      const startingSoon = byAdmin || cutoffHours <= 0 ? null : await tx.classBooking.findFirst({
         where: {
           studentId: userId,
           reservedByPlanId: plan.id,
           status: "SCHEDULED",
-          scheduledAt: { gt: new Date(), lt: new Date(Date.now() + CANCELLATION_CUTOFF_HOURS * 3_600_000) },
+          scheduledAt: { gt: new Date(), lt: new Date(Date.now() + cutoffHours * 3_600_000) },
         },
         select: { id: true },
       });
       if (startingSoon) {
         throw new PaymentPlanError(
-          `Your next class starts within ${CANCELLATION_CUTOFF_HOURS} hours, so please attend it or message support. You can change your weekly time after that.`,
+          `Your next class starts within ${cutoffHours} hours, so please attend it or message support. You can change your weekly time after that.`,
         );
       }
 
@@ -758,36 +775,15 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         data: { reservedScheduleId: newScheduleId, reservedChunkIndex: newChunkIndex },
       });
 
-      return { plan: updatedPlan, chunk, schedule };
+      return { plan: updatedPlan };
     },
     { isolationLevel: "Serializable" },
   );
 
-  // Best-effort, one occurrence at a time, same non-blocking posture as the
-  // daily maintenance job this mirrors, a hiccup on one week doesn't fail
-  // the reschedule itself (the plan's new reservedScheduleId/
-  // reservedChunkIndex already committed above); the next day's job run
-  // would catch up on whatever this loop missed regardless.
-  for (const occurrenceDate of nextOccurrenceDates(schedule.dayOfWeek, OCCURRENCES_PER_SLOT)) {
-    const scheduledAt = computeScheduledAt(schedule, occurrenceDate, chunk);
-    if (scheduledAt.getTime() <= Date.now()) continue;
-    // Only classes inside the paid period, same rule as the daily job.
-    const paidUntil = plan.status === "COMPLETED" ? addBillingCycles(plan.nextDueDate, 1) : plan.nextDueDate;
-    if (scheduledAt.getTime() >= paidUntil.getTime()) continue;
-    try {
-      await createReservedBookingIfAbsent({
-        studentId: userId,
-        scheduleId: newScheduleId,
-        occurrenceDate,
-        scheduledAt,
-        // The plan's own weekly amount (1 or 2 credits), not the time block's full size.
-        creditsSpent: PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence],
-        planId: plan.id,
-      });
-    } catch (err) {
-      console.error(`changeReservedSlot: failed to book occurrence ${occurrenceDate.toISOString()} for plan ${plan.id} (non-blocking, next daily run will catch up):`, err);
-    }
-  }
+  // The new day's classes are booked by the same rules as the daily job and an approval: only inside the paid period, only while the paid
+  // month has classes left and credits cover them, never a second class in a week that already had one (the old day's class this week
+  // stays counted). Never throws; the next daily run catches up on anything missed.
+  await bookReservedWindowForPlan(plan.id);
 
   await createNotification({
     userId,
@@ -881,8 +877,8 @@ export async function cancelPaymentPlanBySelf(
   if (plan.familyGroupId) {
     await notifyAdmins("PLAN_CANCEL_FEEDBACK", {
       type: "ADMIN_ALERT",
-      title: "A family plan member canceled",
-      body: "One member of a family plan canceled. The other members keep the family rate until you decide what to do. Open Payment Plans to review that family.",
+      title: "A group plan member canceled",
+      body: "One member of a group plan canceled. The other members keep the group rate until you decide what to do. Open Payment Plans to review that group.",
       emailCategory: "social",
       cta: { label: "See the plans", path: "/admin/payment-plans" },
     }).catch((err) => console.error("Family cancel alert failed (non-blocking):", err));
@@ -896,7 +892,7 @@ export async function cancelPaymentPlanBySelf(
         userId: admin.id,
         type: "PLAN_CANCELLATION_FEEDBACK",
         title: "A student canceled their plan",
-        body: `${describePaymentPlan(plan.cadence, plan.term)} was self-canceled. See Payment Plans → Feedback for their reason.`,
+        body: `${describePaymentPlan(plan.cadence, plan.term)} was self-canceled. Their reason is under Billing > Plans > Canceled.`,
         emailCategory: "social",
       }),
     ),
@@ -918,6 +914,13 @@ export async function pausePaymentPlan(userId: string, weeks: number): Promise<{
 
   const span = pauseSpanMs(weeks);
   const resumesOn = new Date(now.getTime() + span);
+  // A class inside the owner's cancel cutoff could not be skipped by hand, so a pause does not cancel it for free either: it still happens.
+  const keepBefore = new Date(now.getTime() + (await getNumberSetting("cancel.cutoffHours")) * 3_600_000);
+  const keptClass = await prisma.classBooking.findFirst({
+    where: { reservedByPlanId: plan.id, status: "SCHEDULED", scheduledAt: { gt: now, lte: keepBefore } },
+    orderBy: { scheduledAt: "asc" },
+    select: { scheduledAt: true },
+  });
   await prisma.$transaction(async (tx) => {
     // Re-check inside the transaction: a double click must not push the date twice.
     const claimed = await tx.paymentPlan.updateMany({
@@ -933,17 +936,18 @@ export async function pausePaymentPlan(userId: string, weeks: number): Promise<{
       await tx.creditGrant.update({ where: { id: g.id }, data: { expiresAt: new Date(g.expiresAt!.getTime() + span), expiringSoonNotifiedAt: null } });
     }
     await tx.classBooking.updateMany({
-      where: { reservedByPlanId: plan.id, status: "SCHEDULED", scheduledAt: { gt: now, lt: resumesOn } },
+      where: { reservedByPlanId: plan.id, status: "SCHEDULED", scheduledAt: { gt: keepBefore, lt: resumesOn } },
       data: { status: "CANCELED", refunded: true, canceledReason: PAUSE_REASON },
     });
   });
+  const keptSentence = keptClass ? ` Your class on ${formatEtDateTime(keptClass.scheduledAt)} is too soon to skip, so it still happens.` : "";
 
   await logAudit({ actorId: userId, action: "plan.pause", targetType: "User", targetId: userId, detail: `Paused for ${weeks} week${weeks === 1 ? "" : "s"}, back on ${resumesOn.toISOString().slice(0, 10)}` }).catch(() => undefined);
   await createNotification({
     userId,
     type: "PAYMENT_PLAN_CANCELED",
     title: "Plan paused",
-    body: `Your plan is paused for ${weeks} week${weeks === 1 ? "" : "s"}. Your weekly time is still yours and classes start again on ${resumesOn.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}. ${plan.installmentAmountCents === 0 ? "Your plan dates and credits" : "Your next payment"} moved back by the same time.`,
+    body: `Your plan is paused for ${weeks} week${weeks === 1 ? "" : "s"}. Your weekly time is still yours and classes start again on ${resumesOn.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}. ${plan.installmentAmountCents === 0 ? "Your plan dates and credits" : "Your next payment"} moved back by the same time.${keptSentence}`,
     emailCategory: "payments",
   }).catch((err) => console.error("Pause notice failed (non-blocking):", err));
   // Names the student and opens their page, so the alert is about someone, not a trip to the whole plans list.
@@ -970,8 +974,8 @@ export async function adminPausePlan(planId: string, adminId: string, until: Dat
   if (!plan) throw new PaymentPlanError("That plan was not found.");
   const blocked = adminPauseBlockedReason(plan, until, now);
   if (blocked) throw new PaymentPlanError(blocked);
-  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, status: "PENDING_REVIEW" }, select: { id: true } });
-  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed. Settle it first.");
+  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, OR: [{ status: "PENDING_REVIEW" }, { bundle: { status: "PENDING_REVIEW" } }] }, select: { id: true } });
+  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed (on its own, or as part of the group's combined bill). Settle it first.");
 
   const span = until ? until.getTime() - now.getTime() : INDEFINITE_PAUSE_MS;
   const pauseUntil = new Date(now.getTime() + span);
@@ -996,6 +1000,7 @@ export async function adminPausePlan(planId: string, adminId: string, until: Dat
       data: { status: "CANCELED", refunded: true, canceledReason: PAUSE_REASON },
     });
   });
+  await resyncBundle(plan.id);
 
   const when = until ? `until ${until.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}` : "until the studio resumes it";
   await logAudit({ actorId: adminId, action: "plan.pause", targetType: "PaymentPlan", targetId: plan.id, detail: `Studio paused the plan ${when}` }).catch(() => undefined);
@@ -1058,8 +1063,8 @@ export async function changePlanBillDate(planId: string, adminId: string, newDay
   const currentKey = etDayKey(plan.nextDueDate);
   const blocked = billDateBlockedReason({ newDay, todayKey: etDayKey(now), currentKey, status: plan.status, paused: isPausedNow(plan, now) });
   if (blocked) throw new PaymentPlanError(blocked);
-  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, status: "PENDING_REVIEW" }, select: { id: true } });
-  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed. Settle it first.");
+  const inReview = await prisma.zellePayment.findFirst({ where: { paymentPlanId: plan.id, OR: [{ status: "PENDING_REVIEW" }, { bundle: { status: "PENDING_REVIEW" } }] }, select: { id: true } });
+  if (inReview) throw new PaymentPlanError("A payment for this plan is being reviewed (on its own, or as part of the group's combined bill). Settle it first.");
 
   const to = movedDueDate(plan.nextDueDate, currentKey, newDay);
   await prisma.$transaction(async (tx) => {
@@ -1067,6 +1072,7 @@ export async function changePlanBillDate(planId: string, adminId: string, newDay
     if (claimed.count !== 1) throw new PaymentPlanError("This plan just changed. Refresh and try again.");
     await tx.zellePayment.updateMany({ where: { paymentPlanId: plan.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } });
   });
+  await resyncBundle(plan.id);
 
   const label = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
   await logAudit({ actorId: adminId, action: "plan.bill-date", targetType: "PaymentPlan", targetId: plan.id, detail: `Next bill moved from ${label(plan.nextDueDate)} to ${label(to)}` }).catch(() => undefined);
@@ -1148,8 +1154,8 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
     if (group?.replacesPlanId && group.payerId !== plan.userId) {
       await noticePlanUpdated({
         userId: group.payerId,
-        title: "The family plan did not start",
-        body: "The combined first payment did not arrive in time, so the family plan was cancelled. Your current plan was not changed.",
+        title: "The group plan did not start",
+        body: "The combined first payment did not arrive in time, so the group plan was cancelled. Your current plan was not changed.",
       }).catch((err) => console.error("Switch expired notice failed (non-blocking):", err));
     }
   }
@@ -1181,7 +1187,7 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
     type: "ADMIN_ALERT",
     title: "Plan canceled for non-payment",
     body: failedFamilyStart
-      ? `${student?.name ?? student?.email ?? "A family"} and the rest of their family never paid the combined first bill, so every member's plan was canceled and the weekly time is free again.`
+      ? `${student?.name ?? student?.email ?? "A group"} and the rest of their group never paid the combined first bill, so every member's plan was canceled and the weekly time is free again.`
       : options.firstBill
       ? `${student?.name ?? student?.email ?? "A student"} never paid their first bill, so their plan was canceled and the weekly time is free again.`
       : `${student?.name ?? student?.email ?? "A student"} went a week past due, so their plan was canceled${lockedUserId ? " and the account that pays it is locked until you lift it on the student page" : ""}.`,
@@ -1282,45 +1288,9 @@ export async function ensureFifthClassCredit(plan: { id: string; userId: string;
  */
 export async function fifthClassReceiptNote(planId: string): Promise<{ text: string; offerPath: string | null } | null> {
   // Retired with the 28-day billing cycle: a cycle never holds five of a weekday, so there is no fifth class to announce or sell.
-  if (FIFTH_CLASS_RETIRED) return null;
-  try {
-    const plan = await prisma.paymentPlan.findUnique({ where: { id: planId }, include: { reservedSchedule: true } });
-    if (!plan || !plan.reservedSchedule || plan.reservedChunkIndex === null) return null;
-    const chunk = chunksForSchedule(plan.reservedSchedule)[plan.reservedChunkIndex];
-    if (!chunk) return null;
-    const base = Math.floor(plan.creditsPerInstallment / PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence]);
-    const { monthStart, paidUntil } = paidMonthOf(plan);
-    const starts = classStartsInWindow(plan.reservedSchedule, chunk, monthStart, paidUntil);
-    if (starts.length <= base) return null;
-
-    const day = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", ...opts });
-    const weekday = day(starts[0], { weekday: "long" });
-    const dates = starts.map((d) => day(d, { month: "short", day: "numeric" })).join(", ");
-    const lastDay = new Date(paidUntil.getTime() - 86_400_000);
-    const cycle = `${day(monthStart, { month: "short", day: "numeric" })} to ${day(lastDay, { month: "short", day: "numeric" })}`;
-
-    if (isCommitmentTerm(plan.term)) {
-      await ensureFifthClassCredit(plan, PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence]);
-      return {
-        text: `A free class: this billing cycle (${cycle}) has ${starts.length} ${weekday}s instead of 4 (${dates}). Because you are on a ${plan.term === "TERM_3" ? "3-month" : plan.term === "TERM_6" ? "6-month" : "long-term"} plan, one extra class credit was added to your account at no charge. All ${starts.length} classes are yours.`,
-        offerPath: null,
-      };
-    }
-    if (await fifthClassGiven(plan.id, monthStart)) return null; // the free credit already went out for this cycle
-    const price = (await getNumberSetting("payments.fifthClassPriceDollars")) * 100;
-    return {
-      text: `This billing cycle (${cycle}) has ${starts.length} ${weekday}s instead of 4 (${dates}). Your plan covers 4 classes. You can add the last one for ${formatUsdCents(price)} under Lessons, Extra sessions. It is optional, and nothing changes if you skip it. (3-month and 6-month plans include it free.)`,
-      offerPath: "/lessons?tab=extra",
-    };
-  } catch (err) {
-    console.error("Fifth class receipt note failed (non-blocking):", err);
-    return null;
-  }
-}
-
-function formatUsdCents(cents: number): string {
-  const dollars = cents / 100;
-  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+  // Its wording was removed (D13); ensureFifthClassCredit and topUpIfFifth stay so a fifth class already given is still honored.
+  void planId;
+  return null;
 }
 
 export interface FifthClassOffer {
@@ -1427,6 +1397,14 @@ export async function bookReservedWindowForPlan(planId: string): Promise<void> {
       const scheduledAt = computeScheduledAt(plan.reservedSchedule, occurrenceDate, chunk);
       if (scheduledAt.getTime() <= Date.now() || scheduledAt.getTime() >= paidUntil.getTime()) continue;
       if ((await classesLeftInPaidMonth(plan)) <= 0) break;
+      // One weekly class a week: a week that already has one of this plan's classes on another day (the old day after a weekly time move)
+      // gets no second one.
+      const week = weekRangeForOccurrence(occurrenceDate);
+      const sameWeek = await prisma.classBooking.findFirst({
+        where: { reservedByPlanId: plan.id, status: { in: ["SCHEDULED", "COMPLETED"] }, occurrenceDate: { gte: week.start, lt: week.end }, NOT: { scheduleId: plan.reservedSchedule.id, occurrenceDate } },
+        select: { id: true },
+      });
+      if (sameWeek) continue;
       await topUpIfFifth(plan, creditsPerClass);
       if ((await getEffectiveClassCredits(plan.userId)) < creditsPerClass) continue;
       await createReservedBookingIfAbsent({
@@ -1652,7 +1630,7 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
     await prisma.$transaction([
       prisma.paymentPlan.update({
         where: { id: member.id },
-        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "The family's payer left" },
+        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "The group's payer left" },
       }),
       prisma.zellePayment.updateMany({ where: { paymentPlanId: member.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } }),
     ]);
@@ -1666,8 +1644,8 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
   }
   await notifyAdmins("PLAN_CANCEL_FEEDBACK", {
     type: "ADMIN_ALERT",
-    title: "A family plan ended: the payer left",
-    body: `${members.length} other member${members.length === 1 ? "" : "s"} lost the family plan because the one who paid left. They keep the 28 days already paid.`,
+    title: "A group plan ended: the payer left",
+    body: `${members.length} other member${members.length === 1 ? "" : "s"} lost the group plan because the one who paid left. They keep the 28 days already paid.`,
     emailCategory: "social",
     cta: { label: "See the plans", path: "/admin/payment-plans?status=CANCELED" },
   }).catch((err) => console.error("Family ended alert failed (non-blocking):", err));
@@ -1803,7 +1781,7 @@ export async function createFamilyPlans(input: CreateFamilyPlansInput) {
         const busy = await tx.paymentPlan.findFirst({ where: { userId: { in: planMembers.map((m) => m.id) }, status: "ACTIVE" }, select: { userId: true } });
         if (busy) {
           // Another person's plan status is not told to the payer: only that someone cannot start.
-          const who = busy.userId === payerId ? "You already have an active payment plan" : "One of the accounts cannot start a family plan right now";
+          const who = busy.userId === payerId ? "You already have an active payment plan" : "One of the accounts cannot start a group plan right now";
           throw new PaymentPlanError(`${who}. Nobody was signed up. Finish or cancel the plan first, then start the group plan.`);
         }
         if (oldPlan) {

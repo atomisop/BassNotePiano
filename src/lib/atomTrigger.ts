@@ -37,8 +37,9 @@ export function isAtomTriggerPresent() {
   return typeof window !== "undefined" && Boolean((window as unknown as { __atomTrigger?: boolean }).__atomTrigger);
 }
 
-/** Pages where Atom stays out of the way: the pricing screens (the public pricing page and the payment plan screen). */
+/** Pages where Atom's own floating launcher stays out of the way: the public pricing page. The Ask AI button in the bar still shows
+ * there and opens the chat (U-nav4), as on every other page. */
 export function atomHiddenOn(pathname: string | null): boolean {
   if (!pathname) return false;
-  return pathname === "/pricing" || pathname.startsWith("/pricing/") || pathname === "/billing/plans" || pathname.startsWith("/billing/plans/");
+  return pathname === "/pricing" || pathname.startsWith("/pricing/");
 }

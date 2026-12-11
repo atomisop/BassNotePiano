@@ -7,7 +7,10 @@ import { Dialog } from "@/components/ui/Dialog";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
-import { formatEtShort as formatDateTime } from "@/lib/classScheduleLabels"; // Eastern, like the band and the weekly time: the same words on the server and in the browser
+import { formatEtShort as formatDateTime, labelForDay } from "@/lib/classScheduleLabels";
+import { creditsLabelFromStored } from "@/lib/classCreditPricing";
+import { ActionMenu } from "@/components/ui/ActionMenu";
+import { BookingCalendar, dayKey } from "@/app/(dashboard)/lessons/BookingCalendar"; // Eastern, like the band and the weekly time: the same words on the server and in the browser
 import type { ChildClass } from "@/lib/parentChildren";
 import { childOpenSlotsAction, parentBookClassAction, parentCancelClassAction, parentMoveClassAction, type OpenClassSlot } from "@/app/(dashboard)/parent/actions";
 
@@ -30,11 +33,12 @@ export function ChildClasses({
   // null: closed. "book": a new class. A class id: moving that class.
   const [picking, setPicking] = useState<"book" | string | null>(null);
   const [slots, setSlots] = useState<OpenClassSlot[] | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [sure, setSure] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState<string | null>(null);
 
-  // Opened from the child's "move or skip this" notice: that class's picker opens at once, and it is marked so Cancel is right there too.
+  // Opened from the child's "move or skip this" notice: that class's picker opens at once, with Skip right there too.
   const handled = useRef(false);
   useEffect(() => {
     if (!openMoveFor || handled.current) return;
@@ -53,54 +57,53 @@ export function ChildClasses({
   async function openPicker(target: "book" | string) {
     setPicking(target);
     setSlots(null);
-    const result = await childOpenSlotsAction(childId).catch(() => ({ ok: false as const, error: "Could not load the times." }));
+    setError(null);
+    setDay(null);
+    // The server leaves out every time the rules would refuse for this child (U8), so what is offered can be picked.
+    const result = await childOpenSlotsAction(childId, target === "book" ? null : target).catch(() => ({ ok: false as const, error: "Could not load the times." }));
     if (!result.ok) {
       toast.warning(result.error);
       return setPicking(null);
     }
     setSlots(result.slots);
+    // Open on the first day with a time, so times are on screen at once (the same as the student's calendar).
+    setDay(result.slots[0] ? dayKey(result.slots[0].occurrenceDateMs) : null);
   }
 
   async function choose(slot: OpenClassSlot) {
     if (!picking) return;
     const key = `${slot.scheduleId}:${slot.occurrenceDateMs}:${slot.chunkIndex}`;
     setBusy(key);
+    setError(null);
     const result = await (picking === "book"
       ? parentBookClassAction(childId, slot.scheduleId, slot.occurrenceDateMs, slot.chunkIndex)
       : parentMoveClassAction(childId, picking, slot.scheduleId, slot.occurrenceDateMs, slot.chunkIndex)
     ).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
     setBusy(null);
-    if (!result.ok) return void toast.warning(result.error);
-    toast.success(picking === "book" ? "Class booked" : "Class moved");
+    // Shown inside the sheet, beside the times, so the parent can pick another one at once.
+    if (!result.ok) return setError(result.error);
+    toast.success(picking === "book" ? `Booked ${formatDateTime(slot.scheduledAt)}` : `Moved to ${formatDateTime(slot.scheduledAt)}`);
     setPicking(null);
     router.refresh();
   }
 
-  async function cancel(id: string) {
-    if (sure !== id) return setSure(id);
-    await cancelNow(id);
-  }
-
-  // "Skip it" inside the picker the child's ask opened: its own second tap is the confirmation, then the picker closes and the class is canceled.
-  const [skipSure, setSkipSure] = useState(false);
-  async function skipFromPicker(id: string) {
-    if (!skipSure) return setSkipSure(true);
-    setSkipSure(false);
+  // Skipping a class: one tap, then a few seconds to Undo, then one line with what came back. The same word and the same place
+  // (a More menu) as the child's own Lessons screen (U36).
+  async function skip(c: ChildClass) {
     setPicking(null);
-    await cancelNow(id);
-  }
-
-  async function cancelNow(id: string) {
-    setBusy(id);
-    const hold = await toast.held("Canceling the class", () => parentCancelClassAction(childId, id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: true });
+    setBusy(c.id);
+    const dayText = formatDateTime(c.scheduledAt).replace(/, \d+:\d+ [AP]M ET$/, "");
+    const hold = await toast.held(`Skipping ${dayText}`, () => parentCancelClassAction(childId, c.id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: true });
     setBusy(null);
-    setSure(null);
     if (hold.undone) return;
     const result = hold.value;
     if (!result.ok) return void toast.warning(result.error);
-    toast.success("Class canceled");
+    toast.success(`Skipped ${dayText}. ${creditsLabelFromStored(c.creditsSpent)} back.`);
     router.refresh();
   }
+
+  const dayTimes = (slots ?? []).filter((slot) => dayKey(slot.occurrenceDateMs) === day);
+  const askedClass = picking && picking !== "book" && picking === asked ? upcoming.find((c) => c.id === picking) ?? null : null;
 
   return (
     <section className="mt-6" aria-label="Classes">
@@ -117,39 +120,30 @@ export function ChildClasses({
       {upcoming.length === 0 ? (
         <p className="mt-3 rounded-2xl bg-neu-base p-5 text-small text-slate-500 shadow-raised-low">No classes coming up.</p>
       ) : (
-        // Rows, not boxes: the day and time to read, and the two changes quiet beside it (cancel in red, still two taps).
+        // Rows, not boxes: the day and time to read, and every change behind one quiet More menu, as on the child's own screen.
         <ul className="mt-3 divide-y divide-slate-50/8 rounded-card bg-neu-base px-4 shadow-raised-low md:px-5" aria-label="Upcoming classes">
           {upcoming.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
+            <li key={c.id} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="text-body font-semibold tabular-nums text-slate-50">{formatDateTime(c.scheduledAt)}</p>
-                {c.label && labelFits(c.label, c.scheduledAt) && <p className="truncate text-small text-slate-500">{c.label}</p>}
+                {labelForDay(c.label, c.scheduledAt) && <p className="truncate text-small text-slate-500">{c.label}</p>}
               </div>
-              <div className="-mr-2 flex shrink-0 gap-1">
-                <button type="button" onClick={() => void openPicker(c.id)} aria-label={`Move the ${formatDateTime(c.scheduledAt)} class`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                  <MoveRight aria-hidden className="mr-1.5 h-3.5 w-3.5" />
-                  Move
-                </button>
-                <button type="button" onClick={() => setSure(c.id)} disabled={busy === c.id || sure === c.id} aria-expanded={sure === c.id} aria-label={`Cancel the ${formatDateTime(c.scheduledAt)} class`} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
-                  {busy === c.id ? <MorphingSquare size={12} className="mr-1.5" /> : <X aria-hidden className="mr-1.5 h-3.5 w-3.5" />}
-                  Cancel
-                </button>
+              <div className="-mr-2 shrink-0">
+                {busy === c.id ? (
+                  <MorphingSquare size={14} className="mr-3" />
+                ) : (
+                  <ActionMenu label="More" align="right">
+                    <button type="button" onClick={() => void openPicker(c.id)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                      <MoveRight aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                      Move this class
+                    </button>
+                    <button type="button" onClick={() => void skip(c)} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
+                      <X aria-hidden className="mr-1.5 h-3.5 w-3.5" />
+                      Skip this class
+                    </button>
+                  </ActionMenu>
+                )}
               </div>
-              {/* The same confirm the child gets on their own Lessons screen: what happens, then Keep it or cancel (audit P5-5: a bare "Sure?"). */}
-              {sure === c.id && (
-                <div className="mt-2 basis-full rounded-xl bg-neu-base px-4 py-3 shadow-pressed-low">
-                  <p className="text-small text-slate-300">Cancel this class? Your child and the teacher are told right away.</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => setSure(null)} disabled={busy === c.id} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                      Keep it
-                    </button>
-                    <button type="button" onClick={() => void cancel(c.id)} disabled={busy === c.id} className={buttonVariants({ variant: "danger", size: "sm" })}>
-                      {busy === c.id && <MorphingSquare size={12} />}
-                      {busy === c.id ? "Canceling…" : "Yes, cancel it"}
-                    </button>
-                  </div>
-                </div>
-              )}
             </li>
           ))}
         </ul>
@@ -163,7 +157,7 @@ export function ChildClasses({
               <li key={c.id} className="flex items-center justify-between gap-3 py-2.5 text-small">
                 <span className="tabular-nums text-slate-300">{formatDateTime(c.scheduledAt)}</span>
                 {/* Attended is the healthy state, so it stays a quiet word; a missed class carries the colour. */}
-                <span className={c.attended === false ? "font-medium text-amber-300" : "text-slate-500"}>{c.attended === true ? "Attended" : c.attended === false ? "Missed" : "Not marked"}</span>
+                <span className={c.attended === false ? "font-medium text-yellow-300" : "text-slate-500"}>{c.attended === true ? "Attended" : c.attended === false ? "Missed" : "Not marked"}</span>
               </li>
             ))}
           </ul>
@@ -175,17 +169,16 @@ export function ChildClasses({
         onOpenChange={(open) => {
           if (busy !== null || open) return;
           setPicking(null);
-          setSkipSure(false);
         }}
         title={picking === "book" ? "Book a class for them" : "Move the class to"}
       >
-        {picking && picking !== "book" && picking === asked && (
+        {askedClass && (
           // Arrived from the child's "move or skip this": both answers are here, so nothing else has to be found.
           <div className="mb-4 flex flex-col gap-3 rounded-control bg-signal/10 p-3 text-small text-slate-200 ring-1 ring-inset ring-signal/20 sm:flex-row sm:items-center sm:justify-between">
             <p>They asked to move or skip this class. Pick a new time below, or skip it.</p>
-            <button type="button" disabled={busy !== null} onClick={() => void skipFromPicker(picking)} className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0" })}>
+            <button type="button" disabled={busy !== null} onClick={() => void skip(askedClass)} className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0" })}>
               <X aria-hidden className="h-3.5 w-3.5" />
-              {skipSure ? "Tap again to skip" : "Skip this class"}
+              Skip this class
             </button>
           </div>
         )}
@@ -194,33 +187,48 @@ export function ChildClasses({
             <MorphingSquare size={20} />
           </div>
         ) : slots.length === 0 ? (
-          <p className="text-small text-slate-400">No open class times right now.</p>
+          <p className="text-small text-slate-400">No open class times they can take right now.</p>
         ) : (
-          <ul className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
-            {slots.map((slot) => {
-              const key = `${slot.scheduleId}:${slot.occurrenceDateMs}:${slot.chunkIndex}`;
-              return (
-                <li key={key}>
-                  <button type="button" disabled={busy !== null} onClick={() => void choose(slot)} className="tap flex w-full items-center justify-between rounded-control bg-neu-base px-4 py-2.5 text-left text-small text-slate-200 shadow-raised-low transition hover:text-slate-50 active:shadow-pressed-low disabled:opacity-60">
-                    <span>{formatDateTime(slot.scheduledAt)}</span>
-                    {busy === key && <MorphingSquare size={12} />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          // The same calendar the child books with (U8): a day, then that day's times, never one long list.
+          <div className="space-y-4">
+            <BookingCalendar occurrences={slots.map((slot) => ({ occurrenceDateMs: slot.occurrenceDateMs, isBooked: false }))} selectedDateKey={day} onSelectDate={setDay} />
+            {day && (
+              <div>
+                <p className="mb-2 text-small font-semibold text-slate-50">
+                  {new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}
+                </p>
+                {dayTimes.length === 0 ? (
+                  <p className="text-small text-slate-500">No times that day.</p>
+                ) : (
+                  <ul className="grid grid-cols-2 gap-2">
+                    {dayTimes.map((slot) => {
+                      const key = `${slot.scheduleId}:${slot.occurrenceDateMs}:${slot.chunkIndex}`;
+                      return (
+                        <li key={key}>
+                          <button type="button" disabled={busy !== null} onClick={() => void choose(slot)} className="tap flex w-full items-center justify-between gap-2 rounded-control bg-neu-base px-4 py-2.5 text-left text-small font-semibold tabular-nums text-slate-100 shadow-raised-low transition hover:text-slate-50 active:shadow-pressed-low disabled:opacity-60">
+                            <span>{timeOf(slot.scheduledAt)}</span>
+                            {busy === key && <MorphingSquare size={12} />}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="text-small text-red-400">
+                {error}
+              </p>
+            )}
+          </div>
         )}
       </Dialog>
     </section>
   );
 }
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-/** A window's name ("Monday evening") is shown under a class only when it does not name another day than the class's own (audit P5-16:
- *  "Sun, Dec 6 · Monday evening"). */
-function labelFits(label: string, scheduledAt: string | Date): boolean {
-  const named = WEEKDAYS.find((d) => label.toLowerCase().includes(d.toLowerCase()));
-  if (!named) return true;
-  const day = new Date(scheduledAt).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
-  return day === named;
+/** "5:00 PM ET": a class's start in the studio's Eastern time, with the zone once. */
+function timeOf(iso: string): string {
+  return `${new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
 }

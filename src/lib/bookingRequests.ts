@@ -243,7 +243,8 @@ export async function confirmBookingRequest(requestId: string, adminId: string):
   const decided = await prisma.bookingRequest.updateMany({ where: { id: request.id, status: "PENDING" }, data: { status: "CONFIRMED", decidedAt: new Date(), decidedById: adminId } });
   if (decided.count === 0) throw new BookingRequestError("That request was already answered.");
   try {
-    await adminBookClass(request.studentId, request.scheduleId, request.occurrenceDate.getTime(), request.chunkIndex);
+    // The student asked for this time, so their own rules still apply: one class a day, and a subscriber's one class a week.
+    await adminBookClass(request.studentId, request.scheduleId, request.occurrenceDate.getTime(), request.chunkIndex, undefined, { studentRules: true });
   } catch (err) {
     await prisma.bookingRequest.updateMany({ where: { id: request.id, status: "CONFIRMED" }, data: { status: "PENDING", decidedAt: null, decidedById: null } });
     throw err;

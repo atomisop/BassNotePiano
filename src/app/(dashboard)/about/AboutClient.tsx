@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SlideOverPanel } from "@/components/layout/SlideOverPanel";
 import { TermsContent, TERMS_LAST_UPDATED } from "@/components/legal/TermsContent";
+import type { PublicPolicy } from "@/lib/publicPolicyRules";
 import { PrivacyContent, PRIVACY_LAST_UPDATED } from "@/components/legal/PrivacyContent";
 import { CHANGELOG, CURRENT_VERSION } from "@/lib/changelog";
 import { CheckIcon } from "@/components/ui/icons";
@@ -21,7 +22,7 @@ const TAB_ICONS = {
 } satisfies Record<string, AppIcon>;
 
 const TABS = [
-  { id: "about", label: "About", detail: `Version ${CURRENT_VERSION}`, icon: TAB_ICONS.about },
+  { id: "about", label: "This app", detail: `Version ${CURRENT_VERSION}`, icon: TAB_ICONS.about },
   { id: "updates", label: "Update notes", detail: CHANGELOG[0] ? `Newest: ${CHANGELOG[0].title}` : "What changed", icon: TAB_ICONS.updates },
   { id: "terms", label: "Terms & refunds", detail: `Updated ${TERMS_LAST_UPDATED}`, icon: TAB_ICONS.terms },
   { id: "privacy", label: "Privacy", detail: `Updated ${PRIVACY_LAST_UPDATED}`, icon: TAB_ICONS.privacy },
@@ -139,7 +140,7 @@ function UpdatesTab() {
   );
 }
 
-function TermsTab() {
+function TermsTab({ policy }: { policy: PublicPolicy }) {
   return (
     <div className="rounded-card bg-neu-base shadow-raised-low space-y-6 p-5 md:p-6">
       <div>
@@ -149,7 +150,7 @@ function TermsTab() {
           Last updated {TERMS_LAST_UPDATED}.
         </p>
       </div>
-      <TermsContent />
+      <TermsContent policy={policy} />
     </div>
   );
 }
@@ -169,14 +170,14 @@ function PrivacyTab() {
   );
 }
 
-function TabContent({ tab }: { tab: TabId }) {
+function TabContent({ tab, policy }: { tab: TabId; policy: PublicPolicy }) {
   if (tab === "about") return <AboutTab />;
   if (tab === "updates") return <UpdatesTab />;
-  if (tab === "terms") return <TermsTab />;
+  if (tab === "terms") return <TermsTab policy={policy} />;
   return <PrivacyTab />;
 }
 
-function AboutClientInner() {
+function AboutClientInner({ policy }: { policy: PublicPolicy }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab");
@@ -207,16 +208,13 @@ function AboutClientInner() {
     <WideLayout>
       {/* Only ever linked from Settings, see AccountSettings.tsx. */}
       <PageBack href="/account" />
-      <div>
-        <p className="text-caption font-medium uppercase tracking-caps text-slate-500">Info</p>
-        <h1 data-page-title="" className="font-hero text-hero font-bold text-balance mt-1.5 text-slate-50">About</h1>
-      </div>
+      <h1 data-page-title="" className="font-hero text-hero font-bold text-balance text-slate-50">About</h1>
 
       <div className="mt-6 flex flex-col gap-8 lg:flex-row">
         <DesktopAboutNav activeTab={activeTab} onSelect={selectDesktopTab} />
         <MobileAboutMenu onSelect={openMobileTab} />
         <div className="hidden min-w-0 flex-1 lg:block">
-          <TabContent tab={activeTab} />
+          <TabContent tab={activeTab} policy={policy} />
         </div>
       </div>
 
@@ -225,16 +223,16 @@ function AboutClientInner() {
         onClose={() => setMobileOpenTab(null)}
         title={mobileOpenTab ? TABS.find((t) => t.id === mobileOpenTab)!.label : ""}
       >
-        {mobileOpenTab && <TabContent tab={mobileOpenTab} />}
+        {mobileOpenTab && <TabContent tab={mobileOpenTab} policy={policy} />}
       </SlideOverPanel>
     </WideLayout>
   );
 }
 
-export function AboutClient() {
+export function AboutClient({ policy }: { policy: PublicPolicy }) {
   return (
     <Suspense fallback={null}>
-      <AboutClientInner />
+      <AboutClientInner policy={policy} />
     </Suspense>
   );
 }

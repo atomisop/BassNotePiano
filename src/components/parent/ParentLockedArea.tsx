@@ -5,7 +5,7 @@ import { Check, Send, ShieldCheck } from "@/components/ui/appIcons";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
-import { formatDateTime } from "@/lib/classScheduleLabels";
+import { formatDateTime, labelForDay } from "@/lib/classScheduleLabels";
 import { askParentAboutClassAction, classesToAskAboutAction } from "@/app/(dashboard)/parent/actions";
 import type { ParentAskClass } from "@/lib/parentAsk";
 
@@ -78,7 +78,7 @@ function AskParentList() {
           <li key={c.id} className="flex items-center justify-between gap-3 border-t border-slate-50/8 px-4 py-3 first:border-t-0">
             <div className="min-w-0">
               <p className="text-small font-medium text-slate-100">{formatDateTime(c.scheduledAt)}</p>
-              {c.label && <p className="mt-0.5 truncate text-small text-slate-500">{c.label}</p>}
+              {labelForDay(c.label, c.scheduledAt) && <p className="mt-0.5 truncate text-small text-slate-500">{c.label}</p>}
             </div>
             {c.asked ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 text-small font-medium text-emerald-400">

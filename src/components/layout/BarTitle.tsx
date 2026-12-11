@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 /** How far the page scrolls while the title shrinks to its small form, and its smallest size against its full size (as on a computer). */
@@ -21,6 +21,8 @@ const TITLE_IN_BAR = false;
  * It also reports the card's height (`--bar-h` on <html>) so the page's top padding, the announcement bar and the pinned headings
  * follow it when the title row appears or goes.
  */
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function BarTitle() {
   const pathname = usePathname();
   const [title, setTitle] = useState("");
@@ -107,8 +109,8 @@ export function BarTitle() {
     };
   }, [pathname, title, eyebrow]);
 
-  // Tell the page how tall the card is now.
-  useEffect(() => {
+  // Tell the page how tall the card is now (before paint, so the first frame the app draws already uses it).
+  useBeforePaint(() => {
     const bar = rowRef.current?.closest("header");
     if (!bar) return;
     const report = () => document.documentElement.style.setProperty("--bar-h", `${bar.offsetHeight}px`);
@@ -124,7 +126,8 @@ export function BarTitle() {
   return (
     <div ref={rowRef} data-bar-title-row="" className={`pointer-events-none basis-full px-2 md:hidden ${title ? "pb-3 pt-3" : "hidden"}`}>
       {eyebrow && <p data-bar-above="" className="truncate text-small font-medium text-slate-400">{eyebrow}</p>}
-      <h1 className="truncate font-hero text-headline font-bold text-slate-50">{title}</h1>
+      {/* Only when there is a title: an empty, hidden h1 here made every signed-in page carry two h1 headings (P3). */}
+      {title && <h1 className="truncate font-hero text-headline font-bold text-slate-50">{title}</h1>}
     </div>
   );
 }

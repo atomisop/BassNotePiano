@@ -11,7 +11,7 @@ import { AdminCreditGrantPanel } from "@/components/admin/AdminCreditGrantPanel"
 import { searchUsersForCreditsAction, adjustUserCreditsAction, getUserCreditHistoryAction } from "./credit-actions";
 import { BulkConfirmButton } from "@/components/admin/BulkConfirmButton";
 import Link from "next/link";
-import { approvePaymentAction, attachReceiptToStudentAction, checkAllPaymentsAction, checkPaymentAction, deletePaymentAction, dismissReceiptAction, ignoreSenderAction, markBillPaidAction, matchReceiptAction, previewReceiptForStudentAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction, cancelBillAction } from "./actions";
+import { approvePaymentAction, attachReceiptToStudentAction, checkAllPaymentsAction, checkPaymentAction, deletePaymentAction, dismissReceiptAction, ignoreSenderAction, markBillPaidAction, matchReceiptAction, previewReceiptForStudentAction, suggestStudentsForReceiptAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction, cancelBillAction } from "./actions";
 import { countUnmatchedReceipts, getPaymentPipelineHealth } from "@/lib/paymentPipelineStatus";
 import { listUnmatchedReceipts } from "@/lib/paymentReceipts";
 import { PaymentPipelineBanner } from "@/components/admin/PaymentPipelineBanner";
@@ -21,14 +21,16 @@ import { FigureLead } from "@/components/admin/AdminLead";
 import { Check, Clock, CreditCard, Eye, Hourglass, List, Mail, ShieldCheck, Ticket, Timer, Undo2, X } from "@/components/ui/appIcons";
 
 // Each status is an icon (2026-11-10, the owner: icons, not page names); the chosen one also shows its word.
-const FILTERS: { label: string; value: PaymentFilterValue; icon: React.ReactNode }[] = [
+// The everyday four are the filter (T30: eight choices was too many); the rest are a quiet line of links under it ("secondary"), and a
+// secondary status joins the filter only while it is the one shown.
+const FILTERS: { label: string; value: PaymentFilterValue; icon: React.ReactNode; secondary?: boolean }[] = [
   { label: "Pending", value: "PENDING_REVIEW", icon: <Clock /> },
   { label: "Unchecked", value: "UNCHECKED", icon: <Eye /> },
   { label: "Verified", value: "VERIFIED", icon: <Check /> },
-  { label: "Rejected", value: "REJECTED", icon: <X /> },
-  { label: "Refunded", value: "REFUNDED", icon: <Undo2 /> },
-  { label: "Awaiting", value: "AWAITING_TRANSFER", icon: <Hourglass /> },
-  { label: "Expired", value: "EXPIRED", icon: <Timer /> },
+  { label: "Rejected", value: "REJECTED", icon: <X />, secondary: true },
+  { label: "Refunded", value: "REFUNDED", icon: <Undo2 />, secondary: true },
+  { label: "Awaiting", value: "AWAITING_TRANSFER", icon: <Hourglass />, secondary: true },
+  { label: "Expired", value: "EXPIRED", icon: <Timer />, secondary: true },
   { label: "All", value: "ALL", icon: <List /> },
 ];
 
@@ -108,13 +110,21 @@ export default async function AdminPaymentsPage(
         <AdminFilterTabs
           label="Payment status"
           desktop="compact"
-          items={FILTERS.map((filter) => ({
+          items={FILTERS.filter((filter) => !filter.secondary || activeFilter === filter.value).map((filter) => ({
             label: filter.label,
             icon: filter.icon,
             href: hrefFor(filter.value),
             active: activeFilter === filter.value,
           }))}
         />
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-small text-slate-500">
+          Also:
+          {FILTERS.filter((filter) => filter.secondary && filter.value !== activeFilter).map((filter) => (
+            <Link key={filter.value} href={hrefFor(filter.value)} className="tap inline-flex items-center underline underline-offset-4 hover:text-slate-200">
+              {filter.label}
+            </Link>
+          ))}
+        </p>
       </div>
 
       {/* The screen's one fact, figure first on one line (a band would push the payments down a phone): how many are waiting for the
@@ -140,7 +150,8 @@ export default async function AdminPaymentsPage(
         )}
       </FigureLead>
 
-      <p className="mt-2 max-w-[70ch] px-1 text-small text-slate-500">{STATUS_HELP[activeFilter]}</p>
+      {/* What the status means only while it holds something: an empty list explains nothing that is not there (T30). */}
+      {total > 0 && <p className="mt-2 max-w-[70ch] px-1 text-small text-slate-500">{STATUS_HELP[activeFilter]}</p>}
 
       {activeFilter === "UNCHECKED" && total > 0 && (
         <div className="mt-4">
@@ -259,6 +270,7 @@ async function EmailsTab() {
           onDismiss={dismissReceiptAction}
           onIgnoreSender={isOwner ? ignoreSenderAction : undefined}
           onFindStudents={isOwner ? searchUsersForCreditsAction : undefined}
+          onSuggestStudents={isOwner ? suggestStudentsForReceiptAction : undefined}
           onPreviewStudent={isOwner ? previewReceiptForStudentAction : undefined}
           onAttachToStudent={isOwner ? attachReceiptToStudentAction : undefined}
         />

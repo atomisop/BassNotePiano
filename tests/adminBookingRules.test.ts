@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   addCreditLabel,
+  offDayNote,
   creditShortMessage,
   etTodayKey,
   firstNameOf,
   isOffDay,
   isPastEt,
   nextBookingAsk,
+  typedTimeFacts,
   offDayQuestion,
   typedTimeLabel,
   weekdayOf,
@@ -44,9 +46,9 @@ describe("a typed time", () => {
   });
 
   it("reads as a short day and a 12-hour time", () => {
-    expect(typedTimeLabel("2026-11-14", "16:05")).toBe("Sat, Nov 14 at 4:05 PM");
-    expect(typedTimeLabel("2026-11-14", "00:30")).toBe("Sat, Nov 14 at 12:30 AM");
-    expect(typedTimeLabel("2026-11-14", "12:00")).toBe("Sat, Nov 14 at 12:00 PM");
+    expect(typedTimeLabel("2026-11-14", "16:05")).toBe("Sat, Nov 14 at 4:05 PM ET");
+    expect(typedTimeLabel("2026-11-14", "00:30")).toBe("Sat, Nov 14 at 12:30 AM ET");
+    expect(typedTimeLabel("2026-11-14", "12:00")).toBe("Sat, Nov 14 at 12:00 PM ET");
   });
 });
 
@@ -79,6 +81,23 @@ describe("the questions a studio booking asks first", () => {
   });
 });
 
+describe("a typed time is one button with its facts listed (T14)", () => {
+  const base = { typed: true, day: "2026-11-14", time: "11:00", weekdays: [1, 2, 3], recordPast: true, now, factsShown: true };
+  it("asks nothing about the day or the new slot when the facts are on screen", () => {
+    expect(nextBookingAsk(new Set<BookingAsk>(), base)).toBeNull();
+    expect(nextBookingAsk(new Set<BookingAsk>(), { ...base, day: "2026-11-03", time: "16:00" })).toBeNull();
+  });
+  it("lists the facts plainly", () => {
+    expect(typedTimeFacts({ day: "2026-11-14", time: "11:00", weekdays: [1, 2, 3], recordPast: true, first: "Sam", now })).toEqual([
+      "Creates a one-time slot at that time.",
+      "You don't usually teach Saturdays.",
+    ]);
+    expect(typedTimeFacts({ day: "2026-11-03", time: "16:00", weekdays: [1, 2, 3], recordPast: true, first: "Sam", now })).toEqual([
+      "Records a class Sam already took, marked Present (uses 1 credit).",
+    ]);
+  });
+});
+
 describe("no free credit, worded for the studio", () => {
   it("names the student, says what the class needs, and who can add it", () => {
     expect(creditShortMessage("Sam", 0, 2, true)).toBe("Sam has no free credit, and this class needs 1 credit.");
@@ -94,5 +113,13 @@ describe("no free credit, worded for the studio", () => {
   it("uses a first name, or the email's name part", () => {
     expect(firstNameOf({ name: "Sam Lee", email: "s@x.com" })).toBe("Sam");
     expect(firstNameOf({ name: null, email: "pat@x.com" })).toBe("pat");
+  });
+});
+
+describe("offDayNote (T-res1)", () => {
+  it("states the fact with no question", () => {
+    const text = offDayNote("2026-12-12");
+    expect(text).toBe("You don't usually teach Saturdays, so type the time to keep.");
+    expect(text).not.toMatch(/\?/);
   });
 });

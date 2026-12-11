@@ -12,7 +12,7 @@ import { FigureLead } from "@/components/admin/AdminLead";
 
 import { SectionPills } from "@/components/admin/SectionPills";
 import { ActivityView } from "../activity/_view";
-import { DataView } from "../data/_view";
+import { DataView, TABS as DATA_VIEWS, dataTabOf } from "../data/_view";
 
 export const metadata = { title: "Admin: System" };
 
@@ -37,6 +37,9 @@ async function SystemView() {
   ]);
   const stoppedJobs = jobs.filter((j) => isStopped(j.state)).length;
   const pausedJobs = jobs.filter((j) => j.state === "paused").length;
+  // A task that has not had its first run is not "running" yet; the header says so instead of "all running" (T4).
+  const notRunYet = jobs.filter((j) => j.state !== "paused" && !isStopped(j.state) && !j.lastRanAt).length;
+  const jobsSummary = stoppedJobs > 0 ? `${stoppedJobs} stopped` : notRunYet > 0 ? `${notRunYet} not run yet` : pausedJobs > 0 ? `${pausedJobs} paused` : "All running";
   const viewsWeek = visits.reduce((n, v) => n + (v._sum.count ?? 0), 0);
   const classified = rows.map((r) => ({ ...r, noise: isBrowserNoise(r) }));
   const since = new Date(Date.now() - 3 * DAY);
@@ -53,18 +56,25 @@ async function SystemView() {
         className="mt-4"
         figure={stoppedJobs > 0 ? stoppedJobs : jobs.length}
         tone={stoppedJobs > 0 ? "danger" : "default"}
-        label={stoppedJobs > 0 ? `automatic task${stoppedJobs === 1 ? "" : "s"} stopped` : "automatic tasks, all running"}
+        label={
+          stoppedJobs > 0
+            ? `automatic task${stoppedJobs === 1 ? "" : "s"} stopped`
+            : notRunYet > 0
+              ? `automatic tasks, ${notRunYet} not run yet`
+              : "automatic tasks, all running"
+        }
         meta={[pausedJobs > 0 ? `${pausedJobs} paused` : null, `${viewsWeek.toLocaleString()} page views in 7 days`].filter(Boolean).join(" · ")}
       />
       {/* The site's machinery (moved here from the Overview 2026-10-30): the scheduled jobs and the page views, then the content
           security policy reports. */}
-      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      {/* Tasks first and open: the one thing on this page the owner acts on (T25). */}
+      <div className="mt-4 grid grid-cols-1 items-start gap-4">
         <PhoneAccordion
           id="tasks"
           alwaysCollapsible
-          defaultOpen={stoppedJobs > 0}
+          defaultOpen
           title="Automatic tasks"
-          summary={stoppedJobs > 0 ? `${stoppedJobs} stopped` : pausedJobs > 0 ? `${pausedJobs} paused` : "All running"}
+          summary={jobsSummary}
           warn={stoppedJobs > 0}
           className="glass-surface scroll-mt-20"
         >
@@ -90,8 +100,18 @@ async function SystemView() {
         </PhoneAccordion>
       </div>
 
-      <h2 className="mt-10 text-title font-semibold text-slate-50">Content security policy</h2>
-      <p className="mt-1 text-small text-slate-400">A stricter content security policy (it stops injected scripts) is running in report-only mode: nothing is blocked, but every browser tells us what it would have blocked.</p>
+      {/* The security report is folded to one line (T25): nothing in it is a job for today, so it no longer leads the page. */}
+      <details id="security-reports" className="group/csp glass-surface mt-6 scroll-mt-20 p-4">
+        <summary className="tap flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1 text-body text-slate-200">
+            <span className="font-semibold text-slate-50">Security reports</span>
+            <span className="text-slate-500"> · </span>
+            {rows.length === 0 ? "none yet" : realRecent.length === 0 ? "looking good" : `${realRecent.length} real finding${realRecent.length === 1 ? "" : "s"} to look at`}
+          </span>
+          <span className="shrink-0 text-small font-semibold text-slate-300 group-open/csp:hidden">Show</span>
+          <span className="hidden shrink-0 text-small font-semibold text-slate-300 group-open/csp:inline">Hide</span>
+        </summary>
+      <p className="mt-3 text-small text-slate-400">A stricter content security policy (it stops injected scripts) is running in report-only mode: nothing is blocked, but every browser tells us what it would have blocked.</p>
 
       <section className="glass-surface mt-6 p-5" aria-label="Is it safe to enforce?">
         {/* The answer is the card's focal point; the question is its quiet eyebrow and the reasons follow in muted text. */}
@@ -149,6 +169,7 @@ async function SystemView() {
           </>
         )}
       </section>
+      </details>
     </div>
   );
 }
@@ -192,9 +213,16 @@ function ReportsTable({ rows, label }: { rows: ReportRow[]; label: string }) {
 export default async function AdminSecurityPage(props: { searchParams: Promise<{ section?: string; q?: string; kind?: string; days?: string; user?: string; page?: string; tab?: string }> }) {
   const sp = await props.searchParams;
   const section = sp.section === "activity" ? "activity" : sp.section === "data" ? "data" : null;
+  // Data's four views are pills in this same row (owner decision log, 2026-12-11): Setup's tabs and this row are the only navigation.
+  const active = section === "data" ? `data:${dataTabOf(sp.tab)}` : section;
+  const items = [
+    { label: "Tasks", value: null },
+    { label: "Activity", value: "activity" },
+    ...DATA_VIEWS.map((t) => ({ label: t.label, value: `data:${t.value}`, href: `/admin/security?section=data&tab=${t.value}` })),
+  ];
   return (
     <div>
-      <SectionPills base="/admin/security" label="System views" active={section} items={[{ label: "System", value: null }, { label: "Activity", value: "activity" }, { label: "Data", value: "data" }]} />
+      <SectionPills base="/admin/security" label="System views" active={active} items={items} wrap />
       {section === "activity" ? <ActivityView searchParams={Promise.resolve(sp)} /> : section === "data" ? <DataView searchParams={Promise.resolve(sp)} /> : <SystemView />}
     </div>
   );

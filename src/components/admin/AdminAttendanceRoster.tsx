@@ -33,6 +33,7 @@ interface RosterEntry {
   /** Shared across every row from the same family booking, null for a solo booking. */
   familyBookingGroupId: string | null;
   focus: RosterFocus;
+  practicedDaysLast7: number | null;
 }
 
 interface OccurrenceGroup {
@@ -87,9 +88,10 @@ function ClassRows({ occ, onMarkAttendance, onUndoAttendance, onSetInPerson }: {
                   className="truncate"
                   items={[
                     <span key="when" className="tabular-nums text-slate-300">{formatEtShort(occ.scheduledAt)}</span>,
-                    occ.label,
                     isFamily ? `Family · ${active.length}` : null,
-                    entry.focus.scaleLabel ? `${entry.focus.scaleLabel}${entry.focus.action ? ` · ${entry.focus.action}` : ""}` : null,
+                    entry.focus.scaleLabel || null,
+                    // The real daily practice, or nothing: the curriculum's next step read "Put in the practice" on every row (T11).
+                    entry.practicedDaysLast7 !== null ? `Practiced ${entry.practicedDaysLast7}/7 days` : null,
                   ]}
                 />
               </div>

@@ -64,7 +64,8 @@ const STARS = [
   { l: 86, s: 12, d: 3.7, y: 0.3 }, { l: 15, s: 14, d: 4.5, y: 2.9 }, { l: 68, s: 12, d: 4.3, y: 3.4 }, { l: 42, s: 14, d: 4.9, y: 3.8 },
 ];
 
-const FEATURED_INDEX = Math.max(0, TERM_OPTIONS.findIndex((o) => o.value === FEATURED_TERM));
+/** The phone carousel's order: the featured plan first, then the rest from the longest down. */
+const PHONE_ORDER = [...TERM_OPTIONS].sort((a, b) => (a.value === FEATURED_TERM ? -1 : b.value === FEATURED_TERM ? 1 : TERM_OPTIONS.indexOf(b) - TERM_OPTIONS.indexOf(a)));
 
 type Audience = "solo" | "family";
 
@@ -196,7 +197,9 @@ export function PaymentPlanTierGrid({
 
     // The featured plan is lit most (colour, glow and rising stars). The 3 Month plan carries its colour too, still, with no motion. A coloured
     // plan has the solid button; the 1 Month plan stays a plain card with a quiet button.
-    const primaryCta = "tier-accent-bg text-black hover:brightness-110";
+    // The featured Just me card is the accent red: a white label on the app's red fill (DESIGN.md), never black on the brighter red.
+    // The lighter fills (3 Months, and every group colour) keep a black label, which is what reads on them.
+    const primaryCta = featured && !isFamily ? "bg-signal text-signal-ink hover:brightness-110" : "tier-accent-bg text-black hover:brightness-110";
     const quietCta = "bg-slate-50/8 text-slate-50 hover:bg-slate-50/12";
     const ctaBase = "tap flex h-12 w-full items-center justify-center rounded-full text-small font-semibold transition disabled:cursor-not-allowed active:scale-[0.99]";
 
@@ -338,10 +341,12 @@ export function PaymentPlanTierGrid({
           ))}
         </div>
       ) : (
-        // Phones on the public pricing page: one plan at a time, swipe left and right (the 6-month plan opens first).
+        // Phones on the public pricing page: one plan at a time, swipe left and right. The recommended 6 Month plan comes first, with
+        // the next plan peeking in at the right edge, so the carousel opens on card 1 of 3 and shows there is more (it used to open
+        // on card 3 of 3, which read as the end of the list).
         <div className="lg:hidden">
-          <SnapCarousel label="Plans" peek={34} gap={12} defaultIndex={FEATURED_INDEX} viewportClassName="-my-12 py-14">
-            {TERM_OPTIONS.map((option) => (
+          <SnapCarousel label="Plans" peek={34} gap={12} defaultIndex={0} viewportClassName="-my-12 py-14">
+            {PHONE_ORDER.map((option) => (
               <div key={option.value} className="relative flex h-full flex-col">
                 {renderCard(option).node}
               </div>
@@ -354,7 +359,8 @@ export function PaymentPlanTierGrid({
         // No `key` on purpose: the cards stay mounted when you flip Solo/Family
         // or the weekly length, so only the numbers change (they count).
         variants={gridContainer}
-        initial="hidden"
+        // Drawn in place in the first HTML, so the prices show before any script runs.
+        initial={false}
         animate="visible"
         className={narrow ? "hidden items-stretch gap-3 @xl:grid @xl:grid-cols-3" : "hidden items-stretch gap-5 lg:grid lg:grid-cols-3"}
       >

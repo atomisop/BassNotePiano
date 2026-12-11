@@ -110,3 +110,27 @@ describe("abusing a plan a parent pays for", () => {
     await expect(cancelPaymentPlanBySelf(child.id, "OTHER", "x", { byParentId: stranger.id })).rejects.toBeInstanceOf(PaymentPlanError);
   });
 });
+
+describe("a child account has one parent in control", () => {
+  it("refuses a second parent while one is linked, even one asked before the first was accepted", async () => {
+    resetRateLimitBackend();
+    const { parent, child } = await linked("one");
+    const other = await account("pother", "Second Parent");
+    await expect(sendParentLink(other.id, child.email)).rejects.toThrow(/already has a parent linked/);
+    expect(await prisma.parentLink.count({ where: { childId: child.id, parentId: other.id } })).toBe(0);
+
+    // A request that was waiting before the first parent was accepted cannot be accepted afterwards.
+    const early = await account("pearly", "Early Parent");
+    const kid = await account("ckid2", "Kiddo Tester");
+    await sendParentLink(early.id, kid.email);
+    const first = await account("pfirst", "First Parent");
+    await sendParentLink(first.id, kid.email);
+    await respondToParentLink(kid.id, (await prisma.parentLink.findFirstOrThrow({ where: { parentId: first.id, childId: kid.id } })).id, true);
+    const waiting = await prisma.parentLink.findFirstOrThrow({ where: { parentId: early.id, childId: kid.id } });
+    await expect(respondToParentLink(kid.id, waiting.id, true)).rejects.toThrow(/already have a parent linked/);
+    await expect(assertParentOf(early.id, kid.id)).rejects.toThrow();
+
+    // The same parent asking again is still fine.
+    await expect(sendParentLink(parent.id, child.email)).resolves.toBe("ACCEPTED");
+  });
+});

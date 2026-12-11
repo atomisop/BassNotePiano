@@ -3,7 +3,7 @@ vi.mock("@/lib/auth", () => ({ getServerSession: async () => null, getServerAuth
 import { applyPlanSetup, getPlanSetupContext, planSetupTypedSlot, previewPlanSetup } from "@/lib/planSetup";
 import { moveWeeklyTime, typedWeeklyTimeChoice } from "@/lib/adminWeeklyTime";
 import { moveWindowWithEveryone, previewWindowMove } from "@/lib/weeklyWindowMove";
-import { ClassScheduleError, updateClassSchedule } from "@/lib/classScheduleManage";
+import { ClassScheduleError, createClassSchedule, setClassScheduleActive, updateClassSchedule } from "@/lib/classScheduleManage";
 import { moveClosedDayClasses, previewClosedDay, CLOSED_NAME } from "@/lib/adminClassTools";
 import { addHold, listDirectory } from "@/lib/contacts";
 import { setupLinkFor } from "@/lib/slotWaitlist";
@@ -282,6 +282,19 @@ describe("a window moves with everyone on it", () => {
     expect(await prisma.classBooking.count({ where: { studentId: sam.id, scheduleId: w.id, status: "SCHEDULED" } })).toBe(0);
     // Each person is told once.
     for (const id of [sam.id, ann.id]) expect(await prisma.notification.count({ where: { userId: id, title: "Your class time moved" } })).toBe(1);
+  });
+});
+
+describe("weekly windows never overlap", () => {
+  it("refuses a new, moved or turned-on window that runs into another one on the same day", async () => {
+    const a = await slot(3, "02:10", 45);
+    await expect(createClassSchedule({ dayOfWeek: a.dayOfWeek, startTime: "02:40", endTime: "03:25", label: `${tag} overlap` })).rejects.toThrow(/runs into/);
+    const b = await createClassSchedule({ dayOfWeek: a.dayOfWeek, startTime: "02:55", endTime: "03:40", label: `${tag} after` });
+    slotIds.push(b.id);
+    await expect(updateClassSchedule(b.id, { dayOfWeek: a.dayOfWeek, startTime: "02:30", endTime: "03:15", label: null })).rejects.toThrow(/runs into/);
+    await setClassScheduleActive(b.id, false);
+    await updateClassSchedule(b.id, { dayOfWeek: a.dayOfWeek, startTime: "02:30", endTime: "03:15", label: null });
+    await expect(setClassScheduleActive(b.id, true)).rejects.toThrow(/runs into/);
   });
 });
 

@@ -36,6 +36,9 @@ export function LessonVideoPlayer({
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  // The file could not be played (missing, moved or not a video): say so instead of a black box reading 0:00 / 0:00.
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
 
   useEffect(() => {
     function handleFullscreenChange() {
@@ -178,13 +181,32 @@ export function LessonVideoPlayer({
           // shouldn't silently advance their progress; finishing the
           // video is a cue to check it off, not the checkoff itself.
           onEnded={() => setPlaying(false)}
+          onError={() => setFailed(true)}
           onClick={togglePlay}
         />
 
+        {failed && (
+          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black p-6 text-center">
+            <p className="text-body font-semibold text-white">This video is not available right now</p>
+            <p className="max-w-sm text-small text-white/70">Try again in a moment. If it still does not play, ask Atom or your teacher.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setFailed(false);
+                videoRef.current?.load();
+              }}
+              className="tap mt-2 inline-flex min-h-9 items-center rounded-full bg-white/15 px-4 text-small font-semibold text-white hover:bg-white/25"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
         {/* Title/subtitle overlay, top-left, fades with the rest of the chrome, cursor-not-allowed guards nothing here since it's decorative text, not a control. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent p-4">
-          <p className="text-small text-slate-50">{title}</p>
-          <p className="text-small text-slate-300">{subtitle}</p>
+          {/* Always white: the caption sits on the black video in both themes (slate-* flips to dark in the light theme). */}
+          <p className="text-small text-white">{title}</p>
+          <p className="text-small text-white/75">{subtitle}</p>
         </div>
       </div>
 

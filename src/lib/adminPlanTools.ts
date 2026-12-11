@@ -156,6 +156,8 @@ export async function setPlanProgress(adminId: string, planId: string, input: { 
     await tx.paymentPlan.update({ where: { id: planId }, data: { installmentsPaid: billsPaid, nextDueDate, status } });
     await tx.zellePayment.updateMany({ where: { paymentPlanId: planId, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } });
   });
+  const { resyncGroupBundleForPlan } = await import("@/lib/paymentBundles");
+  await resyncGroupBundleForPlan(planId);
   await logAudit({
     actorId: adminId,
     action: "plan.progress",

@@ -3,10 +3,12 @@
 import { viewerLocale, viewerZone } from "@/lib/viewerClock";
 import { Collapse } from "@/components/ui/Collapse";
 import { useState } from "react";
-import { formatEndTime } from "@/lib/classScheduleLabels";
+import { formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { CLASS_MINUTES, CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { weekRangeForOccurrence } from "@/lib/bookingRules";
+import { etTodayKey } from "@/lib/adminBookingRules";
+import { easternDayStart } from "@/lib/teachingDayRules";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { DISCORD_INVITE_URL } from "@/lib/discord";
 import { AskTogetherButton } from "@/components/lessons/AskTogetherButton";
@@ -102,8 +104,8 @@ export function formatOccurrenceTime(iso: string) {
  * by; a week boundary is the unit people actually plan in.
  */
 export function groupOccurrencesByWeek(rows: OccurrenceRow[]): { key: string; label: string; rows: OccurrenceRow[] }[] {
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  // Today is the Eastern day (the studio's clock), never the device's or the server's, so the server's page and the browser's agree.
+  const startOfToday = easternDayStart(etTodayKey()).getTime();
   const WEEK = 7 * 24 * 60 * 60 * 1000;
 
   const buckets: Record<string, OccurrenceRow[]> = { this: [], next: [], later: [] };
@@ -201,7 +203,7 @@ export function BookingCard({
           <Meta
             className="mt-0.5"
             items={[
-              b.label ?? "Class",
+              labelForDay(b.label, b.scheduledAt) ?? "Class",
               `to ${formatEndTime(b.scheduledAt, b.creditsSpent)}`,
               `${minutes} min`,
               b.creditsSpent !== CREDITS_PER_CLASS && creditsLabel(b.creditsSpent),
@@ -212,7 +214,7 @@ export function BookingCard({
           />
           {changeEligible && (
             <p className="mt-0.5 text-caption text-slate-500">
-              Free to change until {freeUntil.toLocaleString(viewerLocale(), { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: viewerZone() })}
+              Free to change until {freeUntil.toLocaleString(viewerLocale(), { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: viewerZone() })} ET
             </p>
           )}
           {insideWindow && (

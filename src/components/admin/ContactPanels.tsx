@@ -15,6 +15,8 @@ import { toast } from "@/components/ui/Toaster";
 import { DAY_NAMES } from "@/lib/weeklyTimeRules";
 import { personActionHref } from "@/lib/commandRecents";
 import { Fact, Facts, Meta } from "@/components/ui/CardKit";
+import type { SignUpLinkResult } from "@/lib/signUpLink";
+import { SignUpLinkFallback } from "@/components/admin/SignUpLinkFallback";
 
 const STATUS_LABEL: Record<string, string> = { INTERESTED: "Interested", TRIAL: "Trial", ACTIVE: "Active", PAUSED: "Paused" };
 const selectClass =
@@ -185,11 +187,11 @@ export function ContactHolds({
 
   return (
     <Card>
-      <h2 className="text-title font-semibold text-slate-50">Reserved times</h2>
-      <p className="mt-1 text-small text-slate-400">A reminder only. Booking someone into one of these times from Schedule asks first; nothing is blocked.</p>
+      <h2 className="text-title font-semibold text-slate-50">Held times</h2>
+      <p className="mt-1 text-small text-slate-400">A reminder only: nothing is blocked. Booking someone into one of these times asks first. To block a time from students, use Schedule &gt; Reserved.</p>
       {/* Each kept time is a row: the day and time bright, how long and why quiet, Release a quiet text button. */}
       <ul className="mt-3 divide-y divide-slate-50/6">
-        {active.length === 0 && <li className="py-2.5 text-small text-slate-500">No reserved times.</li>}
+        {active.length === 0 && <li className="py-2.5 text-small text-slate-500">No held times.</li>}
         {active.map((hold) => (
           <li key={hold.id} className="flex min-h-12 items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
@@ -238,7 +240,7 @@ export function ContactHolds({
         </div>
         <ErrorLine error={error} />
         <div>
-          <Button type="submit" size="sm" loading={pending}>Reserve this time</Button>
+          <Button type="submit" size="sm" loading={pending}>Hold a time (reminder only)</Button>
         </div>
       </form>
     </Card>
@@ -266,15 +268,20 @@ export function ContactAccountCard({
   email: string | null;
   account: { id: string; name: string } | null;
   heldTimes: { key: string; label: string }[];
-  onSendSignUp: (contactId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onSendSignUp: (contactId: string) => Promise<SignUpLinkResult>;
 }) {
   const [pending, start] = useTransition();
   const [sent, setSent] = useState<string | null>(null);
+  const [fallback, setFallback] = useState<{ link: string; phone?: string | null; error: string } | null>(null);
 
   function send() {
     start(async () => {
-      const result = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
-      if (!result.ok) return void toast.warning(result.error);
+      const result: SignUpLinkResult = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      if (!result.ok) {
+        if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
+        return void toast.warning(result.error);
+      }
+      setFallback(null);
       setSent(result.message);
       toast.success(result.message);
     });
@@ -320,6 +327,7 @@ export function ContactAccountCard({
                 <Send aria-hidden className="mr-1.5 h-3.5 w-3.5" />
                 {sent ? "Sign-up link sent" : "Send sign-up link"}
               </Button>
+              {fallback && <SignUpLinkFallback {...fallback} />}
             </div>
           )}
         </div>
@@ -375,7 +383,7 @@ export function ContactSessions({
   return (
     <Card>
       <h2 className="text-title font-semibold text-slate-50">Classes taken</h2>
-      {/* The count is the point of the card, so it leads; a miss is amber. */}
+      {/* The count is the point of the card, so it leads; a miss is yellow. */}
       {sessions.length === 0 ? (
         <p className="mt-1 text-small text-slate-400">None logged yet.</p>
       ) : (
@@ -448,12 +456,13 @@ export function ClassFormEntry({
   sent: string;
   onRemove: (registrationId: string) => Promise<Result>;
   /** "Send sign-up link": the studio's own invitation to make an account with the address on the form. */
-  onSendSignUp?: (registrationId: string) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onSendSignUp?: (registrationId: string) => Promise<SignUpLinkResult>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [sending, startSending] = useTransition();
   const [linkSent, setLinkSent] = useState(false);
+  const [fallback, setFallback] = useState<{ link: string; phone?: string | null; error: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dial = phone.replace(/[^\d+]/g, "");
   const action = buttonVariants({ variant: "secondary", size: "sm", className: "tap gap-1.5" });
@@ -465,8 +474,12 @@ export function ClassFormEntry({
     if (!onSendSignUp) return;
     setError(null);
     startSending(async () => {
-      const result = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
-      if (!result.ok) return void toast.warning(result.error);
+      const result: SignUpLinkResult = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      if (!result.ok) {
+        if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
+        return void toast.warning(result.error);
+      }
+      setFallback(null);
       setLinkSent(true);
       toast.success(result.message);
     });
@@ -520,6 +533,7 @@ export function ClassFormEntry({
           Remove
         </Button>
       </div>
+      {fallback && <SignUpLinkFallback {...fallback} />}
       <ErrorLine error={error} />
     </div>
   );

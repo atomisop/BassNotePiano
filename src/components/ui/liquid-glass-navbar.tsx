@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Nimbus UI · Liquid Navbar — "Waterline"
+ * Nimbus UI · Liquid Navbar: "Waterline"
  * A pill of water. The active drop stretches toward the item you pick, splits into
  * droplets on long jumps and merges back with a ripple. The cursor lifts a meniscus,
  * every tap sends a wave along the pill, and each icon plays its own little scene.
@@ -88,6 +88,9 @@ export const NimbusIcons = {
   calendar: I(<><rect x="3.8" y="5.2" width="16.4" height="15" rx="3" /><path d="M3.8 9.8h16.4M8.2 3.4v3.6M15.8 3.4v3.6" /><path d="m9 15 2 2 4-4" /></>),
   friends: I(<><circle cx="9" cy="8.6" r="3.4" /><path d="M2.8 19.6c1-3.1 3.4-4.6 6.2-4.6s5.2 1.5 6.2 4.6" /><path d="M15.6 5.6a3.2 3.2 0 0 1 0 6.1M18 15.4c1.6.6 2.7 2 3.2 4.2" /></>),
   gear: I(<><circle cx="12" cy="12" r="3" /><path d="M12 3.2v2.3M12 18.5v2.3M20.8 12h-2.3M5.5 12H3.2M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6M18.2 18.2l-1.6-1.6M7.4 7.4 5.8 5.8" /><circle cx="12" cy="12" r="6.3" /></>),
+  grid: I(<><rect x="4" y="4" width="6.8" height="6.8" rx="1.8" /><rect x="13.2" y="4" width="6.8" height="6.8" rx="1.8" /><rect x="4" y="13.2" width="6.8" height="6.8" rx="1.8" /><rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.8" /></>),
+  card: I(<><rect x="3.2" y="5.6" width="17.6" height="12.8" rx="2.6" /><path d="M3.2 9.8h17.6M7 14.8h4" /></>),
+  inbox: I(<><path d="M4 13.4 6.4 5.8h11.2l2.4 7.6V18a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 18v-4.6Z" /><path d="M4 13.4h4.6l1.2 2.2h4.4l1.2-2.2H20" /></>),
   shield: I(<><path d="M12 3.4 4.8 6v5.6c0 4.4 3 7.6 7.2 9 4.2-1.4 7.2-4.6 7.2-9V6L12 3.4Z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></>),
 }
 
@@ -119,33 +122,34 @@ const NIMBUS_CSS = `
 .nimbus-nav[data-gl="off"] .nimbus-drop{display:block}
 .nimbus-item{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--n-fg-soft);
   font-family:inherit;font-weight:500;font-size:14px;line-height:1;letter-spacing:-.01em;text-decoration:none;cursor:pointer;transition:color .25s}
+.nimbus-nav[data-none] .nimbus-drop{opacity:0}
 .nimbus-item:hover,.nimbus-item[aria-current]:not([aria-current="false"]){color:var(--n-fg)}
 .nimbus-item:focus-visible{outline:2px solid #00A2FF;outline-offset:2px}
 .nv-ico{position:relative;display:inline-flex;flex:none}
 .nv-ico svg{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
 .nimbus-item[aria-current]:not([aria-current="false"]) .nv-ico svg{transform:translateY(-1px) scale(1.08)}
 .nv-door{fill:transparent}
-.nv-ico[data-fx="pop"] svg,.nimbus-slot svg[data-nv-fx="pop"]{animation:nvPop .5s cubic-bezier(.3,1.6,.5,1) both}
+.nv-ico[data-fx="pop"] svg,.nimbus-slot svg[data-nv-fx="pop"]{animation:nvPop .4s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes nvPop{0%{transform:scale(.72)}60%{transform:scale(1.2)}100%{transform:translateY(-1px) scale(1.08)}}
-.nv-ico[data-fx="plane"] svg,.nimbus-slot svg[data-nv-fx="plane"]{animation:nvPlane 1.15s cubic-bezier(.55,0,.3,1) both}
+.nv-ico[data-fx="plane"] svg,.nimbus-slot svg[data-nv-fx="plane"]{animation:nvPlane .42s cubic-bezier(.55,0,.3,1) both}
 @keyframes nvPlane{0%{transform:none}12%{transform:translate(-3px,2px) rotate(7deg)}42%{transform:translate(64px,-26px) rotate(-24deg) scale(.9);opacity:0}43%{transform:translate(-60px,16px) rotate(-12deg) scale(.9);opacity:0}58%{opacity:1}80%{transform:translate(3px,-1px) rotate(2deg)}100%{transform:translateY(-1px) scale(1.08)}}
 .nv-ico[data-fx="plane"]::after{content:"";position:absolute;left:55%;top:48%;height:2px;width:46px;border-radius:2px;transform-origin:0 50%;
-  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95));animation:nvTrail 1.15s ease-out both;pointer-events:none}
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95));animation:nvTrail .42s ease-out both;pointer-events:none}
 @keyframes nvTrail{0%,8%{opacity:0;transform:rotate(-22deg) scaleX(0)}30%{opacity:.9;transform:rotate(-22deg) scaleX(1)}55%,100%{opacity:0;transform:rotate(-22deg) translateX(30px) scaleX(.2)}}
-.nv-ico[data-fx="drop"] svg,.nimbus-slot svg[data-nv-fx="drop"]{animation:nvDrop .95s cubic-bezier(.4,0,.3,1) both;transform-origin:50% 100%}
+.nv-ico[data-fx="drop"] svg,.nimbus-slot svg[data-nv-fx="drop"]{animation:nvDrop .4s cubic-bezier(.4,0,.3,1) both;transform-origin:50% 100%}
 @keyframes nvDrop{0%{transform:translateY(-1px)}26%{transform:translateY(-13px) scale(.88,1.12)}46%{transform:translateY(3px) scale(1.3,.68)}62%{transform:translateY(-3px) scale(.92,1.08)}80%{transform:translateY(0) scale(1.04,.97)}100%{transform:translateY(-1px) scale(1.08)}}
 .nv-ico[data-fx="drop"]::before,.nv-ico[data-fx="drop"]::after{content:"";position:absolute;bottom:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:0;pointer-events:none}
-.nv-ico[data-fx="drop"]::before{animation:nvSplashL .95s ease-out both}
-.nv-ico[data-fx="drop"]::after{animation:nvSplashR .95s ease-out both}
+.nv-ico[data-fx="drop"]::before{animation:nvSplashL .4s ease-out both}
+.nv-ico[data-fx="drop"]::after{animation:nvSplashR .4s ease-out both}
 @keyframes nvSplashL{0%,44%{opacity:0;transform:none}50%{opacity:.9;transform:translate(-5px,-6px)}75%,100%{opacity:0;transform:translate(-11px,1px) scale(.4)}}
 @keyframes nvSplashR{0%,44%{opacity:0;transform:none}50%{opacity:.9;transform:translate(5px,-7px)}75%,100%{opacity:0;transform:translate(12px,1px) scale(.4)}}
-.nv-ico[data-fx="spin"] svg,.nimbus-slot svg[data-nv-fx="spin"]{animation:nvSpin 1s cubic-bezier(.2,.75,.25,1) both}
+.nv-ico[data-fx="spin"] svg,.nimbus-slot svg[data-nv-fx="spin"]{animation:nvSpin .4s cubic-bezier(.2,.75,.25,1) both}
 @keyframes nvSpin{0%{transform:perspective(80px) rotateY(0)}100%{transform:perspective(80px) rotateY(360deg) translateY(-1px) scale(1.08)}}
-.nv-ico[data-fx="glow"] svg,.nimbus-slot svg[data-nv-fx="glow"]{animation:nvHop .8s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 100%}
+.nv-ico[data-fx="glow"] svg,.nimbus-slot svg[data-nv-fx="glow"]{animation:nvHop .4s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 100%}
 @keyframes nvHop{0%{transform:none}30%{transform:translateY(-5px) scale(1.04,.96)}55%{transform:translateY(0) scale(1.12,.88)}75%{transform:translateY(-2px) scale(.98,1.04)}100%{transform:translateY(-1px) scale(1.08)}}
-.nv-ico[data-fx="glow"] .nv-door{animation:nvDoor 1.3s ease both}
+.nv-ico[data-fx="glow"] .nv-door{animation:nvDoor .4s ease both}
 @keyframes nvDoor{0%{fill:transparent}30%{fill:#FFF3A8}100%{fill:rgba(126,232,255,.6)}}
-.nv-ico[data-fx="wave"] svg,.nimbus-slot svg[data-nv-fx="wave"]{animation:nvWave .9s ease-in-out both;transform-origin:50% 92%}
+.nv-ico[data-fx="wave"] svg,.nimbus-slot svg[data-nv-fx="wave"]{animation:nvWave .4s ease-in-out both;transform-origin:50% 92%}
 @keyframes nvWave{0%{transform:none}20%{transform:rotate(-15deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(4deg)}100%{transform:translateY(-1px) scale(1.08)}}
 .nimbus-nav[data-compact="true"] .nimbus-item{padding:0 13px}
 .nimbus-nav[data-compact="true"] .nimbus-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -624,7 +628,7 @@ export function LiquidNavbar({
       }
     }
     const c = iconCenter(i)
-    if (c && kind === "drop") setTimeout(() => ripple(c.x, st.current.t.cy, 1.4), 430)
+    if (c && kind === "drop") setTimeout(() => ripple(c.x, st.current.t.cy, 1.4), 180)
     if (c && kind === "plane") ripple(c.x, c.y, 0.6)
     if (i !== current) {
       if (active === undefined) setInner(i)
@@ -670,6 +674,7 @@ export function LiquidNavbar({
       data-bend={!water && bend ? "" : undefined}
       data-compact={compact === undefined ? undefined : String(compact)}
       data-refract={refract ? "on" : "off"}
+      data-none={current < 0 ? "" : undefined}
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       onPointerMove={onMove}

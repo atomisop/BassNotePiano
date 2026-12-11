@@ -53,7 +53,8 @@ export function GlanceTiles({ items, columns = 3, className }: { items: Glance[]
             {g.hint && <span className="mt-0.5 line-clamp-2 text-caption text-slate-500">{g.hint}</span>}
             <span className="mt-auto block pt-3">
               {g.bars && <MiniBars {...g.bars} />}
-              {g.keys && <KeysProgress {...g.keys} />}
+              {/* Neutral keys: the tiles sit under the red hero, and red is for the next thing to do (G13). */}
+              {g.keys && <KeysProgress {...g.keys} tone="neutral" className="max-w-none" />}
               {g.meter && <Meter {...g.meter} />}
             </span>
           </Link>

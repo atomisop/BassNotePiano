@@ -72,8 +72,8 @@ describe("jobs for one person", () => {
 
 describe("messaging people picked on another screen", () => {
   it("links to the composer with them, once each, capped", () => {
-    expect(messageComposeHref([])).toBe("/admin/messages");
-    expect(messageComposeHref(["a", "b", "a"])).toBe("/admin/messages?to=a,b");
+    expect(messageComposeHref([])).toBe("/admin/support?section=messages");
+    expect(messageComposeHref(["a", "b", "a"])).toBe("/admin/support?section=messages&to=a,b");
     const many = Array.from({ length: MAX_MESSAGE_RECIPIENTS + 5 }, (_, i) => `u${i}`);
     expect(new URL(messageComposeHref(many), "http://x").searchParams.get("to")!.split(",")).toHaveLength(MAX_MESSAGE_RECIPIENTS);
   });

@@ -590,7 +590,7 @@ export function NewPlanForm({
       <div>
         <p className="mb-3 px-1 text-caption font-medium uppercase tracking-caps text-slate-500">{isParent ? "Weekly times (Eastern time), one for each person" : isFamily ? "Your weekly time (Eastern time, only you)" : "Your weekly time (Eastern time)"}</p>
         {slotGone && (
-          <p role="status" className="mb-2 text-small text-amber-300">
+          <p role="status" className="mb-2 text-small text-yellow-300">
             The time you picked was just taken. Pick another one below.
           </p>
         )}

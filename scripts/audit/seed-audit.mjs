@@ -215,7 +215,9 @@ if (!(await prisma.notification.count({ where: { userId: maya.id } }))) {
     { userId: maya.id, type: "BADGE_EARNED", title: "New badge: 7 day streak", body: "A week of practice in a row.", href: "/streak", createdAt: at(-2), readAt: at(-1) },
   ] });
 }
-if (!(await prisma.announcement.count())) await prisma.announcement.create({ data: { title: "No classes on Thanksgiving", body: "The studio is closed Thursday. Your weekly class moves to Friday at the same time.", createdBy: owner.id } });
+if (!(await prisma.announcement.count())) await prisma.announcement.create({ data: { title: "No classes on Thanksgiving", body: "The studio is closed Thursday. Your weekly class moves to Friday at the same time.", createdBy: owner.id, endsAt: new Date("2026-11-27T05:00:00Z") } });
+// The holiday notice ends with the holiday (U-nav2): a database seeded before the end date existed gets it too.
+await prisma.announcement.updateMany({ where: { title: "No classes on Thanksgiving", endsAt: null }, data: { endsAt: new Date("2026-11-27T05:00:00Z") } });
 const parent = await user("pat@bnp.test", "Pat Chen", "pat_chen", {});
 await prisma.parentLink.upsert({ where: { parentId_childId: { parentId: parent.id, childId: olivia.id } }, update: { status: "ACCEPTED" }, create: { parentId: parent.id, childId: olivia.id, status: "ACCEPTED", respondedAt: at(-20) } });
 

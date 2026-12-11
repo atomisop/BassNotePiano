@@ -2,11 +2,11 @@
 
 import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-// ScrollTrigger runs a loop every frame from the moment it is switched on. It used to be switched on as soon as this file loaded,
-// which (through a shared bundle) also happened on Lessons, where nothing scrolls sideways (2026-10-31 speed pass). Now it is
-// switched on when the timeline appears and off again when the last one leaves.
+// V11: no ScrollTrigger. While it was switched on it kept a requestAnimationFrame loop and a 4-a-second timer running for as long
+// as the page was open, scrolling or not (and it was switched on even on phones, where the timeline is not used). The section now
+// holds still with CSS (position: sticky inside a wrapper as tall as the sideways distance) and a passive scroll listener sets the
+// paused timeline's progress, at most once a frame and only while the page actually scrolls; idle, nothing runs.
 
 export interface ScrollTimelineStep {
   marker: string;
@@ -29,21 +29,19 @@ export function ScrollTimeline({
   title: string;
   steps: ScrollTimelineStep[];
 }) {
-  const sectionRef = useRef<HTMLElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    const section = sectionRef.current;
+    const wrap = wrapRef.current;
     const track = trackRef.current;
-    if (!section || !track) return;
-    gsap.registerPlugin(ScrollTrigger);
-    ScrollTrigger.enable();
+    if (!wrap || !track) return;
 
     const mm = gsap.matchMedia();
     // Only on wide screens: on a phone the pinned, sideways track cut its text off at the edge and asked people to "keep scrolling"
     // (audit P2, 2026-11-28), so phones (and reduced motion) get the plain list below instead.
     mm.add("(prefers-reduced-motion: no-preference) and (min-width: 768px)", () => {
-      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+      let distance = 0;
       const stemsTop = gsap.utils.toArray<HTMLElement>("[data-stem]", track);
       const dots = gsap.utils.toArray<HTMLElement>("[data-dot]", track);
       const copy = gsap.utils.toArray<HTMLElement>("[data-copy]", track);
@@ -53,20 +51,8 @@ export function ScrollTimeline({
       gsap.set(dots, { scale: 0 });
       gsap.set(copy, { y: 40, opacity: 0 });
 
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: () => `+=${distance()}`,
-          scrub: true,
-          pin: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      tl.to(track, { x: () => -distance(), duration: 1 }, 0);
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+      tl.to(track, { x: () => -distance, duration: 1 }, 0);
       tl.to("[data-line]", { scaleX: 1, duration: 1 }, 0);
 
       steps.forEach((_, i) => {
@@ -80,12 +66,51 @@ export function ScrollTimeline({
           at + span * 0.2,
         );
       });
+
+      // How far the page has scrolled through the wrapper: 0 as its top reaches the top of the screen, 1 when the track's end has
+      // slid in. Off screen the value is pinned at 0 or 1 and nothing is drawn again.
+      let last = -1;
+      const render = () => {
+        const p = distance > 0 ? Math.min(1, Math.max(0, -wrap.getBoundingClientRect().top / distance)) : 0;
+        if (p === last) return;
+        last = p;
+        tl.progress(p);
+      };
+      // The wrapper is as tall as the screen plus the sideways distance, so the sticky section holds still for exactly that long.
+      const measure = () => {
+        distance = Math.max(0, track.scrollWidth - window.innerWidth);
+        wrap.style.height = `${window.innerHeight + distance}px`;
+        tl.invalidate();
+        last = -1;
+        render();
+      };
+      let frame = 0;
+      const onScroll = () => {
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          render();
+        });
+      };
+      let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+      const onResize = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(measure, 150);
+      };
+
+      measure();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onResize);
+      return () => {
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onResize);
+        cancelAnimationFrame(frame);
+        clearTimeout(resizeTimer);
+        wrap.style.removeProperty("height");
+        tl.kill();
+      };
     });
 
-    return () => {
-      mm.revert();
-      if (ScrollTrigger.getAll().length === 0) ScrollTrigger.disable();
-    };
+    return () => mm.revert();
   }, [steps]);
 
   return (
@@ -105,13 +130,16 @@ export function ScrollTimeline({
         ))}
       </ol>
     </section>
+    {/* Computers: the wrapper is made as tall as the screen plus the sideways distance (see measure), and the section sticks to the
+        top inside it while the track slides. Until that runs it is one screen tall, like before. */}
+    <div ref={wrapRef} className="relative hidden min-h-screen md:block motion-reduce:!hidden">
     <section
-      ref={sectionRef}
       aria-label={label}
-      className="relative hidden h-screen w-full p-2 sm:p-3 md:block motion-reduce:!hidden"
+      className="sticky top-0 h-screen w-full p-2 sm:p-3"
     >
-      {/* Soft fades at both sides, so a step's words slide in and out instead of being sliced at the edge mid-word (audit G19). */}
-      <div className="relative h-full w-full overflow-hidden rounded-2xl bg-black [mask-image:linear-gradient(to_right,transparent,#000_4%,#000_94%,transparent)] md:rounded-3xl">
+      {/* Soft fades at both sides, so a step's words slide in and out instead of being sliced at the edge mid-word (audit G19). The left
+          one is wide (14%): at 4% a step leaving at 1280px still read as text cut off at the edge (G5). */}
+      <div className="relative h-full w-full overflow-hidden rounded-2xl bg-black [mask-image:linear-gradient(to_right,transparent,#000_14%,#000_90%,transparent)] md:rounded-3xl">
         <div
           ref={trackRef}
           className="relative flex h-full w-max items-stretch pl-6 md:pl-16"
@@ -171,6 +199,7 @@ export function ScrollTimeline({
         </div>
       </div>
     </section>
+    </div>
     </>
   );
 }

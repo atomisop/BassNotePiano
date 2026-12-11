@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ getServerAuthSession: async () => null, authOptions: {} }));
 import { runDiscordClassChannels } from "../../netlify/functions/discord-class-channels";
-import { runJob } from "@/lib/jobRun";
+import { isResting, runJob, wakeJob } from "@/lib/jobRun";
 import { resetSetting, saveSetting } from "@/lib/siteSettings";
 import { TEST_CHANNEL_KEY } from "@/lib/discordApi";
 import { OWNER_EMAIL } from "@/lib/adminNotifications";
@@ -37,6 +37,8 @@ const book = (minutesFromNow: number, extra: Record<string, unknown> = {}) =>
 
 /** Runs the job and returns what it did, plus every database call it made. */
 async function run() {
+  // An idle run rests the job on this server (restJob); each step here is a fresh look, as after the rest.
+  wakeJob("discord-class-channels");
   queries.length = 0;
   const result = (await runDiscordClassChannels()) as { statusCode: number; body?: string };
   return { result, queries: [...queries] };
@@ -79,8 +81,25 @@ describe("the every-minute Discord job when there is nothing to do", () => {
     expect(result.body).toBe("idle");
     expect(fetchMock).not.toHaveBeenCalled();
     for (const heavy of ["User.findFirst", "ClassBooking.findMany", "AppSetting.deleteMany", "AppSetting.upsert"]) expect(made).not.toContain(heavy);
-    // Pause check, settings, the two "is anything open" probes, the "is a class near" probe, and at most one run-row read or write.
-    expect(made.length).toBeLessThanOrEqual(7);
+    // Pause check, settings, the two "is anything open" probes, the "is a class near" probe, the next class start (which lets
+    // the job rest with no database call at all until then), and at most one run-row read or write.
+    expect(made.length).toBeLessThanOrEqual(8);
+  });
+
+  it("rests after an idle run: the next runs on this server touch no database until the rest ends", async () => {
+    await run();
+    expect(isResting("discord-class-channels")).toBe(true);
+    queries.length = 0;
+    const again = (await runDiscordClassChannels()) as { body?: string };
+    expect(again.body).toBe("resting");
+    expect(queries).toEqual([]);
+  });
+
+  it("rests only until a minute before the next class's call opens", async () => {
+    await book(9); // the call opens 5 minutes before, so the job may rest about 3 minutes
+    await run();
+    expect(isResting("discord-class-channels", Date.now() + 2 * MIN)).toBe(true);
+    expect(isResting("discord-class-channels", Date.now() + 4 * MIN)).toBe(false);
   });
 
   it("stays idle when the next class is further away than the open window", async () => {

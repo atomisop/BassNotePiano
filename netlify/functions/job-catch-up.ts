@@ -1,5 +1,5 @@
 import { schedule } from "@netlify/functions";
-import { runJob } from "../../src/lib/jobRun";
+import { restJob, runJob } from "../../src/lib/jobRun";
 import { runCatchUps } from "../../src/lib/jobCatchUp";
 import { runCreditExpiry } from "./credit-expiry";
 import { runPaymentPlanReservations } from "./payment-plan-reservations";
@@ -17,9 +17,11 @@ export const runJobCatchUp = () =>
       "admin-daily-summary": runAdminDailySummary,
       "auto-approvals": runAutoApprovals,
       "mail-chain-probe": runMailChainProbe,
-    });
+      // Nothing missed: no daily job can become late before the next slot's grace ends, so this server rests until then (at most
+      // 90 minutes) instead of reading the run table every 10 minutes.
+    }, new Date(), (next) => restJob("job-catch-up", next.getTime()));
     console.log(ran.length === 0 ? "Job catch-up: nothing missed." : `Job catch-up: ran ${ran.join(", ")} late.`);
-    return { statusCode: 200 };
-  });
+    return { statusCode: 200, body: ran.length === 0 ? "idle" : "ran" };
+  }, { quietWhen: (r) => r.body === "idle" });
 
 export const handler = schedule("*/10 * * * *", async () => runJobCatchUp());

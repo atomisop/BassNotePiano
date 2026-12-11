@@ -135,7 +135,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
     const parsed = creditsToStored(mode === "revoke" ? -Number(amount) : Number(amount));
     setSubmitting(true);
     try {
-      const h = await toast.held("Adjusting credits", () => onAdjust(selected.id, parsed, reason.trim(), notify), { mail: notify });
+      const h = await toast.held("Adjusting credits", () => onAdjust(selected.id, parsed, reason.trim(), notify));
       if (h.undone) {
         setConfirming(false);
         return;
@@ -344,7 +344,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
                           {formatSigned(storedToCredits(row.amount))}
                         </span>
                       </div>
-                      <Meta className="mt-0.5" items={[new Date(row.createdAt).toLocaleString(undefined, { timeZone: "America/New_York" }), `by ${row.adjustedBy.name ?? row.adjustedBy.email}`]} />
+                      <Meta className="mt-0.5" items={[new Date(row.createdAt).toLocaleString("en-US", { timeZone: "America/New_York" }), `by ${row.adjustedBy.name ?? row.adjustedBy.email}`]} />
                     </li>
                   ))}
                 </ul>
@@ -372,7 +372,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
                     </span>
                   </div>
                   <p className="mt-0.5 text-small text-slate-400">{row.reasonNote}</p>
-                  <Meta className="mt-0.5" items={[new Date(row.createdAtMs).toLocaleString(undefined, { timeZone: "America/New_York" }), `by ${row.adjustedByName ?? row.adjustedByEmail}`]} />
+                  <Meta className="mt-0.5" items={[new Date(row.createdAtMs).toLocaleString("en-US", { timeZone: "America/New_York" }), `by ${row.adjustedByName ?? row.adjustedByEmail}`]} />
                 </li>
               ))}
             </ul>

@@ -83,8 +83,10 @@ export async function getOverviewTrends(months = 6): Promise<OverviewTrends> {
       select: { createdAt: true },
     }),
     prisma.zellePayment.findMany({
-      where: { purpose: { not: "FAMILY_PLAN_INSTALLMENT" }, status: "VERIFIED", updatedAt: { gte: start } },
-      select: { updatedAt: true, amountCents: true },
+      // By the day the money was approved (reviewedAt, as the revenue summary does), never updatedAt: any later edit to the row would
+      // move the payment into another month (M9).
+      where: { purpose: { not: "FAMILY_PLAN_INSTALLMENT" }, status: "VERIFIED", OR: [{ reviewedAt: { gte: start } }, { reviewedAt: null, createdAt: { gte: start } }] },
+      select: { reviewedAt: true, createdAt: true, amountCents: true },
     }),
   ]);
 
@@ -106,7 +108,7 @@ export async function getOverviewTrends(months = 6): Promise<OverviewTrends> {
     if (i !== undefined) buckets[i].signups += 1;
   }
   for (const p of payments) {
-    const i = index.get(keyOf(p.updatedAt));
+    const i = index.get(keyOf(p.reviewedAt ?? p.createdAt));
     if (i !== undefined) buckets[i].revenueCents += p.amountCents;
   }
 
@@ -521,7 +523,7 @@ export async function getAttentionItems(): Promise<AttentionItem[]> {
       href: atom?.note === "busy" ? "/admin" : GEMINI_BILLING_URL,
     },
     { id: "support", label: chats === 1 ? "Open support chat" : "Open support chats", count: chats, href: "/admin/support" },
-    { id: "unmarked", label: unmarked === 1 ? "Finished class to mark" : "Finished classes to mark", count: unmarked, href: "/admin/today" },
+    { id: "unmarked", label: unmarked === 1 ? "Finished class to mark" : "Finished classes to mark", count: unmarked, href: "/admin/schedule?view=TODAY" },
     { id: "scales", label: readyScales === 1 ? "Student ready for the next scale" : "Students ready for the next scale", count: readyScales, href: "/admin/users?filter=approval" },
   ];
   return items.filter((i) => i.count > 0);

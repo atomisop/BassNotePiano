@@ -1,5 +1,5 @@
 import { ZelleUnlockGate } from "@/components/billing/ZelleUnlockGate";
-import { groupPlanSentence, planBillName, planBillState, type PlanBillGroup, type PlanBillInstallment, type PlanBillPlan } from "@/components/billing/planBillState";
+import { groupPlanSentence, paySheetSummary, planBillName, planBillState, type PlanBillGroup, type PlanBillInstallment, type PlanBillPlan } from "@/components/billing/planBillState";
 import { submitPlanInstallmentPaymentAction } from "@/app/(dashboard)/billing/plans/actions";
 
 /**
@@ -47,6 +47,7 @@ export function PlanBillSheet({
           // The sheet opens by itself only for a first payment or one that came back rejected; a renewal that is simply open waits for
           // the Pay button, so Pause, Change length and Cancel are not hidden behind it on every visit (audit S2).
           startOpen={waitingForFirstPayment || installment.status === "REJECTED"}
+          summary={paySheetSummary(planLabel, plan, installment)}
           compact
         />
       ) : (

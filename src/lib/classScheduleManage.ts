@@ -11,7 +11,7 @@ import { addMinutesToHHmm, formatEtDateTime } from "@/lib/classScheduleLabels";
 import { CLASS_MINUTES } from "@/lib/classCreditPricing";
 import { planHoldsOccurrence } from "@/lib/planHold";
 import { countSeatUnits, holderUnit, parseSeats } from "@/lib/seatRules";
-import { clockLabel, firstNameOf, fitRefusal, fitWeeklyTime, namesList, parseWeeklyTime, shortDay, type TypedWeeklyTime } from "@/lib/weeklyTimeRules";
+import { clockLabel, firstNameOf, fitRefusal, fitWeeklyTime, namesList, overlappingWindow, parseWeeklyTime, shortDay, type TypedWeeklyTime } from "@/lib/weeklyTimeRules";
 
 // ---------------------------------------------------------------------------
 // Admin: weekly schedule management
@@ -117,8 +117,20 @@ export async function ensureWeeklyWindow(
   return { scheduleId: created.id, chunkIndex: 0, created: true };
 }
 
-export async function createClassSchedule(input: ClassScheduleInput) {
+/** Refuses times that run into another active weekly window on the same day (one teacher, one class at a time). */
+async function assertNoWindowOverlap(time: { dayOfWeek: number; startTime: string; durationMin: number }, ignoreIds: string[]): Promise<void> {
+  const rows = await prisma.classSchedule.findMany({ where: { active: true, dayOfWeek: time.dayOfWeek }, select: { id: true, dayOfWeek: true, startTime: true, durationMin: true } });
+  const hit = overlappingWindow(rows, time, ignoreIds);
+  if (hit) {
+    throw new ClassScheduleError(
+      `That runs into the ${DAY_NAMES_LONG[hit.dayOfWeek]} ${clockLabel(hit.startTime)} to ${clockLabel(addMinutesToHHmm(hit.startTime, hit.durationMin))} time. Pick times that do not touch it, or change that one first.`,
+    );
+  }
+}
+
+export async function createClassSchedule(input: ClassScheduleInput, options: { ignoreOverlapWith?: string[] } = {}) {
   const durationMin = resolveDurationMin(input.startTime, input.endTime);
+  await assertNoWindowOverlap({ dayOfWeek: input.dayOfWeek, startTime: input.startTime, durationMin }, options.ignoreOverlapWith ?? []);
   return prisma.classSchedule.create({
     data: {
       dayOfWeek: input.dayOfWeek,
@@ -191,6 +203,7 @@ export async function updateClassSchedule(scheduleId: string, input: ClassSchedu
   // A change of day, start or length moves every hour of the window. Reserved days and hours the owner kept would silently move with it, so
   // the owner releases those first; waiting booking requests name the old time, so they are declined (the students are told).
   const timeChanged = input.dayOfWeek !== current.dayOfWeek || input.startTime !== current.startTime || durationMin !== current.durationMin;
+  if (timeChanged && current.active) await assertNoWindowOverlap({ dayOfWeek: input.dayOfWeek, startTime: input.startTime, durationMin }, [scheduleId]);
   if (timeChanged) {
     const kept = await prisma.ownerReservation.count({ where: { scheduleId, releasedAt: null, occurrenceDate: { gte: new Date(new Date().toISOString().slice(0, 10)) } } });
     if (kept > 0) throw new ClassScheduleError("The owner has reserved days or hours on this time. Release those under Reserved first, then change it.");
@@ -290,6 +303,10 @@ export async function countUpcomingBookingsBySchedule(scheduleIds: string[]): Pr
  * student is told and nothing is charged. Returns how many were canceled.
  */
 export async function setClassScheduleActive(scheduleId: string, active: boolean, opts?: { cancelUpcoming?: boolean }): Promise<number> {
+  if (active) {
+    const off = await prisma.classSchedule.findUnique({ where: { id: scheduleId }, select: { dayOfWeek: true, startTime: true, durationMin: true, active: true } });
+    if (off && !off.active) await assertNoWindowOverlap(off, [scheduleId]);
+  }
   const schedule = await prisma.classSchedule.update({ where: { id: scheduleId }, data: { active } });
   if (!active) {
     // Subscribers who hold this weekly time stop being booked (the daily job

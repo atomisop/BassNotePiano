@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { notesToAscendingMidi } from "@/lib/audio-engine";
 
@@ -160,8 +160,10 @@ export function PianoKeyboard({
           makes a black key (60% of that) 25px, the minimum a finger can hit (2026-11-02). */}
       <div className="-mx-1 overflow-x-auto px-1 pb-2">
         <div
-          className="relative mx-auto touch-manipulation select-none piano-case rounded-b-control rounded-t-sm p-1.5 pt-2 shadow-plane-mid"
-          style={{ minWidth: `${whiteCount * 42}px`, height: 176 }}
+          className="piano-fit relative mx-auto touch-manipulation select-none piano-case rounded-b-control rounded-t-sm p-1.5 pt-2 shadow-plane-mid"
+          // 42px a white key for a finger; with a mouse (globals.css .piano-fit) the keys may narrow to fit the card instead of
+          // running past it at 1280px.
+          style={{ "--piano-whites": whiteCount, height: 176 } as CSSProperties}
           role="group"
           aria-label="Piano keyboard. Scale notes are marked; tap a key to hear it."
         >

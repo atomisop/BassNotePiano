@@ -78,7 +78,8 @@ function MiniBars({ values, label }: { values: number[]; label: string }) {
           key={i}
           // Square-ish bars (2px corners): with the larger radius the tallest past bar read as a selected knob (audit A5-14). The current
           // period is the bright one only once it has money; an empty one stays a faint stub like any other empty period.
-          className={cn("block flex-1 rounded-[2px]", i === at && v > 0 ? "bg-slate-200" : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
+          // The current period, empty, is an outlined stub, so "$0" over the bars reads as "this one, the last, is empty" (T-ov1).
+          className={cn("block flex-1 rounded-[2px]", i === at ? (v > 0 ? "bg-slate-200" : "border border-dashed border-slate-50/40") : v > 0 ? "bg-slate-50/30" : "bg-slate-50/10")}
           style={{ height: `${Math.max(12, Math.round((v / max) * 100))}%` }}
         />
       ))}
@@ -137,7 +138,8 @@ export default async function AdminOverviewPage() {
   const nextDay = week.slice(1).find((d) => d.students > 0) ?? null;
   const weekStudents = week.reduce((n, d) => n + d.students, 0);
   const weekChange = changeLabel(revenue.weekCents, revenue.prevWeekCents);
-  const monthChange = changeLabel(revenue.monthCents, revenue.prevMonthCents);
+  // Like with like (T6): this month so far against the same days of last month, never against all of last month.
+  const monthChange = changeLabel(revenue.monthCents, revenue.prevMonthToDateCents);
 
   // The band names the one thing about today: the class coming up (or on now) with its time as the figure, that the day is done, or
   // that there is none.
@@ -151,6 +153,49 @@ export default async function AdminOverviewPage() {
       : nextDay
         ? `Next classes ${nextDay.weekday}: ${nextDay.students} ${nextDay.students === 1 ? "student" : "students"}.`
         : "Nothing booked in the next 7 days.";
+
+  // A step with nothing left to do folds to one check line (T26).
+  const step1Done = waiting("payments") === 0 && dueWeek.overdue.length === 0;
+  const step2Done = !upcoming && waiting("unmarked") === 0 && today.slots.every((slot) => slot.students.every((st) => st.attendance));
+  // The next 7 days sit open under Today (T27), whether or not today's step is done.
+  const weekStrip =
+    weekStudents > 0 ? (
+          <section aria-label="The next 7 days" className="min-w-0">
+            <SectionHead
+              title="Next 7 days"
+              aside={
+                <span className="text-small tabular-nums text-slate-500">
+                  {weekStudents} {weekStudents === 1 ? "class" : "classes"}
+                </span>
+              }
+            />
+            <ul className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2">
+              {week.map((d, i) => (
+                <li key={d.dayKey}>
+                  <Link
+                    href={todayHref(d.dayKey, todayKey)}
+                    className={cn(
+                      "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      i === 0 ? "bg-neu-lift ring-1 ring-inset ring-slate-50/20" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid",
+                    )}
+                  >
+                    <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>{" "}
+                    <span className={cn("text-body font-semibold tabular-nums", d.students > 0 || i === 0 ? "text-slate-50" : "text-slate-500")}>{d.day}</span>
+                    {/* Named by what it shows (label in name, WCAG 2.5.3); the count is read out after it. */}
+                    <span className="sr-only">{`: ${d.students} ${d.students === 1 ? "class" : "classes"}`}</span>
+                    <span aria-hidden className="flex h-1.5 items-center gap-0.5">
+                      {d.students === 0 ? (
+                        <span className="h-1 w-1 rounded-full bg-slate-50/15" />
+                      ) : (
+                        Array.from({ length: Math.min(d.students, 4) }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-full bg-slate-300" />)
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+    ) : null;
 
   return (
     <div>
@@ -171,41 +216,50 @@ export default async function AdminOverviewPage() {
           list, check the numbers, then what can wait (folded). Every figure and link that was here is still here, in its step. */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10">
         <div className="grid min-w-0 grid-cols-1 gap-8">
-          <StepSection step={1} title="Collect what's owed" aside={waiting("payments") > 0 ? `${waiting("payments")} to approve` : undefined}>
-            <ul className={PANEL}>
-              <li>
-                <FigureRow
-                  href={adminPaymentsHref({})}
-                  value={waiting("payments") > 0 ? `${formatUsd(stats.pendingRevenueCents)} to approve` : "Nothing to approve"}
-                  label={waiting("payments") > 0 ? `${waiting("payments")} ${waiting("payments") === 1 ? "payment is" : "payments are"} waiting for you` : "Every payment sent in is settled"}
-                />
-              </li>
-              <li>
-                <FigureRow
-                  href="/admin/payment-plans"
-                  value={formatUsd(dueWeek.totalCents)}
-                  label={
-                    <>
-                      Due in 7 days, {dueWeek.items.length} {dueWeek.items.length === 1 ? "bill" : "bills"}
-                      {dueWeek.overdue.length > 0 ? (
-                        <span className="text-red-400"> · {dueWeek.overdue.length} late ({formatUsd(dueWeek.overdueCents)})</span>
-                      ) : (
-                        " · no one is late"
-                      )}
-                    </>
-                  }
-                />
-              </li>
-            </ul>
-          </StepSection>
+          {/* Payments to approve are listed once, in Needs you above (G18); this step keeps what is coming due and who is late, and a
+              step with nothing left is one check line (T26). */}
+          {step1Done ? (
+            <StepSection step={1} title="Collect what's owed" done={dueWeek.totalCents > 0 ? `No one is late. ${formatUsd(dueWeek.totalCents)} due in 7 days.` : "Nothing waiting and no one is late."} />
+          ) : (
+            <StepSection step={1} title="Collect what's owed" aside={waiting("payments") > 0 ? `${waiting("payments")} to approve` : undefined}>
+              {dueWeek.totalCents > 0 || dueWeek.overdue.length > 0 ? (
+                <ul className={PANEL}>
+                  <li>
+                    <FigureRow
+                      href="/admin/payment-plans"
+                      value={formatUsd(dueWeek.totalCents)}
+                      label={
+                        <>
+                          Due in 7 days, {dueWeek.items.length} {dueWeek.items.length === 1 ? "bill" : "bills"}
+                          {dueWeek.overdue.length > 0 ? (
+                            <span className="text-red-400"> · {dueWeek.overdue.length} late ({formatUsd(dueWeek.overdueCents)})</span>
+                          ) : (
+                            " · no one is late"
+                          )}
+                        </>
+                      }
+                    />
+                  </li>
+                </ul>
+              ) : (
+                <p className="text-small text-slate-400">Nothing due in the next 7 days. Approve what is waiting from Needs you above.</p>
+              )}
+            </StepSection>
+          )}
 
+          {step2Done ? (
+            <div className="grid min-w-0 gap-4">
+              <StepSection step={2} title="Clear today's list" done={classesToday > 0 ? "Today's classes are done and everyone is marked." : "No classes today and nothing to mark."} />
+              {weekStrip}
+            </div>
+          ) : (
           <StepSection step={2} title="Clear today's list" aside={today.slots.length > 0 ? `${today.slots.length} ${today.slots.length === 1 ? "class" : "classes"}` : undefined}>
           <HeroBand eyebrow="Today" title={heroTitle} figure={upcoming ? timeEt(upcoming.startsAt) : undefined} meta={heroDetail}>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
               <Link href="/admin/schedule" className={buttonVariants({ variant: "ghost" })}>
                 Schedule
               </Link>
-              <Link href="/admin/today" className={buttonVariants({ className: "win-host" })}>
+              <Link href="/admin/schedule?view=TODAY" className={buttonVariants({ className: "win-host" })}>
                 <HoverWin win="Teach today's classes" icon={<ArrowRight className="h-4 w-4" />}>Open today</HoverWin>
               </Link>
             </div>
@@ -225,7 +279,7 @@ export default async function AdminOverviewPage() {
                   const marked = slot.students.filter((s) => s.attendance).length;
                   return (
                     <li key={slot.startsAt.toISOString()}>
-                      <Link href="/admin/today" className={ROW}>
+                      <Link href="/admin/schedule?view=TODAY" className={ROW}>
                         <span className="w-20 shrink-0 text-body font-semibold tabular-nums text-slate-50">{timeEt(slot.startsAt)}</span>
                         <span className="min-w-0 flex-1 truncate text-small text-slate-400">{slot.students.map((s) => s.name).join(", ")}</span>
                         <span className={cn("shrink-0 text-small tabular-nums", marked === slot.students.length ? "text-slate-500" : "text-slate-400")}>
@@ -239,6 +293,7 @@ export default async function AdminOverviewPage() {
               </ul>
             </section>
           )}
+            {weekStrip}
             <ActionTiles
               tone="quiet"
               title="Also today"
@@ -254,6 +309,7 @@ export default async function AdminOverviewPage() {
               ]}
             />
           </StepSection>
+          )}
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-8">
@@ -271,21 +327,23 @@ export default async function AdminOverviewPage() {
                 href="/admin/payments"
                 value={formatUsdShort(revenue.weekCents)}
                 label="This week"
-                hint={weekChange ? `${weekChange} vs last week` : "Last 7 days"}
+                hint={weekChange ? `${weekChange} vs last week` : revenue.weekCents === 0 && revenue.prevWeekCents > 0 ? `Last 7 days · ${formatUsdShort(revenue.prevWeekCents)} the week before` : "Last 7 days"}
                 bars={{ values: revenue.weeks.map((w) => w.cents), label: `Money in, each of the last ${revenue.weeks.length} weeks: ${revenue.weeks.map((w) => formatUsdShort(w.cents)).join(", ")}` }}
               />
               <MoneyFigure
                 href="/admin/payments"
                 value={formatUsdShort(revenue.monthCents)}
                 label="This month"
-                hint={monthChange ? `${monthChange} vs last month` : "So far this month"}
+                hint={monthChange ? `${monthChange} vs ${revenue.prevMonthToDateLabel}` : revenue.monthCents === 0 && revenue.prevMonthToDateCents > 0 ? `So far · ${formatUsdShort(revenue.prevMonthToDateCents)} in ${revenue.prevMonthToDateLabel}` : "So far this month"}
                 bars={{ values: revenue.months.map((m) => m.cents), label: `Money in, each of the last ${revenue.months.length} months: ${revenue.months.map((m) => `${m.label} ${formatUsdShort(m.cents)}`).join(", ")}` }}
               />
             </ul>
             <ul className={PANEL}>
-              <li>
-                <FigureRow href="/admin/payment-plans" value={formatUsd(subs.monthlyCents)} label={`Every 28 days, from ${subs.active} paying ${subs.active === 1 ? "plan" : "plans"}`} />
-              </li>
+              {subs.monthlyCents > 0 && (
+                <li>
+                  <FigureRow href="/admin/payment-plans" value={formatUsd(subs.monthlyCents)} label={`Every 28 days, from ${subs.active} paying ${subs.active === 1 ? "plan" : "plans"}`} />
+                </li>
+              )}
               <li>
                 <FigureRow
                   href="/admin/payments"
@@ -306,42 +364,6 @@ export default async function AdminOverviewPage() {
 
           {/* Folded: nothing here needs doing today. */}
           <StepSection step={4} title="When you have time" open={false}>
-          {weekStudents > 0 && (
-          <section aria-label="The next 7 days" className="min-w-0">
-            <SectionHead
-              title="Next 7 days"
-              aside={
-                <span className="text-small tabular-nums text-slate-500">
-                  {weekStudents} {weekStudents === 1 ? "class" : "classes"}
-                </span>
-              }
-            />
-            <ul className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2">
-              {week.map((d, i) => (
-                <li key={d.dayKey}>
-                  <Link
-                    href={todayHref(d.dayKey, todayKey)}
-                    aria-label={`${d.weekday} ${d.day}: ${d.students} ${d.students === 1 ? "class" : "classes"}`}
-                    className={cn(
-                      "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      i === 0 ? "bg-neu-lift ring-1 ring-inset ring-slate-50/20" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid",
-                    )}
-                  >
-                    <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>
-                    <span className={cn("text-body font-semibold tabular-nums", d.students > 0 || i === 0 ? "text-slate-50" : "text-slate-500")}>{d.day}</span>
-                    <span aria-hidden className="flex h-1.5 items-center gap-0.5">
-                      {d.students === 0 ? (
-                        <span className="h-1 w-1 rounded-full bg-slate-50/15" />
-                      ) : (
-                        Array.from({ length: Math.min(d.students, 4) }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-full bg-slate-300" />)
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-          )}
             <ul className={PANEL}>
               <li>
                 <FigureRow

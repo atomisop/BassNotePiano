@@ -7,6 +7,8 @@ import { expireDueCreditGrants, warnExpiringSoonCreditGrants } from "../../src/l
 import { expireTimedDiscounts } from "../../src/lib/referrals";
 import { purgeOldIdempotencyKeys } from "../../src/lib/idempotency";
 import { purgeOldEmailLogs } from "../../src/lib/emailLog";
+import { purgeStaleRows } from "../../src/lib/cleanup";
+import { hasQueuedEmails, sendQueuedEmails } from "../../src/lib/emailOutbox";
 import { sendTrialNotices } from "../../src/lib/trialNotices";
 import { CREDITS_PER_CLASS, creditsLabelFromStored } from "../../src/lib/classCreditPricing";
 
@@ -68,6 +70,12 @@ export const runCreditExpiry = () =>
 
   const jobRunsPurged = await purgeOldJobRuns(now);
   console.log(`Job run records older than 30 days removed: ${jobRunsPurged}.`);
+
+  const stale = await purgeStaleRows(now);
+  console.log(`Old Atom limit rows removed: ${stale.atomLimits}; old failed sign-ins: ${stale.failedLogins}; old markers: ${stale.markers}.`);
+
+  // Safety net for announcement and message emails a background run did not finish.
+  if (await hasQueuedEmails()) await sendQueuedEmails({ budgetMs: 8_000 }).catch((err) => console.error("Email outbox catch-up failed:", err));
 
   // Sign-in and verification codes are single use and expire within minutes; the rows were kept for ever (175 of 189 stale, 2026-11-02).
   const codesPurged = await prisma.verificationCode.deleteMany({ where: { expiresAt: { lt: new Date(now.getTime() - 7 * 86_400_000) } } });

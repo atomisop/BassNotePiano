@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { AdminQuietButtons } from "@/components/admin/AdminQuietButtons";
 import { AdminBarSlot } from "@/components/admin/AdminBarSlot";
-import { AdminPhoneMenu, AdminSectionTabs, AdminSideRail } from "@/components/admin/AdminNav";
+import { AdminPhoneWhere, AdminSectionTabs, AdminSideRail } from "@/components/admin/AdminNav";
 import { getAdminNavBadges } from "@/lib/admin";
 import { WideLayout } from "@/components/layout/PageLayouts";
 
@@ -17,10 +17,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <WideLayout className="md:flex md:items-start md:gap-6">
       <AdminSideRail badges={badges} />
       <div className="min-w-0 flex-1">
-        {/* The menu stays put on every admin screen and only the page under it scrolls (owner, 2026-10-31): the phone's section bar
-            and the section's tabs pin together as one heading, then the page's content starts right under them, with no title. */}
+        {/* The menu stays put on every admin screen and only the page under it scrolls (owner, 2026-10-31): the phone's "where you are"
+            line and the section's tabs pin together as one heading, then the page's content starts right under them, with no title. */}
         <AdminBarSlot>
-          <AdminPhoneMenu badges={badges} />
+          <AdminPhoneWhere badges={badges} />
           <AdminSectionTabs badges={badges} />
         </AdminBarSlot>
         <div data-admin-page>{children}</div>

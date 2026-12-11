@@ -57,6 +57,18 @@ export function planBillState(plan: PlanBillPlan, installment: PlanBillInstallme
   };
 }
 
+/**
+ * The top of the pay sheet when it opens by itself for a first payment: the sheet covers the page's own note, so it says the plan,
+ * the amount and until when the weekly time is held. Null for any other bill (the sheet's title and amount are enough there).
+ */
+export function paySheetSummary(planLabel: string, plan: PlanBillPlan, installment: PlanBillInstallment): string | null {
+  if (plan.installmentsPaid !== 0 || installment.status === "PENDING_REVIEW") return null;
+  const held = plan.heldUntil
+    ? ` Your weekly time is held until ${new Date(plan.heldUntil).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" })}.`
+    : "";
+  return `${planLabel}: first payment of ${usd(installment.amountCents)}.${held}`;
+}
+
 /** Who pays a group plan and how, as one short paragraph. */
 export function groupPlanSentence(group: PlanBillGroup): string {
   const memberView = !group.isPayer;
@@ -90,5 +102,7 @@ export function groupPlanSentence(group: PlanBillGroup): string {
 export function planBillName(plan: PlanBillPlan, installment: PlanBillInstallment, group: PlanBillGroup | null): string {
   if (group?.waitingForStart) return `First payment for ${group.memberCount} accounts`;
   if (installment.isBundle) return `One bill for ${group?.memberCount ?? "everyone in the"} accounts`;
+  // Before anything is paid it is simply the first bill: "Bill 1 of 1" read like a count of something not started (U-pay2).
+  if (plan.installmentsPaid === 0 && (installment.installmentNumber ?? 1) === 1) return "First bill";
   return `Bill ${installment.installmentNumber ?? plan.installmentsPaid + 1} of ${plan.termMonths}`;
 }

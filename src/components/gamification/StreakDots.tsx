@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -12,7 +12,6 @@ const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frid
  * readers, since the letters alone (two S, two T) are ambiguous.
  */
 export function StreakDots({ currentStreak }: { currentStreak: number }) {
-  const prefersReducedMotion = useReducedMotion();
   const filled = Math.min(currentStreak, 7);
   // Practice days are counted on the studio's (Eastern) calendar, so "today" is that day here too: the server and the browser
   // then draw the same seven letters wherever each of them is.
@@ -30,10 +29,12 @@ export function StreakDots({ currentStreak }: { currentStreak: number }) {
         const isMilestone = day.isToday && day.isFilled;
         return (
           <li key={i} className="relative flex h-8 w-8 items-center justify-center">
-            {isMilestone && !prefersReducedMotion && (
+            {/* Hidden by CSS for reduced motion, never left out: the server cannot know the setting, and a pulse the browser drops while
+                hydrating was a React #418 on Profile (P2). */}
+            {isMilestone && (
               <motion.span
                 aria-hidden
-                className="absolute inset-0 rounded-full bg-signal"
+                className="absolute inset-0 rounded-full bg-signal motion-reduce:hidden"
                 initial={{ opacity: 0.5, scale: 1 }}
                 animate={{ opacity: 0, scale: 1.7 }}
                 transition={{ duration: 1, repeat: 2, repeatDelay: 0.3, ease: "easeOut" }}

@@ -9,6 +9,7 @@ import { SlideOverPanel } from "@/components/layout/SlideOverPanel";
 import { BookingCalendar, dayKey } from "./BookingCalendar";
 import { buttonVariants } from "@/components/ui/button";
 import { seatsLeftNote } from "@/lib/seatRules";
+import { etTodayKey } from "@/lib/adminBookingRules";
 
 const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -28,9 +29,10 @@ function formatTimeRange(startHHmm: string, minutes: number): string {
 
 /** The next `weeks` calendar dates (UTC-midnight ms, the key BookingCalendar uses) that fall on `dayOfWeek`, starting today. */
 function upcomingDatesFor(dayOfWeek: number, weeks: number): number[] {
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const ahead = (dayOfWeek - now.getDay() + 7) % 7;
+  // The Eastern day, so the server's page and the browser's agree whatever the device's clock zone.
+  const [y, m, d] = etTodayKey().split("-").map(Number);
+  const today = Date.UTC(y, m - 1, d);
+  const ahead = (dayOfWeek - new Date(today).getUTCDay() + 7) % 7;
   return Array.from({ length: weeks }, (_, i) => today + (ahead + i * 7) * 86_400_000);
 }
 
@@ -114,7 +116,7 @@ export function WeeklyTimePicker({
                   active ? "shadow-pressed-low" : "shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low"
                 }`}
               >
-                <span className={`text-body font-semibold ${active ? "text-signal-fg" : "text-slate-100"}`}>{formatTimeRange(slot.startTime, CLASS_MINUTES)}</span>
+                <span className={`text-body font-semibold ${active ? "text-signal-fg" : "text-slate-100"}`}>{formatTimeRange(slot.startTime, CLASS_MINUTES)} ET</span>
                 <span className="text-small text-slate-500">{active ? "Selected" : slot.label ?? `${CLASS_MINUTES} min`}</span>
                 {seatsLeftNote(slot.seats, slot.seatsLeft) && <span className="text-caption text-slate-500">{seatsLeftNote(slot.seats, slot.seatsLeft)}</span>}
               </button>

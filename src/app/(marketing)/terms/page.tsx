@@ -5,6 +5,7 @@ import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { TermsContent, TERMS_LAST_UPDATED } from "@/components/legal/TermsContent";
+import { getPublicPolicy } from "@/lib/publicPolicy";
 
 // noIndex rather than a robots.ts disallow: this page has to stay
 // crawlable-by-link (it's the consent target for registration and both
@@ -20,7 +21,8 @@ export const metadata: Metadata = pageMetadata({
 // both purchase flows link to for their required consent checkbox, so it
 // has to be reachable before a session exists, not just from the
 // signed-in About page's mirrored "Terms & refunds" tab.
-export default function TermsPage() {
+export default async function TermsPage() {
+  const policy = await getPublicPolicy();
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div className="fixed inset-0 -z-10">
@@ -40,7 +42,7 @@ export default function TermsPage() {
           <p className="mt-3 text-small text-slate-500">Last updated {TERMS_LAST_UPDATED}.</p>
 
           <div className="glass-surface mt-8 p-6 sm:p-8">
-            <TermsContent />
+            <TermsContent policy={policy} />
           </div>
         </section>
       </main>

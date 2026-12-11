@@ -9,7 +9,7 @@ import { answerHref } from "@/lib/bellAnswers";
 /**
  * Parent mode: a parent links to a child's OWN account (found by the email typed, the same "does this account exist" check the group
  * plan uses). The child says yes once; while the link is ACCEPTED the parent can see the child's progress, practice and classes, change
- * their class times, and pay for their plan. Either side can end it any time. Nothing about it changes the parent's own account: they can
+ * their class times, and pay for their plan. Once accepted only the parent (or an admin) can end it. Nothing about it changes the parent's own account: they can
  * keep learning themselves, with or without a plan of their own.
  */
 export class ParentLinkError extends Error {}
@@ -52,6 +52,7 @@ export async function sendParentLink(parentId: string, rawEmail: string): Promis
   const result = await requestLink(parentId, child.id);
   if (result === "REVERSE") throw new ParentLinkError("That account is already linked to you the other way round. Ask them to end that link first.");
   if (result === "FULL") throw new ParentLinkError(`You can link up to ${MAX_LINKED_CHILDREN} accounts.`);
+  if (result === "HAS_PARENT") throw new ParentLinkError(HAS_PARENT_MESSAGE);
   return result;
 }
 
@@ -68,10 +69,13 @@ async function linkCount(parentId: string): Promise<number> {
  * Makes (or refreshes) a waiting request from this parent to this account and tells the child, unless it is already answered, was
  * declined recently, would put the roles the wrong way round, or the parent has no room left. The one place a request is made.
  */
-async function requestLink(parentId: string, childId: string): Promise<LinkState | "REVERSE" | "FULL"> {
+async function requestLink(parentId: string, childId: string): Promise<LinkState | "REVERSE" | "FULL" | "HAS_PARENT"> {
   // Nobody is both: if that account already has you linked as THEIR child, one of you has the roles the wrong way round.
   const reverse = await prisma.parentLink.findFirst({ where: { parentId: childId, childId: parentId, status: { not: "DECLINED" } }, select: { id: true } });
   if (reverse) return "REVERSE";
+  // A child account has one parent in control: a second "parent" (perhaps an account the child made) would undo the schedule lock and the
+  // friend review. Only the studio can change who that parent is.
+  if (await hasOtherParent(childId, parentId)) return "HAS_PARENT";
 
   const existing = await prisma.parentLink.findUnique({ where: { parentId_childId: { parentId, childId } } });
   const now = Date.now();
@@ -92,7 +96,7 @@ async function requestLink(parentId: string, childId: string): Promise<LinkState
     type: "PARENT_LINK_REQUEST",
     emailCategory: "roleUpdates",
     title: "A parent account wants to link to you",
-    body: `${nameOf(parent)} asked to be your parent account. If you accept, they can see your progress, practice and classes, change your class times, and pay for your plan. You can still use your account as always, and you can end the link any time in Settings > Parent mode. Nothing is shared unless you accept.`,
+    body: `${nameOf(parent)} asked to be your parent account. If you accept, they manage your account: they can see your progress, practice and classes, book and change your classes, and pay for your plan. You will no longer be able to change your own classes, email or password, delete your account, or end the link yourself, and new friends will need their approval. Only they (or the studio) can end the link. Nothing is shared unless you accept.`,
     // The bell shows Accept and Decline on this notice; tapping it still opens Settings for anyone who prefers that.
     href: answerHref("/account?tab=account#parent-mode", link.id),
   });
@@ -149,8 +153,21 @@ export async function claimParentInvites(userId: string, rawEmail: string | null
   return reached;
 }
 
+export const HAS_PARENT_MESSAGE = "This account already has a parent linked, and only one can be. Message us if that needs to change.";
+
+/** True when this child already has an accepted link to a parent other than `parentId`. */
+async function hasOtherParent(childId: string, parentId: string): Promise<boolean> {
+  return Boolean(await prisma.parentLink.findFirst({ where: { childId, status: "ACCEPTED", parentId: { not: parentId } }, select: { id: true } }));
+}
+
 /** The child's answer. Only their own, still-waiting request can be answered. */
 export async function respondToParentLink(childId: string, linkId: string, accept: boolean): Promise<void> {
+  if (accept) {
+    const waiting = await prisma.parentLink.findFirst({ where: { id: linkId, childId, status: "PENDING" }, select: { parentId: true } });
+    if (waiting && (await hasOtherParent(childId, waiting.parentId))) {
+      throw new ParentLinkError("You already have a parent linked, and only one can be. Message us if that needs to change.");
+    }
+  }
   const claimed = await prisma.parentLink.updateMany({
     where: { id: linkId, childId, status: "PENDING" },
     data: accept ? { status: "ACCEPTED", respondedAt: new Date() } : { status: "DECLINED", respondedAt: new Date() },

@@ -100,6 +100,11 @@ type Category = (typeof TABS)[number]["category"];
 
 /** Groups TABS by category, preserving the array's own order, no re-sort,
     so category order is controlled entirely by TABS above. */
+/** A category whose only row carries the same name needs no heading over it ("Account" over "Account", U-set3). */
+function headingRepeats(group: { category: Category; tabs: readonly { label: string }[] }): boolean {
+  return group.tabs.length === 1 && group.tabs[0].label === group.category;
+}
+
 function groupedTabs(): { category: Category; tabs: (typeof TABS)[number][] }[] {
   const groups: { category: Category; tabs: (typeof TABS)[number][] }[] = [];
   for (const tab of TABS) {
@@ -203,7 +208,7 @@ function DesktopSettingsNav({ activeTab, onSelect }: { activeTab: TabId; onSelec
       <SlidingPill rect={rect} radius={12} tone="pressed" />
       {groupedTabs().map((group, i) => (
         <div key={group.category}>
-          <CategoryHeading category={group.category} isFirst={i === 0} />
+          {!headingRepeats(group) && <CategoryHeading category={group.category} isFirst={i === 0} />}
           <div className="flex flex-col gap-1">
             {group.tabs.map((tab) => (
               <button
@@ -259,7 +264,7 @@ function MobileSettingsMenu({ onSelect, values }: { onSelect: (tab: TabId) => vo
     <div className="space-y-5 lg:hidden">
       {groupedTabs().map((group) => (
         <section key={group.category}>
-          <p className={heading}>{group.category}</p>
+          {!headingRepeats(group) && <p className={heading}>{group.category}</p>}
           <div className={`divide-y divide-slate-50/8 overflow-hidden ${SETTINGS_CARD}`}>
             {group.tabs.map((tab) => (
               <button key={tab.id} type="button" onClick={() => onSelect(tab.id)} className={row}>
@@ -326,7 +331,7 @@ function TabContent({
   if (tab === "membership") return <MembershipSection activePlan={activePlan} />;
   if (tab === "appearance") return <AppearanceSection />;
   if (tab === "tutorials") return <TutorialsSection />;
-  return <AccountSection account={account} history={assistantHistory} twoStep={twoStep} />;
+  return <AccountSection account={account} history={assistantHistory} twoStep={twoStep} hasPlan={activePlan !== null} />;
 }
 
 function AccountGroup({ id, title, blurb, danger, children }: { id: string; title: string; blurb?: string; danger?: boolean; children: React.ReactNode }) {
@@ -344,7 +349,7 @@ function AccountGroup({ id, title, blurb, danger, children }: { id: string; titl
 
 // Verified is the healthy state, so it is a quiet word; only "Not verified" carries a colour (DESIGN.md, Hierarchy 5).
 function Badge({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <span className={`ml-2 text-small ${ok ? "text-slate-500" : "font-medium text-amber-300"}`}>{children}</span>;
+  return <span className={`ml-2 text-small ${ok ? "text-slate-500" : "font-medium text-yellow-300"}`}>{children}</span>;
 }
 
 function DiscordAccountCard({ username }: { username: string | null }) {
@@ -381,7 +386,17 @@ function DiscordAccountCard({ username }: { username: string | null }) {
 // Everything about the person and their sign-in, in one place and in groups, so nothing account-related is
 // scattered across tabs: who you are, how we reach you, how you sign in, what is connected, what we keep, and
 // the one irreversible action last.
-function AccountSection({ account, history, twoStep }: { account: AccountOverview; history: AssistantMessage[]; twoStep: AccountSettingsProps["twoStep"] }) {
+function AccountSection({
+  account,
+  history,
+  twoStep,
+  hasPlan,
+}: {
+  account: AccountOverview;
+  history: AssistantMessage[];
+  twoStep: AccountSettingsProps["twoStep"];
+  hasPlan: boolean;
+}) {
   // A child account (linked to a parent) is managed by its parent: its email, password and deletion are the parent's to handle.
   const isChild = account.leaderboardLinkedChild;
   const parentManages = <p className="text-small text-slate-400">Your parent manages this. Ask them if something needs to change.</p>;
@@ -399,7 +414,7 @@ function AccountSection({ account, history, twoStep }: { account: AccountOvervie
             ]}
           />
           <Link href="/profile" className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-4" })}>
-            Edit name, photo and music profile
+            Edit in Profile
           </Link>
         </SectionCard>
       </AccountGroup>
@@ -430,6 +445,14 @@ function AccountSection({ account, history, twoStep }: { account: AccountOvervie
       </AccountGroup>
 
       <AccountGroup id="classes" title="Classes & reminders">
+        {/* Pausing lives with the plan, but people look for it here too (U-set2), so a row points to where it is done. */}
+        {hasPlan && (
+          <SectionCard title="Pause, change or cancel your plan" value="Going away? Your weekly time stays yours">
+            <Link href="/billing/plans" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              Open your plan
+            </Link>
+          </SectionCard>
+        )}
         <PushCard />
         <CalendarFeedCard />
       </AccountGroup>
@@ -456,7 +479,7 @@ function AccountSection({ account, history, twoStep }: { account: AccountOvervie
         </SectionCard>
       </AccountGroup>
 
-      <AccountGroup id="danger" title="Delete account" danger>
+      <AccountGroup id="danger" title="Danger zone" danger>
         {isChild ? <SectionCard title="Delete account">{parentManages}</SectionCard> : <DangerZoneSection />}
       </AccountGroup>
     </div>

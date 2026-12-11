@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ getServerSession: async () => null, getServerAuthSession: async () => null, authOptions: {} }));
 import { canonicalEmail } from "@/lib/canonicalEmail";
 import { getAdminPayments, getPersonPayments, locateAdminPayment, markBillPaid, refundZellePayment } from "@/lib/payments";
-import { attachReceiptToStudent, previewReceiptForStudent } from "@/lib/paymentReceipts";
+import { attachReceiptToStudent, previewReceiptForStudent, suggestStudentsForReceipt } from "@/lib/paymentReceipts";
 import { restartPlan, setPlanPrice, waiveNextBill } from "@/lib/adminPlanTools";
 import { separateFromGroup } from "@/lib/adminGroupTools";
 import { getLateSettlementPreview } from "@/lib/lateSettlement";
@@ -217,5 +217,29 @@ describe("refusals that carry their own fix", () => {
     await markBillPaid(start.id, { id: admin.id, email: admin.email });
     expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: start.id } })).status).toBe("VERIFIED");
     expect((await prisma.paymentPlan.findUniqueOrThrow({ where: { id: plan.id } })).installmentsPaid).toBe(1);
+  });
+});
+
+describe("Find the student lists the likely senders before any typing (T18)", () => {
+  it("puts the account whose BNP code is in the note first, then whoever's plan bill is exactly the amount, a matching name higher", async () => {
+    const coded = await account("coded");
+    const named = await account("named");
+    const other = await account("other");
+    // An old bill of theirs, long closed: its code in the note still points at them.
+    const old = await prisma.zellePayment.create({ data: { userId: coded.id, purpose: "CLASS_CREDITS", amountCents: 5500, lessonQuantity: 2, zelleHandle: "x", status: "EXPIRED" } });
+    await runningPlan(named.id, 20, { installmentAmountCents: 17337 });
+    await runningPlan(other.id, 20, { installmentAmountCents: 17337 });
+    const receipt = await prisma.processedPaymentEmail.create({
+      data: { messageId: `<${tag}-suggest@x>`, method: "ZELLE", senderName: "named Tester", amountCents: 17337, memo: `for ${paymentReferenceCode(old.id)}` },
+    });
+    receiptIds.push(receipt.id);
+
+    const list = await suggestStudentsForReceipt(receipt.id);
+    const ids = list.map((s) => s.id);
+    expect(ids[0]).toBe(coded.id);
+    expect(list[0].reasons[0]).toMatch(/Note has their code BNP-/);
+    expect(ids.indexOf(named.id)).toBeGreaterThan(0);
+    expect(ids.indexOf(named.id)).toBeLessThan(ids.indexOf(other.id));
+    expect(list.find((s) => s.id === named.id)?.reasons).toContain("Name matches the sender");
   });
 });

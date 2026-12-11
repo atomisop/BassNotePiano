@@ -51,6 +51,7 @@ const LABELS: Record<string, string> = {
   "payment.refund": "Refunded a payment",
   "payment.refund-undone": "Undid a refund",
   "payment.cancel-bill": "Canceled an unpaid bill",
+  "payment.student-cancel-bill": "Student closed an unpaid bill",
   "plan.progress": "Set a plan's bills paid and next bill date",
   "payment.delete": "Deleted a payment",
   "payment.match_email": "Matched a bank email by hand",

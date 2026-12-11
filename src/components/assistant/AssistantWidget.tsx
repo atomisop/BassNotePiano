@@ -185,7 +185,7 @@ function FeedbackButtons({
 }
 
 // Atom's replies point people at real in-app pages using plain markdown
-// link syntax (the system prompt writes "/messages" etc. as real paths),
+// link syntax (the system prompt writes "/lessons" etc. as real paths),
 // this turns [label](url) into an actual clickable link instead of showing
 // the bracket/paren syntax as literal text. Deliberately minimal: this is
 // the only markdown construct the model is asked to use, so a full markdown
@@ -611,7 +611,7 @@ export function AssistantWidget() {
       // A plain-English ask for a human is offered a handoff regardless of
       // how the reply itself reads, this check is on what the visitor
       // typed, not on anything the model said.
-      if (HUMAN_REQUEST_RE.test(trimmed)) offerHandoff();
+      if (data.handoff === true || HUMAN_REQUEST_RE.test(trimmed)) offerHandoff();
       void refreshSuggestions([...nextHistory, { role: "assistant", content: data.reply as string }]);
     } catch {
       setError("Couldn't reach Atom. Check your connection and try again.");

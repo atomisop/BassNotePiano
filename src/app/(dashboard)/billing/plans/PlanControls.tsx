@@ -78,7 +78,7 @@ export function PlanControls({
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
               <div className="min-w-0">
                 <p className="text-small font-medium text-slate-100">Pause your plan</p>
-                <p className="mt-0.5 text-small text-amber-300">{pauseBlocked}</p>
+                <p className="mt-0.5 text-small text-yellow-300">{pauseBlocked}</p>
               </div>
               {pauseNeedsPay && bill && (
                 <button type="button" onClick={() => setPaying(true)} className={buttonVariants({ variant: "primary", size: "sm", className: "shrink-0" })}>

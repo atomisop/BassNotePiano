@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { revalidatePath } from "next/cache";
 import type { AssistantEscalationStatus, SupportThreadSource } from "@prisma/client";
 import { getServerAuthSession } from "@/lib/auth";
@@ -70,7 +71,7 @@ export async function sendSupportReplyAction(escalationId: string, body: string)
     revalidatePath("/", "layout"); // the unread and waiting counts in the admin menu
     return { ok: true as const, transferredTo: null };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AssistantEscalationError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AssistantEscalationError, "sendSupportReplyAction", "Something went wrong.") };
   }
 }
 

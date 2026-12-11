@@ -23,7 +23,7 @@ Depth:    "Stage" with Apple Music surfaces (2026-12-04). Two layers, never mixe
           next fill up, as in Apple's grouped lists. No photo behind the signed-in app. FLOATING (dock, top bar, sheets, menus, toasts, Atom, the
           one main button over art) is liquid glass through `Glass` (src/components/ui/Glass.tsx), at most 16 pieces live;
           `.stage-float` is its solid stand-in. Glass never goes on a card, a row or a table.
-Progress: the piano keys (`KeysProgress`). An octave of white keys, one per step (a day, a lesson, a part of a scale), lit in orange
+Progress: the piano keys (`KeysProgress`). An octave of white keys, one per step (a day, a lesson, a part of a scale), lit in the accent red
           when done (white on a coloured band). Black keys sit between them and never carry meaning. Prefer the keys to a bar or a
           ring for anything counted in steps; keep a bar for a continuous amount (minutes, a percentage).
 ```
@@ -37,7 +37,7 @@ Progress: the piano keys (`KeysProgress`). An octave of white keys, one per step
 | `text-body` | 16 / 1.6 | reading text: lesson instructions, chat, descriptions |
 | `text-title` | 20 / 1.3 | a card's or section's own heading |
 | `text-headline` | 24 / 1.2 | the one big line on a feature card (Home's next step) |
-| `text-hero` | 28 to 44 / 1.02 | the page title (Baloo 2), one per page |
+| `text-hero` | 28 to 44 / 1.02 | the page title (system font, bold, tight), one per page |
 | `text-figure` | 52 to 64 / 1 | a counter that is the point of the screen (the streak) |
 
 Tiny count badges (the 9+ on the bell) keep 10px; nothing else sits off the scale.
@@ -113,9 +113,9 @@ thing per card, and one thing per screen, still stands out. The rules come from 
 4. **Group by proximity and common region.** Related facts sit together (`Facts`), a hairline separates the parts of a card (head, facts, actions),
    and the space between groups is bigger than the space inside one.
 5. **Status: one, top right, and only when it is news.** `StatusDot` with a word. Healthy states (Active, Paid) get no badge on a list already
-   filtered to them. Problems carry colour AND a word: red for late or failed, amber for "check this". A problem the owner must act on is a
+   filtered to them. Problems carry colour AND a word: red for late or failed, yellow for "check this". A problem the owner must act on is a
    `Callout` strip, at most one per card.
-6. **Actions: one primary, a few quiet, the rest in More.** At most one filled orange button per card (the thing to do next). One or two quiet
+6. **Actions: one primary, a few quiet, the rest in More.** At most one filled accent (red) button per card (the thing to do next). One or two quiet
    (`secondary`) buttons beside it. Everything else, and anything destructive (Ban, Cancel plan, Delete), goes in the card's **More** menu
    (`ActionMenu`), destructive last and in red, always behind a confirm. A card with only one destructive action may show it as quiet red text
    at the far left of the foot, away from the everyday buttons. Fewer choices, faster decisions (Hick). Actions sit in the card's foot
@@ -148,7 +148,7 @@ one tap away.
 4. **Do it again**: where a person repeats something (book the same time, pay the same bill, message the same person), offer the repeat
    as one tap near the top, built from what they last did.
 5. **Filter inside the search**: a list with categories gets one search field with a scope chip or icon pills, not a second row of tabs.
-6. **Quiet cards under it**: `rounded-card bg-neu-base shadow-raised-low`, no outlines; rows with hairlines for lists (`Hierarchy` 8).
+6. **Quiet cards under it**: `rounded-card bg-neu-base`, flat (no edge, no shadow, see Depth); rows with hairlines for lists (`Hierarchy` 8).
 7. Both themes, 390px and 320px wide, nothing under the dock (`pb-32`), menus never clipped by a rounded parent.
 
 ## Spacing
@@ -167,8 +167,8 @@ Shared pieces: `pop` (popovers, menus, tooltips), `stagger-item` / `StaggerList`
 
 1. **The main button is a win.** A screen's one primary button carries `HoverWin` (and the class `win-host`): on hover the label becomes
    what the person gains and the icon loops once more. The plain action stays the accessible name; money is the exact figure.
-2. **The room shows through.** The signed-in app sits on `.app-wallpaper` (the studio photo, blurred once and fixed); panels are
-   translucent over it through `--neu-alpha`. Never add a blur behind a single card.
+2. **The room shows through** (retired 2026-12-04). The studio photo wallpaper was removed with the Apple Music look: the signed-in
+   app sits on the plain page colour and content panels are flat fills (see Depth). Never add a blur behind a single card.
 3. **Order of work.** A screen with several jobs numbers them in the order they are done (`StepSection`); rare ones start folded. Its
    heading holds text only, never a link or button.
 4. **Search is the command menu.** A general search is the small trigger that opens it, with the page's quick actions first. A field that

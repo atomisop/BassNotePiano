@@ -19,6 +19,7 @@ vi.mock("@/lib/assistant", () => {
     askAssistant: (...a: unknown[]) => askAssistant(...a),
     assertAssistantRateLimit: async () => undefined,
     appendPersistedMessages: (...a: unknown[]) => appendPersisted(...a),
+    isAssistantConfigured: () => true,
   };
 });
 

@@ -54,3 +54,11 @@ export function newPaymentToasts(notices: NoticeLike[], seen: Set<string> | null
   // Oldest first, so a burst reads in the order things happened (the list arrives newest first).
   return { toasts: toasts.reverse(), seen: nextSeen };
 }
+
+/**
+ * The bell loads its list only when it is opened or when its count goes up. When the count goes up before the list was ever
+ * loaded on this page, the notices from before the page opened count as seen, so only what arrived since can pop up.
+ */
+export function seenBefore(notices: { id: string; createdAt: string }[], sinceMs: number): Set<string> {
+  return new Set(notices.filter((n) => Date.parse(n.createdAt) < sinceMs).map((n) => n.id));
+}

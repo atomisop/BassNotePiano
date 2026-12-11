@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { evaluateJob, isStopped } from "@/lib/jobRun";
+import { JOB_STARTED_NOTE, JOB_STOPPED_NOTE, evaluateJob, isStopped } from "@/lib/jobRun";
 import {
   ALERT_REPEAT_HOURS,
   RECOVERED_NOTE,
@@ -155,5 +155,22 @@ describe("pingMonitor", () => {
   it("never throws when the monitor cannot be reached", async () => {
     const f = vi.fn().mockRejectedValue(new Error("network down"));
     await expect(pingMonitor("https://hc-ping.com/abc", [], f as unknown as typeof fetch)).resolves.toBeUndefined();
+  });
+});
+
+describe("a run that started and did not finish", () => {
+  const now = new Date("2026-12-11T10:00:00Z");
+  const started = (minutesAgo: number) => ({ ranAt: new Date(now.getTime() - minutesAgo * 60_000), ok: false, note: JOB_STARTED_NOTE });
+
+  it("is fine while it may still be running", () => {
+    const s = evaluateJob({ name: "x", maxSilenceHours: 30, last: started(1), trackingSince: null, now });
+    expect(s.state).toBe("ok");
+  });
+
+  it("is a failure, in plain words, once it is too old to still be running", () => {
+    const s = evaluateJob({ name: "x", maxSilenceHours: 30, last: started(25), trackingSince: null, now });
+    expect(s.state).toBe("failed");
+    expect(s.note).toBe(JOB_STOPPED_NOTE);
+    expect(isStopped(s.state)).toBe(true);
   });
 });

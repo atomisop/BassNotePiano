@@ -51,6 +51,8 @@ export interface PaymentQueueProps {
   highlightId?: string | null;
   /** On the person's own page: their name is not a link and the list starts shorter. */
   personView?: boolean;
+  /** The person whose page this is (with `personView`): their own payments drop the name the page title already shows. */
+  personId?: string;
   /** Billing > Payments: the view the page shows, so a search can reach every page, not only the one loaded. */
   listView?: { status: PaymentFilterValue; user: string | null; morePages: boolean };
   emptyMessage?: string;
@@ -118,7 +120,7 @@ function describePayment(payment: PendingZellePayment): { eyebrow: string; title
     return { eyebrow: "Group plan", title: "Combined 28-day bill" };
   }
   if (payment.purpose === "FAMILY_PLAN_START") {
-    return { eyebrow: "Family plan", title: "Combined first payment for the whole family" };
+    return { eyebrow: "Group plan", title: "Combined first payment for the whole group" };
   }
   if (payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlan) {
     return {
@@ -166,6 +168,7 @@ export function PaymentQueue({
   upcomingClasses = {},
   highlightId = null,
   personView = false,
+  personId,
   listView,
   emptyMessage = "Nothing to review right now.",
 }: PaymentQueueProps) {
@@ -248,7 +251,7 @@ export function PaymentQueue({
   async function handleApprove(id: string) {
     setBusyId(id);
     try {
-      const h = await toast.held("Approving payment", () => onApprove(id, notify), { mail: notify });
+      const h = await toast.held("Approving payment", () => onApprove(id, notify));
       if (h.undone) return;
       toast.success("Payment approved", { description: whoAndHow(id) });
       router.refresh();
@@ -324,7 +327,7 @@ export function PaymentQueue({
     if (!onMarkPaid) return;
     setBusyId(id);
     try {
-      const h = await toast.held("Marking the bill paid", () => onMarkPaid(id, notify, markKey), { mail: notify });
+      const h = await toast.held("Marking the bill paid", () => onMarkPaid(id, notify, markKey));
       if (h.undone) return;
       const result = h.value;
       if (!result.ok) return void toast.warning(result.error ?? "Could not mark the bill paid.");
@@ -472,17 +475,23 @@ export function PaymentQueue({
             )}
             <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="truncate text-title font-semibold text-slate-50">
-                  {/* On the person's own page their name would only link back to where you are. */}
-                  {personView ? (
-                    name
-                  ) : (
-                    <Link href={`/admin/users/${payment.user.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {name}
-                    </Link>
-                  )}
-                </h2>
-                <p className="mt-0.5 line-clamp-2 text-small text-slate-400">{title === name ? eyebrow : `${eyebrow} · ${title}`}</p>
+                {/* On the person's own page their name is the page title, so each card leads with what it was for instead (T-pp1);
+                    a bill someone else paid for them (a parent, a group payer) still names that person. */}
+                {personView && (!personId || payment.user.id === personId) ? (
+                  <>
+                    <h2 className="truncate text-title font-semibold text-slate-50">{title === name ? eyebrow : title}</h2>
+                    {title !== name && <p className="mt-0.5 line-clamp-2 text-small text-slate-400">{eyebrow}</p>}
+                  </>
+                ) : (
+                  <>
+                    <h2 className="truncate text-title font-semibold text-slate-50">
+                      <Link href={`/admin/users/${payment.user.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {name}
+                      </Link>
+                    </h2>
+                    <p className="mt-0.5 line-clamp-2 text-small text-slate-400">{title === name ? eyebrow : `${eyebrow} · ${title}`}</p>
+                  </>
+                )}
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-headline font-semibold tabular-nums text-slate-50">{formatUsd(payment.amountCents)}</p>
@@ -549,9 +558,20 @@ export function PaymentQueue({
           )}
 
           {step === "reject" ? (
-            <div className="mt-4 space-y-2 border-t border-slate-50/8 pt-3">
+            <div
+              className="mt-4 space-y-2 border-t border-slate-50/8 pt-3"
+              // Escape closes the reject box, as it closes every other open step (T30).
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && !busy) {
+                  e.stopPropagation();
+                  setRejectingId(null);
+                  setReason("");
+                }
+              }}
+            >
               <textarea
                 autoFocus
+                aria-label="Reason for rejecting, shown to the student"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Why couldn't this be verified?"

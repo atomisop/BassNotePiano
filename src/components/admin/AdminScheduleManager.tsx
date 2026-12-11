@@ -79,11 +79,12 @@ function PeopleLinks({ people }: { people: { key: string; name: string; href: st
 
 /**
  * "Move everyone with it": the new window is made, each weekly plan moves to the class at the same place in it, every other class moves
- * into the same week on the new day, and the old window is turned off. Shows exactly that first; nothing moves while something is in the way.
+ * to the nearest day of the new weekday, and the old window is turned off. Shows exactly that first; nothing moves while something is in the way.
  */
 function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }: { scheduleId: string; input: ScheduleInput; preview: WindowMovePreview; onMoveEveryone: AdminScheduleManagerProps["onMoveEveryone"]; onClose: () => void }) {
   const router = useRouter();
-  const [notify, setNotify] = useNotifyStudent("student-changes");
+  // Its own place, on by default: this moves several students' classes at once, so they are told unless switched off.
+  const [notify, setNotify] = useNotifyStudent("move-everyone", true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey());
@@ -129,7 +130,7 @@ function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }
       )}
       {preview.classes.length > 0 && (
         <div className="text-small text-slate-300">
-          <p className="text-slate-400">Other classes move into the same week:</p>
+          <p className="text-slate-400">Other classes move to the nearest day:</p>
           <ul className="mt-1 grid gap-0.5">
             {preview.classes.map((c) => (
               <li key={c.bookingId}>
@@ -405,7 +406,6 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
               <button
                 type="button"
                 onClick={() => openWindow(day)}
-                aria-label={`${DAY_LABELS[day]}: ${live} ${live === 1 ? "time" : "times"}${booked > 0 ? `, ${booked} booked` : ""}. Open`}
                 className="tap group flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left sm:gap-4 transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className={cn("w-24 shrink-0 text-body font-semibold", live > 0 ? "text-slate-50" : "text-slate-500")}>{DAY_LABELS[day]}</span>

@@ -338,10 +338,10 @@ const PURPOSE_COPY: Record<VerificationPurpose, { subject: string; heading: stri
     intro: "Enter this code to confirm your phone number.",
   },
   SWITCH_TO_FAMILY: {
-    subject: "Confirm your switch to a family plan",
-    heading: "Confirm your switch to a family plan",
+    subject: "Confirm your switch to a group plan",
+    heading: "Confirm your switch to a group plan",
     intro:
-      "Enter this code to switch your plan to a family plan. Your current plan is cancelled when the family's first payment is approved. If you didn't request this, do not share this code with anyone.",
+      "Enter this code to switch your plan to a group plan. Your current plan is cancelled when the group's first payment is approved. If you didn't request this, do not share this code with anyone.",
   },
   DELETE_ACCOUNT: {
     subject: "Confirm account deletion",
@@ -677,7 +677,7 @@ export function renderPaymentReceiptEmail(
       opts.copyOf ? `Your copy of the receipt sent to ${escapeHtml(opts.copyOf.name)} (${escapeHtml(opts.copyOf.email)}).` : "Thank you. Your payment is confirmed."
     }</p>
     <p style="margin:0;color:${MAIL.ink};font-size:38px;font-weight:700;line-height:1.1;">${receipt.amountLabel}</p>
-    <p style="margin:8px 0 22px;color:${MAIL.ink};font-size:16px;font-weight:600;">Paid ${escapeHtml(receipt.paidOn)}</p>
+    <p style="margin:8px 0 22px;color:${MAIL.ink};font-size:16px;font-weight:600;">${escapeHtml(receipt.dateLine)}</p>
   `;
 
   // The item and its total, the way a till receipt reads.

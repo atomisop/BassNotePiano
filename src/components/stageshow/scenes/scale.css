@@ -21,3 +21,7 @@
 .su .ss-stage[data-layout='compact'] .su-window { width: 326px; height: 580px; }
 .su .ss-stage[data-layout='compact'] .su-main { padding: 16px; }
 .su .ss-stage[data-layout='compact'] .su-phone { top: 318px; right: auto; left: 63px; }
+/* Compact: the phone waits below the stage and rises only with the notice, so it does not cover the scale list the whole time (G4). */
+.su .ss-stage[data-layout='compact'] .su-phone { transform: translateY(260px); transition: transform 420ms cubic-bezier(.2,.8,.2,1); }
+.su .ss-stage[data-layout='compact'] .su-phone:has(.su-notice[data-show='true']) { transform: none; }
+@media (prefers-reduced-motion: reduce) { .su .ss-stage[data-layout='compact'] .su-phone { transition: none; } }

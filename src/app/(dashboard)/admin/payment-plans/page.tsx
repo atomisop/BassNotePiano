@@ -10,27 +10,23 @@ import { SectionPills } from "@/components/admin/SectionPills";
 import { PricingView } from "../pricing/_view";
 import { ScholarshipsView } from "../scholarships/_view";
 import { FigureLead } from "@/components/admin/AdminLead";
-import { AlertCircle, Check, List, MessageSquare, PlayCircle, X } from "@/components/ui/appIcons";
+import { AlertCircle, Check, List, PlayCircle, X } from "@/components/ui/appIcons";
 import { cancelPaymentPlanAction, recordPlanPaymentAction, resendBillAction } from "./actions";
 
 // "Overdue" isn't a real PaymentPlanStatus, it's derived (ACTIVE && past its
 // nextDueDate) in getAdminPaymentPlans, never stored. This filter just
 // narrows the ACTIVE set down to the ones flagged isOverdue after the fact.
-// "FEEDBACK" isn't a status at all, it switches the whole list below to
-// PlanCancellationFeedbackList instead of PaymentPlanList (see the render
-// branch below), folded in here rather than kept as its own /admin/feedback
-// tab: it's a read-only view onto these exact same PaymentPlan rows, not a
-// separate concern, and didn't earn a whole top-level nav slot on its own.
-type FilterValue = PaymentPlanStatus | "OVERDUE" | "ALL" | "FEEDBACK";
+// The reasons students gave when they canceled are not a status (T-plans1): they sit under Canceled, below the canceled plans. An old
+// ?status=FEEDBACK link opens Canceled.
+type FilterValue = PaymentPlanStatus | "OVERDUE" | "ALL";
 
-// Each status is an icon, the chosen one with its word (the same control as Payments), so all six fit across a phone.
+// Each status is an icon, the chosen one with its word (the same control as Payments), so all five fit across a phone.
 const FILTERS: { label: string; value: FilterValue; icon: React.ReactNode }[] = [
   { label: "Active", value: "ACTIVE", icon: <PlayCircle /> },
   { label: "Overdue", value: "OVERDUE", icon: <AlertCircle /> },
   { label: "Completed", value: "COMPLETED", icon: <Check /> },
   { label: "Canceled", value: "CANCELED", icon: <X /> },
   { label: "All", value: "ALL", icon: <List /> },
-  { label: "Feedback", value: "FEEDBACK", icon: <MessageSquare /> },
 ];
 
 const formatUsd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -39,40 +35,15 @@ export const metadata = { title: "Admin: Payment plans" };
 
 async function PlansView(props: { searchParams: Promise<{ status?: string }> }) {
   const searchParams = await props.searchParams;
-  const requested = searchParams.status?.toUpperCase();
+  const requested = searchParams.status?.toUpperCase() === "FEEDBACK" ? "CANCELED" : searchParams.status?.toUpperCase();
   const activeFilter = FILTERS.find((f) => f.value === requested)?.value ?? "ACTIVE";
   const activeLabel = FILTERS.find((f) => f.value === activeFilter)!.label;
-
-  if (activeFilter === "FEEDBACK") {
-    const feedback = await getPlanCancellationFeedback();
-    return (
-      <div>
-        <h1 className="sr-only">Plans</h1>
-
-        <div className="mt-3">
-          <AdminFilterTabs
-            label="Plan status"
-            desktop="compact"
-            items={FILTERS.map((filter) => ({
-              label: filter.label,
-              icon: filter.icon,
-              href: filter.value === "ACTIVE" ? "/admin/payment-plans" : `/admin/payment-plans?status=${filter.value}`,
-              active: activeFilter === filter.value,
-            }))}
-          />
-        </div>
-        <FigureLead className="mt-4" figure={feedback.length} label={`cancellation${feedback.length === 1 ? "" : "s"} with a reason`} />
-
-        <PlanCancellationFeedbackList feedback={feedback} />
-      </div>
-    );
-  }
 
   const session = await getServerAuthSession();
   const isOwner = isOwnerEmail(session?.user?.email);
   const statusParam = activeFilter === "ALL" || activeFilter === "OVERDUE" ? undefined : activeFilter;
   const firstBillLapseDays = await getNumberSetting("payments.firstBillLapseDays");
-  const fetched = await getAdminPaymentPlans(statusParam);
+  const [fetched, feedback] = await Promise.all([getAdminPaymentPlans(statusParam), activeFilter === "CANCELED" ? getPlanCancellationFeedback() : Promise.resolve(null)]);
   const plans = activeFilter === "OVERDUE" ? fetched.filter((plan) => plan.isOverdue) : fetched;
   // Plans that are running and have paid at least once: the same set the Overview counts as "every 28 days".
   const running = plans.filter((plan) => plan.status === "ACTIVE" && plan.installmentsPaid >= 1);
@@ -120,6 +91,14 @@ async function PlansView(props: { searchParams: Promise<{ status?: string }> }) 
           emptyMessage={activeFilter === "ACTIVE" ? "No active plans." : `No ${activeLabel.toLowerCase()} plans.`}
         />
       </div>
+      {feedback && feedback.length > 0 && (
+        <section aria-labelledby="cancel-reasons" className="mt-8">
+          <h2 id="cancel-reasons" className="px-1 text-caption font-medium uppercase tracking-caps text-slate-500">
+            Why they canceled · {feedback.length}
+          </h2>
+          <PlanCancellationFeedbackList feedback={feedback} />
+        </section>
+      )}
     </div>
   );
 }

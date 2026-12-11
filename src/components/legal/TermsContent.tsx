@@ -3,9 +3,12 @@
 // where there's no session yet) and inside the signed-in About page's
 // "Terms & refunds" tab. Keeping this in one place means the two surfaces
 // can never quietly drift out of sync with each other.
+//
+// The owner's numbers (extra class price, cancel cutoff, trial) come in as `policy`, read from the settings by the page
+// (getPublicPolicy), so changing a setting changes this text too. Never write those numbers here by hand.
+import { DEFAULT_PUBLIC_POLICY, formatPolicyPrice, hoursPhrase, trialLengthAdjective, type PublicPolicy } from "@/lib/publicPolicyRules";
 
-
-export const TERMS_LAST_UPDATED = "November 9, 2026";
+export const TERMS_LAST_UPDATED = "December 11, 2026";
 
 function TermsSection({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
@@ -16,7 +19,9 @@ function TermsSection({ title, id, children }: { title: string; id?: string; chi
   );
 }
 
-export function TermsContent() {
+export function TermsContent({ policy = DEFAULT_PUBLIC_POLICY }: { policy?: PublicPolicy }) {
+  const cutoff = hoursPhrase(policy.cancelCutoffHours);
+  const extraClass = formatPolicyPrice(policy.extraClassCents);
   return (
     <div className="space-y-8">
       <TermsSection title="Your account">
@@ -31,7 +36,10 @@ export function TermsContent() {
         <p>
           The curriculum isn&apos;t sold separately. It comes with an active class plan, and your teacher opens it one
           scale at a time as you progress. When a plan ends, curriculum access continues until the end of the 28 days
-          you already paid for, then closes. Every new account gets a 3-day free trial of the first lessons, once per person.
+          you already paid for, then closes.{" "}
+          {policy.trialEnabled
+            ? `Every new account gets a ${trialLengthAdjective(policy.trialDays)} free trial of the first lessons, once per person.`
+            : null}
         </p>
         <p>
           <span className="font-medium text-slate-50">Payments are final.</span> Curriculum content is digital
@@ -56,8 +64,10 @@ export function TermsContent() {
           created. After you start, your plan keeps the price it started at. Paying by Zelle is described under &quot;Payment &amp; Zelle&quot; below.
         </p>
         <p>
-          <span className="font-medium text-slate-50">Your weekly time.</span> The day and time you pick is yours alone and is booked
-          for you automatically every week while the plan is active. If you do not pay your first bill, we release that time after a few days so others
+          <span className="font-medium text-slate-50">Your weekly time.</span> The day and time you pick is kept for you and is booked
+          for you automatically every week while the plan is active. Most class times have one seat, so the class is just you and your
+          teacher. When the studio opens a time with more than one seat, up to that many students can keep the same weekly time and share
+          that class. If you do not pay your first bill, we release that time after a few days so others
           can have it. Starting several plans in one week without paying for any of them is not allowed, and we may stop you from starting another until
           you pay or a few days pass.
         </p>
@@ -74,7 +84,8 @@ export function TermsContent() {
         </p>
         <p>
           <span className="font-medium text-slate-50">No refunds.</span> Money paid for a plan is not refunded, including for classes
-          you did not attend or credits that expired.
+          you did not attend or credits that expired. The studio may still choose to refund a payment in a particular case, at its own
+          discretion; that is never owed and does not change this rule for anyone else.
         </p>
       </TermsSection>
 
@@ -110,13 +121,19 @@ export function TermsContent() {
       <TermsSection title="Parent mode" id="parent-mode">
         <p>
           <span className="font-medium text-slate-50">Linking is by invitation.</span> A parent can ask to link to a child&apos;s own account
-          by its email. Nothing is shared until the child accepts. Either side can end the link at any time in Settings. A request that was declined
-          cannot be sent again by the same person for 30 days.
+          by its email. Nothing is shared until the child accepts. A child can turn down a request that is still waiting. Once the child accepts,
+          only the parent (or the studio) can end the link. A request that was declined cannot be sent again by the same person for 30 days.
         </p>
         <p>
           <span className="font-medium text-slate-50">What a linked parent can do.</span> See the child&apos;s progress, practice and classes,
           book, move or cancel their classes (the same rules as for the child, including the cancellation cutoff), move their weekly time, and pay for their
           plan. A parent does not have to be on a plan to pay for a child, and can also learn on a plan of their own.
+        </p>
+        <p>
+          <span className="font-medium text-slate-50">What a linked child gives up.</span> While the link lasts, the parent manages the
+          child&apos;s account. The child cannot book, move or cancel their own classes or change their weekly time; cannot change their email
+          or password; cannot delete the account; cannot end the link; and cannot end a plan the parent pays for. A new friendship starts only
+          after the parent approves it, and the parent can remove any of the child&apos;s friends.
         </p>
         <p>
           <span className="font-medium text-slate-50">Paying.</span> The parent makes one combined first payment from their own bank account
@@ -125,13 +142,13 @@ export function TermsContent() {
         </p>
       </TermsSection>
 
-      <TermsSection title="Class credits & bundles">
+      <TermsSection title="Classes and credits">
         <p>
-          Every class is 45 minutes, one-on-one. Your weekly classes come from a Payment Plan: 1 Month,
+          Every class is 45 minutes, with your teacher. Your weekly classes come from a Payment Plan: 1 Month,
           3 Months, or 6 Months, paid one Zelle installment every 28 days (so 13 bills a year, not 12; a plan&apos;s &ldquo;month&rdquo; is one 28-day bill), longer terms at a lower rate. Enrolling
-          reserves your weekly day and time exclusively and auto-books it every week for as long as the plan stays
-          active. You can skip or change a class up to 6 hours before it starts; inside 6 hours, please attend
-          or message us. A skipped class stays on your account to rebook on another day, but it is forfeited if
+          keeps your weekly day and time for you and auto-books it every week for as long as the plan stays
+          active (shared only when the studio opens that time with more than one seat, as above). You can skip or change a class up to{" "}
+          {cutoff} before it starts; inside {cutoff}, please attend or message us. A skipped class stays on your account to rebook on another day, but it is forfeited if
           unused once that installment&apos;s 28-day cycle expires.
         </p>
         <p>
@@ -139,26 +156,26 @@ export function TermsContent() {
           weekly class, four times in those 28 days, whatever the month. The price of each payment is the same every time.
         </p>
         <p>
-          Extra classes are $55 each, booked and paid for one at a time on the Lessons page, for more time on top of
-          your weekly class. Credits cannot be bought. They come only as a gift, a refund or an employee benefit, and
-          can be used when booking an extra class.
+          Extra classes are {extraClass} each, booked and paid for one at a time on the Lessons page, for more time on top of
+          your weekly class. Credits cannot be bought on their own. Besides the ones each bill adds, they come only as a gift,
+          a refund or an employee benefit, and can be used when booking an extra class.
         </p>
         <p>
-          <span className="font-medium text-slate-50">Money spent on credits is non-refundable.</span> The only way
-          a credit itself comes back to your balance (never as cash) is by canceling a booking at least 6 hours
-          before it starts. That&apos;s it; there&apos;s no other automatic refund path.
+          <span className="font-medium text-slate-50">Money paid for a plan or an extra class is non-refundable.</span> The only way
+          a credit comes back to your balance (never as cash) is by canceling a booking at least {cutoff} before it starts.
+          That&apos;s it; there&apos;s no other automatic refund path.
         </p>
       </TermsSection>
 
       <TermsSection title="Cancellations & no-shows">
         <p>
           A credit is never charged when you book. It&apos;s only charged once, at the lesson itself, when
-          attendance is marked, present or absent. Canceling at least 6 hours ahead removes the booking before
+          attendance is marked, present or absent. Canceling at least {cutoff} ahead removes the booking before
           that ever happens, so nothing is charged.
         </p>
         <p>
           <span className="font-medium text-slate-50">
-            Once you&apos;re inside that 6-hour window, self-cancellation is turned off.
+            Once you&apos;re inside that {cutoff} window, self-cancellation is turned off.
           </span>{" "}
           There&apos;s no button for it, and simply not showing up doesn&apos;t stop the charge either, since that
           time was already held for you. If something genuinely comes up in that window, message us directly; an
@@ -166,8 +183,8 @@ export function TermsContent() {
           automatically.
         </p>
         <p>
-          Booking a slot mainly to hold it and canceling or no-showing often isn&apos;t in the spirit of a one-on-one
-          or family time slot, so we may cancel bookings or limit how many active bookings an account can hold if
+          Booking a slot mainly to hold it and canceling or no-showing often isn&apos;t in the spirit of a kept
+          class time, so we may cancel bookings or limit how many active bookings an account can hold if
           that becomes a pattern.
         </p>
       </TermsSection>

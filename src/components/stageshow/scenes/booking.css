@@ -29,3 +29,8 @@
 .bh .ss-stage[data-layout='compact'] .bh-slot { gap: 10px; padding: 0 12px; }
 .bh .ss-stage[data-layout='compact'] .bh-phone { top: 318px; right: auto; left: 63px; }
 .bh .ss-stage[data-layout='compact'] .bh-rest { left: 322px; top: 330px; }
+/* Compact (the home page's two-column grid): there is no margin beside the window for the phone, so it waits below the stage and rises
+   only when the notice arrives, instead of covering the slot list the whole time (G4). */
+.bh .ss-stage[data-layout='compact'] .bh-phone { transform: translateY(260px); transition: transform 420ms cubic-bezier(.2,.8,.2,1); }
+.bh .ss-stage[data-layout='compact'] .bh-phone:has(.bh-notice[data-show='true']) { transform: none; }
+@media (prefers-reduced-motion: reduce) { .bh .ss-stage[data-layout='compact'] .bh-phone { transition: none; } }

@@ -45,11 +45,6 @@ const field = "h-11 w-full rounded-lg bg-neu-base px-3 text-body text-slate-50 s
 const digitsOnly = (v: string) => v.replace(/\D/g, "").slice(0, 16);
 const groups = (d: string) => d.replace(/(\d{4})(?=\d)/g, "$1 ");
 
-function randomDigits(): string {
-  const bytes = crypto.getRandomValues(new Uint32Array(16));
-  return Array.from(bytes, (n) => String(n % 10)).join("");
-}
-
 type Lookup = { state: "idle" } | { state: "checking" } | { state: "found"; name: string | null; email: string; verified: boolean } | { state: "missing" };
 
 export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
@@ -158,15 +153,13 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
             </p>
           </div>
           <div>
-            <label className="block text-small text-slate-300" htmlFor="sch-percent">Discount on the 6 Month plan (1 to 100%, 100 = free)</label>
+            <label className="block text-small text-slate-300" htmlFor="sch-percent">Discount on the 6 Months plan (1 to 100%, 100 = free)</label>
             <input id="sch-percent" type="number" required min={1} max={100} step={1} value={percent} onChange={(e) => setPercent(e.target.value)} className={`${field} mt-1`} />
           </div>
           <div>
             <label className="block text-small text-slate-300" htmlFor="sch-code">16 digit code</label>
-            <div className="mt-1 flex gap-2">
-              <input id="sch-code" inputMode="numeric" placeholder="Blank = random" value={groups(code)} onChange={(e) => setCode(digitsOnly(e.target.value))} className={`${field} font-mono tracking-wider`} autoComplete="off" />
-              <button type="button" onClick={() => setCode(randomDigits())} className={buttonVariants({ variant: "secondary", className: "shrink-0" })}>Generate</button>
-            </div>
+            {/* Left blank, the code is made at random, so a separate Generate button between the fields was one more thing to read (T-set2). */}
+            <input id="sch-code" inputMode="numeric" placeholder="Leave blank for a random code" value={groups(code)} onChange={(e) => setCode(digitsOnly(e.target.value))} className={`${field} mt-1 font-mono tracking-wider`} autoComplete="off" />
           </div>
           <div>
             <label className="block text-small text-slate-300" htmlFor="sch-expiry">Last day to claim (optional)</label>
@@ -179,7 +172,7 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
         </div>
         {error && <p role="alert" className="text-small text-red-400">{error}</p>}
         <div className="flex justify-end border-t border-slate-50/8 pt-4">
-          <button type="submit" disabled={pending || lookup.state === "missing"} className={buttonVariants({ variant: "primary", className: "text-black" })}>{pending ? "Making…" : "Make code"}</button>
+          <button type="submit" disabled={pending || lookup.state === "missing"} className={buttonVariants({ variant: "primary" })}>{pending ? "Making…" : "Make code"}</button>
         </div>
         {fresh && (
           <div className="rounded-xl bg-signal/16 p-4">
@@ -192,6 +185,9 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
 
       <div className="glass-surface p-4 md:p-6">
         <h2 className="text-title font-semibold text-slate-50">All codes</h2>
+        {/* Filters and search only once there is a code to filter (T-set2): six "0" pills over an empty list said nothing. */}
+        {rows.length > 0 && (
+        <>
         <div className={`mt-3 ${TAB_TRACK}`} role="group" aria-label="Show codes">
           {FILTERS.map((f) => (
             <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id} className={tabItem(filter === f.id)}>
@@ -201,7 +197,9 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
           ))}
         </div>
         <label htmlFor="sch-search" className="sr-only">Search codes</label>
-        <input id="sch-search" placeholder="Search email, code or name" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} mt-3`} />
+        <input id="sch-search" type="search" placeholder="Search email, code or name" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} mt-3`} />
+        </>
+        )}
         {visible.length === 0 ? (
           <p className="mt-3 text-small text-slate-400">{rows.length === 0 ? "No codes yet." : "Nothing matches."}</p>
         ) : (

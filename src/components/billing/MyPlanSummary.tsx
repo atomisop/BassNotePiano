@@ -43,7 +43,9 @@ export async function MyPlanSummary({
   const paused = isPausedNow(plan, new Date());
   const pausedText = isIndefinitePause(plan) || !plan.pauseUntil ? "Until the studio resumes it" : `Until ${dateOnly(plan.pauseUntil)}`;
   const when = daysToDue === 0 ? "today" : daysToDue === 1 ? "tomorrow" : `in ${daysToDue} days`;
-  const classesLeft = `${left} ${left === 1 ? "class" : "classes"} left`;
+  // The classes this paid 28 days still cover, not the credit balance (U12). Before the first payment no class is covered yet, so no class count is shown anywhere (U-pay2).
+  const started = plan.installmentsPaid > 0;
+  const classesLeft = started ? `${left} ${left === 1 ? "class" : "classes"} left this cycle` : null;
   // A full scholarship: there is no bill, so no amount, no "next bill" and no bill count anywhere on this summary.
   const covered = isCoveredPlan(plan.installmentAmountCents);
   const nextCycle = `Next 28 days start ${dateOnly(due)}`;
@@ -67,7 +69,8 @@ export async function MyPlanSummary({
         eyebrow={describePaymentPlan(plan.cadence, plan.term)}
         title={paused ? "Paused" : waiting ? (headline ?? "First payment") : overdue ? `Next bill was due ${dateOnly(due)}` : `Next bill ${dateOnly(due)}, ${when}`}
         figure={paused || amountCents === null ? undefined : usd(amountCents)}
-        meta={<Meta items={[paused && pausedText, overdue && !paused && !waiting && "Overdue", classesLeft, plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} bills paid` : `${plan.installmentsPaid} bills paid`]} />}
+        // Before the first payment nothing has started: no class count and no "0 of 6 bills paid" (U-pay2).
+        meta={<Meta items={waiting ? [paused && pausedText] : [paused && pausedText, overdue && !paused && "Overdue", classesLeft, plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths} bills paid` : `${plan.installmentsPaid} bills paid`]} />}
       >
         {children}
       </HeroBand>
@@ -87,7 +90,7 @@ export async function MyPlanSummary({
             className="truncate"
             items={[
               paused ? (
-                <span className="text-amber-300">Paused</span>
+                <span className="text-yellow-300">Paused</span>
               ) : covered ? (
                 COVERED_BY_SCHOLARSHIP
               ) : overdue ? (
@@ -126,11 +129,15 @@ export async function MyPlanSummary({
           <div className="shrink-0 pt-0.5">{overdue ? <StatusDot tone="danger">Overdue</StatusDot> : <StatusDot tone="warning">Paused</StatusDot>}</div>
         )}
       </div>
-      <Facts columns={2} className="mt-4 border-t border-slate-50/8 pt-4">
-        <Fact label="Left in these 28 days" value={classesLeft} tone={left > 0 ? "default" : "muted"} />
-        {!covered && <Fact label="Bills paid" value={plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths}` : `${plan.installmentsPaid}`} />}
-      </Facts>
-      <p className="mt-3 text-small text-slate-500">Classes left counts the weekly classes your plan still covers in this 28 days. The credit number at the top of the screen is what you can book with right now, extra classes included.</p>
+      {started && (
+        <>
+          <Facts columns={2} className="mt-4 border-t border-slate-50/8 pt-4">
+            <Fact label="Left in these 28 days" value={classesLeft} tone={left > 0 ? "default" : "muted"} />
+            {!covered && <Fact label="Bills paid" value={plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths}` : `${plan.installmentsPaid}`} />}
+          </Facts>
+          <p className="mt-3 text-small text-slate-500">Classes left counts the weekly classes your plan still covers in this 28 days. The credit number at the top of the screen is what you can book with right now, extra classes included.</p>
+        </>
+      )}
     </section>
   );
 }

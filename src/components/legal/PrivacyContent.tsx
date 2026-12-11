@@ -17,11 +17,11 @@
 // full name/email/phone with zero privacy disclosure before this pass; Atom
 // conversations persist for signed-in visitors until an admin clears them;
 // escalating to a person stores the full chat transcript for admins to
-// read; and the family bundle feature reveals to a signed-in buyer whether
-// an email they type has an account. Account deletion now actually deletes
+// read; and the group plan form tells a signed-in person
+// whether an email they type has an account that can join. Account deletion now actually deletes
 // the stored avatar file, not just the database row pointing at it: a real
 // gap this pass fixed in the code, not just in what this page claims.
-export const PRIVACY_LAST_UPDATED = "October 21, 2026";
+export const PRIVACY_LAST_UPDATED = "December 11, 2026";
 
 function PrivacySection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -95,8 +95,11 @@ export function PrivacyContent() {
           A handful of vendors process data on our behalf, strictly to run the app: Resend sends
           the emails the app triggers (verification codes, notifications), Cloudflare stores
           uploaded avatars and lesson video/PDF files, Neon hosts the database, Netlify hosts the
-          app itself, Mailgun receives the emails people send to the studio address, Discord runs the live class calls,
-          and, only if text confirmation is switched on, Plivo texts a one-time code to your phone. GlitchTip, our error-monitoring service, receives error reports when something breaks so we can fix it.
+          app itself, Cloudflare Turnstile runs the human check on the sign-up and class forms (it sees your browser and
+          network address to tell people from bots), Mailgun receives the emails people send to the studio address, Discord runs the live class calls,
+          and, only if text confirmation is switched on, Plivo texts a one-time code to your phone. If you
+          turn on phone reminders, your browser&apos;s own push service (Apple, Google or Mozilla, depending on your browser)
+          carries them to your device; it receives the reminder and an address for your browser, nothing else. GlitchTip, our error-monitoring service, receives error reports when something breaks so we can fix it.
           Google&apos;s Gemini API is what actually generates Atom&apos;s replies: whatever you type to
           Atom is sent to Google to produce an answer, along with a few facts about your account
           (your name, whether you have curriculum access, how many classes are on your account) so the reply can be
@@ -108,12 +111,11 @@ export function PrivacyContent() {
         <p>
           Other students can see what you&apos;d expect from a social feature: your profile (name,
           username, photo) if you add each other as friends, and a nudge to practice if a friend sends you one (fixed wording, never anything they type).
-          If someone buys a &quot;family bundle&quot; of class credits for other accounts (say, a parent
-          buying for each of their kids), typing your email into that flow tells them whether an
-          account exists at that address and the name on it. That check requires them to already
-          be signed in and is rate-limited, specifically so it can&apos;t be used to mass-probe
-          addresses. If they complete the purchase, you get notified that credits were added to
-          your account. Admins can see registration, payment, and booking details needed to run
+          If someone invites you to a group plan, typing your email into that form tells
+          them whether that address has an account that can join (never your name or anything else about it). That check
+          requires them to already be signed in and is rate-limited, specifically so it can&apos;t be used to mass-probe
+          addresses. Nobody is put on a group plan or linked as your parent until you say yes, and you are told when they ask.
+          A parent you accept can see your progress, practice and classes and manage your schedule. Admins can see registration, payment, and booking details needed to run
           classes and verify payments, plus the contents of any conversation you escalate to a
           real person through Atom.
         </p>
@@ -121,12 +123,31 @@ export function PrivacyContent() {
 
       <PrivacySection title="Cookies">
         <p>
-          The sign-in session cookie that keeps you logged in is strictly necessary and always
-          on. A small preference cookie remembers your answer to the cookie banner, for up to a
-          year, so you aren&apos;t asked again on the same device. It holds only that choice,
-          nothing about who you are. Nothing else is set without asking
-          first: the cookie banner offers an analytics category for future use, but as of this
-          writing no analytics tool is wired up in the app at all, so that choice does nothing yet.
+          We only set cookies the app needs to work, and none of them track you or are shared with anyone. There is no
+          cookie banner because there is nothing to opt in to: no analytics, advertising or tracking tool runs in the app.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            The sign-in cookies (from NextAuth): the session cookie that keeps you signed in, a security token for the sign-in
+            form, and the page to return to after signing in. Signing in with Google also sets short-lived cookies that keep
+            that sign-in safe while it finishes.
+          </li>
+          <li>
+            <span className="font-medium text-slate-50">bnp-sv-proof</span>: for two minutes after you change your password or
+            sign out your other devices, it lets this browser stay signed in.
+          </li>
+          <li>
+            <span className="font-medium text-slate-50">bnp_discord_state</span>: for ten minutes while you connect Discord, it
+            checks that the answer coming back from Discord is the one you started.
+          </li>
+          <li>
+            <span className="font-medium text-slate-50">bnp-scales-view</span>: remembers whether you see your scales as a grid
+            or a list, for up to a year on that device. It holds only that choice.
+          </li>
+        </ul>
+        <p>
+          The app also keeps a few settings in your browser&apos;s own storage (such as your theme, which reminders you have
+          already seen and a sign-up form you have not finished). They stay on your device and are never sent to us as cookies.
         </p>
       </PrivacySection>
 
