@@ -161,7 +161,7 @@ export function PasswordSection() {
               type="button"
               onClick={cancelCode}
               disabled={submitting}
-              className="tap flex w-full items-center justify-center rounded-full bg-neu-base py-2 text-small font-medium text-slate-300 shadow-raised-low transition hover:shadow-raised-mid active:shadow-pressed-low disabled:opacity-50"
+              className={buttonVariants({ variant: "secondary", className: "flex w-full" })}
             >
               Cancel
             </button>
@@ -315,7 +315,7 @@ export function ReferralCard() {
       <label htmlFor="ref-link" className="sr-only">Your invite link</label>
       <input id="ref-link" readOnly value={data.link} onFocus={(e) => e.currentTarget.select()} className="mt-3 h-11 w-full rounded-control bg-neu-base px-3 text-body text-slate-300 shadow-pressed-low outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={copy} className={buttonVariants({ variant: "primary", size: "sm" })}>{copied ? "Copied" : "Copy link"}</button>
+        <button type="button" onClick={copy} className={buttonVariants({ variant: "secondary", size: "sm" })}>{copied ? "Copied" : "Copy link"}</button>
         <span className="text-small text-slate-400">
           {data.joined === 0 ? "No one has joined yet." : `${data.joined} joined, ${data.rewarded} earned the discount.`}
         </span>
@@ -502,7 +502,7 @@ export function CalendarFeedCard() {
       ) : (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap gap-2">
-            <a href={links.webcal} className={buttonVariants({ variant: "primary", size: "sm" })}>Subscribe on this device</a>
+            <a href={links.webcal} className={buttonVariants({ variant: "secondary", size: "sm" })}>Subscribe on this device</a>
             <button type="button" onClick={copy} className={buttonVariants({ variant: "secondary", size: "sm" })}>{copied ? "Copied" : "Copy link"}</button>
           </div>
           <label htmlFor="cal-link" className="sr-only">Your calendar link</label>
@@ -720,14 +720,14 @@ export function DangerZoneSection() {
                 type="button"
                 onClick={reset}
                 disabled={sendingCode}
-                className="tap flex-1 rounded-full py-2 text-small font-medium text-slate-300 transition disabled:opacity-50 bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low"
+                className={buttonVariants({ variant: "secondary", className: "flex-1" })}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={sendingCode || !password}
-                className="tap flex flex-1 items-center justify-center rounded-full bg-red-600 py-2 text-small font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50 shadow-raised-low active:shadow-pressed-low hover:shadow-raised-mid"
+                className={buttonVariants({ variant: "danger", className: "flex flex-1" })}
               >
                 {sendingCode && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
                 {sendingCode ? "Sending code…" : "Send verification code"}
@@ -768,14 +768,14 @@ export function DangerZoneSection() {
                 type="button"
                 onClick={reset}
                 disabled={deleting}
-                className="tap flex-1 rounded-full py-2 text-small font-medium text-slate-300 transition disabled:opacity-50 bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low"
+                className={buttonVariants({ variant: "secondary", className: "flex-1" })}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={deleting || !confirmed || code.length !== 6}
-                className="tap flex flex-1 items-center justify-center rounded-full bg-red-600 py-2 text-small font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50 shadow-raised-low active:shadow-pressed-low hover:shadow-raised-mid"
+                className={buttonVariants({ variant: "danger", className: "flex flex-1" })}
               >
                 {deleting && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
                 {deleting ? "Deleting…" : "Permanently delete my account"}
