@@ -55,7 +55,11 @@ export function AdminFilterTabs({
     if (!root) return;
     root.querySelectorAll<HTMLElement>(`a[data-filter-pill][aria-current="page"]`).forEach((el) => {
       if (el.offsetParent === null) return; // the copy for the other screen size
-      el.scrollIntoView({ inline: "center", block: "nearest" });
+      // Only the pill row scrolls: scrollIntoView would also scroll the page sideways (#app-scroll is wider than the screen by the pinned heading's strip).
+      const row = el.closest<HTMLElement>(".overflow-x-auto");
+      if (!row) return;
+      const left = el.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - (row.clientWidth - el.offsetWidth) / 2;
+      row.scrollLeft = Math.max(0, left);
     });
   }, [activeHref]);
 
@@ -74,6 +78,8 @@ export function AdminFilterTabs({
         {/* Names only on a phone, so a row of four fits the screen instead of being cut off mid-word (audit A3). */}
         {showIcon && <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center max-sm:hidden [&>svg]:h-4 [&>svg]:w-4">{item.icon}</span>}
         {item.label}
+        {/* A space in the text (a flex row ignores it), so the pill reads "Emails 3", which its name starts with, not "Emails3". */}
+        {!!item.badge && " "}
         {!!item.badge && (
           <span aria-hidden className="min-w-4 rounded-full bg-slate-50/12 px-1 text-center text-caption font-semibold leading-4 tabular-nums text-slate-100">
             {item.badge}
