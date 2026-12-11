@@ -20,7 +20,6 @@ import { scholarshipPercentsFor } from "@/lib/scholarshipPercents";
 import {
   chunksForSchedule,
   classesInWindow,
-  classStartsInWindow,
   classOccurrencesInWindow,
   livePaymentPlanConditions,
   nextOccurrenceDates,
@@ -1282,45 +1281,9 @@ export async function ensureFifthClassCredit(plan: { id: string; userId: string;
  */
 export async function fifthClassReceiptNote(planId: string): Promise<{ text: string; offerPath: string | null } | null> {
   // Retired with the 28-day billing cycle: a cycle never holds five of a weekday, so there is no fifth class to announce or sell.
-  if (FIFTH_CLASS_RETIRED) return null;
-  try {
-    const plan = await prisma.paymentPlan.findUnique({ where: { id: planId }, include: { reservedSchedule: true } });
-    if (!plan || !plan.reservedSchedule || plan.reservedChunkIndex === null) return null;
-    const chunk = chunksForSchedule(plan.reservedSchedule)[plan.reservedChunkIndex];
-    if (!chunk) return null;
-    const base = Math.floor(plan.creditsPerInstallment / PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence]);
-    const { monthStart, paidUntil } = paidMonthOf(plan);
-    const starts = classStartsInWindow(plan.reservedSchedule, chunk, monthStart, paidUntil);
-    if (starts.length <= base) return null;
-
-    const day = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", ...opts });
-    const weekday = day(starts[0], { weekday: "long" });
-    const dates = starts.map((d) => day(d, { month: "short", day: "numeric" })).join(", ");
-    const lastDay = new Date(paidUntil.getTime() - 86_400_000);
-    const cycle = `${day(monthStart, { month: "short", day: "numeric" })} to ${day(lastDay, { month: "short", day: "numeric" })}`;
-
-    if (isCommitmentTerm(plan.term)) {
-      await ensureFifthClassCredit(plan, PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence]);
-      return {
-        text: `A free class: this billing cycle (${cycle}) has ${starts.length} ${weekday}s instead of 4 (${dates}). Because you are on a ${plan.term === "TERM_3" ? "3-month" : plan.term === "TERM_6" ? "6-month" : "long-term"} plan, one extra class credit was added to your account at no charge. All ${starts.length} classes are yours.`,
-        offerPath: null,
-      };
-    }
-    if (await fifthClassGiven(plan.id, monthStart)) return null; // the free credit already went out for this cycle
-    const price = (await getNumberSetting("payments.fifthClassPriceDollars")) * 100;
-    return {
-      text: `This billing cycle (${cycle}) has ${starts.length} ${weekday}s instead of 4 (${dates}). Your plan covers 4 classes. You can add the last one for ${formatUsdCents(price)} under Lessons, Extra sessions. It is optional, and nothing changes if you skip it. (3-month and 6-month plans include it free.)`,
-      offerPath: "/lessons?tab=extra",
-    };
-  } catch (err) {
-    console.error("Fifth class receipt note failed (non-blocking):", err);
-    return null;
-  }
-}
-
-function formatUsdCents(cents: number): string {
-  const dollars = cents / 100;
-  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+  // Its wording was removed (D13); ensureFifthClassCredit and topUpIfFifth stay so a fifth class already given is still honored.
+  void planId;
+  return null;
 }
 
 export interface FifthClassOffer {

@@ -110,14 +110,12 @@ type Rail = { icon: AppIcon; label: string; href: string; count?: number; warn?:
 type Slot = { id: string; node: (now: number | null) => ReactNode; rail?: Rail };
 
 /** What matters most comes first: a stopped system, things waiting, today's classes, then the gentle nudges. The Discord invitation leads until it is linked. */
-const RANK: Record<string, number> = { discord: 0, jobsStopped: 1, needsYou: 2, todayClasses: 3, nextClass: 4, credits: 5, scaleUnlocked: 6, fifthClass: 7, continueLesson: 8, streak: 9, friendsPracticing: 10, scaleWaiting: 11 };
+const RANK: Record<string, number> = { discord: 0, jobsStopped: 1, needsYou: 2, todayClasses: 3, nextClass: 4, credits: 5, scaleUnlocked: 6, continueLesson: 8, streak: 9, friendsPracticing: 10, scaleWaiting: 11 };
 
 function railFor(card: SidebarCard): Rail | undefined {
   switch (card.kind) {
     case "nextClass":
       return { icon: CalendarCheck, label: "Next class", href: "/lessons", dot: true };
-    case "fifthClass":
-      return { icon: Plus, label: "Extra class available", href: "/lessons?tab=extra", dot: true };
     case "scaleUnlocked":
       return { icon: Sparkles, label: `${card.scaleCode} is open`, href: `/scales/${card.slug}`, dot: true };
     case "scaleWaiting":
@@ -157,18 +155,6 @@ function rawSlotFor(card: SidebarCard): Slot {
             </Shell>
           );
         },
-      };
-    case "fifthClass":
-      return {
-        id: "fifthClass",
-        node: (now) => (
-          <Shell href="/lessons?tab=extra" icon={Plus} label="Extra class" cta="Add it">
-            <Big>A fifth class fits this month</Big>
-            <Sub>
-              {now === null ? " " : when(card.scheduledAt)} · ${(card.priceCents / 100).toFixed(card.priceCents % 100 === 0 ? 0 : 2)}
-            </Sub>
-          </Shell>
-        ),
       };
     case "scaleUnlocked":
       return {

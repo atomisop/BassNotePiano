@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { etDayKey, getFingerPracticeStatusOnce } from "@/lib/fingerPractice";
-import { getFifthClassOffer } from "@/lib/paymentPlans";
 import { findStoppedJobsOnce } from "@/lib/jobRun";
 
 /**
@@ -11,7 +10,6 @@ import { findStoppedJobsOnce } from "@/lib/jobRun";
  */
 export type SidebarCard =
   | { kind: "nextClass"; scheduledAt: string; durationMinutes: number }
-  | { kind: "fifthClass"; scheduledAt: string; priceCents: number }
   | { kind: "scaleUnlocked"; scaleCode: string; slug: string }
   | { kind: "scaleWaiting"; scaleCode: string }
   | { kind: "streak"; streak: number; practicedToday: boolean; todaySeconds: number }
@@ -31,13 +29,12 @@ export async function getSidebarCards(userId: string, role: string, isOwner: boo
 async function getStudentCards(userId: string): Promise<SidebarCard[]> {
   const now = new Date();
   const today = etDayKey(now);
-  const [booking, fifth, progress, practice, friendIds] = await Promise.all([
+  const [booking, progress, practice, friendIds] = await Promise.all([
     prisma.classBooking.findFirst({
       where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gte: new Date(now.getTime() - CLASS_MINUTES * 60_000), lte: new Date(now.getTime() + 14 * DAY_MS) } },
       orderBy: { scheduledAt: "asc" },
       select: { scheduledAt: true },
     }),
-    getFifthClassOffer(userId).catch(() => null),
     prisma.scaleProgress.findMany({
       where: { userId },
       select: { unlockedAt: true, completedAt: true, scaleGroup: { select: { id: true, slug: true, code: true, order: true } } },
@@ -53,7 +50,6 @@ async function getStudentCards(userId: string): Promise<SidebarCard[]> {
 
   const cards: SidebarCard[] = [];
   if (booking) cards.push({ kind: "nextClass", scheduledAt: booking.scheduledAt.toISOString(), durationMinutes: CLASS_MINUTES });
-  if (fifth) cards.push({ kind: "fifthClass", scheduledAt: fifth.scheduledAt.toISOString(), priceCents: fifth.priceCents });
 
   // Teacher approval: a scale opened in the last 3 days, or a finished scale waiting for the teacher's OK.
   const unlocked = progress.filter((p) => p.unlockedAt);
