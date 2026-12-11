@@ -39,8 +39,8 @@ let wakeLenis: () => void = () => undefined;
 
 /**
  * Scroll the page, correctly, whether or not smooth scrolling is running.
- * Falls back to the native call when Lenis is absent, reduced-motion
- * visitors, and every route outside the marketing surface.
+ * Falls back to the native call when Lenis is absent: reduced-motion
+ * visitors, touch screens, and every route outside the marketing surface.
  */
 export function smoothScrollTo(target: number | string | HTMLElement, immediate = false) {
   if (activeLenis) {
@@ -59,6 +59,9 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     // "less inertia" is still inertia, native scroll is the correct answer.
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduced.matches) return;
+    // Touch screens keep the browser's own scrolling (owner decision log, 2026-12-11): a phone's native momentum is already smooth,
+    // and Lenis only ever touched wheel input there anyway. Only a device whose main pointer is a mouse or trackpad gets the glide.
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
 
     const lenis = new Lenis({
       // Decay constant. Lower = longer glide. 0.14 settles to 90% of a wheel
