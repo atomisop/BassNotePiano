@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
-import { formatEtShort as formatDateTime } from "@/lib/classScheduleLabels"; // Eastern, like the band and the weekly time: the same words on the server and in the browser
+import { formatEtShort as formatDateTime, labelForDay } from "@/lib/classScheduleLabels"; // Eastern, like the band and the weekly time: the same words on the server and in the browser
 import type { ChildClass } from "@/lib/parentChildren";
 import { childOpenSlotsAction, parentBookClassAction, parentCancelClassAction, parentMoveClassAction, type OpenClassSlot } from "@/app/(dashboard)/parent/actions";
 
@@ -123,7 +123,7 @@ export function ChildClasses({
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
               <div className="min-w-0">
                 <p className="text-body font-semibold tabular-nums text-slate-50">{formatDateTime(c.scheduledAt)}</p>
-                {c.label && labelFits(c.label, c.scheduledAt) && <p className="truncate text-small text-slate-500">{c.label}</p>}
+                {labelForDay(c.label, c.scheduledAt) && <p className="truncate text-small text-slate-500">{c.label}</p>}
               </div>
               <div className="-mr-2 flex shrink-0 gap-1">
                 <button type="button" onClick={() => void openPicker(c.id)} aria-label={`Move the ${formatDateTime(c.scheduledAt)} class`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
@@ -215,12 +215,3 @@ export function ChildClasses({
   );
 }
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-/** A window's name ("Monday evening") is shown under a class only when it does not name another day than the class's own (audit P5-16:
- *  "Sun, Dec 6 · Monday evening"). */
-function labelFits(label: string, scheduledAt: string | Date): boolean {
-  const named = WEEKDAYS.find((d) => label.toLowerCase().includes(d.toLowerCase()));
-  if (!named) return true;
-  const day = new Date(scheduledAt).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
-  return day === named;
-}

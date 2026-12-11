@@ -5,11 +5,11 @@ import { scrollWithin } from "@/lib/scrollWithin";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { bookClassBundleAction, bookFamilyClassAction, checkFamilyClassAttendeesAction, cancelClassBookingAction, rescheduleClassBookingAction, requestClassTimesAction, cancelBookingRequestAction } from "./actions";
 import { BookingAgenda, type AgendaRow } from "./BookingAgenda";
 import { BookingCalendar, dayKey } from "./BookingCalendar";
-import { formatDateTime, formatEndTime } from "@/lib/classScheduleLabels";
+import { formatDateTime, formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { CheckIcon } from "@/components/ui/icons";
 import { CREDITS_PER_CLASS, EXTRA_CLASS_PRICE_CENTS, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
 import { errorNeedsTeam } from "@/lib/bookingRules";
@@ -146,15 +146,27 @@ export function ClassBookingClient({
   const [familyChecks, setFamilyChecks] = useState<Record<string, { checking: boolean; found: boolean; verified: boolean; name: string | null }>>({});
   const [familySubmitting, setFamilySubmitting] = useState(false);
 
-  // /lessons?tab=extra&move=<bookingId> (from the weekly class page) opens straight into moving that class.
-  const moveId = useSearchParams().get("move");
+  // /lessons?tab=extra&move=<bookingId> (from the weekly class page) opens straight into moving that class. It follows every
+  // change of the address, not only the first load (U2), and is spent once started: the `move` is taken back out of the address
+  // so tapping "Move this week" on the same class again starts it again.
+  const searchParams = useSearchParams();
+  const moveId = searchParams.get("move");
+  const router = useRouter();
+  const pathname = usePathname();
   const startedMoveRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!moveId || startedMoveRef.current === moveId) return;
+    if (!moveId) {
+      startedMoveRef.current = null;
+      return;
+    }
+    if (startedMoveRef.current === moveId) return;
     const target = initialBookings.find((b) => b.id === moveId && b.status === "SCHEDULED");
     if (!target) return;
     startedMoveRef.current = moveId;
-    startReschedule(target);
+    startReschedule(target, { fromLink: true });
+    const query = new URLSearchParams(searchParams.toString());
+    query.delete("move");
+    router.replace(query.size ? `${pathname}?${query.toString()}` : pathname, { scroll: false });
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rowKey = (r: OccurrenceRow) => `${r.scheduleId}:${r.occurrenceDateMs}:${r.chunkIndex}`;
@@ -374,11 +386,11 @@ export function ClassBookingClient({
     setSuccess("Canceled. No credits were used.");
   }
 
-  function startReschedule(booking: BookingRow) {
+  function startReschedule(booking: BookingRow, opts: { fromLink?: boolean } = {}) {
     setError(null);
     setSuccess(null);
-    // Pressing the same booking's button again cancels the in-progress pick.
-    setReschedulingBooking((prev) => (prev?.id === booking.id ? null : booking));
+    // Pressing the same booking's button again cancels the in-progress pick; a link always starts it.
+    setReschedulingBooking((prev) => (!opts.fromLink && prev?.id === booking.id ? null : booking));
     setTab("book");
     setMode("SOLO");
     setSelectedKeys(new Set());
@@ -591,7 +603,7 @@ export function ClassBookingClient({
           meta={
             <Meta
               items={[
-                nextClass.label ?? "Class",
+                labelForDay(nextClass.label, nextClass.scheduledAt) ?? "Class",
                 `to ${formatEndTime(nextClass.scheduledAt, nextClass.creditsSpent)}`,
                 nextClass.inPerson && "In person",
                 upcoming.length > 1 && `${upcoming.length - 1} more booked`,
@@ -659,22 +671,21 @@ export function ClassBookingClient({
               </div>
             )}
 
-            {/* One row: who the class is for, and the credits there are to spend. */}
+            {/* One row: the credits there are to spend, and who the class is for. Who it is for is a quiet switch, not a third
+                row of pills under two rows of tabs (U-cl2): most classes are for the student alone. */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               {!requestMode && (
-              <Tabs
-                label="Who is this class for?"
-                items={[
-                  { id: "SOLO", label: "Just me" },
-                  { id: "FAMILY", label: "Me and my family" },
-                ]}
-                value={mode}
-                onChange={(m) => {
-                  setMode(m);
-                  setSelectedKeys(new Set());
-                  setFamilyRowKey(null);
-                }}
-              />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === "FAMILY" ? "SOLO" : "FAMILY");
+                    setSelectedKeys(new Set());
+                    setFamilyRowKey(null);
+                  }}
+                  className="tap inline-flex items-center text-small font-medium text-slate-300 underline-offset-2 hover:text-slate-50 hover:underline"
+                >
+                  {mode === "FAMILY" ? "Back to just me" : "Book with family"}
+                </button>
               )}
               <p
                 className="flex items-center gap-2 rounded-full bg-neu-base px-3.5 py-2 text-small font-semibold tabular-nums text-slate-50 shadow-pressed-low"
@@ -689,7 +700,7 @@ export function ClassBookingClient({
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-control bg-signal/10 px-4 py-3 ring-1 ring-inset ring-signal/25">
                 <p className="min-w-0 text-small text-slate-300">
                   Moving <span className="font-semibold text-slate-50">{formatDateTime(reschedulingBooking.scheduledAt)}</span>
-                  {reschedulingBooking.label && <span className="text-slate-400"> · {reschedulingBooking.label}</span>}
+                  {labelForDay(reschedulingBooking.label, reschedulingBooking.scheduledAt) && <span className="text-slate-400"> · {reschedulingBooking.label}</span>}
                   {reschedulingBooking.reserved && <span className="text-slate-500"> (this week only)</span>}
                   <span className="block text-caption text-slate-400">Pick its new time below.</span>
                 </p>
@@ -729,7 +740,7 @@ export function ClassBookingClient({
                   {upcoming.slice(0, 3).map((b) => (
                     <li key={b.id} className="py-2.5">
                       <p className="text-small font-semibold tabular-nums text-slate-50">{formatDateTime(b.scheduledAt)}</p>
-                      {b.label && <p className="text-caption text-slate-500">{b.label}</p>}
+                      {labelForDay(b.label, b.scheduledAt) && <p className="text-caption text-slate-500">{b.label}</p>}
                     </li>
                   ))}
                 </ul>
@@ -809,6 +820,12 @@ export function ClassBookingClient({
               {selectedDateKey && (
                 <p className="mb-3 text-title font-semibold text-slate-50">
                   {new Date(selectedDateKey).toLocaleDateString(viewerLocale(), { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}
+                </p>
+              )}
+              {/* U5: a student with credits saw only "Buy extra · $55" and no reason. Said once, above the times it explains. */}
+              {mode === "SOLO" && !reschedulingBooking && weeklyLimited && displayRows.some((r) => heldWeeks.has(weekStartMs(r.occurrenceDateMs))) && (
+                <p className="mb-3 text-small text-slate-400">
+                  Your credits cover your weekly class. Another class that week is an extra class, ${(extraClassCents / 100).toFixed(0)}.
                 </p>
               )}
               {!selectedDateKey ? null : displayRows.length === 0 ? (

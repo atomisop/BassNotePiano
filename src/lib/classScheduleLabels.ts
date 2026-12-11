@@ -46,7 +46,8 @@ export function formatEtEndTime(scheduledAtIso: string, credits: number): string
  * still compile.
  */
 export function formatDateTime(iso: string, _timeZone?: string) {
-  return `${formatEtShort(iso)} ET`;
+  // formatEtShort already writes the zone: adding it again read "7:00 PM ET ET" (U13).
+  return formatEtShort(iso);
 }
 
 /** The Eastern clock time a booking that spent `credits` ends at: a class (CREDITS_PER_CLASS credits) runs CLASS_MINUTES. */
@@ -76,4 +77,20 @@ export function classesInWindow(durationMin: number): number {
 /** Internal credits as whole classes, for showing a balance ("3 classes"). */
 export function creditsToClasses(credits: number): number {
   return Math.floor(credits / CREDITS_PER_CLASS);
+}
+
+const WEEKDAY_WORDS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/**
+ * A window's name to show beside one class, or null when the name would contradict the day (U14). A window called
+ * "Wednesday evening" can hold a class that was moved to a Friday, and "Friday, Dec 11 · Wednesday evening" reads as two
+ * different days, so the name is left out whenever it names a weekday other than the class's own Eastern weekday.
+ */
+export function labelForDay(label: string | null | undefined, when: string | Date): string | null {
+  if (!label) return null;
+  const words = label.toLowerCase().match(/[a-z]+/g) ?? [];
+  const named = WEEKDAY_WORDS.filter((day) => words.some((w) => w === day || w === `${day}s`));
+  if (named.length === 0) return label;
+  const classDay = new Date(when).toLocaleDateString("en-US", { timeZone: ET, weekday: "long" }).toLowerCase();
+  return named.every((day) => day === classDay) ? label : null;
 }

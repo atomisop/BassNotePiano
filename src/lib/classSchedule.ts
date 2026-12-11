@@ -5,7 +5,7 @@ import { loadSeatLoad } from "@/lib/seatLoad";
 import { countSeatUnits, holderUnit, seatsLeftOf, seatsNeededByParty } from "@/lib/seatRules";
 import { findOwnerReservation, OWNER_RESERVED_MESSAGE, reservationCovers, reservationIsFor } from "@/lib/ownerReservations";
 import { getAdminRecipients } from "@/lib/adminNotifications";
-import { addMinutesToHHmm, formatEtDateTime } from "@/lib/classScheduleLabels";
+import { addMinutesToHHmm, formatEtDateTime, labelForDay } from "@/lib/classScheduleLabels";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
@@ -1028,7 +1028,7 @@ async function notifyAdminsOfBooking(
   // Real labels already read as full names ("Wednesday class", "Monday
   // evening class"), appending "class" again produced "Wednesday class
   // class".
-  const classLabel = schedule.label ?? "class";
+  const classLabel = labelForDay(schedule.label, scheduledAt) ?? "class";
 
   await Promise.all(
     admins.map((admin) =>
@@ -1036,7 +1036,7 @@ async function notifyAdminsOfBooking(
         userId: admin.id,
         type: "LESSON_BOOKING_RECEIVED",
         title: "New one-on-one booking",
-        body: `${studentLabel} booked the ${classLabel} ${when} to ${endsAt} (${creditsLabelFromStored(creditsBooked)}).`,
+        body: `${studentLabel} booked the ${classLabel} ${when} to ${endsAt} ET (${creditsLabelFromStored(creditsBooked)}).`,
         emailCategory: "classes",
       }),
     ),
@@ -1091,7 +1091,7 @@ async function notifyAdminsOfFamilyBooking(
     hour: "numeric",
     minute: "2-digit",
   });
-  const classLabel = schedule.label ?? "class";
+  const classLabel = labelForDay(schedule.label, scheduledAt) ?? "class";
 
   await Promise.all(
     admins.map((admin) =>
@@ -1099,7 +1099,7 @@ async function notifyAdminsOfFamilyBooking(
         userId: admin.id,
         type: "LESSON_BOOKING_RECEIVED",
         title: "New family booking",
-        body: `${names} booked the ${classLabel} ${when} to ${endsAt} together (${creditsLabelFromStored(FAMILY_CREDITS_PER_STUDENT)} each).`,
+        body: `${names} booked the ${classLabel} ${when} to ${endsAt} ET together (${creditsLabelFromStored(FAMILY_CREDITS_PER_STUDENT)} each).`,
         emailCategory: "classes",
       }),
     ),

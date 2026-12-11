@@ -5,6 +5,7 @@ import { discordLinkState } from "@/lib/discordLinkState";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { getNextScales, type NextScaleInfo } from "@/lib/nextScaleSummary";
 import { easternDayStart, easternDayWindow } from "@/lib/teachingDayRules";
+import { labelForDay } from "@/lib/classScheduleLabels";
 
 export interface TodayStudent {
   bookingId: string;
@@ -110,7 +111,7 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
       nextScale: nextScales.get(s.id) ?? null,
     };
     const key = b.scheduledAt.getTime();
-    const slot = slots.get(key) ?? { startsAt: b.scheduledAt, label: b.schedule.label, students: [] };
+    const slot = slots.get(key) ?? { startsAt: b.scheduledAt, label: labelForDay(b.schedule.label, b.scheduledAt), students: [] };
     slot.students.push(row);
     slots.set(key, slot);
   }
@@ -143,7 +144,7 @@ export async function getStillToMark(day: string, take = 25): Promise<{ rows: St
   ]);
   return {
     total,
-    rows: rows.map((b) => ({ bookingId: b.id, studentId: b.student.id, name: b.student.name ?? b.student.email, scheduledAt: b.scheduledAt, label: b.schedule.label, inPerson: b.inPerson })),
+    rows: rows.map((b) => ({ bookingId: b.id, studentId: b.student.id, name: b.student.name ?? b.student.email, scheduledAt: b.scheduledAt, label: labelForDay(b.schedule.label, b.scheduledAt), inPerson: b.inPerson })),
   };
 }
 

@@ -72,7 +72,7 @@ export function PhoneReminders() {
                   <Notification
                     icon={<img src="/logo-mark.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />}
                     title="Class in 1 hour"
-                    body="Saturday at 3:00 PM on Discord. See you there."
+                    body="Saturday at 3:00 PM ET on Discord. See you there."
                   />
                 </div>
               </LockScreen>

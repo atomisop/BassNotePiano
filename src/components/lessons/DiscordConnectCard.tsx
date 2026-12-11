@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { DISCORD_INVITE_URL } from "@/lib/discord";
 import { DiscordIcon } from "@/components/ui/icons";
-import { unlinkDiscordAction } from "@/app/(dashboard)/lessons/discordActions";
 import type { DiscordLinkState } from "@/lib/discordLinkState";
 import { buttonVariants } from "@/components/ui/button";
 import { DiscordConnectLink, DiscordLink } from "@/components/ui/DiscordLink";
@@ -30,7 +28,8 @@ export function DiscordConnectCard({ link, flag }: { link: DiscordLinkState; fla
       </div>
     );
   }
-  // Connected is the healthy state, so it is one quiet row: the name, and Disconnect as a quiet word at the end.
+  // Connected is the healthy state, so it is one quiet row with the name. Disconnect lives in Settings only (U37: on Lessons it was
+  // the first control on the page, for the rarest job).
   return (
     <div className="mx-auto mb-4 w-full max-w-wide rounded-card bg-neu-base px-4 py-2.5 shadow-raised-low">
       <div className="flex items-center justify-between gap-3">
@@ -52,17 +51,6 @@ export function DiscordConnectCard({ link, flag }: { link: DiscordLinkState; fla
             <DiscordLink href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary", size: "sm" })}>
               Join the server
             </DiscordLink>
-          )}
-          {link.connected ? (
-            <form action={unlinkDiscordAction}>
-              <button type="submit" className={buttonVariants({ variant: "ghost", size: "sm", className: "text-slate-400" })}>
-                Disconnect
-              </button>
-            </form>
-          ) : (
-            <DiscordConnectLink className={buttonVariants({ variant: "primary", size: "sm" })}>
-              Connect Discord
-            </DiscordConnectLink>
           )}
         </div>
       </div>

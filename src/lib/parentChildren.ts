@@ -60,7 +60,9 @@ export async function getChildView(parentId: string, childId: string): Promise<C
   });
   const upcoming = bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt > now).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime()).map(toRow);
   const recent = bookings.filter((b) => b.status === "COMPLETED" || (b.status === "SCHEDULED" && b.scheduledAt <= now)).slice(0, 8).map(toRow);
-  const weeklyTime = plan ? await describeReservedSlot(plan.id) : null;
+  // "Tuesdays 5:00 PM ET": a class time always names its zone once (U13).
+  const slotText = plan ? await describeReservedSlot(plan.id) : null;
+  const weeklyTime = slotText ? `${slotText} ET` : null;
   return {
     id: user.id,
     name: user.name ?? user.email,

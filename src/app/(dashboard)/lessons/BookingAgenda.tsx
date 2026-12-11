@@ -29,7 +29,8 @@ const MONTH_SHORT = (year: number, monthIndex: number) =>
   new Date(Date.UTC(year, monthIndex, 1)).toLocaleDateString(viewerLocale(), { month: "short", timeZone: "UTC" });
 
 function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString(viewerLocale(), { hour: "numeric", minute: "2-digit", timeZone: viewerZone() });
+  // Every class time a person reads is Eastern, with the zone written once (DESIGN.md "Times").
+  return `${new Date(iso).toLocaleTimeString(viewerLocale(), { hour: "numeric", minute: "2-digit", timeZone: viewerZone() })} ET`;
 }
 
 export function BookingAgenda({
