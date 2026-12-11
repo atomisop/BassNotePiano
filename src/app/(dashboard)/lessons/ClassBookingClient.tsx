@@ -701,7 +701,7 @@ export function ClassBookingClient({
             </div>
 
             {reschedulingBooking && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-control bg-signal/10 px-4 py-3 ring-1 ring-inset ring-signal/25">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-control bg-signal/10 px-4 py-3">
                 <p className="min-w-0 text-small text-slate-300">
                   Moving <span className="font-semibold text-slate-50">{formatDateTime(reschedulingBooking.scheduledAt)}</span>
                   {labelForDay(reschedulingBooking.label, reschedulingBooking.scheduledAt) && <span className="text-slate-400"> · {reschedulingBooking.label}</span>}
@@ -882,7 +882,7 @@ export function ClassBookingClient({
                         disabled={!onClick}
                         aria-pressed={onClick ? isSelected : undefined}
                         className={`tap flex min-h-14 w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left sm:gap-3 sm:px-4 sm:py-3 transition disabled:cursor-not-allowed ${
-                          !onClick ? "bg-slate-50/3" : isSelected ? "bg-neu-base shadow-pressed-low ring-1 ring-signal/50" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid"
+                          !onClick ? "bg-slate-50/3" : isSelected ? "clean-highlight" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid"
                         } ${extra}`}
                       >
                         {children}

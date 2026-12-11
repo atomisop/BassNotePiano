@@ -76,15 +76,15 @@ const GenerateAIButton = ({
 }) => {
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       type={type}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
       className={`relative h-10 gap-2 overflow-hidden rounded-full border-transparent px-6 text-primary cursor-pointer ${calm ? "ai-orbit-host" : ""} ${className}`}
     >
-      {/* The quiet hairline border (no glow since the elevate declutter pass) */}
-      <AiBorder spin={spin} surface={surface} glow={glow} plain={plain} calm={calm} />
+      {/* No border: the grey fill of a secondary button, as in the demos (the border props are kept for callers). */}
+      {void spin}{void surface}{void glow}{void plain}
 
       <span className="relative z-10 flex items-center justify-center gap-2">
         {icon && <Sparkles className="size-4" fill="currentColor" />}

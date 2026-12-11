@@ -167,14 +167,14 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
       }
     >
       {planHold ? (
-        <div className="rounded-xl border border-yellow-300/40 bg-neu-base p-4 shadow-pressed-low">
+        <div className="rounded-xl bg-yellow-300/10 p-4">
           <p className="text-body font-semibold text-slate-50">This time belongs to a weekly plan</p>
           <p className="mt-1 text-small text-slate-300">
             {planHold === "another student" ? "Another student's" : `${planHold}'s`} plan keeps this weekly time, though nobody has a class in it this week. Move {first}&apos;s class here anyway?
           </p>
         </div>
       ) : secondAsk ? (
-        <div className="rounded-xl border border-yellow-300/40 bg-neu-base p-4 shadow-pressed-low">
+        <div className="rounded-xl bg-yellow-300/10 p-4">
           <p className="text-body font-semibold text-slate-50">{first} already has a class that day</p>
           <p className="mt-1 text-small text-slate-300">A student has one class a day. Give {first} a second class that day? It uses the class&apos;s own credit.</p>
         </div>

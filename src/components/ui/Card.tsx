@@ -25,7 +25,7 @@ export function Card({ interactive, selected, muted, padded = true, className, .
         padded && "p-(--space-card) md:p-5",
         interactive &&
           "press-soft hover:shadow-raised-high active:shadow-pressed-mid",
-        selected && "shadow-pressed-mid ring-1 ring-signal",
+        selected && "clean-highlight",
         muted && "opacity-60 shadow-pressed-low",
         className,
       )}

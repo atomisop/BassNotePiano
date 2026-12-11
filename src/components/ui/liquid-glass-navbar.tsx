@@ -92,6 +92,7 @@ export const NimbusIcons = {
   card: I(<><rect x="3.2" y="5.6" width="17.6" height="12.8" rx="2.6" /><path d="M3.2 9.8h17.6M7 14.8h4" /></>),
   inbox: I(<><path d="M4 13.4 6.4 5.8h11.2l2.4 7.6V18a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 18v-4.6Z" /><path d="M4 13.4h4.6l1.2 2.2h4.4l1.2-2.2H20" /></>),
   shield: I(<><path d="M12 3.4 4.8 6v5.6c0 4.4 3 7.6 7.2 9 4.2-1.4 7.2-4.6 7.2-9V6L12 3.4Z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></>),
+  note: I(<><path d="M9 18V5.6l10-2v12" /><circle cx="6.6" cy="18" r="2.4" /><circle cx="16.6" cy="15.6" r="2.4" /></>),
 }
 
 const DEFAULT_ITEMS: LiquidNavItem[] = [
@@ -195,7 +196,7 @@ const NIMBUS_CSS = `
    it changes size on every tap. Colours come from the app's tokens (globals.css). */
 .nimbus-nav[data-selector="stage"]{--n-fg:rgb(var(--c-s-50));--n-fg-soft:rgb(var(--c-s-300))}
 .nimbus-nav[data-selector="stage"] .nimbus-glass{background:var(--stage-glass-veil)!important;overflow:visible;box-shadow:var(--stage-float-shadow)!important}
-.nimbus-nav[data-selector="stage"] .nimbus-drop{background:rgb(var(--signal) / .16)!important;box-shadow:inset 0 0 0 1px rgb(var(--signal) / .3)!important;z-index:-1}
+.nimbus-nav[data-selector="stage"] .nimbus-drop{background:rgb(var(--signal) / .16)!important;box-shadow:none!important;z-index:-1}
 .nimbus-nav[data-selector="stage"] .nimbus-item[aria-current]:not([aria-current="false"]){color:rgb(var(--signal-fg))}
 .nimbus-nav[data-plain]{padding:0;gap:inherit;isolation:auto;font-family:inherit;user-select:auto}
 .nimbus-nav[data-plain] .nimbus-glass,.nimbus-nav[data-plain] .nimbus-water,.nimbus-nav[data-plain] .nimbus-drop{display:none!important}

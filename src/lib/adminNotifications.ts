@@ -9,15 +9,11 @@ import { createNotification, type CreateNotificationParams } from "@/lib/notific
  */
 
 /**
- * The owner's address comes only from the server setting OWNER_EMAIL (S3: no personal address in the source). Unset, nobody is the owner:
- * the placeholder below is an address no one can hold (.invalid never resolves), so owner-only tools stay closed instead of opening for a
- * guessed person, and the server log says why on every start in production.
+ * The owner's address: the server setting OWNER_EMAIL when it is set, otherwise the studio owner's own account (named by the owner,
+ * 2026-12-11), so the owner tools work even before the setting exists.
  */
-const OWNER_EMAIL_PLACEHOLDER = "owner-not-configured@example.invalid";
-export const OWNER_EMAIL = (process.env.OWNER_EMAIL?.trim() || OWNER_EMAIL_PLACEHOLDER).toLowerCase();
-if (!process.env.OWNER_EMAIL?.trim() && process.env.NODE_ENV === "production") {
-  console.error("OWNER_EMAIL is not set: no account is the owner, owner-only tools are closed and owner emails go nowhere. Set it in the site's environment.");
-}
+const STUDIO_OWNER_EMAIL = "isaacberhanu777@gmail.com";
+export const OWNER_EMAIL = (process.env.OWNER_EMAIL?.trim() || STUDIO_OWNER_EMAIL).toLowerCase();
 
 export { ADMIN_NOTIFICATION_GROUPS, ADMIN_NOTIFICATION_KINDS, type AdminNotificationGroup, type AdminNotificationKind } from "@/lib/adminNotificationKinds";
 

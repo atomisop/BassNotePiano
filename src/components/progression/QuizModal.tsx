@@ -177,8 +177,7 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
           className="kb-fit fixed inset-x-0 top-0 z-50 flex h-[100svh] w-full flex-col overflow-hidden bg-slate-950"
         >
           {step === "result" && result?.passed && <SuccessGlowPulse />}
-          <div className="h-1 w-full shrink-0 bg-gradient-to-r from-slate-300/40 via-slate-50 to-slate-300/40" />
-
+      
           {/* Same Back-button header shape as SlideOverPanel's own, one
               consistent "this is a full screen, here's how you leave it"
               pattern across the app, instead of the small corner X a
@@ -237,7 +236,7 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
                             onClick={() => selectChoice(i)}
                             className={`w-full rounded-xl border px-4 py-3 text-left text-body font-medium transition ${
                               selected
-                                ? "border-slate-50 bg-slate-50/10 text-slate-50"
+                                ? "border-transparent bg-signal/16 text-slate-50"
                                 : "border-transparent text-slate-300 bg-neu-base shadow-raised-low"
                             }`}
                           >

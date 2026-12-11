@@ -60,12 +60,12 @@ export default async function ProfilePage() {
         eyebrow="Profile"
         title={
           <span className="flex items-center gap-4">
-            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white/16 ring-2 ring-white/40">
+            <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-50/10">
               {user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={user.image} alt="" className="h-full w-full object-cover" />
               ) : (
-                <span aria-hidden className="flex h-full w-full items-center justify-center text-title font-semibold text-white">
+                <span aria-hidden className="flex h-full w-full items-center justify-center text-title font-semibold text-slate-50">
                   {(user.name ?? user.username ?? "?").charAt(0).toUpperCase()}
                 </span>
               )}

@@ -15,7 +15,8 @@ type Params = Record<string, string | string[] | undefined>;
 export function SectionPills({ base, active, items, label, wrap = false }: { base: string; active: string | null; items: { label: string; value: string | null; href?: string }[]; label: string; wrap?: boolean }) {
   return (
     <nav aria-label={label} className="md:mt-3">
-      <div className={wrap ? cn(TAB_TRACK, "flex-wrap rounded-3xl") : TAB_TRACK}>
+      {/* Never wraps (an iOS segmented control is one line); a long row scrolls sideways. `wrap` is kept for callers. */}
+      <div className={cn(TAB_TRACK, wrap && "max-w-full")}>
         {items.map((item) => (
           <Link key={item.label} href={item.href ?? (item.value ? `${base}?section=${item.value}` : base)} aria-current={active === item.value ? "page" : undefined} className={tabItem(active === item.value)}>
             {item.label}

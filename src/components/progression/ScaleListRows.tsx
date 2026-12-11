@@ -38,7 +38,7 @@ export function ScaleListRows({ roadmap, currentSlug, onRowClick, phoneHiddenFro
       variants={listContainer}
       initial="hidden"
       animate="visible"
-      className="divide-y divide-ink/[0.08] overflow-hidden rounded-card border border-ink/[0.08] bg-[rgb(var(--plane-mid-bg))] shadow-plane-mid"
+      className="divide-y divide-ink/[0.08] overflow-hidden rounded-card bg-neu-base"
     >
       {roadmap.map((scale, index) => {
         const locked = !scale.canAccess;
@@ -53,7 +53,7 @@ export function ScaleListRows({ roadmap, currentSlug, onRowClick, phoneHiddenFro
               onClick={() => onRowClick(scale)}
               aria-current={isCurrent ? "step" : undefined}
               className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-50/70 ${
-                isCurrent ? "bg-signal/6 shadow-[inset_3px_0_0_rgb(var(--signal))]" : "hover:bg-ink/5"
+                isCurrent ? "bg-signal/12" : "hover:bg-ink/5"
               }`}
             >
               <span className="w-8 shrink-0 text-small font-medium tabular-nums text-slate-500 sm:w-14 sm:uppercase sm:tracking-caps">

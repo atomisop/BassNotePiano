@@ -174,7 +174,7 @@ export function ChildClasses({
       >
         {askedClass && (
           // Arrived from the child's "move or skip this": both answers are here, so nothing else has to be found.
-          <div className="mb-4 flex flex-col gap-3 rounded-control bg-signal/10 p-3 text-small text-slate-200 ring-1 ring-inset ring-signal/20 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-4 flex flex-col gap-3 rounded-control bg-signal/10 p-3 text-small text-slate-200 sm:flex-row sm:items-center sm:justify-between">
             <p>They asked to move or skip this class. Pick a new time below, or skip it.</p>
             <button type="button" disabled={busy !== null} onClick={() => void skip(askedClass)} className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0" })}>
               <X aria-hidden className="h-3.5 w-3.5" />

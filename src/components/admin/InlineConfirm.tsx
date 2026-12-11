@@ -29,7 +29,7 @@ export function InlineConfirm({
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={question} className={`rounded-xl border bg-neu-base p-4 shadow-pressed-low ${danger ? "border-red-500/40" : "border-slate-50/15"} ${className}`}>
+    <div role="group" aria-label={question} className={`rounded-xl p-4 ${danger ? "bg-red-500/12" : "bg-slate-50/8"} ${className}`}>
       <p className={`text-small font-semibold ${danger ? "text-red-300" : "text-slate-100"}`}>{question}</p>
       {detail && <p className="mt-1 text-small text-slate-300">{detail}</p>}
       <div className="mt-3 flex flex-wrap gap-2">

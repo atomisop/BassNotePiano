@@ -102,7 +102,7 @@ export function Tabs<const T extends string>({
       {thumb && (
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-neu-base shadow-raised-low transition-[transform,width] duration-(--dur-base) ease-(--ease-ios) motion-reduce:transition-none"
+          className="pointer-events-none absolute top-1 bottom-1 left-0 seg-on rounded-full transition-[transform,width] duration-(--dur-base) ease-(--ease-ios) motion-reduce:transition-none"
           style={{ transform: `translateX(${thumb.left}px)`, width: thumb.width }}
         />
       )}
@@ -123,7 +123,7 @@ export function Tabs<const T extends string>({
           >
             {item.label}
             {item.count !== undefined && item.count > 0 && (
-              <span className={cn("tabular-nums", active ? "text-signal-fg" : "text-slate-500")}>{item.count > 99 ? "99+" : item.count}</span>
+              <span className={cn("tabular-nums", active ? "text-slate-300" : "text-slate-500")}>{item.count > 99 ? "99+" : item.count}</span>
             )}
           </button>
         );

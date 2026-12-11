@@ -3,6 +3,7 @@ import { StudentNotesPanel } from "@/components/admin/StudentNotesPanel";
 import { AdminAttendanceQuickPanel } from "@/components/admin/AdminAttendanceQuickPanel";
 import { DockProfile } from "./DockProfile";
 import { AdminTopLink } from "./AdminTopLink";
+import { AdminViewSwitch } from "./AdminViewSwitch";
 import { Breadcrumb } from "./Breadcrumb";
 import { FriendsTopLink } from "./FriendsTopLink";
 import { AskAiButton } from "./AskAiButton";
@@ -66,7 +67,8 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
           { label: "Credits", node: <LearnerCredits />, fx: "pop" as const },
         ]),
     // Ask AI lives at the foot of the sidebar on a computer; when the admin's sidebar is too tall it comes back here (html[data-atom-top]).
-    { label: "Ask AI", node: <AskAiButton />, fx: "pop", className: "topbar-atom-slot" },
+    // The owner's bar also holds the Admin switch, so on a phone Ask AI is its icon alone to keep the picture in view.
+    { label: "Ask AI", node: <AskAiButton compactOnPhones={isOwner} />, fx: "pop", className: "topbar-atom-slot" },
     { label: "Search", node: <SearchButton />, fx: "spin", className: "max-lg:hidden!" },
     { label: "Search", node: <SearchIconButton />, fx: "spin", className: "lg:hidden!" },
     { label: "Theme", node: <ThemeButton />, fx: "spin", className: "max-lg:hidden!" },
@@ -86,6 +88,8 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
       : []),
     { label: "Notifications", node: <NotificationBell />, fx: "wave", className: "max-md:hidden!" },
     ...(isAdmin ? [{ label: "Alerts", node: <AdminAlertsButton cards={alertCards} />, fx: "pop" as const, className: "max-md:hidden!" }] : []),
+    // The owner's Admin switch sits right beside their picture, at every width (2026-12-11, the owner).
+    ...(isOwner ? [{ label: "Admin view", node: <AdminViewSwitch />, fx: "none" as const }] : []),
     { label: "Profile", node: <DockProfile isAdmin={isAdmin} placement="down" />, fx: "pop" },
   ];
 

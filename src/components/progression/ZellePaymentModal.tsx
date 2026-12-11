@@ -330,7 +330,6 @@ export function ZellePaymentModal({
             className="glass-surface-modal relative !bg-neu-base max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-b-none pb-[env(safe-area-inset-bottom)] sm:max-h-[calc(100dvh-2rem)] sm:rounded-b-[inherit] sm:pb-0"
           >
             {step === "pending" && <SuccessGlowPulse />}
-            <div className="h-1 w-full bg-gradient-to-r from-slate-300/40 via-slate-50 to-slate-300/40" />
 
             <div className="px-6 pb-6 pt-5">
               <div className="mb-5 flex items-start justify-between">

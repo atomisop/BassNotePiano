@@ -19,6 +19,7 @@ const DOCK_ICONS: Record<string, { icon: React.ReactNode; fx: NimbusFx }> = {
   lessons: { icon: NimbusIcons.calendar, fx: "drop" },
   friends: { icon: NimbusIcons.friends, fx: "wave" },
   admin: { icon: NimbusIcons.shield, fx: "pop" },
+  practice: { icon: NimbusIcons.note, fx: "pop" },
   settings: { icon: NimbusIcons.gear, fx: "spin" },
   // The six admin sections, on an admin page (one menu on a phone, not a student dock plus an admin bar).
   "hub-overview": { icon: NimbusIcons.grid, fx: "pop" },
@@ -32,6 +33,8 @@ const DOCK_ICONS: Record<string, { icon: React.ReactNode; fx: NimbusFx }> = {
 export interface AppDockProps {
   /** An admin's dock: Admin takes Friends' place. Friends stays in the top bar and the profile menu for them. */
   isAdmin?: boolean;
+  /** The owner switches views with the Admin switch in the top bar, so their student-view dock has Practice where Admin was. */
+  isOwner?: boolean;
 }
 
 // "About" and "Sign out" live inside Settings now, not as dock icons,
@@ -61,6 +64,9 @@ const NAV_ITEMS = [
   { href: "/account", label: "Settings", icon: "settings", dataTour: "nav-settings" },
 ] as const;
 const ADMIN_NAV_ITEMS = NAV_ITEMS.map((item) => (item.href === "/friends" ? { href: "/admin", label: "Admin", icon: "admin" } : item));
+// The owner's student view (2026-12-11, the owner): the Admin switch beside the profile picture replaces the Admin tab, and Practice, the
+// one main student screen with no tab, takes its place.
+const OWNER_NAV_ITEMS = NAV_ITEMS.map((item) => (item.href === "/friends" ? { href: "/practice", label: "Practice", icon: "practice" } : item));
 // On an admin page the dock IS the admin menu: the six sections from `lib/adminNav.ts`, each opening its first page. Home is the profile
 // menu's first row there.
 const ADMIN_HUB_ITEMS = ADMIN_HUBS.map((hub) => ({ href: hub.pages[0].href, label: hub.label, icon: `hub-${hub.id}` }));
@@ -76,10 +82,10 @@ type DockItem = { href: string; label: string; icon: string; dataTour?: string }
  * current tab scrolls to the top; scrolling down shrinks the pill and scrolling up brings it back; the tour's data-tour hooks; the iOS
  * scroll reset after the keyboard closes.
  */
-export function AppDock({ isAdmin = false }: AppDockProps) {
+export function AppDock({ isAdmin = false, isOwner = false }: AppDockProps) {
   const pathname = usePathname();
   const adminMode = isAdmin && isAdminPath(pathname);
-  const items: readonly DockItem[] = adminMode ? ADMIN_HUB_ITEMS : isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
+  const items: readonly DockItem[] = adminMode ? ADMIN_HUB_ITEMS : isAdmin && isOwner ? OWNER_NAV_ITEMS : isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { resolvedTheme } = useTheme();
@@ -134,6 +140,7 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
     const under = (prefixes: string[]) => prefixes.some((p) => at === p || at.startsWith(`${p}/`));
     if (at === item.href) return true;
     if (item.href === "/roadmap") return under(["/scales"]);
+    if (item.href === "/practice") return under(["/practice", "/streak"]);
     if (item.href === "/friends") return under(["/leaderboard"]);
     if (item.href === "/account") return under(["/profile", "/about", "/support"]);
     if (item.href === "/admin") return at.startsWith("/admin/");

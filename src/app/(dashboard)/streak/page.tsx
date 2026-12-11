@@ -137,7 +137,7 @@ export default async function StreakPage() {
                     className={cn(
                       "mx-auto block aspect-square w-full max-w-5 rounded-[0.25rem]",
                       w < WEEKS_WIDE - WEEKS_PHONE && "hidden md:block lg:hidden xl:block",
-                      cell.future ? "bg-transparent" : cell.practiced ? "bg-slate-50" : "bg-slate-50/8",
+                      cell.future ? "bg-transparent" : cell.practiced ? "bg-signal" : "bg-slate-50/8",
                       cell.isToday && "ring-[1.5px] ring-inset ring-slate-300",
                     )}
                   />
@@ -181,7 +181,7 @@ export default async function StreakPage() {
                     key={g}
                     className={cn(
                       "inline-flex h-8 items-center gap-1 rounded-full px-3 text-small font-medium tabular-nums",
-                      reached ? "bg-slate-50/8 text-slate-200" : g === goal ? "text-slate-50 ring-1 ring-inset ring-signal/60" : "text-slate-500 ring-1 ring-inset ring-slate-50/8",
+                      reached ? "bg-slate-50/8 text-slate-200" : g === goal ? "bg-signal/16 font-semibold text-slate-50" : "text-slate-500 bg-slate-50/4",
                     )}
                   >
                     {reached && <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />}

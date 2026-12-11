@@ -71,7 +71,7 @@ export function AppearanceTiles({ compact = false }: { compact?: boolean }) {
               className={cn(
                 "relative block w-full overflow-hidden rounded-xl ring-2 transition group-focus-visible:ring-ring",
                 compact ? "h-11" : "h-16 sm:h-20",
-                on ? "ring-signal" : "ring-transparent hover:ring-slate-50/20",
+                on ? "ring-slate-50" : "ring-transparent hover:ring-slate-50/20",
               )}
             >
               <Preview choice={c.id} />

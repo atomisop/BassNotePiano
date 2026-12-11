@@ -21,8 +21,8 @@ import { FigureLead } from "@/components/admin/AdminLead";
 import { Check, Clock, CreditCard, Eye, Hourglass, List, Mail, ShieldCheck, Ticket, Timer, Undo2, X } from "@/components/ui/appIcons";
 
 // Each status is an icon (2026-11-10, the owner: icons, not page names); the chosen one also shows its word.
-// The everyday four are the filter (T30: eight choices was too many); the rest are a quiet line of links under it ("secondary"), and a
-// secondary status joins the filter only while it is the one shown.
+// Every status is one choice in the "Show" menu (iOS pass 2026-12-11: the extra line of "Also:" links is gone); `secondary` is kept
+// for callers that still read it.
 const FILTERS: { label: string; value: PaymentFilterValue; icon: React.ReactNode; secondary?: boolean }[] = [
   { label: "Pending", value: "PENDING_REVIEW", icon: <Clock /> },
   { label: "Unchecked", value: "UNCHECKED", icon: <Eye /> },
@@ -110,45 +110,39 @@ export default async function AdminPaymentsPage(
         <AdminFilterTabs
           label="Payment status"
           desktop="compact"
-          items={FILTERS.filter((filter) => !filter.secondary || activeFilter === filter.value).map((filter) => ({
+          items={FILTERS.map((filter) => ({
             label: filter.label,
             icon: filter.icon,
             href: hrefFor(filter.value),
             active: activeFilter === filter.value,
           }))}
         />
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-small text-slate-500">
-          Also:
-          {FILTERS.filter((filter) => filter.secondary && filter.value !== activeFilter).map((filter) => (
-            <Link key={filter.value} href={hrefFor(filter.value)} className="tap inline-flex items-center underline underline-offset-4 hover:text-slate-200">
-              {filter.label}
-            </Link>
-          ))}
-        </p>
       </div>
 
       {/* The screen's one fact, figure first on one line (a band would push the payments down a phone): how many are waiting for the
           owner, or how many the chosen status holds. The export sits quietly at its right. */}
-      <FigureLead
-        className="mt-4"
-        figure={total}
-        label={waitingView ? (total === 0 ? "waiting, all clear" : "waiting for your approval") : `payment${total === 1 ? "" : "s"} · ${activeLabel.toLowerCase()}`}
-        meta={
-          [
-            // Every waiting payment is on this page, so their sum is the whole amount waiting.
-            waitingView && total > 0 && pageCount === 1 ? `${formatUsd(payments.reduce((sum, p) => sum + p.amountCents, 0))} in all` : null,
-            pageCount > 1 ? `Page ${page} of ${pageCount}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || undefined
-        }
-      >
-        {isOwner && (
-          <a href="/api/admin/export?type=payments" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            Export CSV
-          </a>
-        )}
-      </FigureLead>
+      {total > 0 && (
+        <FigureLead
+          className="mt-4"
+          figure={total}
+          label={waitingView ? (total === 0 ? "waiting, all clear" : "waiting for your approval") : `payment${total === 1 ? "" : "s"} · ${activeLabel.toLowerCase()}`}
+          meta={
+            [
+              // Every waiting payment is on this page, so their sum is the whole amount waiting.
+              waitingView && total > 0 && pageCount === 1 ? `${formatUsd(payments.reduce((sum, p) => sum + p.amountCents, 0))} in all` : null,
+              pageCount > 1 ? `Page ${page} of ${pageCount}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          }
+        >
+          {isOwner && (
+            <a href="/api/admin/export?type=payments" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              Export CSV
+            </a>
+          )}
+        </FigureLead>
+      )}
 
       {/* What the status means only while it holds something: an empty list explains nothing that is not there (T30). */}
       {total > 0 && <p className="mt-2 max-w-[70ch] px-1 text-small text-slate-500">{STATUS_HELP[activeFilter]}</p>}
@@ -215,7 +209,6 @@ function TopTabs({ active, unmatched, owner }: { active: "payments" | "emails" |
     <div className="md:mt-3">
       <AdminFilterTabs
         label="Payments section"
-        iconOnly
         items={[
           { label: "To review", selectLabel: "Payments to review", icon: <CreditCard />, href: "/admin/payments", active: active === "payments" },
           { label: "Emails", selectLabel: "Unmatched emails", icon: <Mail />, badge: unmatched, href: "/admin/payments?tab=emails", active: active === "emails" },

@@ -464,7 +464,7 @@ export function PaymentQueue({
           id={`pay-${payment.id}`}
           // Each payment is a card of its own, so each keeps its one orange Approve (AdminQuietButtons counts per card).
           data-card=""
-          className={`scroll-mt-28 rounded-card bg-neu-base p-4 shadow-raised-mid md:p-5 ${highlightId === payment.id ? "ring-2 ring-signal" : ""}`}
+          className={`scroll-mt-28 rounded-card bg-neu-base p-4 shadow-raised-mid md:p-5 ${highlightId === payment.id ? "clean-highlight" : ""}`}
         >
           {/* The focal point: who paid and how much. What it was for is one quieter line, how it arrived one quieter still. */}
           <div className="flex items-start gap-1">

@@ -279,7 +279,7 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className={cn("text-body font-semibold tabular-nums", late ? "text-red-400" : dueSoon(plan) ? "text-yellow-300" : "text-slate-50")}>{nextBill}</p>
+              <p className={cn("text-body font-semibold tabular-nums", late ? "text-red-400" : "text-slate-50")}>{nextBill}</p>
               <p className="text-caption tabular-nums text-slate-500">{free ? "Scholarship, free" : `${formatUsd(plan.installmentAmountCents)} · ${late ? "was due" : "next bill"}`}</p>
             </div>
             <button

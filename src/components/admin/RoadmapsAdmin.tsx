@@ -233,7 +233,7 @@ function RoadmapForm({ roadmap, onDone }: { roadmap?: AdminRoadmap; onDone: () =
               type="button"
               aria-pressed={artwork === key}
               onClick={() => setArtwork(key)}
-              className={cn("tap flex flex-col items-center gap-1 rounded-xl p-1.5 text-caption text-slate-300", artwork === key && "ring-2 ring-signal")}
+              className={cn("tap flex flex-col items-center gap-1 rounded-xl p-1.5 text-caption text-slate-300", artwork === key && "bg-signal/16 text-slate-50")}
             >
               <RoadmapArtwork artwork={key} className="h-10 w-14" />
               {a.label}

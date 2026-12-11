@@ -117,7 +117,7 @@
 
   /* The type scale (DESIGN.md): caption 12, small 13, body 16, title 20, headline 24, hero 28 to 44, plus one display figure
      for big counters. Tailwind's own size names land on the same steps, so nothing can sit between them. */
-  --text-hero: clamp(1.75rem, 1.2rem + 1.7vw, 2.75rem);
+  --text-hero: clamp(1.75rem, 1.5rem + 0.8vw, 2.125rem);
   --text-hero--line-height: 1.02;
   --text-hero--letter-spacing: -0.03em;
   --text-figure: clamp(3.25rem, 2.6rem + 2vw, 4rem);
@@ -4511,4 +4511,73 @@ body:has([data-own-back]) .auth-back-link {
   html[data-scroll-assist-inline] .scroll-assist-float {
     display: none;
   }
+}
+
+/* ── Clean (2026-12-11, the owner: "study the See it work section ... implement that cleanliness all over my app") ──────────────────
+   The home page's "See it work" demos are the reference: flat surfaces, one soft red highlight per screen with a small solid red icon
+   square, tiny status pills, no gradients and no decorative art. Where an older rule above disagrees, this block wins. */
+
+/* The highlight card (Home's hero, every HeroBand): the demos' "booked" row, a flat soft red tint over the content fill. Text keeps the
+   theme's own colours, so it reads in both themes without a veil. */
+.clean-highlight {
+  background: color-mix(in srgb, #de1f38 20%, #1c1c1e) !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+[data-mode="light"] .clean-highlight {
+  background: color-mix(in srgb, #de1f38 9%, #ffffff) !important;
+}
+/* The sheet under a highlight band continues the card in the content fill, with no line between them. */
+.band-art.clean-highlight + .band-sheet {
+  border-top: 0;
+}
+
+/* ── iOS (2026-12-11, the owner: "make the real app the same as the demos ... clean like iOS apps") ─────────────────────────────────
+   Apple's own controls, measured from iOS: a segmented control is a grey track (systemFill) with the chosen segment on a lighter
+   capsule and the text colour, never the accent; selection is a fill, never an outline. */
+.seg-track {
+  background: rgb(118 118 128 / 0.24);
+}
+.seg-on {
+  background: #636366;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
+}
+[data-mode="light"] .seg-track {
+  background: rgb(118 118 128 / 0.12);
+}
+[data-mode="light"] .seg-on {
+  background: #ffffff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+}
+
+/* Lists are separate rows (Clean rule 2): every list drawn as one card split by hairlines (`divide-y` on a `rounded-card` or
+   `glass-surface` list) becomes the demos' separate 12px rows with an 8px gap, each row on the content fill. One rule, so every list in the
+   app, student and admin, reads the same. */
+[data-surface="app"] :is(ul, ol, div)[class*="divide-y"]:is(.rounded-card, .glass-surface) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  overflow: visible;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+[data-surface="app"] :is(ul, ol, div)[class*="divide-y"]:is(.rounded-card, .glass-surface) > * {
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  border-radius: 12px;
+  background-color: rgb(var(--neu-base));
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+/* No colour wash behind the plan screen and no glow on the scroll line: flat, as in the demos. */
+.tier-wash {
+  display: none !important;
+}
+.scroll-progress {
+  background: rgb(var(--signal)) !important;
+  box-shadow: none !important;
 }

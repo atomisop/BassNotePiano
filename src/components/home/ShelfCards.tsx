@@ -22,14 +22,14 @@ export function PathCard({ step, code, title, done, open, current, slug }: { ste
         "min-h-36",
         // The orange tint goes over the card's own frost, never instead of it (audit G19: a bare 10% tint let the photo through, so the
         // step you are on was the least readable card in the row).
-        current && "bg-[linear-gradient(rgb(var(--signal)/0.12),rgb(var(--signal)/0.12))] ring-2 ring-inset ring-signal/50",
+        current && "clean-highlight",
       )}
     >
       <span
         aria-hidden
         className={cn(
           "flex h-10 w-10 items-center justify-center rounded-full text-body font-bold tabular-nums",
-          current ? "bg-signal/20 text-signal-fg ring-2 ring-signal" : done ? "bg-slate-50/8 text-slate-300" : open ? "bg-slate-50/10 text-slate-200" : "bg-slate-50/4 text-slate-500",
+          current ? "bg-signal text-white" : done ? "bg-slate-50/8 text-slate-300" : open ? "bg-slate-50/10 text-slate-200" : "bg-slate-50/4 text-slate-500",
         )}
       >
         {done ? <Check className="h-5 w-5" /> : open ? scaleNumber(code, step) : <Lock className="h-4 w-4" />}

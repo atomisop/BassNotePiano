@@ -45,7 +45,7 @@ function MessageRow({ message, visitorLabel }: { message: AdminThreadMessage; vi
         <span className="mb-1 px-1 text-caption text-slate-500">
           Internal note{message.sentByName ? ` · ${message.sentByName}` : ""} · only admins see this
         </span>
-        <div className="max-w-[90%] rounded-2xl border border-dashed border-slate-600 bg-slate-800/40 px-3.5 py-2 text-body text-slate-300">
+        <div className="max-w-[90%] rounded-2xl bg-slate-50/6 px-3.5 italic py-2 text-body text-slate-300">
           <p className="whitespace-pre-wrap break-words">{message.body}</p>
         </div>
       </div>

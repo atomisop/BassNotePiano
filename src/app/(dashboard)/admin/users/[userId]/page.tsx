@@ -51,7 +51,7 @@ const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_Yor
 export const metadata = { title: "Admin: Student" };
 
 type FactTone = "default" | "muted" | "warning" | "danger";
-const FACT_TONE: Record<FactTone, string> = { default: "text-slate-100", muted: "text-slate-400", warning: "text-yellow-300", danger: "text-red-400" };
+const FACT_TONE: Record<FactTone, string> = { default: "text-slate-100", muted: "text-slate-400", warning: "text-slate-50", danger: "text-red-400" };
 
 /**
  * A `Fact` (value over its label) with one more quiet line under the label that belongs to it. Badges and buttons under a fact are

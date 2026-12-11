@@ -61,7 +61,7 @@ export function GoogleRefusalNotice({ error }: { error: string | null }) {
   const reason = error.slice("google_".length) as GoogleRefusal;
   const message = GOOGLE_REFUSAL_MESSAGE[reason] ?? GOOGLE_REFUSAL_MESSAGE.failed;
   return (
-    <p role="alert" className="mb-4 rounded-xl border border-red-500/50 bg-neu-base px-4 py-3 text-small font-semibold text-red-400 shadow-pressed-low">
+    <p role="alert" className="mb-4 rounded-xl bg-red-500/12 px-4 py-3 text-small font-semibold text-red-400 shadow-pressed-low">
       {message}
     </p>
   );

@@ -136,7 +136,7 @@ Shared pieces (`src/components/ui/CardKit.tsx`): `CardHead` (eyebrow, title, sub
 The look every main screen shares, learned from a super-app redesign the owner liked: less on the screen, the main thing first, the rest
 one tap away.
 
-1. **One band per screen** (`HeroBand`, `src/components/ui/HeroBand.tsx`): a colored sky over piano keys carrying the screen's ONE fact
+1. **One band per screen** (`HeroBand`, `src/components/ui/HeroBand.tsx`): the clean highlight card (see "Clean") carrying the screen's ONE fact
    (the next class, the amount due, the streak, the count waiting). A figure is `text-hero`; its label is the small line over it. Never
    two bands on a screen, and never a band on a form, a dialog or a detail page that is mostly a list of settings.
 2. **A sheet over the band's edge** holds that fact's controls: one primary button, one or two quiet ones, the rest in More.
@@ -150,6 +150,42 @@ one tap away.
 5. **Filter inside the search**: a list with categories gets one search field with a scope chip or icon pills, not a second row of tabs.
 6. **Quiet cards under it**: `rounded-card bg-neu-base`, flat (no edge, no shadow, see Depth); rows with hairlines for lists (`Hierarchy` 8).
 7. Both themes, 390px and 320px wide, nothing under the dock (`pb-32`), menus never clipped by a rounded parent.
+
+## Clean (2026-12-11, owner: "study the See it work section ... implement that cleanliness all over my app")
+
+The home page's "See it work" demos (`src/components/marketing/SeeItWork.tsx`, the Stageshow scenes) are the reference for every screen.
+Where an older line here disagrees (a band's "colored sky over piano keys", "rows with hairlines"), this wins.
+
+1. **The highlight is a tint, not a picture.** The one big thing on a screen (Home's hero, every `HeroBand`, the current scale card) is a
+   flat soft red card (`.clean-highlight`: 20% red over the content fill in the dark theme, 9% over white in the light theme), text in
+   the theme's own colours, the small label above the title in red. No gradient, no veil, no decorative keyboard, no glass button on it:
+   its button is the ordinary solid main button.
+2. **Rows are separate.** A list of a few rows (`HomeRows`, `ActionTiles`) is separate rounded rows (12px) with an 8px gap, each 56px
+   tall: a 36px rounded-square icon (8px corners), the name bold, one quiet line. Not one card with hairlines, not tall tiles.
+3. **No outlines for state.** A current or chosen item is the tint, not a coloured ring; a notice (the bill reminder) is a tint with no
+   border.
+4. **Status is a small pill** (`Badge`): a short word, quiet grey for ordinary, green for done, red for what needs you.
+5. Progress keys (`KeysProgress`) stay: they carry meaning. Pictures that are content (scale artwork) stay.
+6. **iOS controls (2026-12-11, owner: "clean like iOS apps").** A row of tabs or a pill switch is an iOS segmented control (`TAB_TRACK`
+   and `tabItem` in `tabStyles.ts`, classes `.seg-track` / `.seg-on`): a grey track, the chosen segment on a lighter capsule (white in the
+   light theme), its text in the text colour, never red. A section's tab row (`AdminSectionTabs`) underlines the chosen tab in the text
+   colour; the sidebar marks the current page with a grey fill. Red is for the one main action and for what needs you.
+7. **Selection is a fill.** A chosen chip, time, answer or card is `bg-signal/16` (or `.clean-highlight` for a card), never a ring or a
+   border; only keyboard focus draws a ring.
+8. **Empty states have no box** (`EmptyState`, `AdminEmptyState`): a grey icon in a soft circle, a bold line and one quiet sentence on
+   the page itself, like iOS's "content unavailable" view. Boxes for a confirmation, warning or error are a tint (red, yellow or grey at
+   about 10%), with no border.
+9. **Practice is red.** A practiced day (`StreakDots`, the Streak heatmap) is a solid red dot or square and a day not practiced a plain
+   grey one, as in the streak demo (this replaces the 2026-11-28 "practiced is the text colour" rule).
+10. Secondary buttons are the grey fill (`variant: "secondary"`), never an outlined ghost button. Fields keep their edge (3:1 contrast).
+11. **Every list is separate rows.** A list written as one card split by hairlines (`divide-y` on a `rounded-card` or `glass-surface`) is
+    drawn by one rule at the end of globals.css as separate 12px rows with an 8px gap; a new list can use the same classes and gets it.
+12. **Large titles are iOS size**: `text-hero` tops out at 34px (iOS's large title). A status is a small grey pill (`StatusDot`, `Badge`).
+    Row icons are a grey square (`HomeRow`, `ActionTiles`); red is kept for the screen's one highlight and its one main button.
+13. **One row of tabs per screen.** A second choice (where from, status) is a small "Show" menu beside it (`AdminFilterTabs`
+    `desktop="compact"`, `prefix`), never a second segmented row or a line of extra links. A segmented row never wraps and never holds
+    icons only.
+14. A highlight band (`HeroBand`) is one tint card: its buttons sit inside the tint, not on a grey sheet under it.
 
 ## Spacing
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PianoKeyboard } from "@/components/piano/PianoKeyboard";
 import { keyboardKeyToMidi, midiToName } from "@/lib/piano/notes";
@@ -193,16 +194,15 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
         {WARM_UP.title}: a plain five-note scale to warm your hands up. It is a teaching exercise, not a recording of any Ethiopian mode.
       </p>
 
-      <div role="group" aria-label="Practice mode" className="mt-6 flex flex-wrap gap-2">
+      <div role="group" aria-label="Practice mode" className={`mt-6 ${TAB_TRACK}`}>
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             aria-pressed={tab === t.id}
             onClick={() => chooseTab(t.id)}
-            // A choice of mode, not the next step: the chosen one is a raised button, the others quiet, so "Hear it" and "Try again"
-            // stay the only orange buttons here.
-            className={buttonVariants({ variant: tab === t.id ? "secondary" : "ghost", size: "sm", className: tab === t.id ? "" : "text-slate-400" })}
+            // A choice of mode, not the next step: an iOS segmented control, so "Hear it" and "Try again" stay the only red buttons here.
+            className={tabItem(tab === t.id)}
           >
             {t.label}
           </button>

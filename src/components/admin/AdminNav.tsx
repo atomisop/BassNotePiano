@@ -58,7 +58,7 @@ export function AdminSideRail({ badges }: { badges: AdminNavBadges }) {
               active ? "liquid text-slate-50" : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100"
             }`}
           >
-            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-signal-fg" : ""}`} strokeWidth={active ? 2.1 : 1.75} aria-hidden />
+            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-slate-50" : ""}`} strokeWidth={active ? 2.1 : 1.75} aria-hidden />
             <span className="truncate">{hub.label}</span>
             <Count count={hubWaiting(hub, badges)} className="ml-auto" />
           </Link>
@@ -117,12 +117,12 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
   const tabClass = (active: boolean) =>
     `relative flex h-11 items-center justify-center gap-1 whitespace-nowrap px-1 text-small font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-5 ${
       active
-        ? "text-signal-fg"
+        ? "font-semibold text-slate-50"
         : "text-slate-400 hover:text-slate-100"
     }`;
 
   // The underline is one element that travels to the chosen tab (revamp rule 20, same layoutId), not a bar that appears on each one.
-  const underline = <SharedLayout id="admin-tab-underline" aria-hidden className="absolute inset-x-1 bottom-[-1px] h-0.5 rounded-full bg-signal md:inset-x-3" />;
+  const underline = <SharedLayout id="admin-tab-underline" aria-hidden className="absolute inset-x-1 bottom-[-1px] h-0.5 rounded-full bg-slate-50 md:inset-x-3" />;
 
   return (
     <SharedLayoutGroup id="admin-section-tabs">
@@ -164,7 +164,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
                   prefetch
                   onClick={() => setMoreOpen(false)}
                   aria-current={page.href === currentPage.href ? "page" : undefined}
-                  className={`tap flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-small ${page.href === currentPage.href ? "text-signal-fg" : "text-slate-100 hover:bg-slate-50/10"}`}
+                  className={`tap flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-small ${page.href === currentPage.href ? "bg-slate-50/10 font-semibold text-slate-50" : "text-slate-100 hover:bg-slate-50/10"}`}
                 >
                   {page.label}
                   {(badges[page.href] ?? 0) > 0 && <WaitingDot label={`${badges[page.href]} waiting`} />}
