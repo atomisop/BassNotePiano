@@ -63,7 +63,7 @@ export function AdminBookingRequests({
       try {
         result = await work();
       } catch {
-        result = { ok: false, error: "Something went wrong. Try again." };
+        result = { ok: false, error: "That didn't go through. Try again." };
       }
       setBusyId(null);
       if (!result.ok) return setError({ id, text: result.error, shortBy: result.shortBy, canAdd: result.canAddCredit });

@@ -33,7 +33,7 @@ function useRun(onDone: () => void) {
     setBusy(key);
     setRefusal(null);
     const label = { length: "Changing the plan length", price: "Changing the price", waive: "Giving 28 days free", restart: "Restarting the plan", discount: "Changing the discount" }[key] ?? "Saving";
-    const hold = await toast.held(label, () => work().catch((): Result => ({ ok: false, error: "Something went wrong. Try again." })), { mail: true });
+    const hold = await toast.held(label, () => work().catch((): Result => ({ ok: false, error: "That didn't go through. Try again." })), { mail: true });
     setBusy(null);
     if (hold.undone) return;
     const result = hold.value;

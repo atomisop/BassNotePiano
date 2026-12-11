@@ -156,7 +156,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
       setHistory(rows);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
       setConfirming(false);
     } finally {
       setSubmitting(false);

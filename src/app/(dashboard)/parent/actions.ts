@@ -39,7 +39,7 @@ async function requireUser() {
 }
 
 type Fail = { ok: false; error: string };
-const messageOf = (err: unknown, fallback = "Something went wrong. Try again."): string =>
+const messageOf = (err: unknown, fallback = "That didn't go through. Try again."): string =>
   knownOrReported(
     err,
     err instanceof ParentLinkError || err instanceof FriendReviewError || err instanceof ClassBookingError || err instanceof PaymentPlanError || err instanceof RateLimitError,

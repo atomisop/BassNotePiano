@@ -32,12 +32,12 @@ export function AdminAccountTools(props: { userId: string; name: string; email: 
   async function run(work: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>, hold?: string) {
     setBusy(true);
     // Anything that sends an email or cannot be flipped back is held first, so Undo can still stop it.
-    const held = await (hold ? toast.held(hold, () => work().catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: true }) : undefined);
+    const held = await (hold ? toast.held(hold, () => work().catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: true }) : undefined);
     if (held?.undone) {
       setBusy(false);
       return;
     }
-    const result = held ? held.value : await work().catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    const result = held ? held.value : await work().catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setBusy(false);
     if (!result.ok) return void toast.warning(result.error);
     toast.success(result.message);

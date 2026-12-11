@@ -14,7 +14,7 @@ async function requireOwner() {
 }
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
-const fail = (err: unknown) => ({ ok: false as const, error: knownOrReported(err, err instanceof ScholarshipError, "action", "Something went wrong. Please try again.") });
+const fail = (err: unknown) => ({ ok: false as const, error: knownOrReported(err, err instanceof ScholarshipError, "action", "That didn't go through. Try again.") });
 
 export async function createScholarshipAction(input: { email: string; percent: number; code: string; note: string; expiresOn: string }): Promise<Result<{ code: string }>> {
   try {

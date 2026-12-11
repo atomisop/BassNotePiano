@@ -28,6 +28,6 @@ export async function askForScaleUnlockAction(scaleSlug: string): Promise<{ ok: 
     return { ok: true, escalationId };
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
-    return { ok: false, error: "Something went wrong. Please try again." };
+    return { ok: false, error: "That didn't go through. Try again." };
   }
 }

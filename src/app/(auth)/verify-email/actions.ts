@@ -47,7 +47,7 @@ export async function verifyEmailAction(email: string, code: string, claim?: str
     return { ok: false as const, error: REASON_MESSAGES[result.reason] };
   }
   if (!result.userId) {
-    return { ok: false as const, error: "Something went wrong. Request a new code." };
+    return { ok: false as const, error: "That code didn't work. Ask for a new one." };
   }
 
   const address = email.trim().toLowerCase();
@@ -95,7 +95,7 @@ export async function verifyEmailAction(email: string, code: string, claim?: str
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return null;
       throw err;
     });
-  if (!user) return { ok: false as const, error: "Something went wrong. Request a new code." };
+  if (!user) return { ok: false as const, error: "That code didn't work. Ask for a new one." };
   if (!user.emailVerified) return { ok: false as const, error: BANNED_MESSAGE };
 
   // The free trial starts HERE, not at sign-up (changed 2026-11-12): a person who signs up on Friday and finds the code on Sunday

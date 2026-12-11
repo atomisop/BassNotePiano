@@ -150,7 +150,7 @@ function SwitchToFamilyPanel({
   async function sendCode() {
     setBusy(true);
     setError(null);
-    const result = await requestSwitchToFamilyCodeAction(password).catch(() => ({ ok: false, error: "Something went wrong. Try again." }));
+    const result = await requestSwitchToFamilyCodeAction(password).catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
     setBusy(false);
     if (!result.ok) return setError(result.error ?? "Could not send the code.");
     setStep("confirm");
@@ -161,7 +161,7 @@ function SwitchToFamilyPanel({
     setError(null);
     const result = await confirmSwitchToFamilyAction(password, code, term, null, null, typed, price.perStudentMonthlyCents * people).catch(() => null);
     setBusy(false);
-    if (!result || !result.ok || !result.startPaymentId || result.amountCents === null) return setError(result?.error ?? "Something went wrong. Try again.");
+    if (!result || !result.ok || !result.startPaymentId || result.amountCents === null) return setError(result?.error ?? "That didn't go through. Try again.");
     // Every share is covered by a scholarship: the group started by itself, so there is no payment to make.
     if (result.amountCents === 0) {
       setOpen(false);
@@ -324,10 +324,10 @@ export function PaymentPlanEnrollmentFlow({
         const mine = includeSelf ? timeFor("self") : null;
         result = await enrollParentPlanAction(term, children, includeSelf, mine && { scheduleId: mine.scheduleId, chunkIndex: mine.chunkIndex }, expectedFirstPaymentCents);
       } catch {
-        return { ok: false, error: "Something went wrong starting the plan. Please try again." };
+        return { ok: false, error: "The plan didn't start. Try again." };
       }
       if (result.error === PRICE_CHANGED_MESSAGE) router.refresh();
-      if (!result.ok) return { ok: false, error: result.error ?? "Something went wrong starting the plan." };
+      if (!result.ok) return { ok: false, error: result.error ?? "The plan didn't start. Try again." };
       router.push("/parent");
       return { ok: true };
     }
@@ -337,11 +337,11 @@ export function PaymentPlanEnrollmentFlow({
       try {
         result = await enrollFamilyPlanAction(term, slot.scheduleId, slot.chunkIndex, memberEmails, expectedFirstPaymentCents, startKey.current);
       } catch {
-        return { ok: false, error: "Something went wrong starting the group plan. Please try again." };
+        return { ok: false, error: "The group plan didn't start. Try again." };
       }
       if (result.error === PRICE_CHANGED_MESSAGE) router.refresh();
       if (!result.ok || !result.planId || !result.startPaymentId || result.amountCents === null) {
-        return { ok: false, error: result.error ?? "Something went wrong starting the group plan." };
+        return { ok: false, error: result.error ?? "The group plan didn't start. Try again." };
       }
       startKey.current = newIdempotencyKey();
       if (result.amountCents === 0) {
@@ -365,11 +365,11 @@ export function PaymentPlanEnrollmentFlow({
     try {
       result = await enrollInPaymentPlanAction(cadence, term, slot.scheduleId, slot.chunkIndex, expectedFirstPaymentCents, startKey.current);
     } catch {
-      return { ok: false, error: "Something went wrong starting your plan. Please try again." };
+      return { ok: false, error: "Your plan didn't start. Try again." };
     }
     if (result.error === PRICE_CHANGED_MESSAGE) router.refresh();
     if (!result.ok || !result.planId || !result.installmentPaymentId || result.amountCents === null) {
-      return { ok: false, error: result.error ?? "Something went wrong starting your plan." };
+      return { ok: false, error: result.error ?? "Your plan didn't start. Try again." };
     }
     startKey.current = newIdempotencyKey();
     if (result.amountCents === 0) {

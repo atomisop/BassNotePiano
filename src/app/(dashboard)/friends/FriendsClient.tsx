@@ -182,7 +182,7 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
   async function handleWithdraw(askId: string) {
     if (!(await toast.hold("Withdrawing the ask"))) return;
     hide(`ask:${askId}`);
-    const result = await withdrawEmailAskAction(askId).catch(() => ({ ok: false as const, error: "Something went wrong." }));
+    const result = await withdrawEmailAskAction(askId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     if (!result.ok) {
       unhide(`ask:${askId}`);
       toast.warning(result.error);

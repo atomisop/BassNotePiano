@@ -27,7 +27,7 @@ export function AdminPlanProgressButton({ planId, billsPaid, termMonths, current
   async function save() {
     setBusy(true);
     setRefusal(null);
-    const hold = await toast.held("Setting the plan progress", () => setPlanProgressAction(planId, paid, day, notify).catch(() => ({ ok: false, error: "Something went wrong. Try again.", warning: null as string | null, fix: null as PlanFix | null })), { mail: notify });
+    const hold = await toast.held("Setting the plan progress", () => setPlanProgressAction(planId, paid, day, notify).catch(() => ({ ok: false, error: "That didn't go through. Try again.", warning: null as string | null, fix: null as PlanFix | null })), { mail: notify });
     setBusy(false);
     if (hold.undone) return;
     const result = hold.value;

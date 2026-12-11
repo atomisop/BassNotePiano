@@ -175,7 +175,7 @@ export function NotificationBell() {
 
   // Accept or Decline on a request entry: the answer goes through the same function as its own page, and the entry turns into what was said.
   async function handleAnswer(notification: NotificationRow, accept: boolean) {
-    const result = await answerFromBellAction(notification.id, accept).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    const result = await answerFromBellAction(notification.id, accept).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     if (!notification.read) setUnreadCount((prev) => Math.max(0, prev - 1));
     setNotifications((prev) =>
       prev.map((n) =>

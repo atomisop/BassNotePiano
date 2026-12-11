@@ -172,7 +172,7 @@ export function ZellePaymentModal({
     const result = await saveNumberToAccountAction(paymentId, phoneInput).catch(() => null);
     setPhoneSaving(false);
     if (!result || !result.ok) {
-      setPhoneError(result?.error ?? "Something went wrong. Please try again.");
+      setPhoneError(result?.error ?? "That didn't go through. Try again.");
       return;
     }
     toast.success("Number saved to your account");
@@ -188,7 +188,7 @@ export function ZellePaymentModal({
     const result = await savePaymentPhoneAction(paymentId, phoneInput).catch(() => null);
     setPhoneSaving(false);
     if (!result || !result.ok) {
-      setPhoneError(result?.error ?? "Something went wrong. Please try again.");
+      setPhoneError(result?.error ?? "That didn't go through. Try again.");
       return;
     }
     setStep("instructions");
@@ -291,7 +291,7 @@ export function ZellePaymentModal({
       setStep("pending");
       toast.info("Sent for review", { description: "We will check your payment and tell you here as soon as it is approved." });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong submitting your confirmation.";
+      const message = err instanceof Error ? err.message : "Your confirmation didn't send. Try again.";
       setError(message);
       toast.error("Couldn't send that", { description: message, action: { label: "Retry", onClick: () => void handleSubmit() } });
     } finally {

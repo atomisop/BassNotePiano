@@ -276,7 +276,7 @@ export function ContactAccountCard({
 
   function send() {
     start(async () => {
-      const result: SignUpLinkResult = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      const result: SignUpLinkResult = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
       if (!result.ok) {
         if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
         return void toast.warning(result.error);
@@ -474,7 +474,7 @@ export function ClassFormEntry({
     if (!onSendSignUp) return;
     setError(null);
     startSending(async () => {
-      const result: SignUpLinkResult = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      const result: SignUpLinkResult = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
       if (!result.ok) {
         if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
         return void toast.warning(result.error);

@@ -142,7 +142,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
     }
     const result = hold.value;
     if (!result.ok) {
-      const message = result.error ?? "Something went wrong. Please try again.";
+      const message = result.error ?? "That didn't go through. Try again.";
       setPendingTerm(null);
       setConfirmTerm(null);
       setTermError(message);
@@ -184,7 +184,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
     }
     const result = hold.value;
     if (!result.ok) {
-      const message = result.error ?? "Something went wrong. Please try again.";
+      const message = result.error ?? "That didn't go through. Try again.";
       setCancelStage("reason");
       setCancelError(message);
       toast.error("Couldn't cancel your plan", { description: message });

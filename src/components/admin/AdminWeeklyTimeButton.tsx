@@ -37,7 +37,7 @@ export function AdminWeeklyTimeButton({ planId, compact = false }: { planId: str
   const [notify, setNotify] = useNotifyStudent("student-changes");
 
   async function load(keepPick = false) {
-    const result = await weeklyTimeChoicesAction(planId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    const result = await weeklyTimeChoicesAction(planId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setLoading(false);
     if (!result.ok) {
       toast.warning(result.error);
@@ -99,7 +99,7 @@ export function AdminWeeklyTimeButton({ planId, compact = false }: { planId: str
       (chosen.newTime
         ? moveWeeklyTimeTypedAction(planId, chosen.newTime, notify).then((r) => (r.ok ? { ok: true, error: null, label: r.label } : { ok: false, error: r.error, label: undefined }))
         : moveWeeklyTimeAction(planId, chosen.scheduleId, chosen.chunkIndex, notify)
-      ).catch(() => ({ ok: false, error: "Something went wrong. Try again." as string | null, label: undefined as string | undefined }));
+      ).catch(() => ({ ok: false, error: "That didn't go through. Try again." as string | null, label: undefined as string | undefined }));
     const hold = await toast.held("Moving the weekly time", run, { mail: notify });
     setBusy(false);
     if (hold.undone) return;

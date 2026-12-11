@@ -102,7 +102,7 @@ export function AdminReservations({
       email,
       phone,
       note,
-    }).catch(() => ({ ok: false as const, error: "Something went wrong. Check your connection and try again." }));
+    }).catch(() => ({ ok: false as const, error: "That didn't go through. Check your connection and try again." }));
     setBusy(false);
     if (!result.ok) return setFormError(result.error);
     if (result.group) setList((prev) => [result.group!, ...prev.filter((g) => g.groupId !== result.group!.groupId)]);
@@ -124,7 +124,7 @@ export function AdminReservations({
     }
     setReleasing(groupId);
     const hold = await toast.held("Releasing the reservation", () =>
-      releaseReservationAction(groupId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })),
+      releaseReservationAction(groupId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })),
     );
     setReleasing(null);
     setSure(null);
@@ -314,7 +314,7 @@ function BookReservedDialog({ group, onClose, onBooked }: { group: ReservationGr
     setError(null);
     const result = await bookReservationAction(group.groupId, hour.scheduleId, hour.chunkIndex, { addCredit, key }, notify).catch(() => ({
       ok: false as const,
-      error: "Something went wrong. Try again.",
+      error: "That didn't go through. Try again.",
       shortBy: undefined,
       canAddCredit: undefined,
     }));

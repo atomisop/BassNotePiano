@@ -42,7 +42,7 @@ export async function createClassScheduleAction(input: ClassScheduleInput) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof ClassScheduleError, "createClassScheduleAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassScheduleError, "createClassScheduleAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -53,7 +53,7 @@ export async function updateClassScheduleAction(scheduleId: string, input: Class
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof ClassScheduleError, "updateClassScheduleAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassScheduleError, "updateClassScheduleAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -92,7 +92,7 @@ export async function undoAttendanceAction(bookingId: string, notify = true) {
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "undoAttendanceAction", "Something went wrong.") };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "undoAttendanceAction", "That didn't go through. Try again.") };
     }
   });
 }
@@ -112,7 +112,7 @@ export async function adminCancelBookingAction(bookingId: string, reason?: strin
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminCancelBookingAction", "Something went wrong.") };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminCancelBookingAction", "That didn't go through. Try again.") };
     }
   });
 }
@@ -227,7 +227,7 @@ export async function adminMoveBookingAction(bookingId: string, scheduleId: stri
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingAction", "Something went wrong."), planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingAction", "That didn't go through. Try again."), planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
     }
   });
 }
@@ -243,7 +243,7 @@ export async function adminMoveBookingToTimeAction(bookingId: string, date: stri
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingToTimeAction", "Something went wrong."), planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingToTimeAction", "That didn't go through. Try again."), planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
     }
   });
 }
@@ -257,7 +257,7 @@ export async function setClassInPersonAction(bookingId: string, inPerson: boolea
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "setClassInPersonAction", "Something went wrong.") };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "setClassInPersonAction", "That didn't go through. Try again.") };
     }
   });
 }
@@ -284,7 +284,7 @@ export async function adminBookClassAction(
     } catch (err) {
       // Worded for the studio ("Sam has no free credit"), not for the student.
       if (err instanceof NoFreeCreditError) return creditShortResult({ id: admin.id, email: admin.email ?? null }, studentId, err);
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminBookClassAction", "Something went wrong.") };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminBookClassAction", "That didn't go through. Try again.") };
     }
   });
 }
@@ -321,7 +321,7 @@ export async function confirmBookingRequestAction(
         return { ok: true };
       } catch (err) {
         if (err instanceof NoFreeCreditError && request) return creditShortResult(actor, request.studentId, err);
-        return { ok: false, error: knownOrReported(err, err instanceof BookingRequestError || err instanceof ClassBookingError, "confirmBookingRequestAction", "Something went wrong.") };
+        return { ok: false, error: knownOrReported(err, err instanceof BookingRequestError || err instanceof ClassBookingError, "confirmBookingRequestAction", "That didn't go through. Try again.") };
       }
     },
     { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Already working on it." } },
@@ -337,7 +337,7 @@ export async function declineBookingRequestAction(requestId: string, reason?: st
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof BookingRequestError, "declineBookingRequestAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof BookingRequestError, "declineBookingRequestAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -368,7 +368,7 @@ export async function createVisibleTestChannelAction(): Promise<{ ok: boolean; m
     }, minutes);
     return { ok: true, message: `Created. Look in the Live Classes category in Discord. It is removed in ${minutes} minutes.`, url: discordChannelUrl(id) };
   } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message.slice(0, 200) : "Something went wrong.", url: null };
+    return { ok: false, message: err instanceof Error ? err.message.slice(0, 200) : "That didn't go through. Try again.", url: null };
   }
 }
 
@@ -415,7 +415,7 @@ export async function reserveForCustomerAction(input: {
     const group = (await listOwnerReservations().catch((): ReservationGroup[] => [])).find((g) => g.groupId === result.groupId) ?? null;
     return { ok: true, emailed, group };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof ClassBookingError, "reserveForCustomerAction", "Something went wrong.") };
+    return { ok: false, error: knownOrReported(err, err instanceof ClassBookingError, "reserveForCustomerAction", "That didn't go through. Try again.") };
   }
 }
 

@@ -92,7 +92,7 @@ export function AutomaticTasks({ jobs, checkedAt, canPause }: { jobs: TaskRow[];
     setBusy(job.name);
     const next = !isPaused;
     setPausedNow((p) => ({ ...p, [job.name]: next }));
-    const result = await setJobPausedAction(job.name, next).catch(() => ({ ok: false, error: "Something went wrong." }));
+    const result = await setJobPausedAction(job.name, next).catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
     setBusy(null);
     if (!result.ok) {
       setPausedNow((p) => {

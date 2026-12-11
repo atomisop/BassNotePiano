@@ -247,7 +247,7 @@ export function BookingCard({
                   aria-pressed={isBeingRescheduled}
                   className={buttonVariants({ variant: "ghost", size: "sm", className: isBeingRescheduled ? "text-signal-fg" : undefined })}
                 >
-                  {isBeingRescheduled ? "Picking new time…" : b.reserved ? "Move this week" : "Reschedule"}
+                  {isBeingRescheduled ? "Picking new time…" : b.reserved ? "Move this week" : "Move class"}
                 </button>
               )}
               <MessageSupportButton bookingId={b.id} onError={setSupportError} className={buttonVariants({ variant: "ghost", size: "sm" })} />
@@ -258,7 +258,7 @@ export function BookingCard({
                   disabled={canceling}
                   className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}
                 >
-                  {b.reserved ? "Skip" : "Cancel"}
+                  {b.reserved ? "Skip this week" : "Cancel class"}
                 </button>
               )}
             </ActionMenu>
@@ -275,7 +275,7 @@ export function BookingCard({
       {cancelEligible && confirmingCancel && (
         <div className="mt-3 rounded-xl bg-neu-base px-4 py-3 shadow-pressed-low">
           <p className="text-small text-slate-300">
-            {b.reserved ? "Skip this class? It stays on your account." : "Cancel this class? No credits are used."} The teacher is told right away.
+            {b.reserved ? "Skip this week's class? It stays on your account." : "Cancel this class? No credits are used."} The teacher is told right away.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button

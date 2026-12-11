@@ -55,6 +55,8 @@ export function UserList({
   // On a computer a tap on a row opens a summary beside the list; on a phone (or with a modifier key) it opens the full page as before.
   const [peekId, setPeekId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Checkboxes only while choosing, the way iOS lists work: "Select" shows them, "Done" hides them and clears the choice.
+  const [selecting, setSelecting] = useState(false);
   const pickedList = [...picked].filter((id) => rows.some((r) => r.id === id));
   const toggle = (id: string, on: boolean) =>
     setPicked((prev) => {
@@ -80,7 +82,7 @@ export function UserList({
       if (hold.undone) return;
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
     } finally {
       setBusyId(null);
     }
@@ -88,7 +90,19 @@ export function UserList({
 
   return (
     <div>
-      <AdminListSearch value={query} onChange={handleSearchChange} placeholder="Search a name or email" shown={rows.length} total={rows.length} />
+      <AdminListSearch value={query} onChange={handleSearchChange} placeholder="Search a name or email" shown={rows.length} total={rows.length} trailing={rows.length > 0 ? (
+        <button
+            type="button"
+            aria-pressed={selecting}
+            onClick={() => {
+              if (selecting) setPicked(new Set());
+              setSelecting(!selecting);
+            }}
+            className="tap inline-flex h-9 items-center rounded-full bg-slate-50/8 px-4 text-small font-semibold text-slate-50 hover:bg-slate-50/12"
+          >
+            {selecting ? "Done" : "Select"}
+          </button>
+      ) : undefined} />
       {/* The switch belongs to the one action it changes, releasing a scale, so it shows only when someone is ready for one (T34). */}
       {rows.some((r) => r.readyScale) && (
         <NotifyToggle on={notify} onChange={setNotify} label="Notify students when I release a scale" className="mb-4 mt-3 px-1" />
@@ -98,7 +112,10 @@ export function UserList({
 
       <BulkBar
         ids={pickedList}
-        onClear={() => setPicked(new Set())}
+        onClear={() => {
+          setPicked(new Set());
+          setSelecting(false);
+        }}
         onDone={(ok) => {
           setPicked((prev) => new Set([...prev].filter((id) => !ok.includes(id))));
           router.refresh();
@@ -139,7 +156,7 @@ export function UserList({
           <ViewMore inList items={rows} initial={15} step={20}>
           {(row) => (
             <li key={row.id} className="flex items-center gap-2">
-              <RowCheck checked={picked.has(row.id)} onChange={(on) => toggle(row.id, on)} label={`Select ${row.name ?? row.email}`} />
+              {selecting && <RowCheck checked={picked.has(row.id)} onChange={(on) => toggle(row.id, on)} label={`Select ${row.name ?? row.email}`} />}
               <Link
                 href={`/admin/users/${row.id}`}
                 onClick={(e) => {

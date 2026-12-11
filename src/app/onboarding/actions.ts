@@ -70,7 +70,7 @@ export async function saveOnboardingAction(input: OnboardingInput) {
   try {
     await setUsername(session.user.id, input.username);
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "saveOnboardingAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "saveOnboardingAction", "That didn't go through. Try again.") };
   }
 
   await prisma.user.update({

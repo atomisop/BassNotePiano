@@ -22,7 +22,7 @@ export function ParentRequestCard({ requests }: { requests: { linkId: string; pa
 
   async function answer(linkId: string, accept: boolean) {
     setBusy(`${linkId}:${accept}`);
-    const result = await respondToParentLinkAction(linkId, accept).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+    const result = await respondToParentLinkAction(linkId, accept).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setBusy(null);
     if (!result.ok) {
       toast.warning(result.error);

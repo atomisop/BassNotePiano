@@ -182,7 +182,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
     const result = await (useOwn
       ? onMoveToTime(moving.id, day!, ownTime, notify, overridePlanHold, allowSecondClass)
       : onMove(moving.id, picked!.scheduleId, picked!.occurrenceDateMs, picked!.chunkIndex, notify, overridePlanHold, allowSecondClass)
-    ).catch((): Result => ({ ok: false, error: "Something went wrong. Try again." }));
+    ).catch((): Result => ({ ok: false, error: "That didn't go through. Try again." }));
     setBusy(false);
     if (!result.ok) {
       // A typed time that lands on a plan's weekly time, or a day that already has a class, is only found out by the server: ask, then try again.
@@ -255,7 +255,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
         ? await adminBookClassAtTimeAction(studentId, bookDay!, bookTime, opts, notify)
         : await adminBookAtSlotAction(studentId, { scheduleId: booking!.scheduleId, occurrenceDateMs: booking!.occurrenceDateMs, chunkIndex: booking!.chunkIndex }, opts, notify);
     } catch {
-      result = { ok: false, error: "Something went wrong. Try again." };
+      result = { ok: false, error: "That didn't go through. Try again." };
     }
     setBusy(false);
     if (!result.ok) {

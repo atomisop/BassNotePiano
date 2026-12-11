@@ -30,7 +30,7 @@ export function AdminCancelAllButton({ userId, firstName, upcoming }: { userId: 
 
   async function save() {
     setBusy(true);
-    const h = await toast.held("Canceling classes", () => cancelUpcomingClassesAction(userId, reason, notify).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: notify });
+    const h = await toast.held("Canceling classes", () => cancelUpcomingClassesAction(userId, reason, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: notify });
     if (h.undone) {
       setBusy(false);
       return;
@@ -127,7 +127,7 @@ export function AdminCloseDay() {
     if (!preview) return;
     setBusy(true);
     const list = preview.classes.map((c) => ({ bookingId: c.id, date: moves[c.id]?.date ?? "", time: moves[c.id]?.time ?? "" }));
-    const h = await toast.held("Moving the classes", () => closeDayMovingClassesAction(date, reason, list, key, notify).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: notify });
+    const h = await toast.held("Moving the classes", () => closeDayMovingClassesAction(date, reason, list, key, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: notify });
     setBusy(false);
     if (h.undone) return;
     const result = h.value;
@@ -146,7 +146,7 @@ export function AdminCloseDay() {
 
   async function save() {
     setBusy(true);
-    const h = await toast.held("Closing the day", () => closeStudioDayAction(date, reason, notify).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })), { mail: notify });
+    const h = await toast.held("Closing the day", () => closeStudioDayAction(date, reason, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: notify });
     if (h.undone) {
       setBusy(false);
       return;

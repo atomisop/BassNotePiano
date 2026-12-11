@@ -28,7 +28,7 @@ export async function createAnnouncementAction(title: string, body: string, send
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "createAnnouncementAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "createAnnouncementAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -41,7 +41,7 @@ export async function setAnnouncementActiveAction(id: string, active: boolean) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "setAnnouncementActiveAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "setAnnouncementActiveAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -54,7 +54,7 @@ export async function deleteAnnouncementAction(id: string) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "deleteAnnouncementAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "deleteAnnouncementAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -67,6 +67,6 @@ export async function updateAnnouncementAction(id: string, title: string, body: 
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "updateAnnouncementAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "updateAnnouncementAction", "That didn't go through. Try again.") };
   }
 }

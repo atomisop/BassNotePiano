@@ -156,7 +156,7 @@ export function AdminPlanBuilderButton({ userId }: { userId: string }) {
     setBusy(true);
     const hold = await toast.held(
       "Applying the plan",
-      () => planBuilderApplyAction(input, key, notify).catch(() => ({ ok: false, error: "Something went wrong. Check the plan before trying again." as string | null, result: undefined })),
+      () => planBuilderApplyAction(input, key, notify).catch(() => ({ ok: false, error: "That didn't go through. Check the plan before you try again." as string | null, result: undefined })),
       { mail: notify },
     );
     setBusy(false);

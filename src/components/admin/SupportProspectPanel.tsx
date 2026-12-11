@@ -31,7 +31,7 @@ export function SupportProspectPanel({ threadId, prospect }: { threadId: string;
 
   function send() {
     startSending(async () => {
-      const result: SignUpLinkResult = await sendThreadSignUpAction(threadId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      const result: SignUpLinkResult = await sendThreadSignUpAction(threadId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
       if (!result.ok) {
         if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
         return void toast.warning(result.error);
@@ -44,7 +44,7 @@ export function SupportProspectPanel({ threadId, prospect }: { threadId: string;
 
   function add() {
     startAdding(async () => {
-      const result = await addThreadToPeopleAction(threadId).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
+      const result = await addThreadToPeopleAction(threadId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
       if (!result.ok) return void toast.warning(result.error);
       toast.success("Added to People");
       router.push(`/admin/contacts/${result.id}`);

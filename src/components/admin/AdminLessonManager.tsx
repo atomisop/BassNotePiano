@@ -242,7 +242,7 @@ export function AdminLessonManager({
       setShowForm(false);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong uploading that file.");
+      setError(err instanceof Error ? err.message : "That file didn't upload. Try again.");
     } finally {
       setUploading(false);
     }

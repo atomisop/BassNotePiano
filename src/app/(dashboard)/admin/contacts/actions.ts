@@ -31,7 +31,7 @@ async function run<T extends object>(work: (adminId: string) => Promise<T>): Pro
   } catch (err) {
     if (err instanceof ContactError) return { ok: false, error: err.message };
     reportError(err, "Contacts action");
-    return { ok: false, error: "Something went wrong." };
+    return { ok: false, error: "That didn't go through. Try again." };
   }
 }
 
@@ -90,7 +90,7 @@ async function sendStudioSignUp(adminId: string, email: string, phone: string | 
   } catch (err) {
     if (err instanceof RateLimitError) return { ok: false, error: err.message, ...fallback };
     reportError(err, "Studio sign-up link");
-    return { ok: false, error: "Something went wrong. Copy the link or text it instead.", ...fallback };
+    return { ok: false, error: "That didn't send. Copy the link or text it instead.", ...fallback };
   }
 }
 

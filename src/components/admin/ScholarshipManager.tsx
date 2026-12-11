@@ -116,7 +116,7 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
     start(async () => {
       const res = await fn();
-      if (!res.ok) toast.error(res.error ?? "Something went wrong.");
+      if (!res.ok) toast.error(res.error ?? "That didn't go through. Try again.");
       else {
         after?.();
         router.refresh();

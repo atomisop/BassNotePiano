@@ -224,9 +224,9 @@ export function ScholarshipCard() {
   async function switchToSix() {
     setSwitching("busy");
     setError(null);
-    const res = await changePaymentPlanTermAction("TERM_6").catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
+    const res = await changePaymentPlanTermAction("TERM_6").catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
     setSwitching(null);
-    if (!res.ok) return setError(res.error ?? "Something went wrong. Please try again.");
+    if (!res.ok) return setError(res.error ?? "That didn't go through. Try again.");
     setNext(null);
     setDone("Your plan is now the 6 Month plan, with your scholarship.");
     toast.success("Switched to 6 Months");

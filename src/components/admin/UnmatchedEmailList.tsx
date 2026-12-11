@@ -107,7 +107,7 @@ export function UnmatchedEmailList({
     }
     setBusy(null);
     if (!result.ok) {
-      const message = result.error ?? "Something went wrong.";
+      const message = result.error ?? "That didn't go through. Try again.";
       setError({ receiptId, message });
       toast.error(`Couldn't finish: ${done.title.toLowerCase()}`, { description: message });
       return;
@@ -343,7 +343,7 @@ function StudentFinder({
     setProblem(null);
     setPicked(null);
     setSure(false);
-    const result = await onPreview(row.id, userId).catch(() => ({ ok: false as const, error: "Something went wrong. Nothing was changed." }));
+    const result = await onPreview(row.id, userId).catch(() => ({ ok: false as const, error: "That didn't go through, so nothing changed. Try again." }));
     setBusy(false);
     if (!result.ok) return setProblem(result.error);
     setPicked(result.target);
@@ -363,7 +363,7 @@ function StudentFinder({
     setBusy(false);
     if (!result.ok) {
       setSure(false);
-      return setProblem(result.error ?? "Something went wrong.");
+      return setProblem(result.error ?? "That didn't go through. Try again.");
     }
     setKey(newIdempotencyKey());
     toast.success("Email attached, payment approved", { description: picked.studentName });

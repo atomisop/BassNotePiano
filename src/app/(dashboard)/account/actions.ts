@@ -445,7 +445,7 @@ export async function updateUsernameAction(newUsername: string) {
     revalidatePath("/", "layout");
     return { ok: true as const, username: updated.username };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "Something went wrong.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "That didn't go through. Try again.") };
   }
 }
 
@@ -465,7 +465,7 @@ async function verifyCurrentPassword(userId: string, currentPassword: string) {
   const childBlocked = await childAccountBlock(userId);
   if (childBlocked) return childBlocked;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, passwordHash: true } });
-  if (!user) return { ok: false as const, error: "Something went wrong. Try signing in again." };
+  if (!user) return { ok: false as const, error: "Signing in didn't go through. Try again." };
   if (!user.passwordHash) {
     // An account with no password (nothing in this app issues one today,
     // but the column is nullable) has no credential to check against,
@@ -627,7 +627,7 @@ async function twoStepCall<T extends object>(work: (userId: string) => Promise<T
     const message = err instanceof Error ? err.message : "";
     if (message.includes("ADMIN_TOTP_ENCRYPTION_KEY")) return { ok: false, error: "Two-step sign-in is not set up on the server yet (the encryption key is missing)." };
     console.error("Admin two-step action failed:", err);
-    return { ok: false, error: "Something went wrong. Try again." };
+    return { ok: false, error: "That didn't go through. Try again." };
   }
 }
 

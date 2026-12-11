@@ -103,7 +103,7 @@ export async function POST(req: Request) {
   } catch (err) {
     reportError(err, "POST /api/assistant/escalate failed");
     return NextResponse.json(
-      { error: "Something went wrong sending this to our team. Please try again, or message the studio directly." },
+      { error: "This didn't reach our team. Try again, or message the studio directly." },
       { status: 500 },
     );
   }

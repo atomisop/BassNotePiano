@@ -138,7 +138,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
 
     if (!res.ok) {
       const body = await res.json().catch(() => null);
-      setError(body?.error ?? "Something went wrong creating your account.");
+      setError(body?.error ?? "Your account wasn't created. Try again.");
       setCaptchaReset((n) => n + 1);
       setSubmitting(false);
       return;

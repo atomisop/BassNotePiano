@@ -38,7 +38,7 @@ export function QuickMessageButton({ userId, name }: { userId: string; name: str
     if (!title.trim() || !body.trim()) return setError("Add a title and a message.");
     setBusy(true);
     setError(null);
-    const hold = await toast.held("Sending the message", () => sendMessageAction([userId], title.trim(), body.trim(), sendEmail, false).catch(() => ({ ok: false as const, error: "Something went wrong." })), { mail: sendEmail });
+    const hold = await toast.held("Sending the message", () => sendMessageAction([userId], title.trim(), body.trim(), sendEmail, false).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: sendEmail });
     setBusy(false);
     if (hold.undone) return;
     const result = hold.value;
