@@ -21,7 +21,7 @@ describe("getTeachingDay", () => {
     // A fixed instant mid-afternoon Eastern, so "today" is unambiguous whatever time the test runs.
     const now = new Date("2031-03-12T19:00:00Z");
     const a = await makeUser(tag, "Ann Today");
-    const b = await makeUser(tag, "Ben Today", { discordId: "123", discordUsername: "ben#1" });
+    const b = await makeUser(tag, "Ben Today", { discordId: "123", discordUsername: "ben#1", classCredits: 6 });
     const c = await makeUser(tag, "Cy Tomorrow");
     ids.push(a.id, b.id, c.id);
     const slot = await prisma.classSchedule.create({ data: { dayOfWeek: 3, startTime: "17:00", durationMin: 45, creditCost: 2, label: `${tag} slot` } });
@@ -47,6 +47,8 @@ describe("getTeachingDay", () => {
     expect(ben.billOverdue).toBe(true);
     expect(ben.note?.body).toContain("left hand");
     expect(ben.firstClass).toBe(true);
+    // 3 credits, 1 of them held by today's class: the free number the booking rules use, and the booked one beside it.
+    expect(ben.credits).toBe("2 free · 1 booked");
     const ann = day.slots[0].students.find((s) => s.name === "Ann Today")!;
     expect(ann.planLabel).toBeNull();
     expect(ann.discord.connected).toBe(false);

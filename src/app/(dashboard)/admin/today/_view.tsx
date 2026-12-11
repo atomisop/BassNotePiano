@@ -129,7 +129,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                             s.planLabel ? `${s.planLabel} plan` : "No plan",
                             s.scale,
                             s.practicedDaysLast7 !== null ? `Practiced ${s.practicedDaysLast7}/7 days` : null,
-                            `${s.credits} left`,
+                            `Credits ${s.credits}`,
                             s.status === "COMPLETED" ? "Class done" : null,
                           ] as (ReactNode | null)[]
                           ).map((fact, i) => (fact ? <span key={i} className="whitespace-nowrap">{fact}</span> : null))}
