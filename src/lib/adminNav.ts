@@ -74,8 +74,31 @@ function matches(href: string, pathname: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Older addresses that still open a page of their own (a contact's detail page, Announcements) or redirect to one: each belongs to the
+ * page that holds it now, so the menu lights the right section on them (T22: a contact's page lit Overview).
+ */
+const ADDRESS_HOME: [prefix: string, href: string][] = [
+  ["/admin/contacts", "/admin/users"],
+  ["/admin/students", "/admin/users"],
+  ["/admin/employees", "/admin/users"],
+  ["/admin/today", "/admin/schedule"],
+  ["/admin/roadmaps", "/admin/lessons"],
+  ["/admin/discord", "/admin/lessons"],
+  ["/admin/messages", "/admin/support"],
+  ["/admin/sent", "/admin/support"],
+  ["/admin/announcements", "/admin/support"],
+  ["/admin/activity", "/admin/security"],
+  ["/admin/data", "/admin/security"],
+  ["/admin/scholarships", "/admin/payment-plans"],
+  ["/admin/pricing", "/admin/payment-plans"],
+  ["/admin/money-check", "/admin/payments"],
+];
+
 /** The hub and page an address belongs to (a student's own page counts as Accounts), or null for an address that is in no hub. */
 export function locateAdminPage(pathname: string): { hub: AdminHub; page: AdminPage } | null {
+  const home = ADDRESS_HOME.find(([prefix]) => matches(prefix, pathname));
+  if (home) pathname = home[1];
   let best: { hub: AdminHub; page: AdminPage } | null = null;
   for (const hub of ADMIN_HUBS) {
     for (const page of hub.pages) {
