@@ -124,7 +124,8 @@ export function BarTitle() {
   return (
     <div ref={rowRef} data-bar-title-row="" className={`pointer-events-none basis-full px-2 md:hidden ${title ? "pb-3 pt-3" : "hidden"}`}>
       {eyebrow && <p data-bar-above="" className="truncate text-small font-medium text-slate-400">{eyebrow}</p>}
-      <h1 className="truncate font-hero text-headline font-bold text-slate-50">{title}</h1>
+      {/* Only when there is a title: an empty, hidden h1 here made every signed-in page carry two h1 headings (P3). */}
+      {title && <h1 className="truncate font-hero text-headline font-bold text-slate-50">{title}</h1>}
     </div>
   );
 }

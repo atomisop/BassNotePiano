@@ -579,6 +579,9 @@
  * so min-height applies to them.
  */
 @utility tap {
+  /* At least 24px with a mouse too (WCAG 2.5.8, audit P4: footer links and table controls measured 16 to 20px); larger on touch. */
+  min-height: 24px;
+  min-width: 24px;
   @media (pointer: coarse) {
     min-height: 36px;
     min-width: 36px;

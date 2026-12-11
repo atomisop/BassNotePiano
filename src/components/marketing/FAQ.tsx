@@ -63,10 +63,10 @@ export function FAQ({ policy = DEFAULT_PUBLIC_POLICY }: { policy?: PublicPolicy 
             </Accordion>
 
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1 text-small">
-              <Link href="/pricing" className="tap inline-flex items-center text-cream/70 transition hover:text-cream">
+              <Link href="/pricing" className="tap inline-flex min-h-6 items-center text-cream/70 transition hover:text-cream">
                 Full pricing
               </Link>
-              <Link href="/terms" className="tap inline-flex items-center text-cream/70 transition hover:text-cream">
+              <Link href="/terms" className="tap inline-flex min-h-6 items-center text-cream/70 transition hover:text-cream">
                 Terms &amp; refund policy
               </Link>
             </div>
