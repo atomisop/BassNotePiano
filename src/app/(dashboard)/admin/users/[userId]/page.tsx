@@ -10,7 +10,10 @@ import { adminClearPhoneAction, adminForceSignOutAction, banUserAction, forgetPa
 import { BackLink, PageBack } from "@/components/ui/BackLink";
 import { prisma } from "@/lib/prisma";
 import { accountAuditWhere } from "@/lib/accountAudit";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { StudentQuickActions } from "@/components/admin/StudentQuickActions";
+import { Skeleton, SkeletonAvatar, SkeletonCard, SkeletonPill, SkeletonScreen } from "@/components/ui/Skeleton";
+import { latestActivity } from "@/lib/lastActivity";
 import { ActionMenu, ActionMenuGroup, ActionMenuLabel } from "@/components/ui/ActionMenu";
 import { CalendarClock, ChevronRight, Coins, Wrench } from "@/components/ui/appIcons";
 import { Fact, Facts, Meta } from "@/components/ui/CardKit";
@@ -66,48 +69,43 @@ function FactWithExtra({ label, value, tone, extra, className }: { label: string
 
 export default async function AdminCustomerPage(props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
-  // Everything below is read at once (it used to wait for the profile, then the rest, then the session: three round trips in a row,
-  // which a Cmd-K job such as Add credits waited through before its dialog could open).
-  // The at-a-glance strip and the change log: the first questions after "who is this?" are plan, credits, next class,
-  // Discord, last seen, and what an admin already changed on the account.
-  const [profile, viewer, plan, discord, changes, lastCanceled, discountRow, scholarship, openBill, paidGroups, personPayments] = await Promise.all([
-    getCustomerProfile(params.userId),
+  // T12: the top of the page (name, the facts strip and the quick actions with the Plan menu) waits only for these small reads, all
+  // at once; the sections below (classes, money, learning, support, change log) stream in under it from ProfileSections.
+  const [account, viewer, plan, lastCanceled, discountRow, scholarship, openBill, paidGroups, scheduled, overdue] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: params.userId },
+      select: { name: true, email: true, classCredits: true, discordId: true, discordUsername: true, lastActivityDate: true, knownDevices: { select: { lastSeenAt: true }, orderBy: { lastSeenAt: "desc" }, take: 1 } },
+    }),
     getServerAuthSession(),
     prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, familyGroupId: true, pausedAt: true, pauseUntil: true, reservedScheduleId: true, installmentAmountCents: true, installmentsPaid: true, termMonths: true, startsAt: true } }),
-    prisma.user.findUnique({ where: { id: params.userId }, select: { discordId: true, discordUsername: true, trialEndsAt: true } }),
-    // Their plans', payments' and classes' changes too: those are logged against the plan, payment or class, not the person.
-    accountAuditWhere(params.userId).then((where) => prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, take: 8 })),
     prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "CANCELED" }, orderBy: { canceledAt: "desc" }, select: { id: true, cadence: true, term: true } }),
     prisma.accountDiscount.findUnique({ where: { userId: params.userId }, select: { percent: true, note: true } }),
     prisma.scholarshipCode.aggregate({ where: { claimedById: params.userId, claimedAt: { not: null }, revokedAt: null }, _max: { percent: true } }),
     // The money jobs in the Plan menu and the Money section act here, so the person's page never sends anyone to Billing.
     prisma.zellePayment.findFirst({ where: { paymentPlan: { userId: params.userId, status: "ACTIVE" }, status: { in: ["AWAITING_TRANSFER", "PENDING_REVIEW"] } }, orderBy: { createdAt: "desc" }, select: { id: true, amountCents: true } }),
     prisma.familyPlanGroup.findMany({ where: { payerId: params.userId, plans: { some: { status: "ACTIVE" } } }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true } }),
-    getPersonPayments(params.userId),
+    // Booked classes only: the next one, how many are coming, and the credits they hold.
+    prisma.classBooking.findMany({ where: { studentId: params.userId, status: "SCHEDULED" }, select: { scheduledAt: true, creditsSpent: true } }),
+    getOverdueBill(params.userId),
   ]);
-  if (!profile) notFound();
+  if (!account) notFound();
   const scholarshipPercent = scholarship._max.percent ?? 0;
-  // Which drip rule a hand Unlock would skip, per locked scale, said under its button (T17).
-  const nextApproval = await getNextApproval(params.userId);
-  const unlockWarnings: Record<string, string> = {};
-  for (const scale of profile.roadmap) {
-    if (scale.status !== "LOCKED") continue;
-    const line = unlockWarning(scale.scaleGroup.slug, nextApproval, Date.now());
-    if (line) unlockWarnings[scale.scaleGroup.slug] = line;
-  }
-  const nextBooking = profile.bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt.getTime() > Date.now()).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime())[0];
+  const now = Date.now();
+  const upcoming = scheduled.filter((b) => b.scheduledAt.getTime() > now).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+  const nextBooking = upcoming[0];
   const isOwner = isOwnerEmail(viewer?.user?.email);
   const planPaused = plan ? isPausedNow(plan, new Date()) : false;
   // One "Plan" menu replaces a row of seven buttons: the everyday jobs first, the owner's rare tools under "Advanced", and ending
   // the plan or canceling every class last, in red.
   // The buttons stay mounted inside the menu (it only hides), and each one's dialog opens in a portal, so tapping one never loses it.
-  const upcomingCount = profile.bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt.getTime() > Date.now()).length;
+  const upcomingCount = upcoming.length;
   // Every group or parent plan this person pays for, their own plan's group aside (a parent who pays but is not learning has no plan).
   const groupsTheyPay = paidGroups.filter((g) => g.id !== plan?.familyGroupId);
   const hasAdvanced = isOwner && (!!plan || !!lastCanceled || groupsTheyPay.length > 0);
-  const firstName = (profile.user.name ?? "student").split(" ")[0];
-  const planLate = !!plan && (plan.nextDueDate.getTime() < Date.now() || !!openBill);
-  const upcomingByUser = isOwner ? await countUpcomingClasses([params.userId, ...personPayments.map((p) => p.user.id)]) : {};
+  const firstName = (account.name ?? "student").split(" ")[0];
+  const planLate = !!plan && (plan.nextDueDate.getTime() < now || !!openBill);
+  const lastActivityAt = latestActivity(account.knownDevices[0]?.lastSeenAt, account.lastActivityDate);
+
   const planMenu =
     plan || isOwner || nextBooking ? (
       <ActionMenu key="plan-menu" label="Plan" openEvent="bnp-open-plan-menu" sheetOnPhone icon={<Wrench aria-hidden className="mr-1.5 h-4 w-4" />}>
@@ -161,8 +159,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
     ) : null;
   // Value first, label under it (DESIGN.md, Hierarchy rule 3); a problem carries colour (a late bill red, no Discord yellow), an empty one is muted.
   // `extra` is a quiet line under a fact that belongs to it: the plan's scholarship, discount and later start, Discord's Remind.
-  const overdue = await getOverdueBill(params.userId);
-  const billLate = !!plan && plan.nextDueDate.getTime() < Date.now();
+  const billLate = !!plan && plan.nextDueDate.getTime() < now;
   const discountPercent = discountRow?.percent ?? 0;
   const startsLater = !!plan?.startsAt && plan.startsAt.getTime() > Date.now();
   const planExtras = plan
@@ -176,8 +173,8 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
   // An empty fact is a quiet line, never a big "None" (student page audit, T-pp1).
   const quiet = (text: string) => <span className="text-small font-normal">{text}</span>;
   // Free is what the booking rules use; credits that booked classes already hold are shown beside it, as on the top bar (T3).
-  const heldStored = profile.bookings.filter((b) => b.status === "SCHEDULED").reduce((sum, b) => sum + b.creditsSpent, 0);
-  const credits = splitCredits(profile.user.classCredits, heldStored);
+  const heldStored = scheduled.reduce((sum, b) => sum + b.creditsSpent, 0);
+  const credits = splitCredits(account.classCredits, heldStored);
   // Only what no section card below already shows: Streak lives in Daily practice, the full credit form in Class credits.
   const facts: { label: string; value: ReactNode; tone: FactTone; wide?: boolean; extra?: ReactNode }[] = [
     {
@@ -203,18 +200,18 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
         },
     {
       label: "Credits",
-      value: credits.free === 0 && credits.booked === 0 ? quiet("None") : creditSplitLabel(profile.user.classCredits, heldStored),
+      value: credits.free === 0 && credits.booked === 0 ? quiet("None") : creditSplitLabel(account.classCredits, heldStored),
       tone: credits.free > 0 ? "default" : "muted",
     },
     { label: "Next class", value: nextBooking ? when(nextBooking.scheduledAt) : quiet("Nothing booked"), tone: nextBooking ? "default" : "muted" },
     {
       label: "Discord",
-      value: discord?.discordId ? (discord.discordUsername ?? "Linked") : "Not linked",
-      tone: discord?.discordId ? "default" : "warning",
+      value: account.discordId ? (account.discordUsername ?? "Linked") : "Not linked",
+      tone: account.discordId ? "default" : "warning",
       // The fixed "connect Discord to join your class" reminder, right where the gap shows (it needs a running plan).
-      extra: !discord?.discordId && plan ? <RemindButton kind="discord" userId={params.userId} name={firstName} /> : undefined,
+      extra: !account.discordId && plan ? <RemindButton kind="discord" userId={params.userId} name={firstName} /> : undefined,
     },
-    { label: "Last active", value: profile.user.lastActivityAt ? when(profile.user.lastActivityAt) : quiet("Not seen yet"), tone: profile.user.lastActivityAt ? "default" : "muted" },
+    { label: "Last active", value: lastActivityAt ? when(lastActivityAt) : quiet("Not seen yet"), tone: lastActivityAt ? "default" : "muted" },
   ];
 
   return (
@@ -223,7 +220,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
       <div>
         <PageBack href="/admin/users" />
         {/* The name is an ordinary heading in the page: the phone's top card holds the admin menu, so a title there is jammed under the logo. */}
-        <h1 className="mt-3 px-1 text-headline font-semibold text-balance text-slate-50">{profile.user.name ?? profile.user.email}</h1>
+        <h1 className="mt-3 px-1 text-headline font-semibold text-balance text-slate-50">{account.name ?? account.email}</h1>
       </div>
 
       <Facts className="mt-4 rounded-card bg-neu-base p-4 shadow-raised-low md:p-5">
@@ -236,17 +233,46 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
         )}
       </Facts>
 
-      <div className="mt-6">
+      <div className="mt-6 space-y-5">
+        <StudentQuickActions userId={params.userId} name={account.name ?? account.email} firstName={firstName} planMenu={planMenu} />
+        <Suspense fallback={<ProfileSectionsSkeleton />}>
+          <ProfileSections userId={params.userId} isOwner={isOwner} />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+/** The sections under the top: the slower reads (the whole profile, payments, the change log), streamed in after it (T12). */
+async function ProfileSections({ userId, isOwner }: { userId: string; isOwner: boolean }) {
+  const [profile, changes, personPayments, nextApproval, trial] = await Promise.all([
+    getCustomerProfile(userId),
+    // Their plans', payments' and classes' changes too: those are logged against the plan, payment or class, not the person.
+    accountAuditWhere(userId).then((where) => prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, take: 8 })),
+    getPersonPayments(userId),
+    getNextApproval(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { trialEndsAt: true } }),
+  ]);
+  if (!profile) notFound();
+  // Which drip rule a hand Unlock would skip, per locked scale, said under its button (T17).
+  const unlockWarnings: Record<string, string> = {};
+  for (const scale of profile.roadmap) {
+    if (scale.status !== "LOCKED") continue;
+    const line = unlockWarning(scale.scaleGroup.slug, nextApproval, Date.now());
+    if (line) unlockWarnings[scale.scaleGroup.slug] = line;
+  }
+  const upcomingByUser = isOwner ? await countUpcomingClasses([userId, ...personPayments.map((p) => p.user.id)]) : {};
+  return (
+      <div>
         <CustomerProfile
           profile={profile}
-          planMenu={planMenu}
-          creditTools={isOwner ? <AdminCreditExpiryButton key="credit-tools" userId={params.userId} /> : null}
+          creditTools={isOwner ? <AdminCreditExpiryButton key="credit-tools" userId={userId} /> : null}
           canEditPayments={isOwner}
           paymentsPanel={
             <PaymentQueue
               key="payments"
               personView
-              personId={params.userId}
+              personId={userId}
               payments={personPayments}
               onApprove={approvePaymentAction}
               onReject={rejectPaymentAction}
@@ -262,13 +288,13 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
           }
           accountTools={
             isOwner ? (
-              [<AdminAccountTools key="account-tools" userId={params.userId} name={profile.user.name ?? ""} email={profile.user.email} phone={profile.user.phone ?? ""} trialEndsAt={discord?.trialEndsAt && discord.trialEndsAt > new Date() ? discord.trialEndsAt.toISOString() : null} />, <AdminParentLinksButton key="parent-links" userId={params.userId} />]
+              [<AdminAccountTools key="account-tools" userId={userId} name={profile.user.name ?? ""} email={profile.user.email} phone={profile.user.phone ?? ""} trialEndsAt={trial?.trialEndsAt && trial.trialEndsAt > new Date() ? trial.trialEndsAt.toISOString() : null} />, <AdminParentLinksButton key="parent-links" userId={userId} />]
             ) : null
           }
           scheduler={
             <StudentScheduler
               key="scheduler"
-              studentId={params.userId}
+              studentId={userId}
               studentName={profile.user.name ?? profile.user.email}
               bookings={profile.bookings.map((b) => ({ id: b.id, label: b.schedule.label, scheduledAt: b.scheduledAt.toISOString(), creditsSpent: b.creditsSpent, status: b.status, attendance: b.attendance, inPerson: b.inPerson }))}
               loadOpenSlots={getOpenSlotsAction}
@@ -286,7 +312,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
               <section key="change-log" className="glass-surface p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-caption font-medium uppercase tracking-caps text-slate-500">Changes made on this account</h2>
-                  <Link href={`/admin/security?section=activity&user=${params.userId}&days=all`} className="tap inline-flex shrink-0 items-center gap-1 rounded-sm text-small font-medium text-slate-400 hover:text-slate-200">
+                  <Link href={`/admin/security?section=activity&user=${userId}&days=all`} className="tap inline-flex shrink-0 items-center gap-1 rounded-sm text-small font-medium text-slate-400 hover:text-slate-200">
                     See all
                     <ChevronRight aria-hidden className="h-3.5 w-3.5" />
                   </Link>
@@ -316,7 +342,29 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
           onLiftPaymentLock={liftPaymentLockAction}
         />
       </div>
+  );
+}
 
-    </div>
+/** Stands in for the sections while they load: the index row and a few rows, as in loading.tsx. */
+function ProfileSectionsSkeleton() {
+  return (
+    <SkeletonScreen label="Loading the rest of this account">
+      <div className="flex w-fit max-w-full gap-1 rounded-full bg-neu-base p-1 shadow-pressed-low">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <SkeletonPill key={i} className="h-8 w-16 sm:w-20" />
+        ))}
+      </div>
+      <div className="mt-5 space-y-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <SkeletonCard key={i} className="flex items-center gap-3 p-3">
+            <SkeletonAvatar size={32} />
+            <div className="min-w-0 flex-1">
+              <Skeleton delay={i * 0.08} className="h-4 w-40 rounded-full" />
+              <Skeleton delay={i * 0.08} className="mt-1.5 h-3 w-24 rounded-full" />
+            </div>
+          </SkeletonCard>
+        ))}
+      </div>
+    </SkeletonScreen>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
-import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { CREDITS_PER_CLASS, creditsLabelFromStored, creditsToStored, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
 import { splitCredits } from "@/lib/creditSplit";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CalendarPlus, ChevronDown, ChevronRight, Coins, CreditCard, Hammer } from "@/components/ui/appIcons";
-import { OPEN_QUICK_MESSAGE_EVENT, QuickMessageButton } from "@/components/admin/QuickMessageButton";
+import { ChevronDown, ChevronRight, Hammer } from "@/components/ui/appIcons";
+import { OPEN_QUICK_MESSAGE_EVENT } from "@/components/admin/QuickMessageButton";
+import { PROFILE_JOB_EVENT, takePendingProfileJob, type ProfileQuickJob } from "@/lib/profileJobs";
 import { notifyDiscordAction } from "@/app/(dashboard)/admin/discord/actions";
 import { parseSlotParam } from "@/lib/commandRecents";
 import type { Role } from "@prisma/client";
@@ -31,8 +32,6 @@ export interface CustomerProfileProps {
   profile: CustomerProfileData;
   /** Shown at the bottom of the Support tab (the changes admins made on this account). */
   changeLog?: React.ReactNode;
-  /** The "Plan" menu (pause, weekly time, bill date, plan settings...), built by the page and drawn in the top row. */
-  planMenu?: React.ReactNode;
   /** The Scheduler tab: this student's classes, booking and weekly time (built by the page). */
   scheduler?: React.ReactNode;
   /** Owner tools in the Account card (edit details, reset code, trial), built by the page. */
@@ -228,7 +227,6 @@ function Empty({ children }: { children: React.ReactNode }) {
 export function CustomerProfile({
   profile,
   changeLog,
-  planMenu,
   scheduler,
   accountTools,
   creditTools,
@@ -402,6 +400,31 @@ export function CustomerProfile({
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doJob, doSlot]);
+  // The quick actions above (StudentQuickActions) ask for their job by event; one asked for before this loaded is waiting.
+  useEffect(() => {
+    const run = (job: ProfileQuickJob) => {
+      takePendingProfileJob();
+      if (job === "credits") {
+        chooseTab("classes");
+        window.setTimeout(() => {
+          const input = document.getElementById("cp-amount");
+          input?.scrollIntoView({ behavior: "smooth", block: "center" });
+          input?.focus({ preventScroll: true });
+        }, 60);
+      } else if (job === "book") {
+        chooseTab("scheduler");
+        window.dispatchEvent(new Event("bnp-open-book-class"));
+      } else if (job === "money") {
+        chooseTab("money");
+      }
+    };
+    const pending = takePendingProfileJob();
+    if (pending) run(pending);
+    const onJob = (e: Event) => run((e as CustomEvent<ProfileQuickJob>).detail);
+    window.addEventListener(PROFILE_JOB_EVENT, onJob);
+    return () => window.removeEventListener(PROFILE_JOB_EVENT, onJob);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Scroll-spy: the index highlights the section nearest the top of the screen.
   useEffect(() => {
     const els = PROFILE_TABS.map((t) => document.getElementById(`sec-${t.id}`)).filter((e): e is HTMLElement => !!e);
@@ -552,46 +575,8 @@ export function CustomerProfile({
     <div className="space-y-5">
       {error && <Callout tone="danger">{error}</Callout>}
 
-      {/* The jobs done most from this page, one tap away whichever tab is open: no hunting through tabs. */}
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label="Quick actions"
-      >
-        <QuickMessageButton userId={user.id} name={user.name ?? user.email} />
-        <button
-          type="button"
-          onClick={() => {
-            chooseTab("classes");
-            window.setTimeout(() => {
-              const input = document.getElementById("cp-amount");
-              input?.scrollIntoView({ behavior: "smooth", block: "center" });
-              input?.focus({ preventScroll: true });
-            }, 60);
-          }}
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
-        >
-          <Coins aria-hidden className="h-4 w-4" />
-          Add credits
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            chooseTab("scheduler");
-            window.dispatchEvent(new Event("bnp-open-book-class"));
-          }}
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
-        >
-          <CalendarPlus aria-hidden className="h-4 w-4" />
-          Book a class
-        </button>
-        {planMenu}
-        <button type="button" onClick={() => chooseTab("money")} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          <CreditCard aria-hidden className="h-4 w-4" />
-          Money
-        </button>
-        <NotifyToggle on={notify} onChange={setNotify} label={`Notify ${(user.name ?? "student").split(" ")[0]} when I change something`} className="px-1 pt-1 max-sm:basis-full sm:ml-auto sm:p-0" />
-      </div>
+      {/* The quick actions (Message, Add credits, Book a class, Plan, Money, Notify) are drawn by the page above this, before the
+          sections stream in (StudentQuickActions, T12); their jobs arrive here through requestProfileJob. */}
 
       {/* The index: jumps to a section and opens it. It stays under the top while the page scrolls. */}
       {/* Pinned at every width, on the page's own colour so the cards never show through; on a phone the row scrolls sideways and
