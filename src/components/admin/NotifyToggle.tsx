@@ -8,7 +8,8 @@ const EVENT = "bnp-notify-student";
 
 /**
  * The "Notify student" choice for one place where the studio changes something (credits, a class, a plan, a payment...). Off by default:
- * a change is not announced only because it was made. Each place remembers its last choice on this device. The value goes to the action,
+ * a change is not announced only because it was made. Places that cancel or move several students' classes at once (Close a day,
+ * Cancel all upcoming, Move everyone with it) and payment results pass `defaultOn`. Each place remembers its last choice on this device. The value goes to the action,
  * which runs quietly when it is false (src/lib/notifyScope.ts).
  */
 export function useNotifyStudent(place: string, defaultOn = false): [boolean, (on: boolean) => void] {

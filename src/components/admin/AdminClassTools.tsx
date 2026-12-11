@@ -24,7 +24,8 @@ export function AdminCancelAllButton({ userId, firstName, upcoming }: { userId: 
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notify, setNotify] = useNotifyStudent("student-changes");
+  // Its own place, on by default: canceling many classes at once should reach the student unless the owner says otherwise.
+  const [notify, setNotify] = useNotifyStudent("cancel-all", true);
   if (upcoming === 0) return null;
 
   async function save() {
@@ -88,7 +89,8 @@ export function AdminCloseDay() {
   const [preview, setPreview] = useState<ClosedDayPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notify, setNotify] = useNotifyStudent("attendance");
+  // Its own place, on by default: closing a day cancels or moves several students' classes, so they are told unless switched off.
+  const [notify, setNotify] = useNotifyStudent("close-day", true);
   // "Move them instead": where each class goes (an Eastern date and start time), and the one day they all go to by default.
   const [moving, setMoving] = useState(false);
   const [allTo, setAllTo] = useState("");

@@ -83,7 +83,8 @@ function PeopleLinks({ people }: { people: { key: string; name: string; href: st
  */
 function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }: { scheduleId: string; input: ScheduleInput; preview: WindowMovePreview; onMoveEveryone: AdminScheduleManagerProps["onMoveEveryone"]; onClose: () => void }) {
   const router = useRouter();
-  const [notify, setNotify] = useNotifyStudent("student-changes");
+  // Its own place, on by default: this moves several students' classes at once, so they are told unless switched off.
+  const [notify, setNotify] = useNotifyStudent("move-everyone", true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey());
