@@ -12,6 +12,7 @@ import {
   createFamilyBundlePayment,
   createExtraClassPayment,
   createFifthClassPayment,
+  cancelOwnUnpaidBill,
   getOwnPaymentStatus,
   ExtraCreditsError,
   FamilyBundleError,
@@ -161,3 +162,17 @@ export async function getPaymentStatusAction(paymentId: string): Promise<string 
   return getOwnPaymentStatus(session.user.id, paymentId);
 }
 
+
+/** U4: the student closes an extra-class bill they opened and have not paid or sent in. */
+export async function cancelOwnUnpaidBillAction(paymentId: string): Promise<{ ok: boolean; error: string | null }> {
+  const session = await getServerAuthSession();
+  if (!session?.user) redirect("/login?callbackUrl=/billing/history");
+  try {
+    await cancelOwnUnpaidBill(session.user.id, String(paymentId));
+    revalidatePath("/lessons");
+    revalidatePath("/billing/history");
+    return { ok: true, error: null };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "That bill could not be closed. Please try again." };
+  }
+}

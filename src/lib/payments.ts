@@ -1524,6 +1524,20 @@ export async function undoRefundZellePayment(
   return { warnings };
 }
 
+/**
+ * The student closes their own bill for something they chose to buy (an extra class, a fifth class) while nothing was sent for it (U4):
+ * still awaiting transfer and never submitted. A plan's bill is not theirs to drop this way (cancel or pause the plan instead).
+ */
+export async function cancelOwnUnpaidBill(userId: string, paymentId: string): Promise<void> {
+  const payment = await prisma.zellePayment.findUnique({ where: { id: paymentId }, select: { userId: true, status: true, purpose: true, submittedAt: true, amountCents: true } });
+  if (!payment || payment.userId !== userId) throw new Error("That bill was not found.");
+  if (payment.purpose !== "CLASS_CREDITS") throw new Error("This bill belongs to your plan. Change or cancel the plan instead.");
+  if (payment.status !== "AWAITING_TRANSFER" || payment.submittedAt) throw new Error("This bill was already sent in. If you need it undone, message us.");
+  const closed = await prisma.zellePayment.updateMany({ where: { id: paymentId, userId, purpose: "CLASS_CREDITS", status: "AWAITING_TRANSFER", submittedAt: null }, data: { status: "EXPIRED" } });
+  if (closed.count !== 1) throw new Error("This bill just changed. Refresh and try again.");
+  await logAudit({ actorId: userId, action: "payment.student-cancel-bill", targetType: "ZellePayment", targetId: paymentId, detail: `${formatUsdCents(payment.amountCents)} bill closed by the student before paying` }).catch(() => undefined);
+}
+
 /** Closes a bill nobody paid (or one that was rejected) without deleting its record: it shows as expired. A group's combined bill closes with every bill it holds. */
 export async function cancelOpenBill(paymentId: string, admin: { id: string; email: string | null }): Promise<void> {
   const payment = await prisma.zellePayment.findUniqueOrThrow({ where: { id: paymentId }, include: { user: { select: { email: true } } } });

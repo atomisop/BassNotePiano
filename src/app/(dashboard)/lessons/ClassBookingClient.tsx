@@ -14,7 +14,7 @@ import { CheckIcon } from "@/components/ui/icons";
 import { CREDITS_PER_CLASS, EXTRA_CLASS_PRICE_CENTS, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
 import { errorNeedsTeam } from "@/lib/bookingRules";
 import { ZelleUnlockGate } from "@/components/billing/ZelleUnlockGate";
-import { createExtraClassPaymentAction, createFifthClassPaymentAction, submitClassCreditsPaymentAction } from "../billing/lessons/actions";
+import { cancelOwnUnpaidBillAction, createExtraClassPaymentAction, createFifthClassPaymentAction, submitClassCreditsPaymentAction } from "../billing/lessons/actions";
 import { toast } from "@/components/ui/Toaster";
 import { ZellePaymentStatus } from "@prisma/client";
 import { MorphingSquare } from "@/components/ui/morphing-square";
@@ -102,6 +102,9 @@ export function ClassBookingClient({
   useViewerClockReady(); // redraws once when the viewer's own clock and language take over (see viewerClock.ts)
   const [credits, setCredits] = useState(initialCredits);
   const [extraPayment, setExtraPayment] = useState<{ id: string; status: ZellePaymentStatus; amountCents: number; when: string } | null>(null);
+  /** U4: the extra class whose price the student is being asked to confirm before a real bill is opened. */
+  const [confirmExtraKey, setConfirmExtraKey] = useState<string | null>(null);
+  const [cancelingExtra, setCancelingExtra] = useState(false);
   const [payBusyKey, setPayBusyKey] = useState<string | null>(null);
   const [bookings, setBookings] = useState(initialBookings);
   const [rows, setRows] = useState(occurrences);
@@ -759,9 +762,38 @@ export function ClassBookingClient({
                   paymentId={extraPayment.id}
                   onSubmitPayment={submitClassCreditsPaymentAction.bind(null, extraPayment.id)}
                 />
-                <button type="button" onClick={() => setExtraPayment(null)} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-3" })}>
-                  Back to times
-                </button>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => setExtraPayment(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                    Back to times
+                  </button>
+                  {extraPayment.status === "AWAITING_TRANSFER" && (
+                    <button
+                      type="button"
+                      disabled={cancelingExtra}
+                      onClick={async () => {
+                        setCancelingExtra(true);
+                        try {
+                          const result = await cancelOwnUnpaidBillAction(extraPayment.id);
+                          if (!result.ok) {
+                            toast.error("Couldn't cancel the bill", { description: result.error ?? undefined });
+                            return;
+                          }
+                          setExtraPayment(null);
+                          announceChange("payments");
+                          toast.success("Bill canceled. Nothing to pay.");
+                        } catch {
+                          toast.error("Couldn't cancel the bill", { description: NETWORK_ERROR });
+                        } finally {
+                          setCancelingExtra(false);
+                        }
+                      }}
+                      className={buttonVariants({ variant: "ghost", size: "sm" })}
+                    >
+                      {cancelingExtra && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
+                      Cancel this bill
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -901,12 +933,39 @@ export function ClassBookingClient({
 
                     // A subscriber's week already has its class: more time is paid, not credits.
                     if (weeklyLimited && heldWeeks.has(weekStart)) {
+                      const price = `$${(extraClassCents / 100).toFixed(0)}`;
+                      // One tap only asks; the bill opens on the second, so a stray tap never leaves a real bill behind (U4).
+                      if (confirmExtraKey === key) {
+                        return (
+                          <div key={key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-neu-base px-4 py-3 shadow-raised-low">
+                            <span className="min-w-0 text-body text-slate-50">
+                              Book {formatOccurrenceDay(row.scheduledAt)}, {formatOccurrenceTime(row.scheduledAt)} for {price}?
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2">
+                              <button type="button" onClick={() => setConfirmExtraKey(null)} disabled={payBusyKey !== null} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                                Not now
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmExtraKey(null);
+                                  void startExtraPayment(row);
+                                }}
+                                disabled={payBusyKey !== null}
+                                className={actionClass}
+                              >
+                                Open the {price} bill
+                              </button>
+                            </span>
+                          </div>
+                        );
+                      }
                       return (
                         <div key={key} className="flex items-center justify-between gap-3 rounded-xl bg-neu-base px-4 py-3 shadow-raised-low">
                           {time}
-                          <button type="button" onClick={() => startExtraPayment(row)} disabled={payBusyKey !== null} className={actionClass}>
+                          <button type="button" onClick={() => setConfirmExtraKey(key)} disabled={payBusyKey !== null} className={actionClass}>
                             {payBusyKey === key && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
-                            Buy extra · ${(extraClassCents / 100).toFixed(0)}
+                            Buy extra · {price}
                           </button>
                         </div>
                       );
