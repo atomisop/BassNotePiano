@@ -908,7 +908,7 @@ export async function cancelPaymentPlanBySelf(
         userId: admin.id,
         type: "PLAN_CANCELLATION_FEEDBACK",
         title: "A student canceled their plan",
-        body: `${describePaymentPlan(plan.cadence, plan.term)} was self-canceled. See Payment Plans → Feedback for their reason.`,
+        body: `${describePaymentPlan(plan.cadence, plan.term)} was self-canceled. Their reason is under Billing > Plans > Canceled.`,
         emailCategory: "social",
       }),
     ),

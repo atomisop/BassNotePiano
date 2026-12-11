@@ -549,9 +549,20 @@ export function PaymentQueue({
           )}
 
           {step === "reject" ? (
-            <div className="mt-4 space-y-2 border-t border-slate-50/8 pt-3">
+            <div
+              className="mt-4 space-y-2 border-t border-slate-50/8 pt-3"
+              // Escape closes the reject box, as it closes every other open step (T30).
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && !busy) {
+                  e.stopPropagation();
+                  setRejectingId(null);
+                  setReason("");
+                }
+              }}
+            >
               <textarea
                 autoFocus
+                aria-label="Reason for rejecting, shown to the student"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Why couldn't this be verified?"
