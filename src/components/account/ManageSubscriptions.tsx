@@ -270,7 +270,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
             </>
             )}
 
-            {activePlan.pausedIndefinitely && <p className="mt-3 text-small text-amber-300">Paused until the studio resumes it.</p>}
+            {activePlan.pausedIndefinitely && <p className="mt-3 text-small text-yellow-300">Paused until the studio resumes it.</p>}
 
             {canSwitch && (
               <button type="button" onClick={() => setView("switch")} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-4" })}>

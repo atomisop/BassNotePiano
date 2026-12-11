@@ -101,7 +101,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                 {/* No overflow-hidden here: each row's More menu has to draw outside the panel. */}
                 <ul className="mt-2 divide-y divide-slate-50/8 rounded-card bg-neu-base shadow-raised-low">
                   {slot.students.map((s) => {
-                    // Problems are coloured words (red for money, amber for "check this"), never chips that look like every other fact.
+                    // Problems are coloured words (red for money, yellow for "check this"), never chips that look like every other fact.
                     // The Discord one carries its fix right beside it.
                     const problems = ([
                       s.billOverdue ? { text: "Bill overdue", tone: "text-red-400", fix: null } : null,

@@ -678,6 +678,7 @@ export function ClassBookingClient({
               )}
               <p
                 className="flex items-center gap-2 rounded-full bg-neu-base px-3.5 py-2 text-small font-semibold tabular-nums text-slate-50 shadow-pressed-low"
+                role="status"
                 aria-label={`${formatCredits(storedToCredits(credits))} credits to spend`}
               >
                 <Ticket aria-hidden className="h-4 w-4 text-signal-fg" strokeWidth={1.75} />
@@ -927,7 +928,7 @@ export function ClassBookingClient({
                       return card(
                         <>
                           {time}
-                          <span className="shrink-0 text-small font-medium text-amber-300">You asked</span>
+                          <span className="shrink-0 text-small font-medium text-yellow-300">You asked</span>
                         </>,
                         undefined,
                         "opacity-70",
@@ -938,7 +939,7 @@ export function ClassBookingClient({
                       <>
                         {time}
                         <span className="flex shrink-0 items-center gap-2">
-                          {!isSelected && (hint && hint.count > 0 ? <span className="text-small font-medium text-amber-300">Requested</span> : <span className="hidden text-small text-slate-500 sm:inline">Open</span>)}
+                          {!isSelected && (hint && hint.count > 0 ? <span className="text-small font-medium text-yellow-300">Requested</span> : <span className="hidden text-small text-slate-500 sm:inline">Open</span>)}
                           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${isSelected ? "bg-signal text-black" : "bg-ink/10 text-transparent"}`}>
                             <CheckIcon size={12} />
                           </span>

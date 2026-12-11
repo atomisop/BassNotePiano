@@ -375,7 +375,7 @@ export function ContactSessions({
   return (
     <Card>
       <h2 className="text-title font-semibold text-slate-50">Classes taken</h2>
-      {/* The count is the point of the card, so it leads; a miss is amber. */}
+      {/* The count is the point of the card, so it leads; a miss is yellow. */}
       {sessions.length === 0 ? (
         <p className="mt-1 text-small text-slate-400">None logged yet.</p>
       ) : (

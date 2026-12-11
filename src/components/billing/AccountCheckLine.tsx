@@ -47,8 +47,8 @@ export function AccountCheckLine({ state, email }: { state: CheckState | null; e
         </>
       ) : (
         <>
-          <AlertCircle aria-hidden className="h-4 w-4 shrink-0 text-amber-300" />
-          <span className="text-amber-300">{PROBLEM[state]}</span>
+          <AlertCircle aria-hidden className="h-4 w-4 shrink-0 text-yellow-300" />
+          <span className="text-yellow-300">{PROBLEM[state]}</span>
           {state === "no_account" && email && <InviteToRegisterButton email={email} />}
         </>
       )}

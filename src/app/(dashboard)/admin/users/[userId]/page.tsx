@@ -135,7 +135,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
         <AdminCancelAllButton userId={params.userId} firstName={firstName} upcoming={upcomingCount} />
       </ActionMenu>
     ) : null;
-  // Value first, label under it (DESIGN.md, Hierarchy rule 3); a problem carries colour (a late bill red, no Discord amber), an empty one is muted.
+  // Value first, label under it (DESIGN.md, Hierarchy rule 3); a problem carries colour (a late bill red, no Discord yellow), an empty one is muted.
   // `extra` is a quiet line under a fact that belongs to it: the plan's scholarship, discount and later start, Discord's Remind.
   const billLate = !!plan && plan.nextDueDate.getTime() < Date.now();
   const discountPercent = discountRow?.percent ?? 0;

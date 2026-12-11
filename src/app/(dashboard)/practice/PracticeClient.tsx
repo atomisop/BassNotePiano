@@ -83,6 +83,7 @@ function PianoSectionView({ section, activeStep }: { section: PianoSection; acti
             {group.map(({ step, i }) => (
               <span
                 key={i}
+                role="img"
                 aria-label={`${step.note}, finger ${step.finger}`}
                 className={`flex h-12 w-10 flex-col items-center justify-center rounded-lg transition ${
                   lit === i ? "bg-signal text-signal-ink" : "bg-neu-lift text-slate-100"

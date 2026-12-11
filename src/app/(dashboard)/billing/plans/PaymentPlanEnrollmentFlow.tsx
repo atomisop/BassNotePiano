@@ -216,7 +216,7 @@ function SwitchToFamilyPanel({
               {typed.map((e, i) => (
                 <li key={e + i} className="flex items-center justify-between gap-2 text-slate-300">
                   <span className="min-w-0 truncate">{e}</span>
-                  <span className={states[i] === "ACCEPTED" ? "text-emerald-400" : states[i] === "DECLINED" ? "text-amber-300" : "text-slate-400"}>
+                  <span className={states[i] === "ACCEPTED" ? "text-emerald-400" : states[i] === "DECLINED" ? "text-yellow-300" : "text-slate-400"}>
                     {states[i] === "ACCEPTED" ? "Accepted" : states[i] === "DECLINED" ? "Declined" : states[i] === "SENDING" ? "Sending…" : states[i] === "PENDING" ? "Waiting for them" : "Not invited yet"}
                   </span>
                 </li>
