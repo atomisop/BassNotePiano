@@ -400,7 +400,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
           )}
 
           {(cancelStage === "reason" || cancelStage === "canceling") && (
-            <div className="rounded-xl border border-red-500/30 bg-neu-base p-4 shadow-pressed-low">
+            <div className="rounded-xl bg-red-500/10 p-4">
               <p className="text-small text-slate-100">Tell us why you&apos;re canceling.</p>
               <p className="mt-1 text-small text-slate-400">This ends your plan and frees your reserved weekly time right away. You keep your lessons until the 28 days you already paid for run out. It can&apos;t be undone from here.</p>
               <div className="mt-3 space-y-1.5">

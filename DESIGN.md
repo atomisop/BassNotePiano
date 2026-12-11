@@ -166,6 +166,18 @@ Where an older line here disagrees (a band's "colored sky over piano keys", "row
    border.
 4. **Status is a small pill** (`Badge`): a short word, quiet grey for ordinary, green for done, red for what needs you.
 5. Progress keys (`KeysProgress`) stay: they carry meaning. Pictures that are content (scale artwork) stay.
+6. **iOS controls (2026-12-11, owner: "clean like iOS apps").** A row of tabs or a pill switch is an iOS segmented control (`TAB_TRACK`
+   and `tabItem` in `tabStyles.ts`, classes `.seg-track` / `.seg-on`): a grey track, the chosen segment on a lighter capsule (white in the
+   light theme), its text in the text colour, never red. A section's tab row (`AdminSectionTabs`) underlines the chosen tab in the text
+   colour; the sidebar marks the current page with a grey fill. Red is for the one main action and for what needs you.
+7. **Selection is a fill.** A chosen chip, time, answer or card is `bg-signal/16` (or `.clean-highlight` for a card), never a ring or a
+   border; only keyboard focus draws a ring.
+8. **Empty states have no box** (`EmptyState`, `AdminEmptyState`): a grey icon in a soft circle, a bold line and one quiet sentence on
+   the page itself, like iOS's "content unavailable" view. Boxes for a confirmation, warning or error are a tint (red, yellow or grey at
+   about 10%), with no border.
+9. **Practice is red.** A practiced day (`StreakDots`, the Streak heatmap) is a solid red dot or square and a day not practiced a plain
+   grey one, as in the streak demo (this replaces the 2026-11-28 "practiced is the text colour" rule).
+10. Secondary buttons are the grey fill (`variant: "secondary"`), never an outlined ghost button. Fields keep their edge (3:1 contrast).
 
 ## Spacing
 

@@ -12,7 +12,7 @@ import { seatsLeftNote } from "@/lib/seatRules";
 const chip = "tap rounded-control bg-neu-base text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 // The chosen day or time is pressed in AND ringed, like the chosen plan above it: pressed alone, with orange text, was too quiet to see
 // (audit P5-8).
-const chipState = (active: boolean) => (active ? "shadow-pressed-low ring-2 ring-inset ring-signal/60" : "shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low");
+const chipState = (active: boolean) => (active ? "bg-signal/16 font-semibold text-slate-50" : "shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low");
 const keyOf = (s: ReservableSlot) => `${s.scheduleId}:${s.chunkIndex}`;
 // Defaults that stay the same object between renders (a fresh [] each time would redo the grouping below on every render).
 const NO_SLOTS: ReservableSlot[] = [];

@@ -133,7 +133,7 @@ export function BookingAgenda({
                     const tone = r.isBooked
                       ? "bg-transparent text-slate-500 ring-1 ring-inset ring-slate-50/8"
                       : picked
-                        ? "bg-signal/16 text-slate-50 ring-1 ring-inset ring-signal/60"
+                        ? "bg-signal/16 font-semibold text-slate-50"
                         : r.reservedForYou
                           ? "tint-peach"
                           : "bg-slate-50/6 text-slate-100 hover:bg-slate-50/10";

@@ -35,7 +35,7 @@ export default function NotFound() {
         </Link>
         <Link
           href="/dashboard"
-          className="rounded-full border border-slate-50/40 px-5 py-2.5 text-small font-medium text-slate-50 transition hover:border-slate-50 hover:bg-slate-50/10"
+          className="rounded-full bg-slate-50/10 px-5 py-2.5 text-small font-medium text-slate-50 transition hover:bg-slate-50/16"
         >
           Go to my dashboard
         </Link>

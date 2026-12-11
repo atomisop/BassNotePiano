@@ -610,7 +610,7 @@ export function NewPlanForm({
                     onClick={() => setActiveHolder(h.key)}
                     className={cn(
                       "tap flex w-full items-center justify-between gap-3 rounded-control px-4 py-2.5 text-left text-small transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      on ? "bg-neu-lift text-slate-50 ring-1 ring-signal" : "bg-neu-base text-slate-300 hover:bg-neu-lift",
+                      on ? "bg-signal/16 font-semibold text-slate-50" : "bg-neu-base text-slate-300 hover:bg-neu-lift",
                     )}
                   >
                     <span className="min-w-0 truncate font-medium">{h.label}</span>
@@ -727,7 +727,7 @@ export function NewPlanForm({
           )}
         </dl>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-50/20 bg-neu-base shadow-pressed-low p-3.5 text-small text-slate-300">
+        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl bg-neu-base p-3.5 text-small text-slate-300">
           <input
             type="checkbox"
             checked={acknowledged}

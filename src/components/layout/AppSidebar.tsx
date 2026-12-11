@@ -327,7 +327,7 @@ export function AppSidebar({ cards, isAdmin, isOwner = false, adminBadges = {} }
         {fly.pages.map((page) => {
           const here = pathname === page.href.split("?")[0] && locateAdminPage(pathname)?.page.href === page.href;
           return (
-            <Link key={page.href} href={page.href} prefetch role="menuitem" aria-current={here ? "page" : undefined} className={`flex h-9 items-center rounded-lg px-3 text-small font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${here ? "bg-signal/16 text-signal-fg" : "text-slate-300 hover:bg-slate-50/8 hover:text-slate-50"}`}>
+            <Link key={page.href} href={page.href} prefetch role="menuitem" aria-current={here ? "page" : undefined} className={`flex h-9 items-center rounded-lg px-3 text-small font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${here ? "bg-slate-50/10 font-semibold text-slate-50" : "text-slate-300 hover:bg-slate-50/8 hover:text-slate-50"}`}>
               {page.label}
             </Link>
           );

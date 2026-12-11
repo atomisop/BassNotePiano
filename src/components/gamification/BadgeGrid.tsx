@@ -116,7 +116,7 @@ export function BadgeGrid({ earnedCodes }: BadgeGridProps) {
                       earned
                         ? "border-transparent bg-slate-50/10 text-slate-50 shadow-raised-low"
                         : "border-transparent text-slate-500 bg-neu-base shadow-pressed-low"
-                    } ${open ? "ring-2 ring-signal/70" : ""}`}
+                    } ${open ? "bg-slate-50/10" : ""}`}
                   >
                     {(() => {
                       const level = fingerLevelOf(badge.code);

@@ -596,7 +596,9 @@ custom names. Use token classes (`text-slate-50/80`, `bg-signal/16`), never `tex
 **Clean** (`DESIGN.md` "Clean", the last block of globals.css "Clean"): the "See it work" demos on the home page are the reference. The
 one highlight on a screen (`HomeHero`, every `HeroBand`, the current scale card) is the flat soft red `.clean-highlight` with theme text
 and an ordinary solid button (no gradient, no decorative keyboard, no glass on art; the `artwork` / `keys` props are ignored now). Short
-lists (`HomeRows`, `ActionTiles`) are separate 12px rows with an 8px gap and a 36px icon square. No coloured outlines for state.
+lists (`HomeRows`, `ActionTiles`) are separate 12px rows with an 8px gap and a 36px icon square. No coloured outlines for state. Then (same day, the owner: "clean like iOS apps"): every tab row and pill switch is an iOS segmented control (`.seg-track` /
+`.seg-on`, grey, never red), selection is a fill not a ring, empty states have no box, notices are tints with no border, and a practiced
+day is red (`DESIGN.md` "Clean" 6 to 10, the "iOS" block at the end of globals.css).
 
 **Owner email**: `OWNER_EMAIL` still wins when set; unset, the owner is the studio owner's own account (named by the owner on 2026-12-11,
 `STUDIO_OWNER_EMAIL` in `adminNotifications.ts`), so the owner tools work before the setting exists.
