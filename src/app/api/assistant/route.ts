@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { reportError } from "@/lib/reportError";
 import { ATOM_UNAVAILABLE_MESSAGE, GeminiError } from "@/lib/atomFailure";
 import { noteAtomSuccess, recordAtomFailure } from "@/lib/atomHealth";
-import { askAssistant, assertAssistantRateLimit, appendPersistedMessages, RateLimitError } from "@/lib/assistant";
+import { askAssistant, assertAssistantRateLimit, appendPersistedMessages, isAssistantConfigured, RateLimitError } from "@/lib/assistant";
 import { MAX_BODY_CHARS, clientAddress, sanitizeAssistantHistory } from "@/lib/assistantInput";
 
 // How many recent messages are read is an admin setting (Settings → Atom and support).
@@ -102,7 +102,8 @@ export async function POST(req: Request) {
     }
 
     await noteAtomSuccess();
-    return NextResponse.json({ reply });
+    // Atom is not set up: its stand-in reply points at a person, so the widget offers the handoff with it (U38).
+    return NextResponse.json(isAssistantConfigured() ? { reply } : { reply, handoff: true });
   } catch (err) {
     // Gemini refused or could not be reached: tell the visitor plainly and offer a
     // person (the widget does that on this code), and tell the owner.

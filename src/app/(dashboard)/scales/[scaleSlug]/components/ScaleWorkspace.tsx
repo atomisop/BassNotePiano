@@ -30,6 +30,7 @@ import { LessonVideoPlayer } from "./LessonVideoPlayer";
 import { SectionCompleteCelebration } from "./SectionCompleteCelebration";
 import { FilesPanel, MetronomePanel, NotesPanel } from "./LessonTools";
 import { BackLink } from "@/components/ui/BackLink";
+import { firstStep, lessonOpen, passedLabel, type PlayerStep } from "@/lib/lessonPlayerRules";
 
 // react-pdf/pdfjs-dist adds well over 100kB of first-load JS for a viewer
 // most scale pages never open, so it loads on demand, only once a PDF lesson
@@ -44,7 +45,7 @@ const LessonPdfPlayer = dynamic(() => import("./LessonPdfPlayer").then((m) => m.
 });
 
 type Tool = "key" | "chart" | "chords" | "files" | "notes" | "metronome";
-type Selection = { kind: "lesson"; index: number } | { kind: "assessment" } | { kind: "none" };
+type Selection = PlayerStep;
 
 const TOOLS: { id: Tool; label: string; Icon: typeof KeyRound }[] = [
   { id: "key", label: "Key", Icon: KeyRound },
@@ -64,6 +65,8 @@ export interface ScaleWorkspaceProps {
   quizScore: number | null;
   quizPassThreshold: number;
   practiceCompleted: boolean;
+  /** The scale is finished: every lesson is open, in any order. */
+  scaleCompleted: boolean;
   /**
    * Set only for a free-trial student. `lessons` then holds just the open
    * slice; the rest arrive as titles only (never file URLs) so locked
@@ -134,6 +137,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
     quizScore,
     quizPassThreshold,
     practiceCompleted,
+    scaleCompleted,
     freeTrial,
     variant: groupVariant,
     lessonVariants,
@@ -151,16 +155,14 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   const allLessonsComplete = hasLessons && lessons.every((l) => l.completed);
   const completedCount = lessons.filter((l) => l.completed).length;
   const assessmentUnlocked = !freeTrial && (!hasLessons || allLessonsComplete);
-  const isLessonUnlocked = (index: number) => index === 0 || lessons[index - 1].completed;
+  const lessonsDone = lessons.map((l) => l.completed);
+  const isLessonUnlocked = (index: number) => lessonOpen({ lessonsDone, scaleCompleted }, index);
 
-  // Opens where the student left off: the first unfinished lesson, else the
-  // assessment if it is open and not yet passed, else the first lesson.
-  const [selection, setSelection] = useState<Selection>(() => {
-    const next = lessons.findIndex((l) => !l.completed);
-    if (next !== -1) return { kind: "lesson", index: next };
-    if (assessmentUnlocked && !quizPassed) return { kind: "assessment" };
-    return hasLessons ? { kind: "lesson", index: 0 } : { kind: "none" };
-  });
+  // Opens where the student left off, in the order Home's next step uses: the first unfinished lesson, else the practice if it
+  // is not logged (Home's "Go to practice" lands here, never on the assessment), else the assessment, else the first lesson.
+  const [selection, setSelection] = useState<Selection>(() =>
+    firstStep({ lessonsDone, practiceCompleted, quizPassed, scaleCompleted, trial: Boolean(freeTrial) }),
+  );
   // The instrument follows the lesson that is open: Dorian's lesson shows
   // Dorian's formula, not the group's first (major) scale.
   const variant =
@@ -238,14 +240,20 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   }
 
   const lesson = selection.kind === "lesson" ? lessons[selection.index] : null;
-  const stepTotal = lessons.length + 1;
-  const stepsDone = completedCount + (quizPassed ? 1 : 0);
-  const heroText = lesson ? lesson.title : selection.kind === "assessment" ? "Final assessment" : scaleGroup.title;
+  // One lesson count everywhere ("Lesson 1 of 5", "1 of 5 lessons done", "Outline · 1/5"): the practice and the assessment are
+  // steps of their own in the outline, never folded into the lesson number.
+  const lessonCountLabel = `${completedCount} of ${lessons.length} lesson${lessons.length === 1 ? "" : "s"} done`;
+  const heroText = lesson ? lesson.title : selection.kind === "assessment" ? "Final assessment" : selection.kind === "practice" ? "Practice" : scaleGroup.title;
   const stepLabel = lesson
     ? `${scaleGroup.code} · Lesson ${selection.kind === "lesson" ? selection.index + 1 : 1} of ${lessons.length}`
     : selection.kind === "assessment"
       ? `${scaleGroup.code} · Last step`
-      : scaleGroup.code;
+      : selection.kind === "practice"
+        ? `${scaleGroup.code} · Practice`
+        : scaleGroup.code;
+  const scaleName = scaleGroup.kinitName ?? scaleGroup.title;
+  // Next is off until this lesson is done: say so beside it instead of a grey button with no reason.
+  const nextBlocked = lesson !== null && selection.kind === "lesson" && selection.index + 1 < lessons.length && !isLessonUnlocked(selection.index + 1);
 
   /* ---------------------------------------------------------------- outline */
   const outline = (
@@ -264,16 +272,16 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
         )}
       </div>
 
-      <div className="mt-3" role="progressbar" aria-valuenow={stepsDone} aria-valuemin={0} aria-valuemax={stepTotal} aria-label="Steps completed in this scale">
-        <div className="flex gap-1" aria-hidden>
-          {Array.from({ length: stepTotal }, (_, i) => (
-            <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < stepsDone ? "bg-slate-50" : "bg-neu-base shadow-pressed-low")} />
-          ))}
+      {hasLessons && (
+        <div className="mt-3" role="progressbar" aria-valuenow={completedCount} aria-valuemin={0} aria-valuemax={lessons.length} aria-label="Lessons done in this scale">
+          <div className="flex gap-1" aria-hidden>
+            {lessons.map((l) => (
+              <span key={l.id} className={cn("h-1.5 flex-1 rounded-full", l.completed ? "bg-slate-50" : "bg-neu-base shadow-pressed-low")} />
+            ))}
+          </div>
+          <p className="mt-2 text-small text-slate-400">{lessonCountLabel}</p>
         </div>
-        <p className="mt-2 text-small text-slate-400">
-          {stepsDone} of {stepTotal} done
-        </p>
-      </div>
+      )}
 
       <ol className="mt-4 space-y-1">
         {lessons.map((l, i) => {
@@ -303,7 +311,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
             active={selection.kind === "assessment"}
             disabled={!assessmentUnlocked && !quizPassed}
             title="Final assessment"
-            meta={quizPassed && quizScore != null ? `Passed ${quizScore}/${quizQuestions.length}` : `${quizQuestions.length} questions`}
+            meta={quizPassed && quizScore != null ? passedLabel(quizScore, quizQuestions.length) : `${quizQuestions.length} questions`}
             status={quizPassed ? "done" : assessmentUnlocked ? "open" : "locked"}
             lockedReason={freeTrial ? "Included with a live class plan." : "Finish every lesson first."}
             onClick={() => select({ kind: "assessment" })}
@@ -314,10 +322,19 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
       {!freeTrial && (
         <div className="mt-4 border-t border-slate-50/8 pt-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-small font-semibold text-slate-200">Practice</p>
-              <p className="text-caption text-slate-500">{practiceCompleted ? "Logged" : "Not logged yet"}</p>
-            </div>
+            {/* The practice is a step of its own: tapping it opens it in the middle, where Home's "Go to practice" lands. */}
+            <button
+              type="button"
+              onClick={() => select({ kind: "practice" })}
+              aria-current={selection.kind === "practice" ? "step" : undefined}
+              className={cn(
+                "-mx-2.5 min-w-0 flex-1 rounded-control px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                selection.kind === "practice" ? "bg-signal/10 shadow-[inset_3px_0_0_rgb(var(--signal))]" : "hover:bg-slate-50/5",
+              )}
+            >
+              <span className="block text-small font-semibold text-slate-200">Practice</span>
+              <span className="block text-caption text-slate-500">{practiceCompleted ? "Logged" : "Not logged yet"}</span>
+            </button>
             {practiceCompleted ? (
               <StatusDot tone="success">Done</StatusDot>
             ) : (
@@ -375,7 +392,8 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
         title={t.label}
         className={cn(
           "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          layout === "rail" ? "h-14 w-14" : "h-14 min-w-14 flex-1 px-2",
+          // On a phone the six tools share the row (min-w-0), so the last one never runs into the screen edge.
+          layout === "rail" ? "h-14 w-14" : "h-14 min-w-0 flex-1 px-1",
           // Tools are quiet so the lesson stays the hero: the open one is simply brighter, never orange (the step's own button is).
           active ? "bg-slate-50/10 text-slate-50" : "text-slate-400 hover:bg-slate-50/6 hover:text-slate-100",
         )}
@@ -403,7 +421,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
           )}
           {!isDesktop && (
             <Button variant="ghost" size="sm" onClick={() => setOutlineSheet(true)}>
-              <ListChecks className="h-4 w-4" aria-hidden /> Outline · {stepsDone}/{stepTotal}
+              <ListChecks className="h-4 w-4" aria-hidden /> Outline{hasLessons ? ` · ${completedCount}/${lessons.length}` : ""}
             </Button>
           )}
         </div>
@@ -423,14 +441,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
 
       {/* The lesson itself */}
       <div className="relative z-(--z-mid) mt-4 md:mt-6">
-        {celebrating !== null ? (
-          <SectionCompleteCelebration
-            hasNextSection={celebrating + 1 < lessons.length}
-            lessonsDone={lessons.map((l) => l.completed)}
-            onNextSection={() => select({ kind: "lesson", index: celebrating + 1 })}
-            onCourseDetails={() => setCelebrating(null)}
-          />
-        ) : lesson ? (
+        {lesson ? (
           <Card
             padded={false}
             className={cn(
@@ -447,6 +458,22 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
               <LessonPdfPlayer src={lesson.fileUrl} title={lesson.title} />
             )}
           </Card>
+        ) : selection.kind === "practice" ? (
+          <Card>
+            <p className="max-w-[60ch] text-body text-slate-200">
+              Play {scaleName} in every key on the instrument below. Use the Key tool to change key and Tempo to keep time.
+            </p>
+            <div className="mt-5">
+              {practiceCompleted ? (
+                <StatusDot tone="success">Practice logged</StatusDot>
+              ) : (
+                <Button loading={markingPractice} onClick={handlePractice}>
+                  Mark practice done
+                  <Check className="h-4 w-4" aria-hidden />
+                </Button>
+              )}
+            </div>
+          </Card>
         ) : selection.kind === "assessment" ? (
           <Card>
             <p className="max-w-[60ch] text-body text-slate-200">
@@ -454,7 +481,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
             </p>
             {quizPassed && quizScore != null && (
               <StatusDot tone="success" className="mt-4">
-                Passed {quizScore}/{quizQuestions.length}
+                {passedLabel(quizScore, quizQuestions.length)}
               </StatusDot>
             )}
             <div className="mt-5">
@@ -471,6 +498,18 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
           <EmptyState title="Lessons are on their way" />
         )}
       </div>
+
+      {/* The done card sits under the lesson, so the video stays where it was. */}
+      {lesson && celebrating !== null && (
+        <div className="mt-4">
+          <SectionCompleteCelebration
+            hasNextSection={celebrating + 1 < lessons.length}
+            lessonsDone={lessonsDone}
+            onNextSection={() => select({ kind: "lesson", index: celebrating + 1 })}
+            onCourseDetails={() => setCelebrating(null)}
+          />
+        </div>
+      )}
 
       {/* Step actions: the one green button is the step's main action. */}
       {lesson && celebrating === null && selection.kind === "lesson" && (
@@ -492,14 +531,22 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
               </Button>
               <Button
                 variant="ghost"
-                disabled={!(selection.index + 1 < lessons.length && lesson.completed)}
+                disabled={!(selection.index + 1 < lessons.length && isLessonUnlocked(selection.index + 1))}
+                aria-describedby={nextBlocked ? "next-blocked-reason" : undefined}
                 onClick={() => select({ kind: "lesson", index: selection.index + 1 })}
               >
                 Next
               </Button>
             </div>
+            {nextBlocked && (
+              <p id="next-blocked-reason" className="order-last w-full text-small text-slate-400 sm:order-none sm:w-auto">
+                Finish this lesson to go on.
+              </p>
+            )}
             {lesson.completed ? (
-              allLessonsComplete && !quizPassed && assessmentUnlocked ? (
+              allLessonsComplete && !freeTrial && !practiceCompleted ? (
+                <Button onClick={() => select({ kind: "practice" })}>Go to practice</Button>
+              ) : allLessonsComplete && !quizPassed && assessmentUnlocked ? (
                 <Button onClick={() => select({ kind: "assessment" })}>Go to the final assessment</Button>
               ) : null
             ) : (
@@ -530,7 +577,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
 
       {/* Tools as a row of icons on phones and tablets */}
       {!isDesktop && (
-        <div className="mt-4 flex gap-1 overflow-x-auto rounded-card bg-neu-base p-1 shadow-raised-low" role="toolbar" aria-label="Lesson tools">
+        <div className="mt-4 flex gap-0.5 rounded-card bg-neu-base p-1 shadow-raised-low" role="toolbar" aria-label="Lesson tools">
           {TOOLS.map((t) => toolButton(t, "row"))}
         </div>
       )}
@@ -587,7 +634,8 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
 
       {!isDesktop && (
         <>
-          <Dialog open={outlineSheet} onOpenChange={setOutlineSheet} title={scaleGroup.title} description={`${stepsDone} of ${stepTotal} done`}>
+          {/* The count is printed once, inside the outline, not again as the sheet's description. */}
+          <Dialog open={outlineSheet} onOpenChange={setOutlineSheet} title={scaleGroup.title}>
             {outline}
           </Dialog>
           <Dialog open={tool !== null} onOpenChange={(open) => !open && setTool(null)} title={toolTitle}>

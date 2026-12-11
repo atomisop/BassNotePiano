@@ -37,8 +37,8 @@ export function isAtomTriggerPresent() {
   return typeof window !== "undefined" && Boolean((window as unknown as { __atomTrigger?: boolean }).__atomTrigger);
 }
 
-/** Pages where Atom stays out of the way: the pricing screens (the public pricing page and the payment plan screen). */
+/** Pages where Atom stays out of the way: the public pricing page. Every signed-in page keeps Ask AI in the bar (U-nav4). */
 export function atomHiddenOn(pathname: string | null): boolean {
   if (!pathname) return false;
-  return pathname === "/pricing" || pathname.startsWith("/pricing/") || pathname === "/billing/plans" || pathname.startsWith("/billing/plans/");
+  return pathname === "/pricing" || pathname.startsWith("/pricing/");
 }

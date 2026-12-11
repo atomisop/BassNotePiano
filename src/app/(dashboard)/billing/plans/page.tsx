@@ -1,3 +1,4 @@
+import { InviteFriendTile } from "@/components/social/InviteFriendTile";
 import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { parseAudience, parseParentMode } from "@/lib/planCheckout";
 import { redirect } from "next/navigation";
@@ -23,7 +24,7 @@ import { PlanControls } from "./PlanControls";
 import { PlanBillSheet } from "@/components/billing/PlanBillSheet";
 import { planBillState } from "@/components/billing/planBillState";
 import { ActionTiles } from "@/components/ui/ActionTiles";
-import { CalendarClock, UserPlus, Users } from "@/components/ui/appIcons";
+import { CalendarClock, Users } from "@/components/ui/appIcons";
 
 export const metadata = { title: "Payment plans" };
 
@@ -223,7 +224,7 @@ export default async function BillingPlansPage(
         />
       </div>
       <div data-deck-header className={`deck-header -mt-4 pt-4 ${showBand ? "" : "text-center md:text-left"}`}>
-        <p className="text-small font-medium uppercase tracking-caps text-slate-50/80">Weekly Classes</p>
+        <p className="text-small font-medium uppercase tracking-caps text-slate-50/80">Weekly classes</p>
         <h1 className="font-hero text-hero font-bold text-balance mt-1.5 text-slate-50">Payment plan</h1>
       </div>
 
@@ -250,9 +251,10 @@ export default async function BillingPlansPage(
                     ? [{ href: "/lessons?changeTime=", label: "Weekly time", detail: "Change your day", icon: <CalendarClock /> }]
                     : []),
                   { href: "/billing/plans?who=parent", label: "For my child", detail: "Pay for their plan", icon: <Users /> },
-                  { href: "/account?tab=account", label: "Invite a friend", detail: "Share your link", icon: <UserPlus /> },
                 ]}
               />
+              {/* Shares the invite link right here (U24); it used to open Settings. */}
+              <InviteFriendTile title="Friends" />
               {controls && (
                 <PlanControls
                   plan={controls.plan}

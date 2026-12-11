@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { listMail } from "@/lib/mail";
 import { WideLayout } from "@/components/layout/PageLayouts";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { HeroBand } from "@/components/ui/HeroBand";
 import { Meta } from "@/components/ui/CardKit";
-import { buttonVariants } from "@/components/ui/button";
 import { MarkAllReadButton } from "./MarkAllReadButton";
 
 const KIND_LABEL = { ADMIN_MESSAGE: "Message", PAYMENT: "Payment", BILLING: "Billing" } as const;
@@ -33,13 +33,8 @@ export default async function MailPage() {
 
       {/* The band: how much is unread, the one thing Mail is about. Its sheet holds the one control that goes with it. */}
       {mail.length === 0 ? (
-        <HeroBand eyebrow="Inbox" title="No mail yet" meta="Messages from the studio, such as a class reminder or a note from your teacher, land here.">
-          <div className="pt-3">
-            <Link href="/dashboard" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-              Go home
-            </Link>
-          </div>
-        </HeroBand>
+        // Nothing here is news, so no band (U-soc2): the app's one empty state, with no button that only leaves the page.
+        <EmptyState title="No mail yet" description="Messages from the studio, such as a class reminder or a note from your teacher, land here." />
       ) : unread > 0 ? (
         <HeroBand eyebrow="Inbox" title="Unread" figure={unread} meta={<Meta items={[`${mail.length} in all`, `Newest ${formatDate(mail[0].createdAt)}`]} />}>
           <div className="pt-3">

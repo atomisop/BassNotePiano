@@ -553,6 +553,8 @@ model Announcement {
   admin     User     @relation("AnnouncementAuthor", fields: [createdBy], references: [id], onDelete: Cascade)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  // When it stops showing (the start of the Eastern day after the last day chosen); null shows it until it is turned off.
+  endsAt    DateTime?
 
   dismissals AnnouncementDismissal[]
 

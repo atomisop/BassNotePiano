@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const askAssistant = vi.fn();
 const recordAtomFailure = vi.fn();
 const noteAtomSuccess = vi.fn();
+const configured = { value: true };
 vi.mock("@/lib/auth", () => ({ getServerAuthSession: async () => null, authOptions: {} }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/siteSettings", () => ({ getBoolSetting: async () => true, getNumberSetting: async () => 20 }));
@@ -19,6 +20,7 @@ vi.mock("@/lib/assistant", () => {
     askAssistant: (...a: unknown[]) => askAssistant(...a),
     assertAssistantRateLimit: async () => undefined,
     appendPersistedMessages: async () => undefined,
+    isAssistantConfigured: () => configured.value,
   };
 });
 
@@ -74,5 +76,14 @@ describe("POST /api/assistant when Gemini fails", () => {
     expect(await res.json()).toEqual({ reply: "Yes, we teach piano." });
     expect(noteAtomSuccess).toHaveBeenCalledTimes(1);
     expect(recordAtomFailure).not.toHaveBeenCalled();
+  });
+
+  it("asks the widget to offer a person when Atom is not set up (U38)", async () => {
+    configured.value = false;
+    askAssistant.mockResolvedValue("I'm not fully set up yet.");
+    const res = await POST(chat());
+    configured.value = true;
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ reply: "I'm not fully set up yet.", handoff: true });
   });
 });

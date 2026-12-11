@@ -113,13 +113,14 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
 
   function isActive(item: { href: string }) {
     const at = pendingHref ?? pathname;
-    // Each page lights the tab it belongs to (audit G19: on Plans, receipts and Practice the dock said Home). A scale's page and Practice
-    // are the Roadmap's; the leaderboard is Friends'; billing, the profile, mail and parent mode live under Settings.
+    // Each page lights the tab it really belongs to, or none (U-nav1): a scale's page is the Roadmap's, the leaderboard is Friends',
+    // the profile and About are Settings'. Practice, Streak, billing, Mail and Parent mode have no tab of their own, so no tab is lit
+    // there (a wrong tab said "you are in Settings" on a bill).
     const under = (prefixes: string[]) => prefixes.some((p) => at === p || at.startsWith(`${p}/`));
     if (at === item.href) return true;
-    if (item.href === "/roadmap") return under(["/scales", "/practice", "/streak"]);
-    if (item.href === "/friends") return under(["/leaderboard", "/messages"]);
-    if (item.href === "/account") return under(["/billing", "/profile", "/mail", "/parent", "/about", "/support"]);
+    if (item.href === "/roadmap") return under(["/scales"]);
+    if (item.href === "/friends") return under(["/leaderboard"]);
+    if (item.href === "/account") return under(["/profile", "/about", "/support"]);
     if (item.href === "/admin") return at.startsWith("/admin/");
     return false;
   }
@@ -163,7 +164,8 @@ export function AppDock({ isAdmin = false }: AppDockProps) {
         <LiquidNavbar
           className="dock-nimbus"
           items={navItems}
-          active={active === -1 ? undefined : active}
+          // -1 lights no tab (a page with no tab of its own).
+          active={active}
           defaultActive={Math.max(active, 0)}
           tone={themeMode(resolvedTheme) === "dark" ? "dark" : "light"}
           linkComponent={Link}

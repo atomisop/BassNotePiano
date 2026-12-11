@@ -4395,7 +4395,7 @@ body:has([data-own-back]) .auth-back-link {
 /* A card inside a card takes the next fill up, so it reads as a grouped row and not as a hole. */
 :is([data-surface="app"], body:has([data-surface="app"]))
   :is([class*="shadow-raised"], .glass-surface, .glass-surface-elevated, .rounded-card):not(button):not(a):not(.color-tile)
-  :is(div, section, article, li)[class*="bg-neu-base"]:not(.color-tile) {
+  :is(div, section, article, li)[class*="bg-neu-base"]:not(.color-tile):not(.band-sheet) {
   background-color: rgb(var(--neu-lift)) !important;
 }
 
@@ -4431,4 +4431,49 @@ body:has([data-own-back]) .auth-back-link {
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
   background-color: rgb(var(--ground));
   box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+
+/* ── Student screens fixes (2026-12-11) ──────────────────────────────────────────────────────────────────────────────────────────
+   Small rules behind the student-screen fixes of docs/CHECKLIST-2026-12-11.md; each names its item. */
+/* U-ply3: the piano keeps 42px white keys for a finger (it scrolls on a phone); with a mouse the keys may narrow so the keyboard fits
+   its card instead of running past it at 1280px. */
+.piano-fit { min-width: calc(var(--piano-whites) * 42px); }
+@media (pointer: fine) {
+  .piano-fit { min-width: calc(var(--piano-whites) * 26px); }
+}
+
+/* A band's colour (HeroBand). In the dark theme it runs down to the artwork's near-black foot; in the light theme that foot read as a
+   muddy brown-grey on the white page (G3), so the band ends on a deeper shade of its own middle colour and the shade over it is lighter. */
+.color-tile.band-art {
+  background: linear-gradient(180deg, var(--band-from) 0%, var(--band-via) 52%, var(--band-to) 100%);
+}
+[data-mode="light"] .color-tile.band-art {
+  background: linear-gradient(180deg, var(--band-from) 0%, var(--band-via) 60%, color-mix(in srgb, var(--band-via) 78%, black) 100%);
+}
+[data-mode="light"] .band-art > .band-shade {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.08));
+}
+/* The sheet under a band is the band's own surface, never the page (G2): in the light theme it was white on white, so its buttons
+   floated. It keeps the content fill and a hairline under the band. */
+[data-mode="light"] .band-sheet {
+  background-color: rgb(var(--neu-base)) !important;
+}
+
+/* The command menu (G6): its search field has no box and no square outline of its own; focus shows as the accent underline of the row,
+   which follows the panel's rounded top. The panel's veil is thicker than other floating panels', so the page under it does not read
+   through the results. */
+.cmd-window .cmd-input,
+.cmd-window .cmd-input:focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.cmd-window .cmd-input-row:focus-within {
+  box-shadow: inset 0 -2px 0 rgb(var(--signal-fg));
+}
+[data-mode="dark"] .cmd-window {
+  --stage-panel-veil: rgb(28 28 30 / 0.92);
+}
+[data-mode="light"] .cmd-window {
+  --stage-panel-veil: rgb(255 255 255 / 0.94);
 }

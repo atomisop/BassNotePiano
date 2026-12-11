@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Link2Off, Mail, Send, X } from "@/components/ui/appIcons";
+import { Check, Link2Off, Mail, Send, X } from "@/components/ui/appIcons";
 import { AccountCheckLine, type CheckState } from "@/components/billing/AccountCheckLine";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,6 +32,7 @@ export function ParentLinksPanel() {
   const [email, setEmail] = useState("");
   const [check, setCheck] = useState<CheckState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+
   const asked = useRef(new Map<string, Exclude<CheckState, "checking" | "duplicate" | "failed">>());
 
   const load = useCallback(async () => {
@@ -143,14 +143,24 @@ export function ParentLinksPanel() {
               {state.children.map((c) => (
                 <li key={c.linkId} className="flex items-center gap-2 py-2">
                   {c.status === "ACCEPTED" ? (
-                    // The whole row opens the child's page, so there is no small button to find.
-                    <Link href={`/parent/${c.childId}`} className="press-soft group flex min-w-0 flex-1 items-center justify-between gap-3 rounded-control bg-neu-lift px-4 py-3 shadow-raised-low transition hover:shadow-raised-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    // The child's page and facts are in "Your children" on the Parent mode page, so this row only manages the link (U-par1).
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1">
                       <span className="min-w-0">
                         <span className="block truncate text-body font-medium text-slate-100">{c.name}</span>
                         <span className="block truncate text-small text-slate-500">Linked</span>
                       </span>
-                      <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5" />
-                    </Link>
+                      {/* A labelled button, not a bare icon (U-par1); the toast still gives a few seconds to undo it. */}
+                      <button
+                        type="button"
+                        aria-label={`End link with ${c.name}`}
+                        disabled={busy === `end:${c.childId}`}
+                        onClick={() => void run(`end:${c.childId}`, () => endParentLinkAction(c.childId), "Link ended")}
+                        className={buttonVariants({ variant: "ghost", size: "sm", className: "shrink-0" })}
+                      >
+                        <Link2Off aria-hidden className="mr-1.5 h-4 w-4" />
+                        End link
+                      </button>
+                    </div>
                   ) : (
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-control bg-neu-base px-4 py-3 shadow-pressed-low">
                       <span className="min-w-0">
@@ -161,11 +171,6 @@ export function ParentLinksPanel() {
                         Withdraw
                       </button>
                     </div>
-                  )}
-                  {c.status === "ACCEPTED" && (
-                    <button type="button" aria-label={`End the link with ${c.name}`} title="End the link" disabled={busy === `end:${c.childId}`} onClick={() => void run(`end:${c.childId}`, () => endParentLinkAction(c.childId), "Link ended")} className={buttonVariants({ variant: "ghost", size: "sm", className: "h-9 w-9 shrink-0 px-0" })}>
-                      <Link2Off aria-hidden className="h-4 w-4" />
-                    </button>
                   )}
                 </li>
               ))}

@@ -839,17 +839,22 @@ const NOTIFICATION_TOGGLES: { key: keyof NotificationPreferencesInput; label: st
 
 export function NotificationSettingsSection({ initial }: { initial: NotificationPreferencesInput }) {
   const [prefs, setPrefs] = useState(initial);
-  const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
+  // Which switch was touched last and how its save went, shown beside that switch (U22): a "Saved." at the foot of the list was off
+  // screen on a phone, so a change looked like it did nothing.
+  const [status, setStatus] = useState<{ key: keyof NotificationPreferencesInput; state: "saving" | "saved" | "failed" } | null>(null);
 
   async function handleToggle(key: keyof NotificationPreferencesInput, value: boolean) {
+    const before = prefs;
     const next = { ...prefs, [key]: value };
     setPrefs(next);
-    setSuccess(false);
-    setSubmitting(true);
-    await updateNotificationPreferencesAction(next);
-    setSubmitting(false);
-    setSuccess(true);
+    setStatus({ key, state: "saving" });
+    try {
+      await updateNotificationPreferencesAction(next);
+      setStatus({ key, state: "saved" });
+    } catch {
+      setPrefs(before);
+      setStatus({ key, state: "failed" });
+    }
   }
 
   return (
@@ -861,15 +866,19 @@ export function NotificationSettingsSection({ initial }: { initial: Notification
               <p className="text-body font-medium text-slate-100">{item.label}</p>
               <p className="mt-0.5 text-small text-slate-500">{item.description}</p>
             </div>
-            <Switch
-              checked={prefs[item.key]}
-              onCheckedChange={(value) => handleToggle(item.key, value)}
-              aria-label={item.label}
-            />
+            <div className="flex shrink-0 items-center gap-2">
+              <span role="status" className={`text-caption ${status?.state === "failed" ? "text-red-400" : "text-slate-400"}`}>
+                {status?.key === item.key ? (status.state === "saving" ? "Saving" : status.state === "saved" ? "Saved" : "Not saved, try again") : ""}
+              </span>
+              <Switch
+                checked={prefs[item.key]}
+                onCheckedChange={(value) => handleToggle(item.key, value)}
+                aria-label={item.label}
+              />
+            </div>
           </div>
         ))}
       </div>
-      {success && !submitting && <p className="mt-3 text-small text-slate-50">Saved.</p>}
     </SectionCard>
   );
 }

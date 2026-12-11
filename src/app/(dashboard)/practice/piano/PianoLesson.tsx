@@ -15,6 +15,8 @@ import {
   type PracticeMode,
 } from "@/lib/piano/practiceScoring";
 import { buttonVariants } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { GlassSlider } from "@/components/ui/GlassSlider";
 import { WARM_UP } from "@/lib/piano/exercises";
 import type { PianoBest } from "@/lib/piano/attempts";
 import { savePianoAttemptAction } from "./actions";
@@ -184,7 +186,8 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
   const hardest = scoring ? hardestNote(scoring) : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl pb-24">
+    // The same full-width frame as the rest of the app (G11), not a narrower column under the notices.
+    <div className="w-full pb-24">
       <h1 className="font-hero text-hero font-bold text-balance text-slate-50">Piano practice</h1>
       <p className="mt-1.5 text-small text-slate-400">
         {WARM_UP.title}: a plain five-note scale to warm your hands up. It is a teaching exercise, not a recording of any Ethiopian mode.
@@ -296,27 +299,19 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
             Start over
           </button>
         )}
+        {/* The app's own switches and slider, not the browser's checkboxes and blue range (U-pr2). */}
         <label className="inline-flex items-center gap-2 text-small text-slate-400">
-          <input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--signal,255_140_66))]" />
+          <Switch checked={labels} onCheckedChange={setLabels} aria-label="Show note names" />
           Show note names
         </label>
         <label className="inline-flex items-center gap-2 text-small text-slate-400">
-          <input type="checkbox" checked={audio.muted} onChange={(e) => audio.setMuted(e.target.checked)} className="h-4 w-4" />
+          <Switch checked={audio.muted} onCheckedChange={audio.setMuted} aria-label="Mute sound" />
           Mute sound
         </label>
-        <label className="inline-flex items-center gap-2 text-small text-slate-400">
-          Volume
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={audio.volume}
-            onChange={(e) => audio.setVolume(Number(e.target.value))}
-            aria-label="Volume"
-            className="w-28"
-          />
-        </label>
+        <div className="inline-flex items-center gap-2 text-small text-slate-400">
+          <span aria-hidden>Volume</span>
+          <GlassSlider min={0} max={1} step={0.05} value={audio.volume} onChange={(e) => audio.setVolume(Number(e.target.value))} aria-label="Volume" className="w-28" />
+        </div>
       </div>
 
       <div className="mt-6 text-small text-slate-400">

@@ -32,7 +32,7 @@ export function PathCard({ step, code, title, done, open, current, slug }: { ste
           current ? "bg-signal/20 text-signal-fg ring-2 ring-signal" : done ? "bg-slate-50/8 text-slate-300" : open ? "bg-slate-50/10 text-slate-200" : "bg-slate-50/4 text-slate-500",
         )}
       >
-        {done ? <Check className="h-5 w-5" /> : open ? step : <Lock className="h-4 w-4" />}
+        {done ? <Check className="h-5 w-5" /> : open ? scaleNumber(code, step) : <Lock className="h-4 w-4" />}
       </span>
       <span className={cn("mt-auto block pt-4 text-caption font-medium", current ? "text-signal-fg" : "text-slate-500")}>{current ? "You're here" : code}</span>
       <span className={cn("mt-0.5 block text-small font-semibold leading-snug line-clamp-2", current ? "text-slate-50" : done ? "text-slate-300" : open ? "text-slate-100" : "text-slate-400")}>
@@ -40,4 +40,14 @@ export function PathCard({ step, code, title, done, open, current, slug }: { ste
       </span>
     </Link>
   );
+}
+
+/**
+ * The number a scale is known by everywhere else (the hero, the Roadmap, Cmd-K all print its code, "Scale 8"), so the ring never
+ * says 7 for Scale 8 when a scale before it is missing from the roadmap (U11). Falls back to the place in the path for a code with no
+ * number in it.
+ */
+export function scaleNumber(code: string, step: number): string {
+  const n = /(\d+)\s*$/.exec(code)?.[1];
+  return n ?? String(step);
 }

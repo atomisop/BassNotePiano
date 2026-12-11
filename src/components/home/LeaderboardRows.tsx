@@ -1,12 +1,13 @@
 import type { CSSProperties } from "react";
-import { Medal } from "@/components/ui/appIcons";
+import { Trophy } from "@/components/ui/appIcons";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/lib/utils";
 import type { LeaderboardRow } from "@/lib/leaderboard";
 
-/** "5 day streak · 3 badges": the quiet line under a name. */
+/** "5 day streak · 3 badges": the quiet line under a name. No badges is not news, so "0 badges" is left out (U-soc1). */
 function detail(r: LeaderboardRow): string {
-  return `${r.streak} day streak · ${r.badges} badge${r.badges === 1 ? "" : "s"}`;
+  const streak = `${r.streak} day streak`;
+  return r.badges > 0 ? `${streak} · ${r.badges} badge${r.badges === 1 ? "" : "s"}` : streak;
 }
 
 /**
@@ -56,8 +57,9 @@ export function LeaderSpot({ rows, viewerId }: { rows: LeaderboardRow[]; viewerI
           <li key={r.userId} className="flex items-center gap-3">
             <span className="relative shrink-0">
               <Avatar image={r.image} label={r.name} size="md" />
-              <span aria-hidden className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-neu-base text-signal-fg shadow-raised-low">
-                <Medal className="h-3 w-3" />
+              {/* The leader's mark is a trophy, not the badge medal, so it never reads as a badge on someone with none (U-soc1). */}
+              <span aria-hidden className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-neu-base text-slate-200 shadow-raised-low">
+                <Trophy className="h-3 w-3" />
               </span>
             </span>
             <span className="min-w-0 flex-1">

@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import { DAILY_GOAL_SECONDS, etDayKey, getFingerPracticeStatus } from "@/lib/fingerPractice";
 import { STREAK_GOALS, longestStreak, nextStreakGoal, practicedThisMonth, streakCalendar } from "@/lib/streakRules";
 import { WideLayout } from "@/components/layout/PageLayouts";
-import { Eyebrow } from "@/components/ui/Card";
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { HeroBand } from "@/components/ui/HeroBand";
 import { buttonVariants } from "@/components/ui/button";
@@ -56,7 +55,6 @@ export default async function StreakPage() {
     <WideLayout deckDesktop>
       <div data-deck-header className="deck-header pt-4 md:pt-6">
         <PageBack href="/dashboard" />
-        <Eyebrow>Practice</Eyebrow>
         <h1 className="mt-1 text-hero font-semibold text-slate-50">Your streak</h1>
       </div>
 
@@ -67,6 +65,7 @@ export default async function StreakPage() {
             eyebrow="Right now"
             title={status.streak === 1 ? "Day in a row" : "Days in a row"}
             figure={status.streak}
+            figureSize="figure"
             meta={headline}
             className="deck-card"
             // This week as one octave, Sunday first: a key lights for every day practiced (the app's progress language).

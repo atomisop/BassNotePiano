@@ -18,10 +18,10 @@ async function requireAdminId(): Promise<string> {
   return session.user.id;
 }
 
-export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean) {
+export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean, lastDay?: string | null) {
   try {
     const adminId = await requireAdminId();
-    await createAnnouncement(adminId, title, body, sendEmail);
+    await createAnnouncement(adminId, title, body, sendEmail, typeof lastDay === "string" ? lastDay : null);
     await logAudit({ actorId: adminId, action: "announcement.create", targetType: "Announcement", targetId: "new", detail: `${title}${sendEmail ? " (also emailed)" : ""}` }).catch(() => undefined);
     revalidatePath("/admin/messages");
     revalidatePath("/", "layout");
@@ -57,10 +57,10 @@ export async function deleteAnnouncementAction(id: string) {
   }
 }
 
-export async function updateAnnouncementAction(id: string, title: string, body: string) {
+export async function updateAnnouncementAction(id: string, title: string, body: string, lastDay?: string | null) {
   try {
     const adminId = await requireAdminId();
-    await updateAnnouncement(id, title, body);
+    await updateAnnouncement(id, title, body, typeof lastDay === "string" ? lastDay : lastDay === null ? "" : undefined);
     await logAudit({ actorId: adminId, action: "announcement.edit", targetType: "Announcement", targetId: id, detail: `Announcement edited: "${title.trim().slice(0, 120)}"` }).catch(() => undefined);
     revalidatePath("/admin/messages");
     revalidatePath("/", "layout");

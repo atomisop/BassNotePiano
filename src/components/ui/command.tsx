@@ -81,12 +81,13 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center gap-2 border-b border-ink/10 px-3">
+  // The focus mark is the row's own underline in the accent, inside the panel's rounded top (G6: the field's square outline sat in a rounded panel).
+  <div className="cmd-input-row flex items-center gap-2 rounded-t-[1.25rem] border-b border-ink/10 px-3">
     <Search className="shrink-0 text-slate-500" size={16} />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex h-12 w-full bg-transparent text-small text-slate-100 outline-none placeholder:text-slate-500 disabled:opacity-50",
+        "cmd-input flex h-12 w-full bg-transparent text-small text-slate-100 outline-none placeholder:text-slate-500 disabled:opacity-50",
         className,
       )}
       {...props}
