@@ -20,7 +20,6 @@ import { scholarshipPercentsFor } from "@/lib/scholarshipPercents";
 import {
   chunksForSchedule,
   classesInWindow,
-  classStartsInWindow,
   classOccurrencesInWindow,
   livePaymentPlanConditions,
   nextOccurrenceDates,
@@ -881,8 +880,8 @@ export async function cancelPaymentPlanBySelf(
   if (plan.familyGroupId) {
     await notifyAdmins("PLAN_CANCEL_FEEDBACK", {
       type: "ADMIN_ALERT",
-      title: "A family plan member canceled",
-      body: "One member of a family plan canceled. The other members keep the family rate until you decide what to do. Open Payment Plans to review that family.",
+      title: "A group plan member canceled",
+      body: "One member of a group plan canceled. The other members keep the group rate until you decide what to do. Open Payment Plans to review that group.",
       emailCategory: "social",
       cta: { label: "See the plans", path: "/admin/payment-plans" },
     }).catch((err) => console.error("Family cancel alert failed (non-blocking):", err));
@@ -1148,8 +1147,8 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
     if (group?.replacesPlanId && group.payerId !== plan.userId) {
       await noticePlanUpdated({
         userId: group.payerId,
-        title: "The family plan did not start",
-        body: "The combined first payment did not arrive in time, so the family plan was cancelled. Your current plan was not changed.",
+        title: "The group plan did not start",
+        body: "The combined first payment did not arrive in time, so the group plan was cancelled. Your current plan was not changed.",
       }).catch((err) => console.error("Switch expired notice failed (non-blocking):", err));
     }
   }
@@ -1181,7 +1180,7 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
     type: "ADMIN_ALERT",
     title: "Plan canceled for non-payment",
     body: failedFamilyStart
-      ? `${student?.name ?? student?.email ?? "A family"} and the rest of their family never paid the combined first bill, so every member's plan was canceled and the weekly time is free again.`
+      ? `${student?.name ?? student?.email ?? "A group"} and the rest of their group never paid the combined first bill, so every member's plan was canceled and the weekly time is free again.`
       : options.firstBill
       ? `${student?.name ?? student?.email ?? "A student"} never paid their first bill, so their plan was canceled and the weekly time is free again.`
       : `${student?.name ?? student?.email ?? "A student"} went a week past due, so their plan was canceled${lockedUserId ? " and the account that pays it is locked until you lift it on the student page" : ""}.`,
@@ -1282,45 +1281,9 @@ export async function ensureFifthClassCredit(plan: { id: string; userId: string;
  */
 export async function fifthClassReceiptNote(planId: string): Promise<{ text: string; offerPath: string | null } | null> {
   // Retired with the 28-day billing cycle: a cycle never holds five of a weekday, so there is no fifth class to announce or sell.
-  if (FIFTH_CLASS_RETIRED) return null;
-  try {
-    const plan = await prisma.paymentPlan.findUnique({ where: { id: planId }, include: { reservedSchedule: true } });
-    if (!plan || !plan.reservedSchedule || plan.reservedChunkIndex === null) return null;
-    const chunk = chunksForSchedule(plan.reservedSchedule)[plan.reservedChunkIndex];
-    if (!chunk) return null;
-    const base = Math.floor(plan.creditsPerInstallment / PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence]);
-    const { monthStart, paidUntil } = paidMonthOf(plan);
-    const starts = classStartsInWindow(plan.reservedSchedule, chunk, monthStart, paidUntil);
-    if (starts.length <= base) return null;
-
-    const day = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", ...opts });
-    const weekday = day(starts[0], { weekday: "long" });
-    const dates = starts.map((d) => day(d, { month: "short", day: "numeric" })).join(", ");
-    const lastDay = new Date(paidUntil.getTime() - 86_400_000);
-    const cycle = `${day(monthStart, { month: "short", day: "numeric" })} to ${day(lastDay, { month: "short", day: "numeric" })}`;
-
-    if (isCommitmentTerm(plan.term)) {
-      await ensureFifthClassCredit(plan, PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence]);
-      return {
-        text: `A free class: this billing cycle (${cycle}) has ${starts.length} ${weekday}s instead of 4 (${dates}). Because you are on a ${plan.term === "TERM_3" ? "3-month" : plan.term === "TERM_6" ? "6-month" : "long-term"} plan, one extra class credit was added to your account at no charge. All ${starts.length} classes are yours.`,
-        offerPath: null,
-      };
-    }
-    if (await fifthClassGiven(plan.id, monthStart)) return null; // the free credit already went out for this cycle
-    const price = (await getNumberSetting("payments.fifthClassPriceDollars")) * 100;
-    return {
-      text: `This billing cycle (${cycle}) has ${starts.length} ${weekday}s instead of 4 (${dates}). Your plan covers 4 classes. You can add the last one for ${formatUsdCents(price)} under Lessons, Extra sessions. It is optional, and nothing changes if you skip it. (3-month and 6-month plans include it free.)`,
-      offerPath: "/lessons?tab=extra",
-    };
-  } catch (err) {
-    console.error("Fifth class receipt note failed (non-blocking):", err);
-    return null;
-  }
-}
-
-function formatUsdCents(cents: number): string {
-  const dollars = cents / 100;
-  return `$${Number.isInteger(dollars) ? dollars : dollars.toFixed(2)}`;
+  // Its wording was removed (D13); ensureFifthClassCredit and topUpIfFifth stay so a fifth class already given is still honored.
+  void planId;
+  return null;
 }
 
 export interface FifthClassOffer {
@@ -1652,7 +1615,7 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
     await prisma.$transaction([
       prisma.paymentPlan.update({
         where: { id: member.id },
-        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "The family's payer left" },
+        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "The group's payer left" },
       }),
       prisma.zellePayment.updateMany({ where: { paymentPlanId: member.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } }),
     ]);
@@ -1666,8 +1629,8 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
   }
   await notifyAdmins("PLAN_CANCEL_FEEDBACK", {
     type: "ADMIN_ALERT",
-    title: "A family plan ended: the payer left",
-    body: `${members.length} other member${members.length === 1 ? "" : "s"} lost the family plan because the one who paid left. They keep the 28 days already paid.`,
+    title: "A group plan ended: the payer left",
+    body: `${members.length} other member${members.length === 1 ? "" : "s"} lost the group plan because the one who paid left. They keep the 28 days already paid.`,
     emailCategory: "social",
     cta: { label: "See the plans", path: "/admin/payment-plans?status=CANCELED" },
   }).catch((err) => console.error("Family ended alert failed (non-blocking):", err));
@@ -1803,7 +1766,7 @@ export async function createFamilyPlans(input: CreateFamilyPlansInput) {
         const busy = await tx.paymentPlan.findFirst({ where: { userId: { in: planMembers.map((m) => m.id) }, status: "ACTIVE" }, select: { userId: true } });
         if (busy) {
           // Another person's plan status is not told to the payer: only that someone cannot start.
-          const who = busy.userId === payerId ? "You already have an active payment plan" : "One of the accounts cannot start a family plan right now";
+          const who = busy.userId === payerId ? "You already have an active payment plan" : "One of the accounts cannot start a group plan right now";
           throw new PaymentPlanError(`${who}. Nobody was signed up. Finish or cancel the plan first, then start the group plan.`);
         }
         if (oldPlan) {

@@ -1,6 +1,7 @@
 'use client'
 
 import { Avatar, Badge, Bubble, Button, Collapse, Icon, LockScreen, Notification, Phone, Stage, States, Stream, Text, Thread, Window, WALLPAPER, type Act } from '../kit'
+import { AppMark } from './AppMark'
 import '../bnp-look.css'
 import './atom.css'
 
@@ -126,7 +127,7 @@ export function AtomHandoff() {
               <LockScreen size="satellite" stack="top">
                 <div className="ah-notice" data-show={s.notice}>
                   <Notification
-                    icon={<img src="/logo-mark.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />}
+                    icon={<AppMark />}
                     title="Our team replied"
                     body="Found it, Maya. Your 4 credits are added now."
                   />

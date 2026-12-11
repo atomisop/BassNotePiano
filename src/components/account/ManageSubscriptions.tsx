@@ -270,7 +270,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
             </>
             )}
 
-            {activePlan.pausedIndefinitely && <p className="mt-3 text-small text-amber-300">Paused until the studio resumes it.</p>}
+            {activePlan.pausedIndefinitely && <p className="mt-3 text-small text-yellow-300">Paused until the studio resumes it.</p>}
 
             {canSwitch && (
               <button type="button" onClick={() => setView("switch")} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-4" })}>
@@ -364,8 +364,8 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
           {activePlan.family && cancelStage === "idle" && (
             <p className="mb-2 text-small text-slate-500">
               {activePlan.family.isPayer
-                ? "You pay for this family. If you cancel, the group plan ends for everyone. Each person keeps the 28 days already paid, with its credits and booked classes."
-                : "If you cancel, only you leave the family. If one person is left, they pay the solo price from their next bill."}
+                ? "You pay for this group. If you cancel, the group plan ends for everyone. Each person keeps the 28 days already paid, with its credits and booked classes."
+                : "If you cancel, only you leave the group. If one person is left, they pay the solo price from their next bill."}
             </p>
           )}
           {/* The one destructive action: quiet red words at the end, still behind its reason step and confirm. */}

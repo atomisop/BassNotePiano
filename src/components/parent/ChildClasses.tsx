@@ -163,7 +163,7 @@ export function ChildClasses({
               <li key={c.id} className="flex items-center justify-between gap-3 py-2.5 text-small">
                 <span className="tabular-nums text-slate-300">{formatDateTime(c.scheduledAt)}</span>
                 {/* Attended is the healthy state, so it stays a quiet word; a missed class carries the colour. */}
-                <span className={c.attended === false ? "font-medium text-amber-300" : "text-slate-500"}>{c.attended === true ? "Attended" : c.attended === false ? "Missed" : "Not marked"}</span>
+                <span className={c.attended === false ? "font-medium text-yellow-300" : "text-slate-500"}>{c.attended === true ? "Attended" : c.attended === false ? "Missed" : "Not marked"}</span>
               </li>
             ))}
           </ul>

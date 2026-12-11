@@ -344,7 +344,7 @@ function AccountGroup({ id, title, blurb, danger, children }: { id: string; titl
 
 // Verified is the healthy state, so it is a quiet word; only "Not verified" carries a colour (DESIGN.md, Hierarchy 5).
 function Badge({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <span className={`ml-2 text-small ${ok ? "text-slate-500" : "font-medium text-amber-300"}`}>{children}</span>;
+  return <span className={`ml-2 text-small ${ok ? "text-slate-500" : "font-medium text-yellow-300"}`}>{children}</span>;
 }
 
 function DiscordAccountCard({ username }: { username: string | null }) {

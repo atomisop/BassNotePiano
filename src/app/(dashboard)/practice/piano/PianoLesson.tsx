@@ -323,7 +323,7 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
         <p>
           Play with your finger or mouse, or with the A S D F G H J K keys (W E T Y U for the black keys). Tab to a key and press Space to play it.
         </p>
-        {audio.state === "unsupported" && <p className="mt-2 text-amber-300">This browser cannot play sound. You can still follow the outlined keys and the written feedback.</p>}
+        {audio.state === "unsupported" && <p className="mt-2 text-yellow-300">This browser cannot play sound. You can still follow the outlined keys and the written feedback.</p>}
         <div className="mt-3">
           {midi.supported ? (
             <>

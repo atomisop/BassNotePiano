@@ -44,6 +44,9 @@ export function Button({ variant = 'secondary', size = 'medium', icon, trailingI
     if (open) return
     const id = requestAnimationFrame(() => setOpen(true))
     return () => cancelAnimationFrame(id)
+    // Only when an icon arrives or goes: `icon` is a new element on every render, so listing it (or `open`, which this sets) would
+    // re-run this every render and loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [has])
   return (
     <span

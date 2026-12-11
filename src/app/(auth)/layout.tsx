@@ -60,22 +60,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <nav aria-label="Back to homepage">
       <Link
         href="/"
+        aria-label="Back to homepage"
         className="auth-back-link tap absolute left-4 top-4 flex items-center gap-1.5 text-small text-slate-500 transition hover:text-slate-300 sm:left-6 sm:top-6"
       >
         <ArrowLeftIcon size={16} />
-        {/* "to homepage" hidden below `sm`, this link is `absolute`, so it
-            never claims flow height and can't push a shorter viewport into
-            a scroll, but it also can't push anything else out of ITS way:
-            at the narrowest real phone widths (an SE-class 320px) the full
-            label's own width ran right into the centered logo below it,
-            each painted independently with no shared layout to keep them
-            apart. Shortening the label is the fix, not more clearance,
-            adding vertical space back here would undo the point of trimming
-            this shell down to begin with. */}
-        {/* One flex item, so the link's gap does not add a second space before "to homepage" (audit G19). */}
-        <span>
-          Back<span className="hidden sm:inline">&nbsp;to homepage</span>
-        </span>
+        {/* One word at every width (G7: it read "Back" on phones and "Back to homepage" on computers). The full label ran into the
+            centered logo at 320px, so the short one is the one kept; the nav's label names where it goes. */}
+        <span>Back</span>
       </Link>
       </nav>
       {/* header, not a bare <a>: axe's "region" check flagged this brand

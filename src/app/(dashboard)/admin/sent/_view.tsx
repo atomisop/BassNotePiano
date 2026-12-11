@@ -17,7 +17,7 @@ const field = "h-11 w-full rounded-lg bg-neu-base px-2.5 sm:px-3 text-body text-
 const CHANNEL_LABEL = { bell: "Bell", mail: "Mail", email: "Email" } as const;
 /**
  * An email's outcome: quiet when it arrived or was opened (the normal case needs no colour), red when it bounced, failed or was marked
- * as spam, amber otherwise. Colour is kept for the rows that need a look (DESIGN.md, Hierarchy rule 5).
+ * as spam, yellow otherwise. Colour is kept for the rows that need a look (DESIGN.md, Hierarchy rule 5).
  */
 function deliveryTone(status: string): string {
   if (status === "OPENED" || status === "CLICKED" || status === "DELIVERED") return "text-slate-400";

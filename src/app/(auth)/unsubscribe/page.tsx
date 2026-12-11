@@ -59,7 +59,7 @@ export default async function UnsubscribePage(props: { searchParams: Promise<{ u
     <Card className="mx-auto max-w-md">
       <h1 className="text-title font-semibold text-slate-50">Stop these emails?</h1>
       <p className="mt-2 text-small text-slate-300">You will stop getting emails about {UNSUBSCRIBE_CATEGORY_LABEL[category]}. Sign-in codes and security alerts are always sent.</p>
-      {note && <p className="mt-2 text-small text-amber-300">{note}</p>}
+      {note && <p className="mt-2 text-small text-yellow-300">{note}</p>}
       <form method="post" action="/api/unsubscribe" className="mt-4 flex flex-wrap gap-2">
         <input type="hidden" name="u" value={u} />
         <input type="hidden" name="c" value={c} />

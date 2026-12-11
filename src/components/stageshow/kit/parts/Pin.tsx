@@ -33,7 +33,10 @@ export function Pin({ name = '', src, size = 24, corner = 'bl', tone = 'accent',
       data-selected={selected || undefined}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42), ...style }}
     >
-      <span className="ss-pin__face">{src && !plain ? <img src={src} alt="" /> : plain ? null : name.trim()[0]?.toUpperCase()}</span>
+      <span className="ss-pin__face">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small picture inside a CSS-scaled demo illustration; next/image adds nothing here */}
+        {src && !plain ? <img src={src} alt="" /> : plain ? null : name.trim()[0]?.toUpperCase()}
+      </span>
     </span>
   )
 }

@@ -14,7 +14,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 
 type TabId = "progress" | "practice" | "classes" | "plan";
 
-const DOT: Record<"done" | "partial" | "missed", string> = { done: "bg-emerald-400", partial: "bg-amber-400/70", missed: "bg-slate-700" };
+const DOT: Record<"done" | "partial" | "missed", string> = { done: "bg-emerald-400", partial: "bg-yellow-400/70", missed: "bg-slate-700" };
 
 function dayLabel(day: string) {
   const [y, m, d] = day.split("-").map(Number);

@@ -575,7 +575,7 @@ export function ZellePaymentModal({
                           <input id="pay-screenshot" type="file" accept="image/*" onChange={(e) => void handleScreenshot(e.target.files?.[0])} className="block w-full text-small text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-neu-base file:px-3 file:py-2 file:text-small file:font-medium file:text-slate-100" />
                           {precheck?.state === "reading" && <p className="mt-1.5 text-small text-slate-400">Checking your screenshot…</p>}
                           {precheck?.state === "done" && (
-                            <p role="status" className={`mt-1.5 text-small ${precheck.matches ? "text-emerald-400" : "text-amber-300"}`}>
+                            <p role="status" className={`mt-1.5 text-small ${precheck.matches ? "text-emerald-400" : "text-yellow-300"}`}>
                               {precheck.matches ? "Looks right: " : "Check this: "}
                               {precheck.text}
                             </p>

@@ -87,7 +87,7 @@ export async function MyPlanSummary({
             className="truncate"
             items={[
               paused ? (
-                <span className="text-amber-300">Paused</span>
+                <span className="text-yellow-300">Paused</span>
               ) : covered ? (
                 COVERED_BY_SCHOLARSHIP
               ) : overdue ? (

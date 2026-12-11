@@ -13,7 +13,7 @@ since this file will drift.
 
 ## Stack
 
-Next.js 14 (App Router) · React 18 · TypeScript 5 · Tailwind 4 · Prisma 5 +
+Next.js 15.5 (App Router) · React 19 · TypeScript 5 · Tailwind 4 · Prisma 5 +
 Postgres (Neon in prod) · NextAuth 4 (JWT sessions, credentials-only,
 password + emailed 6-digit code, no OAuth) · Netlify (hosting + deploy) ·
 Google GenAI (Gemini) for the Atom assistant · Resend (email) · Cloudflare
@@ -147,7 +147,7 @@ never visible to the visitor-facing chat routes (`loadEscalationForVisitor` and
 `forwardStudioMail` bridge is gone; only `forwardPaymentEmails` remains.
 
 The admin side is `/admin/support` (`src/app/(dashboard)/admin/support/`,
-  `src/components/admin/SupportChatPanel.tsx`), a two-pane live inbox with
+  `SupportThreadList.tsx` and `SupportThreadView.tsx` in `src/components/admin/`), a two-pane live inbox with
   polling, an unread indicator, and "Mark resolved." Replying again after
   resolved naturally reopens the thread.
 
@@ -237,7 +237,7 @@ redirects to `/billing/plans`). Access is *derived*, never a stored purchase:
 - **Billing cycles are 28 days (decided 2026-10-24).** Every payment plan is billed every 4 weeks, never by calendar month: one payment covers exactly 28 days, so a cycle always holds exactly four of any weekday. `addBillingCycles` / `BILLING_CYCLE_DAYS` (`src/lib/billingCycle.ts`, tested) is the only place a cycle's length is defined; the paid period, the next due date and the credits' expiry all go through it, so never add months to a billing date. The price per payment did not change. The offer is worded exactly this way everywhere: billed every 28 days, and each bill pays for exactly 4 classes. Plans are NAMED 1 Month (no commitment), 3 Months (3 payments) and 6 Months (6 payments) (decided 2026-10-24: a 28-day cycle is sold as a month, off only by days), while billing copy says "every 28 days", never "monthly" or "4 weeks"; `termMonths` in the code means the NUMBER OF PAYMENTS, not months. The old fifth-class offer and free credit are switched off (`FIFTH_CLASS_RETIRED` in `paymentPlans.ts`; a fifth class already given is still honored). Migration `20261106000000_billing_28_day_cycles` moved plans that were mid-cycle onto 28 days (due dates, live credits, a bell notice each); `tests/db/billing28Migration.test.ts` runs that file against realistic rows. Referral discounts still last 3 calendar months (they are a promotion, not a bill).
 - **Teacher-approved drip.** Full access opens Scale 1 only. Each next scale
   opens when the teacher approves it (`approveNextScale` in
-  `src/lib/scaleApproval.ts`, button on `/admin/progress`): eligible when the
+  `src/lib/scaleApproval.ts`; Approve next on Admin > People, and Release in a Today class row or Needs you): eligible when the
   previous scale's checklist is complete and 7+ days passed since the last
   unlock; the admin can force past both. Approval sets
   `ScaleProgress.unlockedAt`, which only counts while entitlement is active.
@@ -373,7 +373,7 @@ and the practice repeat minutes no longer set the timing (the slots do); `phone.
 - **Signed-in devices** (Settings > "Where you are signed in"): `KnownDevice` rows (browser + OS, never the IP) with city/region/country from the host's geo headers
   (`placeFromHeaders`, Netlify `x-nf-geo` is unverified in production), `signedInAt`, and `lastSeenAt` touched by `/api/me/status` (about once a minute per open tab).
   Active = checked in within 5 minutes. "Sign out other devices" deletes the other rows. Sessions are JWT, so there is no per-device sign-out.
-- **Follow-ups** (`adminFollowUps.ts`, the Follow up button on the Overview (`FollowUpMenu`, a dropdown of every reason; People > Accounts no longer lists them, only its filter tabs) + morning email; one-click reminders in `followUpReminders.ts`): overdue bills, not practicing, trial ending, credits
+- **Follow-ups** (`adminFollowUps.ts`, the Follow up list on the Overview (`FollowUpList`, every reason; People > Accounts no longer lists them, only its filter tabs) + morning email; one-click reminders in `followUpReminders.ts`): overdue bills, not practicing, trial ending, credits
   expiring, Discord not linked. A reminder uses fixed wording, re-checks the reason, goes once per person per reason per day, and is audited (`followup.reminder`).
 - **Session lookup cache**: `loadEntitlementsBounded` remembers a user's entitlements for 5 seconds per server (sign-in and `update()` read fresh; the ban check is live).
 - **Admin student page** has Overview / Learning / Classes / Money / Support tabs; sections stay mounted (hidden), the tab is kept in the URL hash.
@@ -427,6 +427,7 @@ and the practice repeat minutes no longer set the timing (the slots do); `phone.
   `calculatePaymentPlanRate` / `calculateFamilyBundleTotal` in `classCreditPricing.ts`, which take a `PricingConfig` (default `DEFAULT_PRICING` = today's prices): never hard-code a price,
   pass the config. Server pages hand it to client components as a prop, or through `PricingProvider` / `usePricing()` in the signed-in layout. A plan keeps the price it enrolled at, so a
   price change affects new plans and plan changes only.
+- **Public pages read the same settings** (2026-12-11): the Terms, the FAQ and the pricing page take a `PublicPolicy` from `getPublicPolicy()` (`src/lib/publicPolicy.ts`, pure helpers in `publicPolicyRules.ts`: extra class price, cancel cutoff hours, trial on/off and length), so their words follow Admin > Pricing and Settings. Never write one of those numbers into page copy.
 - **Personal discount** (`AccountDiscount`, one row per account, `src/lib/accountDiscounts.ts`): 1 to 90 percent off a SOLO plan. `discountedPlanPriceCents` (nearest dollar, a cent under). Setting,
   changing or removing it rewrites the account's running solo plan (`installmentAmountCents`, the one price bills read) and its unpaid, not-yet-submitted bill, and tells the student; the
   price before the discount is kept in `PaymentPlan.listAmountCents` so removing it restores the signed-up price exactly. New plans and term changes apply it (`createPaymentPlan`,
@@ -523,10 +524,11 @@ Don't reintroduce a separate ad-hoc "kill this session" mechanism; bump
   desktop is unchanged. Links need `inline-flex items-center` for it to apply.
   Sits next to the 16px-input rule: both exist because the app is used mostly
   on phones. Check new screens at 390px.
-- Phone card stacks: a group of cards that would otherwise be a long scroll on
-  phones goes in `CardDeck` (`components/ui/CardDeck.tsx`), as on Home. Render
-  each card via a function called once per place it appears: reusing one
-  element that contains a streamed `<Suspense>` in two spots breaks hydration.
+- Phone card stacks: a group of cards shown in two places (a phone layout and
+  a computer layout) must be rendered via a function called once per place it
+  appears: reusing one element that contains a streamed `<Suspense>` in two
+  spots breaks hydration. (The old `CardDeck` component was removed 2026-12-11;
+  Home is rows, not a deck.)
 - No em dashes in copy or code comments written for this project (a
   standing, explicit brand rule from `PRODUCT.md`, this repo's own
   history includes a dedicated cleanup commit for stray ones).
@@ -582,9 +584,8 @@ caller's `className` (for example `text-red-300` on a ghost button) always beats
 `DESIGN.md` at the repo root is the design system every screen follows: type scale (`text-caption` 12, `text-small` 13, `text-body` 16,
 `text-title` 20, `text-headline` 24, `text-hero`, `text-figure`), corners (8 small, 12 controls and rows, 16 cards, 24 sheets, pills for
 buttons), one orange accent. Tailwind's own size and radius names land on the same steps (`@theme` in `globals.css`), and `cn()` knows the
-custom names. Use token classes (`text-slate-50/80`, `bg-signal/16`), never `text-[rgb(var(--c-s-50))]` or a px size. A control with its own
-solid fill (`bg-signal`, `bg-amber-*`, `bg-red-*`, `bg-white`) is left out of the glass lens (`SOLID_FILL` in `GlassButtons.tsx` and the
-matching CSS rule); add any new solid fill there too, or the lens paints over it.
+custom names. Use token classes (`text-slate-50/80`, `bg-signal/16`), never `text-[rgb(var(--c-s-50))]` or a px size. (The glass lens and its
+`SOLID_FILL` list were removed with `GlassButtons.tsx`; nothing paints over a solid fill any more.)
 
 **Apple Music look (2026-12-04, the owner: "redesign the whole color of the app to apple music colors. UI too"; replaces the 2026-11-12 font and the 2026-11-30 palette).** Type is Apple's system face (SF Pro on Apple devices, `.type-system` in globals.css; the Nunito and Baloo 2 files were removed, nothing is downloaded), titles bold and tight. Colours are Apple Music's: dark (`ink`, default) page #000000, content #1C1C1E, nested and menus #2C2C2E; light (`paper`) page #FFFFFF, content #F2F2F7, nested white. The accent is Apple Music red: fill #DE1F38 with a white label (4.8:1; Apple's #FA2D48 is only 3.8:1 with white), red text `--signal-fg` #FF7A8A dark / #C4102C light. Content is flat (no edge, no shadow), secondary buttons are Apple's grey fill (`--card-shade`), and the Elevate wallpaper photo behind the signed-in app is gone (the solid strip behind pinned headings then no longer shows as a black rectangle). The last word is the "Apple Music" block at the end of globals.css; `DESIGN.md` "Colour roles" has the table. Token names (`signal`, `neu-*`, `stage-*`) were kept so no call site changed. Where older lines in this file say orange, Burnt Orange, Mellow White, Nunito or the wallpaper, this wins.
 
@@ -825,7 +826,7 @@ past never tells the student.
 Every on/off switch uses one look (`components/ui/switch.tsx`, the owner's request): off is a visible track (a tint of the theme's text color)
 with a small orange dot on the left; on is a full orange track with the dot grown into a white knob flipped right. Use `<Switch>`; a hand-built
 `role="switch"` button (one that carries its own label) draws `<SwitchLook on={...} />` inside it. Never style a switch some other way. The
-dark/light toggle in Appearance (`LiquidThemeToggle`) is a different control (a mode picker, not on/off) and keeps its own look.
+dark/light choice in Appearance (`AppearanceTiles`) is a different control (a mode picker, not on/off) and keeps its own look.
 
 ## Studio tools on the student page (added 2026-10-31)
 

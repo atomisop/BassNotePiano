@@ -1,6 +1,6 @@
 "use client";
 
-import { TurnstileWidget } from "@/components/security/TurnstileWidget";
+import { TurnstileWidget, type CaptchaState } from "@/components/security/TurnstileWidget";
 import { EmailTypoHint } from "@/components/auth/EmailTypoHint";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -90,6 +90,7 @@ export function ClassRegistrationForm() {
   const [website, setWebsite] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
+  const [captchaState, setCaptchaState] = useState<CaptchaState>("off");
   // The long form shrinks to a short card on success, which can leave it under the top bar: bring it into view.
   const thanksRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -259,13 +260,13 @@ export function ClassRegistrationForm() {
 
       </fieldset>
 
-      <TurnstileWidget action="class_form" onToken={setTurnstileToken} resetKey={captchaReset} />
+      <TurnstileWidget action="class_form" onToken={setTurnstileToken} onState={setCaptchaState} resetKey={captchaReset} />
 
       {error && <p className="text-small text-red-400">{error}</p>}
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || captchaState === "blocked"}
         className={buttonVariants({ variant: "primary", className: "flex w-full" })}
       >
         {submitting && <MorphingSquare size={14} className="mr-2 shrink-0" />}

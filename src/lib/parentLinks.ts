@@ -9,7 +9,7 @@ import { answerHref } from "@/lib/bellAnswers";
 /**
  * Parent mode: a parent links to a child's OWN account (found by the email typed, the same "does this account exist" check the group
  * plan uses). The child says yes once; while the link is ACCEPTED the parent can see the child's progress, practice and classes, change
- * their class times, and pay for their plan. Either side can end it any time. Nothing about it changes the parent's own account: they can
+ * their class times, and pay for their plan. Once accepted only the parent (or an admin) can end it. Nothing about it changes the parent's own account: they can
  * keep learning themselves, with or without a plan of their own.
  */
 export class ParentLinkError extends Error {}
@@ -92,7 +92,7 @@ async function requestLink(parentId: string, childId: string): Promise<LinkState
     type: "PARENT_LINK_REQUEST",
     emailCategory: "roleUpdates",
     title: "A parent account wants to link to you",
-    body: `${nameOf(parent)} asked to be your parent account. If you accept, they can see your progress, practice and classes, change your class times, and pay for your plan. You can still use your account as always, and you can end the link any time in Settings > Parent mode. Nothing is shared unless you accept.`,
+    body: `${nameOf(parent)} asked to be your parent account. If you accept, they manage your account: they can see your progress, practice and classes, book and change your classes, and pay for your plan. You will no longer be able to change your own classes, email or password, delete your account, or end the link yourself, and new friends will need their approval. Only they (or the studio) can end the link. Nothing is shared unless you accept.`,
     // The bell shows Accept and Decline on this notice; tapping it still opens Settings for anyone who prefers that.
     href: answerHref("/account?tab=account#parent-mode", link.id),
   });

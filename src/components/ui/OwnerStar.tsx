@@ -26,6 +26,7 @@ export function OwnerStarBadge({ className = "" }: { className?: string }) {
     <span
       className={`pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-[14px] w-[14px] items-center justify-center rounded-full bg-neu-base shadow-raised-low ${className}`}
       title="Owner"
+      role="img"
       aria-label="Owner"
     >
       <Star className="h-2.5 w-2.5 text-amber-400" fill="currentColor" strokeWidth={0} />

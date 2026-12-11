@@ -1,6 +1,7 @@
 'use client'
 
 import { Icon, LockScreen, Notification, Phone, Row, DemoLine, Stage, Text, Toggle, Window, WALLPAPER, type Act } from '../kit'
+import { AppMark } from './AppMark'
 import '../bnp-look.css'
 import './reminders.css'
 
@@ -70,7 +71,7 @@ export function PhoneReminders() {
               <LockScreen size="satellite" stack="top">
                 <div className="rm-notice" data-show={s.notice}>
                   <Notification
-                    icon={<img src="/logo-mark.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />}
+                    icon={<AppMark />}
                     title="Class in 1 hour"
                     body="Saturday at 3:00 PM on Discord. See you there."
                   />

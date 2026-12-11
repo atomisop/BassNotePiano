@@ -17,7 +17,7 @@ const LABELS = ["Empty", "Weak", "Fair", "Good", "Strong"] as const;
 const TONES = {
   none: { bar: "bg-slate-50/20", text: "text-slate-400" },
   danger: { bar: "bg-red-500", text: "text-red-400" },
-  caution: { bar: "bg-amber-500", text: "text-amber-400" },
+  caution: { bar: "bg-yellow-400", text: "text-yellow-300" },
   safe: { bar: "bg-signal", text: "text-signal-fg" },
 } as const;
 
@@ -109,7 +109,7 @@ export function PasswordStrength({ value, rules = PASSWORD_RULES, showRules = tr
 
         <motion.span
           aria-hidden
-          className="whitespace-nowrap text-small leading-5 text-amber-400"
+          className="whitespace-nowrap text-small leading-5 text-yellow-300"
           initial={false}
           animate={{ opacity: guessable ? 1 : 0 }}
           transition={reduced ? INSTANT : CROSSFADE}

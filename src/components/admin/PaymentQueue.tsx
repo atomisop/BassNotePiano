@@ -118,7 +118,7 @@ function describePayment(payment: PendingZellePayment): { eyebrow: string; title
     return { eyebrow: "Group plan", title: "Combined 28-day bill" };
   }
   if (payment.purpose === "FAMILY_PLAN_START") {
-    return { eyebrow: "Family plan", title: "Combined first payment for the whole family" };
+    return { eyebrow: "Group plan", title: "Combined first payment for the whole group" };
   }
   if (payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlan) {
     return {

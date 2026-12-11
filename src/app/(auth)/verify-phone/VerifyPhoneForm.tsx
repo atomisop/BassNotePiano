@@ -71,7 +71,7 @@ export function VerifyPhoneForm({ pendingPhone, codeAlreadySent, callbackUrl }: 
   }
 
   return (
-    <motion.div variants={cardVariants} initial="hidden" animate="visible" className="w-full glass-surface-elevated p-7">
+    <motion.div variants={cardVariants} initial="hidden" animate="visible" data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7">
       <AuthHeading title="Verify your phone" />
 
       {step === "number" && (

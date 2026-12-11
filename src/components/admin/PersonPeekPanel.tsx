@@ -55,7 +55,7 @@ export function PersonPeekPanel({ userId, onClose }: { userId: string; onClose: 
       {failed && <p className="mt-4 text-small text-red-300">Could not load this person.</p>}
       {data && (
         <>
-          {/* Value first, the label small under it; a problem (a late bill, no Discord) is amber. */}
+          {/* Value first, the label small under it; a problem (a late bill, no Discord) is yellow. */}
           <Facts columns={2} className="mt-5 border-t border-slate-50/8 pt-4">
             {data.facts.map((f, i) => (
               <Fact key={f.label} label={f.label} value={f.value} tone={f.warn ? "warning" : "default"} className={i === 0 ? "col-span-2" : undefined} />

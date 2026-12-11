@@ -6,6 +6,7 @@ import { SocialProof } from "@/components/marketing/SocialProof";
 import { Solution } from "@/components/marketing/Solution";
 import { HowItWorks } from "@/components/marketing/HowItWorks";
 import { SeeItWork } from "@/components/marketing/SeeItWork";
+import type { PublicPolicy } from "@/lib/publicPolicyRules";
 import { FAQ } from "@/components/marketing/FAQ";
 import { FinalCTA } from "@/components/marketing/FinalCTA";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -117,7 +118,7 @@ import { ScrollToTopButton } from "@/components/marketing/ScrollToTopButton";
  * REDESIGN pass already established. See InstrumentPicker.tsx's own
  * comment for the full reasoning and which photo runs where.
  */
-export function LandingPage({ extraClassCents }: { extraClassCents?: number }) {
+export function LandingPage({ policy }: { policy?: PublicPolicy }) {
   return (
     <div className="relative">
       <MarketingNav />
@@ -136,7 +137,7 @@ export function LandingPage({ extraClassCents }: { extraClassCents?: number }) {
         <SeeItWork />
         <HowItWorks />
         <SocialProof />
-        <FAQ extraClassCents={extraClassCents} />
+        <FAQ policy={policy} />
         <FinalCTA />
       </main>
 

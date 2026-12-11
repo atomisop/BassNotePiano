@@ -17,7 +17,7 @@ export interface PausablePlan {
 export function pauseBlockedReason(plan: PausablePlan, weeks: number, now: Date): string | null {
   if (!Number.isInteger(weeks) || weeks < 1 || weeks > PAUSE_MAX_WEEKS) return `Pick between 1 and ${PAUSE_MAX_WEEKS} weeks.`;
   if (plan.status !== "ACTIVE") return "Only a plan that is running can be paused.";
-  if (plan.familyGroupId) return "A family plan can't be paused here. Message support and we will sort it out.";
+  if (plan.familyGroupId) return "A group plan can't be paused here. Message support and we will sort it out.";
   if (plan.installmentsPaid < 1) return "Pay for your first month before pausing.";
   if (plan.pauseUntil && plan.pauseUntil.getTime() > now.getTime()) return "Your plan is already paused.";
   if (plan.nextDueDate.getTime() <= now.getTime()) return "Your next payment is due. Pay it first, then you can pause.";
