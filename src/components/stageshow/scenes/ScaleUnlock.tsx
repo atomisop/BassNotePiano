@@ -1,6 +1,7 @@
 'use client'
 
 import { Badge, Bar, Icon, LockScreen, Notification, Phone, Row, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
+import { AppMark } from './AppMark'
 import '../bnp-look.css'
 import './scale.css'
 
@@ -92,7 +93,7 @@ export function ScaleUnlock() {
             <LockScreen size="satellite" stack="top">
               <div className="su-notice" data-show={s.notice}>
                 <Notification
-                  icon={<img src="/logo-mark.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />}
+                  icon={<AppMark />}
                   title="Scale 2 is open"
                   body="Your teacher approved your next scale."
                 />

@@ -1,6 +1,7 @@
 'use client'
 
 import { Avatar, Badge, Button, Icon, LockScreen, Notification, Phone, Roll, Row, DemoLine, Stage, States, Text, Window, WALLPAPER, type Act } from '../kit'
+import { AppMark } from './AppMark'
 import '../bnp-look.css'
 import './parent.css'
 
@@ -99,7 +100,7 @@ export function ParentPair() {
               <LockScreen size="satellite" stack="top">
                 <div className="pp-notice" data-show={s.notice}>
                   <Notification
-                    icon={<img src="/logo-mark.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />}
+                    icon={<AppMark />}
                     title="Class moved"
                     body="Your parent moved Saturday 3:00 PM to Sunday 11:00 AM."
                   />
