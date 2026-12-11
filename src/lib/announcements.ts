@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { sendPersonalEmail } from "@/lib/email";
+import { announcementEndsAt } from "@/lib/announcementRules";
 
 export class AnnouncementError extends Error {}
 
@@ -29,16 +30,18 @@ function delay(ms: number): Promise<void> {
  * the bell entry always fire regardless, email is the one channel that's
  * conditional.
  */
-export async function createAnnouncement(adminId: string, title: string, body: string, sendEmail: boolean) {
+export async function createAnnouncement(adminId: string, title: string, body: string, sendEmail: boolean, lastDay?: string | null) {
   const trimmedTitle = title.trim();
   const trimmedBody = body.trim();
   if (!trimmedTitle) throw new AnnouncementError("Title can't be empty.");
   if (!trimmedBody) throw new AnnouncementError("Message can't be empty.");
   if (trimmedTitle.length > MAX_TITLE_LENGTH) throw new AnnouncementError(`Title is too long (${MAX_TITLE_LENGTH} characters max).`);
   if (trimmedBody.length > MAX_BODY_LENGTH) throw new AnnouncementError(`Message is too long (${MAX_BODY_LENGTH} characters max).`);
+  const end = announcementEndsAt(lastDay);
+  if (!end.ok) throw new AnnouncementError(end.error);
 
   const announcement = await prisma.announcement.create({
-    data: { title: trimmedTitle, body: trimmedBody, createdBy: adminId },
+    data: { title: trimmedTitle, body: trimmedBody, createdBy: adminId, endsAt: end.endsAt },
   });
 
   const users = await prisma.user.findMany({ select: { id: true, email: true, name: true, notifyEmailSocial: true, bannedAt: true } });
@@ -76,6 +79,7 @@ export interface AdminAnnouncementRow {
   body: string;
   active: boolean;
   createdAt: Date;
+  endsAt: Date | null;
   dismissedCount: number;
 }
 
@@ -91,6 +95,7 @@ export async function listAnnouncements(): Promise<AdminAnnouncementRow[]> {
     body: a.body,
     active: a.active,
     createdAt: a.createdAt,
+    endsAt: a.endsAt,
     dismissedCount: a._count.dismissals,
   }));
 }
@@ -99,7 +104,7 @@ export async function listAnnouncements(): Promise<AdminAnnouncementRow[]> {
  * Fixes an announcement's wording. The banner shows the new text at once, and the bell entries it already made are changed too (the
  * ones still carrying the old wording). An email already sent cannot be changed.
  */
-export async function updateAnnouncement(id: string, title: string, body: string) {
+export async function updateAnnouncement(id: string, title: string, body: string, lastDay?: string | null) {
   const trimmedTitle = title.trim();
   const trimmedBody = body.trim();
   if (!trimmedTitle) throw new AnnouncementError("Title can't be empty.");
@@ -108,8 +113,15 @@ export async function updateAnnouncement(id: string, title: string, body: string
   if (trimmedBody.length > MAX_BODY_LENGTH) throw new AnnouncementError(`Message is too long (${MAX_BODY_LENGTH} characters max).`);
   const old = await prisma.announcement.findUnique({ where: { id } });
   if (!old) throw new AnnouncementError("That announcement no longer exists.");
+  // `undefined` leaves the end as it is; an empty string removes it.
+  let endsAt: Date | null | undefined;
+  if (lastDay !== undefined) {
+    const end = announcementEndsAt(lastDay);
+    if (!end.ok) throw new AnnouncementError(end.error);
+    endsAt = end.endsAt;
+  }
   await prisma.$transaction([
-    prisma.announcement.update({ where: { id }, data: { title: trimmedTitle, body: trimmedBody } }),
+    prisma.announcement.update({ where: { id }, data: { title: trimmedTitle, body: trimmedBody, ...(endsAt !== undefined ? { endsAt } : {}) } }),
     prisma.notification.updateMany({
       where: { type: "ANNOUNCEMENT", title: old.title, body: old.body, createdAt: { gte: new Date(old.createdAt.getTime() - 60_000) } },
       data: { title: trimmedTitle, body: trimmedBody },
@@ -139,7 +151,8 @@ export interface ActiveAnnouncement {
  */
 export async function getActiveAnnouncementForUser(userId: string): Promise<ActiveAnnouncement | null> {
   const announcement = await prisma.announcement.findFirst({
-    where: { active: true, dismissals: { none: { userId } } },
+    // An announcement with an end date stops showing on its own (U-nav2: a Thanksgiving notice was still up in December).
+    where: { active: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }], dismissals: { none: { userId } } },
     orderBy: { createdAt: "desc" },
   });
   if (!announcement) return null;

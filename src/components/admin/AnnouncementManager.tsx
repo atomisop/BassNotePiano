@@ -15,6 +15,13 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { CardFoot, Meta } from "@/components/ui/CardKit";
+import { announcementLastDay, announcementShowing } from "@/lib/announcementRules";
+
+/** "Dec 1" for a "YYYY-MM-DD" last day. */
+function shortDay(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+}
 
 const editField = "h-11 w-full rounded-control border border-(--field-edge) bg-neu-base px-4 text-body text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -36,6 +43,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [sendEmail, setSendEmail] = useState(false);
+  const [lastDay, setLastDay] = useState("");
   const [confirmingEmail, setConfirmingEmail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +51,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
   async function publish() {
     setError(null);
     setSubmitting(true);
-    const hold = await toast.held("Publishing to everyone", () => createAnnouncementAction(title, body, sendEmail), { mail: true });
+    const hold = await toast.held("Publishing to everyone", () => createAnnouncementAction(title, body, sendEmail, lastDay), { mail: true });
     setSubmitting(false);
     if (hold.undone) return;
     const result = hold.value;
@@ -53,6 +61,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
     }
     setTitle("");
     setBody("");
+    setLastDay("");
     setSendEmail(false);
     setConfirmingEmail(false);
     onPublished();
@@ -91,6 +100,12 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
           rows={3}
           className="w-full resize-none glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none transition focus:border-slate-50/60"
         />
+        {/* An end date takes it down by itself, so a holiday notice does not stay up for weeks (U-nav2). */}
+        <label className="grid gap-1.5">
+          <span className="text-small font-medium text-slate-200">Last day to show it (optional)</span>
+          <input type="date" value={lastDay} onChange={(e) => setLastDay(e.target.value)} className={editField} />
+          <span className="text-small text-slate-500">{lastDay ? `Shows through ${shortDay(lastDay)}, then it comes down by itself.` : "No end date: it shows until you turn it off."}</span>
+        </label>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-50/8 pt-3">
@@ -159,12 +174,19 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(announcement.title);
   const [body, setBody] = useState(announcement.body);
+  const [lastDay, setLastDay] = useState(announcementLastDay(announcement.endsAt ? new Date(announcement.endsAt) : null) ?? "");
   const [error, setError] = useState<string | null>(null);
 
   async function handleSave() {
     setError(null);
     setBusy(true);
-    const result = await updateAnnouncementAction(announcement.id, title, body).catch(() => ({ ok: false as const, error: "Something went wrong." }));
+    const result = await updateAnnouncementAction(
+      announcement.id,
+      title,
+      body,
+      // An unchanged last day is left alone, so fixing the words of an announcement that already ended is not refused as "in the past".
+      lastDay === (announcementLastDay(announcement.endsAt ? new Date(announcement.endsAt) : null) ?? "") ? undefined : lastDay,
+    ).catch(() => ({ ok: false as const, error: "Something went wrong." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     setEditing(false);
@@ -193,18 +215,21 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
   }
 
   if (gone) return null;
+  const savedLastDay = announcementLastDay(announcement.endsAt ? new Date(announcement.endsAt) : null);
+  const showing = announcementShowing({ active: announcement.active, endsAt: announcement.endsAt ? new Date(announcement.endsAt) : null });
+  const ended = announcement.active && !showing;
 
   return (
     <div className="px-4 py-4">
       {/* The title is the line to read; whether it is showing now is one word at the right, and the rest is quiet. */}
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-body font-semibold text-slate-50">{announcement.title}</p>
-        <StatusDot tone={announcement.active ? "success" : "neutral"} className="shrink-0 text-slate-400">
-          {announcement.active ? "Active" : "Inactive"}
+        <StatusDot tone={showing ? "success" : "neutral"} className="shrink-0 text-slate-400">
+          {showing ? "Active" : ended ? "Ended" : "Inactive"}
         </StatusDot>
       </div>
       <p className="mt-1 text-small text-slate-400">{announcement.body}</p>
-      <Meta className="mt-2" items={[relativeTime(announcement.createdAt), `${announcement.dismissedCount} of ${totalUsers} dismissed`]} />
+      <Meta className="mt-2" items={[relativeTime(announcement.createdAt), savedLastDay && (ended ? `Ended after ${shortDay(savedLastDay)}` : `Shows through ${shortDay(savedLastDay)}`), `${announcement.dismissedCount} of ${totalUsers} dismissed`]} />
 
       {editing ? (
         <div className="mt-3 grid gap-3">
@@ -216,6 +241,10 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
             <span className="text-small font-medium text-slate-200">Message</span>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} rows={4} className={`${editField} h-auto resize-none py-2.5`} />
           </label>
+          <label className="grid gap-1.5">
+            <span className="text-small font-medium text-slate-200">Last day to show it (optional)</span>
+            <input type="date" value={lastDay} onChange={(e) => setLastDay(e.target.value)} className={editField} />
+          </label>
           <p className="text-small text-slate-500">The banner and the bell entries change at once. Emails already sent stay as they were.</p>
           {error && <p className="text-small text-red-400">{error}</p>}
           <div className="flex gap-2">
@@ -225,6 +254,7 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
                 setEditing(false);
                 setTitle(announcement.title);
                 setBody(announcement.body);
+                setLastDay(savedLastDay ?? "");
                 setError(null);
               }}
               disabled={busy}
