@@ -1348,6 +1348,7 @@ model AssistantEscalation {
   @@index([identifier, createdAt])
   @@index([source, status, createdAt])
   @@index([assignedToId])
+  @@index([userId])
 }
 
 enum SupportThreadSource {
@@ -1386,6 +1387,7 @@ model SupportMessage {
   createdAt      DateTime             @default(now())
 
   @@index([escalationId, createdAt])
+  @@index([identifier])
 }
 
 // ---------------------------------------------------------------------------
@@ -1835,6 +1837,7 @@ model ClassBooking {
   @@index([reservedByPlanId])
   // Classes by status and time: classes to mark, today's classes and the next 7 days, on every admin page (2026-10-31 speed pass).
   @@index([status, scheduledAt])
+  @@index([discordChannelId])
 }
 
 // Audit trail for every manual admin change to a student's classCredits
@@ -1885,6 +1888,7 @@ model JobRun {
   note  String?
 
   @@index([name, ranAt])
+  @@index([ranAt])
 }
 
 // Who did what for the actions that change money, access or roles.
@@ -1899,6 +1903,7 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+  @@index([targetId])
 }
 
 // Owner switches that are not tied to one alert, e.g. automatic approvals.

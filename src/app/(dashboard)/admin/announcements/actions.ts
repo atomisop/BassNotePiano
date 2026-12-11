@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
@@ -27,7 +28,7 @@ export async function createAnnouncementAction(title: string, body: string, send
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "createAnnouncementAction", "Something went wrong.") };
   }
 }
 
@@ -40,7 +41,7 @@ export async function setAnnouncementActiveAction(id: string, active: boolean) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "setAnnouncementActiveAction", "Something went wrong.") };
   }
 }
 
@@ -53,7 +54,7 @@ export async function deleteAnnouncementAction(id: string) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "deleteAnnouncementAction", "Something went wrong.") };
   }
 }
 
@@ -66,6 +67,6 @@ export async function updateAnnouncementAction(id: string, title: string, body: 
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof AnnouncementError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "updateAnnouncementAction", "Something went wrong.") };
   }
 }

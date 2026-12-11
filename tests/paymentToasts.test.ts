@@ -44,3 +44,18 @@ describe("newPaymentToasts", () => {
     expect(next.seen.has("z")).toBe(true);
   });
 });
+
+describe("seenBefore", () => {
+  it("counts only notices from before the page opened as seen", async () => {
+    const { seenBefore } = await import("@/lib/paymentToasts");
+    const since = Date.parse("2026-12-11T10:00:00Z");
+    const seen = seenBefore(
+      [
+        { id: "old", createdAt: "2026-12-11T09:59:59Z" },
+        { id: "new", createdAt: "2026-12-11T10:00:01Z" },
+      ],
+      since,
+    );
+    expect([...seen]).toEqual(["old"]);
+  });
+});

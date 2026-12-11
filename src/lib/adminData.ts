@@ -364,7 +364,7 @@ export async function getInsightInputs(report: ScaleReport): Promise<InsightInpu
   const scales: ScaleInsightInput[] = report.scales.map((s) => ({
     code: s.code,
     title: s.title,
-    href: "/admin/data?tab=scales",
+    href: "/admin/security?section=data&tab=scales",
     unlocked: s.unlocked,
     completed: s.completed,
     stalled: s.stalled,

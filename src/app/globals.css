@@ -1597,30 +1597,29 @@
     translate: 0 0;
   }
 }
-/* The orange pill glides to the open page: a little spring in its travel, the same curve in the sidebar and in Settings' menu. */
+/* The orange pill glides to the open page, the same curve in the sidebar and in Settings' menu. It travels by transform (no overshoot);
+   only its own size eases, and it is absolutely placed, so nothing around it is laid out again. */
 .sliding-pill {
   transition:
-    top 460ms cubic-bezier(0.22, 1.1, 0.36, 1),
-    left 380ms var(--ease-ios),
-    width 380ms var(--ease-ios),
-    height 300ms var(--ease-ios);
+    transform 320ms var(--ease-ios),
+    width 240ms var(--ease-ios),
+    height 240ms var(--ease-ios);
 }
-/* A new page settles in: it sharpens from a soft blur and rises a few pixels (PageArrive.tsx adds the class, once per page change).
-   The opacity starts well above zero so the skeleton it replaces never gives way to an empty screen. */
+/* A new page settles in: a 200ms fade and a 6px rise, no overshoot and no blur (PageArrive.tsx adds the class, once per page change;
+   it plays on every navigation, so it stays short, and a blur would repaint the whole page each time). The opacity starts well above
+   zero so the skeleton it replaces never gives way to an empty screen. */
 @keyframes page-arrive {
   from {
     opacity: 0.55;
-    filter: blur(6px);
-    translate: 0 10px;
+    translate: 0 6px;
   }
   to {
     opacity: 1;
-    filter: blur(0);
     translate: 0 0;
   }
 }
 .page-arrive {
-  animation: page-arrive 340ms var(--ease-ios) both;
+  animation: page-arrive 200ms var(--ease-ios) both;
 }
 html[data-kb-motion="off"] .page-arrive {
   animation: none;
@@ -2076,42 +2075,8 @@ input[type="radio"],
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Wave reveal: anything laid out in a grid inside the signed-in app (cards, stat tiles, rows of buttons)
-   arrives one after another from left to right, a few milliseconds apart, so content loads like a wave
-   instead of all at once. The delay grows with the child's position and stops growing at the 12th, so a
-   long grid never waits more than about half a second. `backwards` fill leaves no transform behind (a
-   leftover transform would become the containing block of fixed children). Opt out with `no-wave` on the
-   grid (the calendar day cells do). Reduced motion gets none of it.
-   --------------------------------------------------------------------------- */
-@keyframes wave-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  #app-scroll .grid:not(.no-wave) > * {
-    animation: wave-in 420ms var(--ease-ios, ease-out) backwards;
-    animation-delay: 540ms;
-  }
-  #app-scroll .grid:not(.no-wave) > :nth-child(1) { animation-delay: 0ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(2) { animation-delay: 45ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(3) { animation-delay: 90ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(4) { animation-delay: 135ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(5) { animation-delay: 180ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(6) { animation-delay: 225ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(7) { animation-delay: 270ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(8) { animation-delay: 315ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(9) { animation-delay: 360ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(10) { animation-delay: 405ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(11) { animation-delay: 450ms; }
-  #app-scroll .grid:not(.no-wave) > :nth-child(12) { animation-delay: 495ms; }
-}
+/* The wave reveal (grid children fading in one after another) was removed (2026-12-11): it played on every navigation and kept arrived
+   content invisible for up to about a second. A page change has one motion, the page's own settle (.page-arrive). */
 
 /* ---------------------------------------------------------------------------
    On-screen keyboard (phones and tablets only). KeyboardAvoider publishes the visible area's size while a field is
@@ -2505,11 +2470,23 @@ html[data-kb-motion="off"] .cmd-window {
   --lg-hairline: rgb(0 0 0 / 0.1);
 }
 
+/* The top bar's height before BarTitle.tsx has measured it (--bar-h): the server-drawn page must start where the measured one will, or
+   every page jumps once the app's code runs. It is the header's own box (TopBar.tsx): on a phone the top padding (--card-top + 0.375rem),
+   the 54px pill (42px items in 6px of padding) and 1rem below; from md up the top padding and the 3rem row. */
+:root {
+  --bar-h-guess: calc(max(0.5rem, env(safe-area-inset-top, 0px)) + 0.375rem + 3.375rem + 1rem);
+}
+@media (min-width: 768px) {
+  :root {
+    --bar-h-guess: calc(max(0.375rem, env(safe-area-inset-top)) + 3rem);
+  }
+}
+
 /* The top bar floats: the page starts at the very top and scrolls under it (no black strip reserved above the page). The first content
    still begins below the bar, by padding inside the scroll area. A notice banner, when there is one, takes the bar's room instead. */
 .app-scroll-under-bar {
   /* --bar-h is the real height of the top card (BarTitle.tsx), which grows by a row when a page title sits in it on phones. */
-  padding-top: calc(var(--bar-h, calc(max(0.375rem, env(safe-area-inset-top)) + 3rem)) + 1rem);
+  padding-top: calc(var(--bar-h, var(--bar-h-guess)) + 1rem);
 }
 /* On phones the page's own heading moves into the top card (BarTitle.tsx); what it copied is hidden here. */
 @media (max-width: 767.98px) {
@@ -2522,7 +2499,7 @@ html[data-kb-motion="off"] .cmd-window {
   }
   html .app-shell-col > .announcement-banner,
   html .app-shell-col > .bill-bar {
-    margin-top: calc(var(--bar-h, calc(max(0.375rem, env(safe-area-inset-top)) + 3rem)) + 0.5rem);
+    margin-top: calc(var(--bar-h, var(--bar-h-guess)) + 0.5rem);
   }
   html .app-shell-col > .announcement-banner ~ .bill-bar {
     margin-top: 0.75rem;

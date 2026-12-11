@@ -45,8 +45,7 @@ export function useActiveRect(navRef: RefObject<HTMLElement | null>, deps: Reado
 }
 
 /**
- * The solid orange pill behind the current menu item. It slides to the new item (a little springy vertically, like a thumb sliding along
- * a rail) and follows the item as its menu opens, closes or scrolls. The menu must be `position: relative` and its items `relative z-10`.
+ * The solid orange pill behind the current menu item. It slides to the new item and follows the item as its menu opens, closes or scrolls. The menu must be `position: relative` and its items `relative z-10`.
  */
 export function SlidingPill({ rect, radius = 12, tone = "solid" }: { rect: PillRect | null; radius?: number; tone?: "solid" | "soft" | "pressed" }) {
   if (!rect) return null;
@@ -55,9 +54,11 @@ export function SlidingPill({ rect, radius = 12, tone = "solid" }: { rect: PillR
     <span
       aria-hidden
       className={`sliding-pill pointer-events-none absolute z-0 ${tone === "soft" ? "bg-slate-50/10" : tone === "pressed" ? "bg-neu-base shadow-pressed-low" : "bg-signal"}`}
+      // Moved by transform (the compositor glides it), never by top and left, so the menu around it is not laid out again each frame.
       style={{
-        top: rect.top,
-        left: rect.left,
+        top: 0,
+        left: 0,
+        transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
         width: rect.width,
         height: rect.height,
         borderRadius: radius,

@@ -45,6 +45,9 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout?: () =
  * starts over, and a tick runs right away for the new selection. A tick
  * should check `signal.aborted` after each await and bail out, so a slow
  * answer for the old selection can't overwrite the new one.
+ *
+ * A hidden tab does not poll (nobody can see the answer, and every tick is
+ * server work); it ticks once the moment the tab is shown again.
  */
 export function usePoll(
   tick: (signal: AbortSignal) => Promise<void>,
@@ -100,9 +103,16 @@ export function usePoll(
     setFailed(false);
     if (!enabled) return;
     if (immediate || resetKey !== null) void run();
-    const id = setInterval(() => void run(), intervalMs);
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") void run();
+    }, intervalMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
       controller.current?.abort();
       generation.current += 1;
     };

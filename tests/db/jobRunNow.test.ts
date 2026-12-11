@@ -32,7 +32,7 @@ describe("Run now on an automatic task", () => {
   it("runs one at a time: a second press while it runs is refused, and the lock goes when it ends", async () => {
     let finish: () => void = () => undefined;
     const slow = () => new Promise<void>((resolve) => (finish = resolve));
-    const first = runJobNow("class-reminders", { run: slow, waitMs: 5_000 });
+    const first = runJobNow("class-reminders", { run: slow });
     await new Promise((r) => setTimeout(r, 50));
     expect(await runJobNow("class-reminders", { run: async () => undefined })).toMatchObject({ ok: false, error: expect.stringMatching(/already running/) });
     finish();
@@ -40,16 +40,20 @@ describe("Run now on an automatic task", () => {
     expect(await prisma.appSetting.findUnique({ where: { key: runNowLockKey("class-reminders") } })).toBeNull();
   });
 
-  it("stops waiting after its limit and frees the lock when the run ends", async () => {
-    let finish: () => void = () => undefined;
+  it("answers only when the run has ended (nothing keeps working after the answer)", async () => {
     let ended = false;
-    const run = () => new Promise<void>((resolve) => (finish = resolve)).then(() => void (ended = true));
-    expect(await runJobNow("attendance-auto-charge", { run, waitMs: 20 })).toEqual({ ok: true, outcome: "still-running" });
-    expect(await prisma.appSetting.findUnique({ where: { key: runNowLockKey("attendance-auto-charge") } })).not.toBeNull();
-    finish();
-    for (let i = 0; i < 50 && (await prisma.appSetting.findUnique({ where: { key: runNowLockKey("attendance-auto-charge") } })); i++) await new Promise((r) => setTimeout(r, 20));
+    const run = () => new Promise<void>((resolve) => setTimeout(resolve, 60)).then(() => void (ended = true));
+    expect(await runJobNow("attendance-auto-charge", { run })).toEqual({ ok: true, outcome: "done" });
     expect(ended).toBe(true);
     expect(await prisma.appSetting.findUnique({ where: { key: runNowLockKey("attendance-auto-charge") } })).toBeNull();
+  });
+
+  it("takes over a lock left by a run that was stopped mid-way, after about a minute", async () => {
+    const key = runNowLockKey("attendance-auto-charge");
+    await prisma.appSetting.create({ data: { key, value: "stale" } });
+    expect(await runJobNow("attendance-auto-charge", { run: async () => undefined })).toMatchObject({ ok: false });
+    const later = new Date(Date.now() + 61_000);
+    expect(await runJobNow("attendance-auto-charge", { run: async () => undefined, now: later })).toEqual({ ok: true, outcome: "done" });
   });
 
   it("says when the run failed", async () => {

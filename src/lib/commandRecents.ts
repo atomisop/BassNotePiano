@@ -79,10 +79,10 @@ export function personActionHref(userId: string, action: PersonActionId, options
 /** The longest list Inbox > Messages takes in one go (the same limit the send action keeps). */
 export const MAX_MESSAGE_RECIPIENTS = 50;
 
-/** `/admin/messages?to=a,b`: the composer opens with these people filled in. Repeats are dropped and the list is capped. */
+/** `/admin/support?section=messages&to=a,b`: the composer opens with these people filled in. Repeats are dropped and the list is capped. */
 export function messageComposeHref(userIds: string[]): string {
   const ids = [...new Set(userIds.filter(Boolean))].slice(0, MAX_MESSAGE_RECIPIENTS);
-  return ids.length ? `/admin/messages?to=${ids.map(encodeURIComponent).join(",")}` : "/admin/messages";
+  return ids.length ? `/admin/support?section=messages&to=${ids.map(encodeURIComponent).join(",")}` : "/admin/support?section=messages";
 }
 
 /** Reads `?to=` back into account ids: only id-shaped values, no repeats, at most MAX_MESSAGE_RECIPIENTS. */

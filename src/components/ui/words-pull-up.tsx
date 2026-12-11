@@ -9,13 +9,31 @@ interface WordsPullUpProps {
   className?: string;
   showAsterisk?: boolean;
   style?: React.CSSProperties;
+  /** For a headline on the first screen: a CSS pull-up that is visible in the first HTML, before any script runs. */
+  cssOnly?: boolean;
 }
 
 /** Headline that pulls up one word at a time the first time it scrolls into view. */
-export const WordsPullUp = ({ text, className = "", showAsterisk = false, style }: WordsPullUpProps) => {
+export const WordsPullUp = ({ text, className = "", showAsterisk = false, style, cssOnly = false }: WordsPullUpProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true });
   const words = text.split(" ");
+
+  if (cssOnly) {
+    return (
+      <div className={`inline-flex flex-wrap ${className}`} style={style}>
+        {words.map((word, i) => (
+          <span
+            key={i}
+            className="rise-in relative inline-block"
+            style={{ marginRight: i === words.length - 1 ? 0 : "0.25em", ["--rise-delay" as string]: `${i * 0.08}s` }}
+          >
+            {word}
+          </span>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div ref={ref} className={`inline-flex flex-wrap ${className}`} style={style}>

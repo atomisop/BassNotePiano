@@ -45,6 +45,11 @@ describe("runCatchUps", () => {
     await runCatchUps(runners, later);
     await runCatchUps(runners, new Date(later.getTime() + 10 * 60_000));
     expect(attempts).toBe(1);
+    // A run stopped at the time limit records nothing either: after CATCH_UP_RETRY_MS the slot is tried once more, not blocked for good.
+    await runCatchUps(runners, new Date(later.getTime() + 2 * 3_600_000 + 60_000));
+    expect(attempts).toBe(2);
+    await runCatchUps(runners, new Date(later.getTime() + 2 * 3_600_000 + 11 * 60_000));
+    expect(attempts).toBe(2);
     await prisma.appSetting.deleteMany({ where: { key: { contains: ":2031-03-06" } } });
   });
 });

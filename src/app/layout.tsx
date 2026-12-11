@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SIDEBAR_BOOT_SCRIPT } from "@/lib/sidebarBoot";
 import { headers } from "next/headers";
 import { Providers } from "./providers";
 import { LOGGED_OUT_THEME, THEME_BOOT_SCRIPT, themeGroundColor } from "@/lib/themes";
@@ -134,6 +135,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             the classic dark-mode flash. Has to be inline and synchronous;
             anything deferred is already too late. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* The saved sidebar width (open or a rail), for the same reason. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SIDEBAR_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-ground font-sans text-slate-100 antialiased">
         {/* The opening animation of the installed phone app. Hidden unless the script above marked this visit; see globals.css. */}

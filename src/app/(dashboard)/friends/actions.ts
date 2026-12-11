@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import {
@@ -33,7 +34,7 @@ export async function sendFriendRequestAction(receiverUsername: string) {
     revalidatePath("/friends");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof SocialError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError || err instanceof RateLimitError, "sendFriendRequestAction", "Something went wrong.") };
   }
 }
 
@@ -45,7 +46,7 @@ export async function respondToFriendRequestAction(requestId: string, accept: bo
     // A child's friendship waits for their parent: the screen says so instead of looking like nothing happened.
     return { ok: true as const, waitingForParent: result.status === "PARENT_REVIEW" };
   } catch (err) {
-    return { ok: false as const, error: err instanceof SocialError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError || err instanceof RateLimitError, "respondToFriendRequestAction", "Something went wrong.") };
   }
 }
 
@@ -57,7 +58,7 @@ export async function withdrawEmailAskAction(askId: string) {
     revalidatePath("/friends");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof SocialError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "withdrawEmailAskAction", "Something went wrong.") };
   }
 }
 
@@ -73,7 +74,7 @@ export async function nudgeFriendAction(friendId: string) {
     await sendNudge(userId, friendId);
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof SocialError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError || err instanceof RateLimitError, "nudgeFriendAction", "Something went wrong.") };
   }
 }
 

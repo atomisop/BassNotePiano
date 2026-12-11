@@ -115,6 +115,21 @@ const glassButtonVariants = cva(
 // Environment
 // --------------------------------------------------------------------------
 
+// Every glass piece mounted in one commit is measured in one pass before paint: all the reads, then all the writes. Measuring each
+// piece on its own forced a fresh layout per piece (a write from one piece invalidated the next one's read), part of the load freeze.
+type MeasureJob = { read: () => { w: number; h: number; radius: number } | null; apply: (size: { w: number; h: number; radius: number } | null) => void };
+let measureQueue: MeasureJob[] = [];
+function batchMeasure(read: MeasureJob["read"], apply: MeasureJob["apply"]): void {
+  measureQueue.push({ read, apply });
+  if (measureQueue.length > 1) return;
+  queueMicrotask(() => {
+    const jobs = measureQueue;
+    measureQueue = [];
+    const sizes = jobs.map((job) => job.read());
+    jobs.forEach((job, i) => job.apply(sizes[i]));
+  });
+}
+
 const useIsoLayoutEffect =
   typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
 
@@ -1259,13 +1274,22 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
       );
     };
 
-    const measure = () => {
-      raf = 0;
+    // Reading (offsetWidth, computed style) and writing (a shared SVG filter into the page) are split so the pieces on a screen are
+    // measured together: every read first, then every write, instead of one forced layout per piece (see batchMeasure).
+    const read = () => {
       const w = Math.round(lens.offsetWidth);
       const h = Math.round(lens.offsetHeight);
-      if (w < 2 || h < 2) return;
+      if (w < 2 || h < 2) return null;
+      return { w, h, radius: Math.round(resolveRadius(getComputedStyle(lens).borderTopLeftRadius, w, h)) };
+    };
+    const measure = () => {
+      raf = 0;
+      apply(read());
+    };
+    const apply = (size: { w: number; h: number; radius: number } | null) => {
+      if (disposed || !size) return;
+      const { w, h, radius } = size;
       setElementSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
-      const radius = Math.round(resolveRadius(getComputedStyle(lens).borderTopLeftRadius, w, h));
       const prev = mapRef.current;
       if (
         fluidRef.current?.fluid &&
@@ -1301,7 +1325,7 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
     const observer = new ResizeObserver(() => {
       if (!raf) raf = requestAnimationFrame(measure);
     });
-    measure();
+    batchMeasure(read, apply);
     observer.observe(lens);
     return () => {
       disposed = true;

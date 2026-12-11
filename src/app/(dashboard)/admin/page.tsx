@@ -258,7 +258,7 @@ export default async function AdminOverviewPage() {
               <Link href="/admin/schedule" className={buttonVariants({ variant: "ghost" })}>
                 Schedule
               </Link>
-              <Link href="/admin/today" className={buttonVariants({ className: "win-host" })}>
+              <Link href="/admin/schedule?view=TODAY" className={buttonVariants({ className: "win-host" })}>
                 <HoverWin win="Teach today's classes" icon={<ArrowRight className="h-4 w-4" />}>Open today</HoverWin>
               </Link>
             </div>
@@ -278,7 +278,7 @@ export default async function AdminOverviewPage() {
                   const marked = slot.students.filter((s) => s.attendance).length;
                   return (
                     <li key={slot.startsAt.toISOString()}>
-                      <Link href="/admin/today" className={ROW}>
+                      <Link href="/admin/schedule?view=TODAY" className={ROW}>
                         <span className="w-20 shrink-0 text-body font-semibold tabular-nums text-slate-50">{timeEt(slot.startsAt)}</span>
                         <span className="min-w-0 flex-1 truncate text-small text-slate-400">{slot.students.map((s) => s.name).join(", ")}</span>
                         <span className={cn("shrink-0 text-small tabular-nums", marked === slot.students.length ? "text-slate-500" : "text-slate-400")}>

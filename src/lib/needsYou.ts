@@ -55,7 +55,7 @@ const SPECS: [NeedsYouKind, Spec][] = [
   ["atom", { href: "/admin", words: (_n, label) => label, expandable: false }],
   ["support", { href: "/admin/support", words: (n) => `${plural(n, "chat", "chats")} waiting for a reply`, expandable: true }],
   ["requests", { href: "/admin/schedule?view=REQUESTS", words: (n) => `${plural(n, "booking request", "booking requests")} to answer`, expandable: true }],
-  ["unmarked", { href: "/admin/today", words: (n) => `${plural(n, "class", "classes")} to mark present or no-show`, expandable: true }],
+  ["unmarked", { href: "/admin/schedule?view=TODAY", words: (n) => `${plural(n, "class", "classes")} to mark present or no-show`, expandable: true }],
   ["scales", { href: "/admin/users?filter=approval", words: (n) => `${plural(n, "student", "students")} ready for the next scale`, expandable: true }],
 ];
 const BY_KIND = new Map(SPECS);

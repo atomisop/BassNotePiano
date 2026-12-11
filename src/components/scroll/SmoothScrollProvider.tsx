@@ -34,6 +34,8 @@ import Lenis from "lenis";
  * dead here too, since Lenis sets `scroll-behavior: auto !important`.
  */
 let activeLenis: Lenis | null = null;
+/** Starts the frame loop if it is asleep (set while Lenis runs). */
+let wakeLenis: () => void = () => undefined;
 
 /**
  * Scroll the page, correctly, whether or not smooth scrolling is running.
@@ -43,6 +45,7 @@ let activeLenis: Lenis | null = null;
 export function smoothScrollTo(target: number | string | HTMLElement, immediate = false) {
   if (activeLenis) {
     activeLenis.scrollTo(target, { immediate });
+    wakeLenis();
     return;
   }
   const top = typeof target === "number" ? target : 0;
@@ -73,15 +76,28 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
 
     activeLenis = lenis;
 
+    // The frame loop runs only while the page is gliding: it sleeps a few frames after the scroll settles and wakes on the next
+    // wheel, touch, key or programmatic scroll. A loop every frame for as long as the tab is open cost battery on an idle page.
     let frame = 0;
+    let idleFrames = 0;
     const raf = (time: number) => {
       lenis.raf(time);
-      frame = requestAnimationFrame(raf);
+      idleFrames = lenis.isScrolling ? 0 : idleFrames + 1;
+      frame = idleFrames > 3 ? 0 : requestAnimationFrame(raf);
     };
-    frame = requestAnimationFrame(raf);
+    const wake = () => {
+      idleFrames = 0;
+      if (!frame) frame = requestAnimationFrame(raf);
+    };
+    wakeLenis = wake;
+    const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    inputs.forEach((name) => window.addEventListener(name, wake, { passive: true, capture: true }));
+    wake();
 
     return () => {
       cancelAnimationFrame(frame);
+      inputs.forEach((name) => window.removeEventListener(name, wake, { capture: true }));
+      wakeLenis = () => undefined;
       lenis.destroy();
       if (activeLenis === lenis) activeLenis = null;
     };

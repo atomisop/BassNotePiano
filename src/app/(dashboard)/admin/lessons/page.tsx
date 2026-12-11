@@ -39,7 +39,7 @@ async function LessonsView(props: { searchParams: Promise<{ scale?: string }> })
       {!activeScale ? (
         <p className="mt-4 text-small text-slate-400">
           No scales yet. Add one on{" "}
-          <Link href="/admin/roadmaps" className="tap inline-flex items-center underline underline-offset-4">
+          <Link href="/admin/lessons?section=roadmaps" className="tap inline-flex items-center underline underline-offset-4">
             Roadmaps
           </Link>
           , then add its lessons here.

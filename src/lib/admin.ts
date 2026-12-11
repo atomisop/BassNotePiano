@@ -523,7 +523,7 @@ export async function getAttentionItems(): Promise<AttentionItem[]> {
       href: atom?.note === "busy" ? "/admin" : GEMINI_BILLING_URL,
     },
     { id: "support", label: chats === 1 ? "Open support chat" : "Open support chats", count: chats, href: "/admin/support" },
-    { id: "unmarked", label: unmarked === 1 ? "Finished class to mark" : "Finished classes to mark", count: unmarked, href: "/admin/today" },
+    { id: "unmarked", label: unmarked === 1 ? "Finished class to mark" : "Finished classes to mark", count: unmarked, href: "/admin/schedule?view=TODAY" },
     { id: "scales", label: readyScales === 1 ? "Student ready for the next scale" : "Students ready for the next scale", count: readyScales, href: "/admin/users?filter=approval" },
   ];
   return items.filter((i) => i.count > 0);

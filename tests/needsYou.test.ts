@@ -18,7 +18,7 @@ describe("buildNeedsYou", () => {
     const rows = buildNeedsYou([item("unmarked", 4), item("requests", 2)], []);
     expect(rows.map((r) => [r.id, r.href, r.text])).toEqual([
       ["requests", "/admin/schedule?view=REQUESTS", "2 booking requests to answer"],
-      ["unmarked", "/admin/today", "4 classes to mark present or no-show"],
+      ["unmarked", "/admin/schedule?view=TODAY", "4 classes to mark present or no-show"],
     ]);
   });
 

@@ -169,7 +169,7 @@ export function buildInsights(input: InsightInputs): Insight[] {
       title: "Attendance is not being marked",
       evidence: `${unmarked} of ${held} classes in the last 30 days have no attendance.`,
       tryThis: "Mark attendance on Classes > Today right after each class; credits and no-show figures depend on it.",
-      href: "/admin/today",
+      href: "/admin/schedule?view=TODAY",
     });
   }
   if (held + canceledByStudent >= MIN_SAMPLE * 2 && canceledByStudent / (held + canceledByStudent) >= 0.25) {

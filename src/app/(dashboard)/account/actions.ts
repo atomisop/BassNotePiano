@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { passwordRequirementError } from "@/lib/passwordRules";
 import { removeDiscordPresence } from "@/lib/discordCleanup";
 import { noticeAccountChange } from "@/lib/studentNotices";
@@ -444,7 +445,7 @@ export async function updateUsernameAction(newUsername: string) {
     revalidatePath("/", "layout");
     return { ok: true as const, username: updated.username };
   } catch (err) {
-    return { ok: false as const, error: err instanceof SocialError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "Something went wrong.") };
   }
 }
 

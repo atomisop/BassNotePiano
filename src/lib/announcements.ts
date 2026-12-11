@@ -1,34 +1,23 @@
 import { prisma } from "@/lib/prisma";
-import { createNotification } from "@/lib/notifications";
-import { sendPersonalEmail } from "@/lib/email";
 import { announcementEndsAt } from "@/lib/announcementRules";
+import { notificationTarget } from "@/lib/notificationTargets";
+import { kickEmailOutbox, queueEmails } from "@/lib/emailOutbox";
 
 export class AnnouncementError extends Error {}
 
 const MAX_TITLE_LENGTH = 120;
 const MAX_BODY_LENGTH = 1000;
 
-// A short, fixed pause between sends, not Promise.all-style concurrency,
-// this can reach the entire user base in one call, and Resend rate-limits
-// requests (the default tier is ~2/sec); the same sequential-for-loop
-// pacing this app's own scheduled payment-plan-installment emails already
-// use (see netlify/functions/payment-plan-installments.ts), not a bulk
-// send API this codebase has no other precedent for.
-const EMAIL_SEND_DELAY_MS = 350;
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+// A retry of the same announcement (the admin pressed Publish again after a request that seemed to fail) within this long reuses the
+// first one instead of making a second set of notices.
+const SAME_ANNOUNCEMENT_MS = 10 * 60_000;
 
 /**
- * Publishes an announcement and fans out a bell (Notification) entry to
- * every user. Email is opt-in per send (`sendEmail`), per the 2026-08-07
- * decision to stop burning Resend credits silently, a broadcast like this
- * should never trigger a mass send without being asked for explicitly each
- * time; the admin's own "Send email" toggle on the compose form is that
- * explicit ask. The banner/popup (getActiveAnnouncementForUser below) and
- * the bell entry always fire regardless, email is the one channel that's
- * conditional.
+ * Publishes an announcement and gives every user a bell (Notification) entry, all in one transaction (one write for the notices, so a
+ * request stopped at its time limit leaves either everything or nothing). Email is opt-in per send (`sendEmail`), per the 2026-08-07
+ * decision to stop burning Resend credits silently: the admin's own "Send email" toggle is the explicit ask each time. The emails are
+ * not sent inside this request (a few dozen people at Resend's pace would pass the function's time limit and stop partway): they are
+ * queued and sent in the background, a step at a time (emailOutbox.ts), so nobody is emailed twice and nobody is missed.
  */
 export async function createAnnouncement(adminId: string, title: string, body: string, sendEmail: boolean, lastDay?: string | null) {
   const trimmedTitle = title.trim();
@@ -40,34 +29,26 @@ export async function createAnnouncement(adminId: string, title: string, body: s
   const end = announcementEndsAt(lastDay);
   if (!end.ok) throw new AnnouncementError(end.error);
 
-  const announcement = await prisma.announcement.create({
-    data: { title: trimmedTitle, body: trimmedBody, createdBy: adminId, endsAt: end.endsAt },
+  const again = await prisma.announcement.findFirst({
+    where: { createdBy: adminId, title: trimmedTitle, body: trimmedBody, createdAt: { gte: new Date(Date.now() - SAME_ANNOUNCEMENT_MS) } },
+    orderBy: { createdAt: "desc" },
   });
+  const href = notificationTarget("ANNOUNCEMENT", "/dashboard");
+  const announcement =
+    again ??
+    (await prisma.$transaction(async (tx) => {
+      const created = await tx.announcement.create({ data: { title: trimmedTitle, body: trimmedBody, createdBy: adminId, endsAt: end.endsAt } });
+      const users = await tx.user.findMany({ select: { id: true } });
+      await tx.notification.createMany({
+        data: users.map((u) => ({ userId: u.id, type: "ANNOUNCEMENT" as const, title: trimmedTitle, body: trimmedBody, href })),
+      });
+      return created;
+    }));
 
-  const users = await prisma.user.findMany({ select: { id: true, email: true, name: true, notifyEmailSocial: true, bannedAt: true } });
-  await Promise.all(
-    users.map((u) =>
-      createNotification({ userId: u.id, type: "ANNOUNCEMENT", title: trimmedTitle, body: trimmedBody }).catch((err) =>
-        console.error(`Failed to notify user ${u.id} of announcement ${announcement.id}:`, err),
-      ),
-    ),
-  );
-
-  // Sequential, not Promise.all: see EMAIL_SEND_DELAY_MS above. One user's
-  // send failing (a bounced/invalid address, a transient Resend error)
-  // doesn't stop the rest, same non-blocking, log-and-continue posture as
-  // every other best-effort fan-out in this codebase (gamification
-  // tracking, notification delivery above).
   if (sendEmail) {
-    // Announcements are messages from the studio: a person who turned off "Social" (Settings > Notification settings) is not emailed.
-    for (const u of users.filter((user) => user.notifyEmailSocial && !user.bannedAt)) {
-      try {
-        await sendPersonalEmail(u.email, trimmedTitle, trimmedBody, { firstName: u.name?.trim().split(/\s+/)[0], unsubscribe: { userId: u.id, category: "social" } });
-      } catch (err) {
-        console.error(`Failed to email user ${u.id} of announcement ${announcement.id}:`, err);
-      }
-      await delay(EMAIL_SEND_DELAY_MS);
-    }
+    // Keyed by the announcement, so a retry never queues it twice.
+    await queueEmails(`announcement-${announcement.id}`, { kind: "announcement", announcementId: announcement.id, cursor: null, sent: 0, failed: 0 });
+    await kickEmailOutbox();
   }
 
   return announcement;

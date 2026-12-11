@@ -44,12 +44,10 @@ import { markAllMailReadAction } from "@/app/(dashboard)/mail/actions";
 import { playNotificationSound } from "@/lib/notification-sound";
 import { EASE_IOS, FADE, SPRING } from "@/lib/motionTokens";
 import { announceChange, onChange } from "@/lib/liveEvents";
-import { newPaymentToasts } from "@/lib/paymentToasts";
+import { newPaymentToasts, seenBefore } from "@/lib/paymentToasts";
 import { toast } from "@/components/ui/Toaster";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { cn } from "@/lib/utils";
-
-const POLL_INTERVAL_MS = 30_000;
 
 // Where clicking a notification should take you, kept close to the
 // component since it's purely presentation-layer routing, not shared
@@ -430,7 +428,11 @@ export function NotificationBell() {
   // The Support tab is for students; the team answers from Admin > Support Chat. Its count is part of the shared status.
   const { data: session } = useSession();
   const hasSupport = session?.user?.role !== "ADMIN";
-  const supportUnread = useMeStatus()?.unreadMessages ?? 0;
+  const meStatus = useMeStatus();
+  const supportUnread = meStatus?.unreadMessages ?? 0;
+  const statusNotices = meStatus?.unreadNotifications;
+  const statusMail = meStatus?.unreadMail;
+  const [listLoaded, setListLoaded] = useState(false);
   const badgeCount = unreadCount + mailUnreadCount + (hasSupport ? supportUnread : 0);
   const [mounted, setMounted] = useState(false);
   // Which stacked groups are currently expanded, keyed by NotificationCluster.key.
@@ -455,37 +457,38 @@ export function NotificationBell() {
   // notification panel would otherwise crash during SSR.
   useEffect(() => setMounted(true), []);
 
-  async function refresh() {
-    // Caught, not left to throw: this runs unattended on a 30s interval, and
-    // the underlying network call has no way to guarantee success. A phone
-    // or tablet getting backgrounded mid-request is a routine, expected way
-    // for this to fail (confirmed in production: an iPad's "Load failed" on
-    // this exact call, from an in-flight fetch the OS killed when the tab
-    // was suspended), not a real bug worth surfacing. The next poll 30s
-    // later just tries again, same as this whole mechanism already assumes.
-    try {
-      const result = await fetchNotificationsAction();
-      // Only chime when the count goes up from a known previous value.
-      // Skips the initial mount (previousUnreadRef still null) and any
-      // decrease.
-      const total = result.unreadCount + result.mailUnreadCount;
-      if (previousUnreadRef.current !== null && total > previousUnreadRef.current) {
-        playNotificationSound();
+  // When this page opened: notices older than this never pop up as a toast (see seenBefore).
+  const openedAtRef = useRef(Date.now());
+  const loadingRef = useRef<Promise<void> | null>(null);
+
+  // The lists (notices and mail). Loaded only when the panel opens, when the count goes up, or after an action in the panel:
+  // the counts on the bell come from the shared status poll (MeStatusProvider), so nothing here runs on a timer.
+  function refresh(): Promise<void> {
+    if (loadingRef.current) return loadingRef.current;
+    const run = (async () => {
+      // Caught, not left to throw: a phone or tablet backgrounded mid-request is a routine way for this to fail (an iPad's
+      // "Load failed" in production); the next open or count change simply tries again.
+      try {
+        const result = await fetchNotificationsAction();
+        // A payment that clears (or is turned down) while they are on another page still tells them, as a toast.
+        const seed = seenNoticesRef.current ?? seenBefore(result.notifications, openedAtRef.current);
+        const { toasts, seen } = newPaymentToasts(result.notifications, seed);
+        seenNoticesRef.current = seen;
+        for (const t of toasts) toast[t.kind](t.title, { description: t.description });
+
+        setUnreadCount(result.unreadCount);
+        setNotifications(result.notifications);
+        setMailUnreadCount(result.mailUnreadCount);
+        setMail(result.mail);
+        setListLoaded(true);
+      } catch (err) {
+        console.error("Notification list failed to load (non-blocking, will retry):", err);
+      } finally {
+        loadingRef.current = null;
       }
-      previousUnreadRef.current = total;
-
-      // A payment that clears (or is turned down) while they are on another page still tells them, as a toast.
-      const { toasts, seen } = newPaymentToasts(result.notifications, seenNoticesRef.current);
-      seenNoticesRef.current = seen;
-      for (const t of toasts) toast[t.kind](t.title, { description: t.description });
-
-      setUnreadCount(result.unreadCount);
-      setNotifications(result.notifications);
-      setMailUnreadCount(result.mailUnreadCount);
-      setMail(result.mail);
-    } catch (err) {
-      console.error("Notification poll failed (non-blocking, will retry):", err);
-    }
+    })();
+    loadingRef.current = run;
+    return run;
   }
 
   // The profile menu (the only way in on phones) opens this panel, and shows this count on the profile picture.
@@ -500,31 +503,29 @@ export function NotificationBell() {
   );
   useEffect(() => announce(UNREAD_COUNT, badgeCount), [badgeCount]);
 
+  // The counts from the shared status. Only chime when the total goes up from a known value (not on the first one, never on a
+  // drop), and then load the list too, so a payment result can pop up as a toast.
   useEffect(() => {
-    refresh();
-    // Skips the network call entirely while the tab is backgrounded, rather
-    // than firing it anyway and letting it fail: cuts battery/data use for
-    // every signed-in user, not just a fix for the one iPad case above, and
-    // there's nothing useful to show in a hidden tab regardless. Catches up
-    // immediately on return via the visibilitychange listener below, so
-    // coming back to the tab doesn't wait out a stale interval first.
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, POLL_INTERVAL_MS);
-
-    function handleVisibility() {
-      if (document.visibilityState === "visible") refresh();
+    if (statusNotices === undefined || statusMail === undefined) return;
+    setUnreadCount(statusNotices);
+    setMailUnreadCount(statusMail);
+    const total = statusNotices + statusMail;
+    const before = previousUnreadRef.current;
+    previousUnreadRef.current = total;
+    if (before !== null && total > before) {
+      playNotificationSound();
+      void refresh();
     }
-    document.addEventListener("visibilitychange", handleVisibility);
-    const stopListening = onChange("notifications", refresh);
-
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibility);
-      stopListening();
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [statusNotices, statusMail]);
+
+  // Opening the panel loads the lists; something changing while it is open loads them again.
+  useEffect(() => {
+    if (!open) return;
+    void refresh();
+    return onChange("notifications", () => void refresh());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -609,6 +610,13 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        // Warm the lists on hover or focus (a pointer is about a quarter second ahead of the click), so the panel opens filled.
+        onPointerEnter={() => {
+          if (!listLoaded) void refresh();
+        }}
+        onFocus={() => {
+          if (!listLoaded) void refresh();
+        }}
         aria-label={badgeCount > 0 ? `Notifications, mail and support, ${badgeCount} unread` : "Notifications, mail and support"}
         aria-expanded={open}
         data-tour="notification-bell"
@@ -712,7 +720,12 @@ export function NotificationBell() {
                   </div>
                 ) : (
                 <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto overscroll-contain px-6 py-6">
-                  {shown.length === 0 ? (
+                  {shown.length === 0 && !listLoaded ? (
+                    <div role="status" className="flex justify-center pt-20">
+                      <MorphingSquare size={20} />
+                      <span className="sr-only">Loading</span>
+                    </div>
+                  ) : shown.length === 0 ? (
                     <div className="flex flex-col items-center gap-3 pt-20 text-center">
                       <span className="flex h-14 w-14 items-center justify-center rounded-full text-slate-500 bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low">
                         <Bell size={24} strokeWidth={1.5} />
