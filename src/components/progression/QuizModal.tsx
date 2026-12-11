@@ -188,7 +188,7 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
               onClick={handleClose}
               disabled={step === "submitting"}
               aria-label="Back"
-              className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition disabled:cursor-not-allowed disabled:opacity-40 bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low"
+              className={buttonVariants({ variant: "secondary", size: "iconSm", className: "shrink-0" })}
             >
               <ChevronLeft className="h-[18px] w-[18px]" />
             </button>
@@ -339,7 +339,7 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
                       <button
                         type="button"
                         onClick={handleClose}
-                        className="flex-1 rounded-full py-2.5 text-small font-medium text-slate-300 transition bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low"
+                        className={buttonVariants({ variant: "secondary", className: "flex-1" })}
                       >
                         Done
                       </button>

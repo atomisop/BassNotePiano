@@ -201,7 +201,7 @@ One flat iOS set, all in `buttonVariants` (`src/components/ui/button.tsx`). Neve
 | `link` | An action inside text | Red text, underline on hover |
 
 The rules, and the law behind each:
-1. **One primary per screen or sheet** (Von Restorff, Hick): the eye lands on one thing; everything else is secondary or ghost.
+1. **One primary per screen or sheet** (Von Restorff, Hick): the eye lands on one thing; everything else is secondary or ghost. The one standing exception is the bill notice's Pay button (the owner's decision of 2026-12-11): it is a notice about money owed, not the page's own action, so a screen with a bill notice may show it beside the page's primary. A card inside a settings list does not get its own primary: its action is secondary.
 2. **Labels start with a verb and say the result** ("Add credits", "Record payment", "Remove access"), never "OK", "Confirm" or "Submit". "Save", "Done" and "Next" stay, as the platform's own words (Jakob).
 3. **Every target is at least 44px on touch** (Fitts): every button carries `tap`; heights are 36, 40 or 48px.
 4. **Press answers at once** (Doherty): 70% opacity while held, 150ms; an action that waits shows its own pending label and is disabled until it ends.
