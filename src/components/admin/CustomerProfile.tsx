@@ -6,7 +6,8 @@ import { splitCredits } from "@/lib/creditSplit";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Hammer } from "@/components/ui/appIcons";
+import { ArrowUp, ChevronDown, ChevronRight, Hammer } from "@/components/ui/appIcons";
+import { SCROLL_TOP_EVENT } from "@/components/layout/ScrollAssist";
 import { OPEN_QUICK_MESSAGE_EVENT } from "@/components/admin/QuickMessageButton";
 import { PROFILE_JOB_EVENT, takePendingProfileJob, type ProfileQuickJob } from "@/lib/profileJobs";
 import { notifyDiscordAction } from "@/app/(dashboard)/admin/discord/actions";
@@ -425,6 +426,14 @@ export function CustomerProfile({
     return () => window.removeEventListener(PROFILE_JOB_EVENT, onJob);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Tells ScrollAssist to keep its floating buttons off this page on a phone (globals.css, T32); the pinned index has both jobs.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.scrollAssistInline = "";
+    return () => {
+      delete root.dataset.scrollAssistInline;
+    };
+  }, []);
   // Scroll-spy: the index highlights the section nearest the top of the screen.
   useEffect(() => {
     const els = PROFILE_TABS.map((t) => document.getElementById(`sec-${t.id}`)).filter((e): e is HTMLElement => !!e);
@@ -581,14 +590,24 @@ export function CustomerProfile({
       {/* The index: jumps to a section and opens it. It stays under the top while the page scrolls. */}
       {/* Pinned at every width, on the page's own colour so the cards never show through; on a phone the row scrolls sideways and
           fades at its end, so Money and Support read as more to swipe to rather than cut off (T32). */}
-      <div className="sticky z-20 -mx-1 bg-[rgb(var(--ground))] px-1 py-1" style={{ top: stickyTop }}>
+      {/* On a phone the app's floating Jump and Back to top buttons are hidden on this page (they covered the cards' right edge, T32):
+          this index already jumps, and Back to top is the arrow at its end. */}
+      <div className="sticky z-20 -mx-1 flex items-center gap-1 bg-[rgb(var(--ground))] px-1 py-1" style={{ top: stickyTop }}>
         <Tabs<ProfileTab>
           label="Jump to a section of this account"
           items={PROFILE_TABS}
           value={tab}
           onChange={chooseTab}
-          className="max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]"
+          className="min-w-0 flex-1 max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]"
         />
+        <button
+          type="button"
+          aria-label="Back to top"
+          onClick={() => window.dispatchEvent(new Event(SCROLL_TOP_EVENT))}
+          className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 hover:text-slate-100 md:hidden"
+        >
+          <ArrowUp aria-hidden className="h-4 w-4" />
+        </button>
       </div>
 
       <div className="space-y-5">

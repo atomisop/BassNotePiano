@@ -4504,3 +4504,11 @@ body:has([data-own-back]) .auth-back-link {
 [data-mode="light"] .cmd-window {
   --stage-panel-veil: rgb(255 255 255 / 0.94);
 }
+
+/* T32: a page whose pinned bar already jumps and goes back to the top (the admin student page sets data-scroll-assist-inline) keeps
+   ScrollAssist's floating buttons off its phone layout, where they covered the right edge of its cards. */
+@media (max-width: 767.98px) {
+  html[data-scroll-assist-inline] .scroll-assist-float {
+    display: none;
+  }
+}
