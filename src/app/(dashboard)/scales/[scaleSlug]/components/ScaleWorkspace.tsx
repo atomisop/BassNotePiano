@@ -388,7 +388,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
         type="button"
         onClick={() => setTool(active ? null : t.id)}
         aria-pressed={active}
-        aria-label={t.id === "key" ? `Key: ${root}` : t.label}
+        aria-label={t.id === "key" ? `Key: ${root}` : t.id === "metronome" ? "Tempo (metronome)" : t.label}
         title={t.label}
         className={cn(
           "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

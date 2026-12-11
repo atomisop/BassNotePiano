@@ -405,7 +405,6 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
               <button
                 type="button"
                 onClick={() => openWindow(day)}
-                aria-label={`${DAY_LABELS[day]}: ${live} ${live === 1 ? "time" : "times"}${booked > 0 ? `, ${booked} booked` : ""}. Open`}
                 className="tap group flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left sm:gap-4 transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className={cn("w-24 shrink-0 text-body font-semibold", live > 0 ? "text-slate-50" : "text-slate-500")}>{DAY_LABELS[day]}</span>

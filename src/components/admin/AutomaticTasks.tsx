@@ -150,7 +150,7 @@ export function AutomaticTasks({ jobs, checkedAt, canPause }: { jobs: TaskRow[];
                       onClick={() => void runNow(job)}
                       disabled={running !== null || checking || busy === job.name}
                       aria-busy={running === job.name}
-                      aria-label={running === job.name ? `Running ${jobLabel(job.name)}` : `Run ${jobLabel(job.name)} now`}
+                      aria-label={running === job.name ? `Running… ${jobLabel(job.name)}` : `Run now: ${jobLabel(job.name)}`}
                       title="Run this task now"
                       // Always named "Run now" (T24); flat and quiet on a healthy row, tinted only on a stopped task, the one to act on.
                       className={`tap inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg px-2 text-small font-medium transition disabled:opacity-50 ${

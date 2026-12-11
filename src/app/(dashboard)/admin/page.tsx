@@ -174,14 +174,15 @@ export default async function AdminOverviewPage() {
                 <li key={d.dayKey}>
                   <Link
                     href={todayHref(d.dayKey, todayKey)}
-                    aria-label={`${d.weekday} ${d.day}: ${d.students} ${d.students === 1 ? "class" : "classes"}`}
                     className={cn(
                       "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       i === 0 ? "bg-neu-lift ring-1 ring-inset ring-slate-50/20" : "bg-neu-base shadow-raised-low hover:shadow-raised-mid",
                     )}
                   >
-                    <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>
+                    <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>{" "}
                     <span className={cn("text-body font-semibold tabular-nums", d.students > 0 || i === 0 ? "text-slate-50" : "text-slate-500")}>{d.day}</span>
+                    {/* Named by what it shows (label in name, WCAG 2.5.3); the count is read out after it. */}
+                    <span className="sr-only">{`: ${d.students} ${d.students === 1 ? "class" : "classes"}`}</span>
                     <span aria-hidden className="flex h-1.5 items-center gap-0.5">
                       {d.students === 0 ? (
                         <span className="h-1 w-1 rounded-full bg-slate-50/15" />

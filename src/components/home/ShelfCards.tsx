@@ -16,7 +16,7 @@ export function PathCard({ step, code, title, done, open, current, slug }: { ste
     <Link
       href={open ? `/scales/${slug}` : "/roadmap"}
       aria-current={current ? "step" : undefined}
-      aria-label={`${code}, ${title}: ${done ? "done" : current ? "you are here" : open ? "open" : "locked"}`}
+      // Named by its own words (WCAG 2.5.3, label in name): what it says on the card, with the scale's code and its state read out only.
       className={cn(
         SHELF_CARD_CLASS,
         "min-h-36",
@@ -34,9 +34,13 @@ export function PathCard({ step, code, title, done, open, current, slug }: { ste
       >
         {done ? <Check className="h-5 w-5" /> : open ? scaleNumber(code, step) : <Lock className="h-4 w-4" />}
       </span>
-      <span className={cn("mt-auto block pt-4 text-caption font-medium", current ? "text-signal-fg" : "text-slate-500")}>{current ? "You're here" : code}</span>
+      <span className={cn("mt-auto block pt-4 text-caption font-medium", current ? "text-signal-fg" : "text-slate-500")}>
+        {current && <span className="sr-only">{code}: </span>}
+        {current ? "You're here" : code}
+      </span>
       <span className={cn("mt-0.5 block text-small font-semibold leading-snug line-clamp-2", current ? "text-slate-50" : done ? "text-slate-300" : open ? "text-slate-100" : "text-slate-400")}>
         {title}
+        {!current && <span className="sr-only">{`, ${done ? "done" : open ? "open" : "locked"}`}</span>}
       </span>
     </Link>
   );

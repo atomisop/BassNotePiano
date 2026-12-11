@@ -68,7 +68,7 @@ export function AdminFilterTabs({
         href={item.href}
         data-filter-pill=""
         aria-current={item.active ? "page" : undefined}
-        aria-label={item.badge ? `${item.label}, ${item.badge} waiting` : undefined}
+        aria-label={item.badge ? `${item.label} ${item.badge} waiting` : undefined}
         className={showIcon ? `${tabItem(item.active)} sm:px-3.5` : tabItem(item.active)}
       >
         {/* Names only on a phone, so a row of four fits the screen instead of being cut off mid-word (audit A3). */}
