@@ -66,7 +66,7 @@ export function AddToHomeSteps({ onInstalled }: { onInstalled?: () => void }) {
       </div>
 
       {platform === "android" && canInstall && (
-        <button type="button" onClick={install} className={buttonVariants({ variant: "primary", size: "sm", className: "mt-4 text-black" })}>
+        <button type="button" onClick={install} className={buttonVariants({ variant: "primary", size: "sm", className: "mt-4" })}>
           <Download className="mr-2 h-4 w-4" aria-hidden /> Install now
         </button>
       )}

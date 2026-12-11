@@ -328,7 +328,7 @@ export function AdminPlanBuilderButton({ userId }: { userId: string }) {
                         setTaught((t) => [...t, taughtInput].sort());
                         setTaughtInput("");
                       }}
-                      className="tap inline-flex h-11 items-center gap-1 rounded-full bg-neu-base px-3 text-small font-medium text-slate-100 shadow-raised-low disabled:opacity-50"
+                      className={buttonVariants({ variant: "secondary", className: "h-11" })}
                     >
                       <Plus aria-hidden className="h-3.5 w-3.5" />
                       Add

@@ -98,7 +98,7 @@ export function UserList({
               if (selecting) setPicked(new Set());
               setSelecting(!selecting);
             }}
-            className="tap inline-flex h-9 items-center rounded-full bg-slate-50/8 px-4 text-small font-semibold text-slate-50 hover:bg-slate-50/12"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {selecting ? "Done" : "Select"}
           </button>

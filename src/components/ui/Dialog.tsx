@@ -7,6 +7,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "@/components/ui/appIcons";
 import { cn } from "@/lib/utils";
 import { GlassBacking } from "@/components/ui/Glass";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * One dialog that adapts to the screen, the way iOS does it: a bottom sheet
@@ -127,7 +128,7 @@ export function Dialog({
             <div role="alert" className="mx-6 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/8 px-4 py-3">
               <p className="text-small text-slate-100">Discard what you typed?</p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setAskDiscard(false)} className="tap inline-flex h-9 items-center rounded-full bg-slate-50/10 px-4 text-small font-semibold text-slate-50">
+                <button type="button" onClick={() => setAskDiscard(false)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                   Keep editing
                 </button>
                 <button
@@ -137,7 +138,7 @@ export function Dialog({
                     setAskDiscard(false);
                     onOpenChange(false);
                   }}
-                  className="tap inline-flex h-9 items-center rounded-full px-4 text-small font-semibold text-red-300 hover:text-red-200"
+                  className={buttonVariants({ variant: "destructive", size: "sm" })}
                 >
                   Discard
                 </button>

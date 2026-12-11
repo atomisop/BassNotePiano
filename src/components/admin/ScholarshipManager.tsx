@@ -277,7 +277,7 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
                     </label>
                     <div className="flex justify-end gap-2 md:col-span-3">
                       <button type="button" onClick={() => setEditing(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>Cancel</button>
-                      <button type="button" disabled={pending} onClick={() => run(() => updateScholarshipAction(r.id, { percent: Number(edit.percent), note: edit.note, expiresOn: edit.expiresOn }), () => setEditing(null))} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>Save</button>
+                      <button type="button" disabled={pending} onClick={() => run(() => updateScholarshipAction(r.id, { percent: Number(edit.percent), note: edit.note, expiresOn: edit.expiresOn }), () => setEditing(null))} className={buttonVariants({ variant: "primary", size: "sm" })}>Save</button>
                     </div>
                   </div>
                 )}
