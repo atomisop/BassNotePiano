@@ -4,18 +4,12 @@ import { Suspense } from "react";
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { motion } from "framer-motion";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { GoogleRefusalNotice, GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { AuthHeading } from "@/components/auth/AuthHeading";
 import { AuthGlassCard } from "@/components/auth/AuthGlassCard";
 import { safeCallbackPath } from "@/lib/safeRedirect";
 import { startNavigation } from "@/lib/navigationState";
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.97 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", bounce: 0, duration: 0.4 } },
-};
 
 function LoginCard() {
   const searchParams = useSearchParams();
@@ -49,23 +43,29 @@ function LoginCard() {
     };
   }, [status, session, callbackUrl, router]);
 
+  return <LoginCardView callbackUrl={callbackUrl} error={searchParams.get("error")} />;
+}
+
+// The card is in the first HTML, visible, with no fade that waits for JavaScript: the page's address is read after load
+// (useSearchParams), so the Suspense fallback draws the same card with the default destination until then.
+function LoginCardView({ callbackUrl, error }: { callbackUrl: string; error: string | null }) {
   return (
-    <motion.div variants={cardVariants} initial="hidden" animate="visible" className="w-full">
+    <div className="w-full">
       <AuthGlassCard>
         <AuthHeading title="Log in">Pick up your roadmap right where you left it.</AuthHeading>
         <div className="mt-7">
-          <GoogleRefusalNotice error={searchParams.get("error")} />
+          <GoogleRefusalNotice error={error} />
           <GoogleSignInButton callbackUrl={callbackUrl} />
           <LoginForm callbackUrl={callbackUrl} />
         </div>
       </AuthGlassCard>
-    </motion.div>
+    </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoginCardView callbackUrl="/dashboard" error={null} />}>
       <LoginCard />
     </Suspense>
   );

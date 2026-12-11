@@ -148,7 +148,8 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
   return (
     <motion.div
       variants={cardVariants}
-      initial="hidden"
+      // Drawn visible in the first HTML (no fade that waits for JavaScript).
+      initial={false}
       animate="visible"
       className="w-full"
     >

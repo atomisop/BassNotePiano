@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { ArrowRight, CalendarCheck, Check, Clock, Flame, Lightbulb, Map, Sparkles, Ticket, Trophy, Users, Video } from "@/components/ui/appIcons";
 import { getServerAuthSession } from "@/lib/auth";
 import { getHomeData, type HomeChild } from "@/lib/homeData";
@@ -52,6 +53,7 @@ function untilLabel(when: Date): string {
 export default async function HomePage() {
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/dashboard");
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const data = await getHomeData({ id: session.user.id, role: session.user.role, email: session.user.email ?? null });
 
   // The greeting stays put while the page scrolls under it (every page's heading does), so it sits above both columns.
@@ -128,7 +130,7 @@ export default async function HomePage() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10">
         <div className="grid min-w-0 grid-cols-1 gap-6">
           {data.parentRequests.length > 0 && <ParentRequestCard requests={data.parentRequests} />}
-          {data.celebration && <CelebrationCard win={data.celebration} />}
+          {data.celebration && <CelebrationCard win={data.celebration} nonce={nonce} />}
           <HomeHero
             artwork={data.roadmap.artwork}
             eyebrow="Today"

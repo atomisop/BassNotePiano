@@ -13,7 +13,7 @@ export interface OverviewStatsProps {
 export function OverviewStats({ stats, children }: OverviewStatsProps) {
   // Users, pending payments and revenue already show above (the two trend cards and "Needs you now"), so only
   // what is not shown elsewhere stays here.
-  const cards = [{ label: "With full lesson access", value: stats.curriculumUsers.toLocaleString(), highlight: false }];
+  const cards = [{ label: "With full lesson access", value: stats.curriculumUsers.toLocaleString("en-US"), highlight: false }];
 
   // No entrance animation: the owner opens Overview many times a day, and the page arrival already fades it in.
   return (

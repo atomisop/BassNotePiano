@@ -1594,13 +1594,13 @@
     translate: 0 0;
   }
 }
-/* The orange pill glides to the open page: a little spring in its travel, the same curve in the sidebar and in Settings' menu. */
+/* The orange pill glides to the open page, the same curve in the sidebar and in Settings' menu. It travels by transform (no overshoot);
+   only its own size eases, and it is absolutely placed, so nothing around it is laid out again. */
 .sliding-pill {
   transition:
-    top 460ms cubic-bezier(0.22, 1.1, 0.36, 1),
-    left 380ms var(--ease-ios),
-    width 380ms var(--ease-ios),
-    height 300ms var(--ease-ios);
+    transform 320ms var(--ease-ios),
+    width 240ms var(--ease-ios),
+    height 240ms var(--ease-ios);
 }
 /* A new page settles in: a 200ms fade and a 6px rise, no overshoot and no blur (PageArrive.tsx adds the class, once per page change;
    it plays on every navigation, so it stays short, and a blur would repaint the whole page each time). The opacity starts well above

@@ -66,7 +66,7 @@ function formatUsd(cents: number) {
 }
 
 function formatDate(d: Date | string) {
-  return new Date(d).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+  return new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 }
 
 function formatDateTime(d: Date | string) {
@@ -95,7 +95,7 @@ function shortDate(d: Date | string) {
   const date = new Date(d);
   const yearOf = (x: Date) => x.toLocaleDateString("en-US", { year: "numeric", timeZone: "America/New_York" });
   const sameYear = yearOf(date) === yearOf(new Date());
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "America/New_York" });
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "America/New_York" });
 }
 
 /** A payment's purpose in plain words: "Payment plan installment". */
@@ -162,7 +162,7 @@ const PRACTICE_DOT: Record<"done" | "partial" | "missed", string> = {
 
 function formatPracticeDay(day: string) {
   const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 /** Last 30 days of the daily 10-minute finger practice: this week's figure first, then a dot per day, oldest first. */

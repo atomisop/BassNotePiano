@@ -610,6 +610,13 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        // Warm the lists on hover or focus (a pointer is about a quarter second ahead of the click), so the panel opens filled.
+        onPointerEnter={() => {
+          if (!listLoaded) void refresh();
+        }}
+        onFocus={() => {
+          if (!listLoaded) void refresh();
+        }}
         aria-label={badgeCount > 0 ? `Notifications, mail and support, ${badgeCount} unread` : "Notifications, mail and support"}
         aria-expanded={open}
         data-tour="notification-bell"

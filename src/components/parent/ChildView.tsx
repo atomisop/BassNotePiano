@@ -18,7 +18,7 @@ const DOT: Record<"done" | "partial" | "missed", string> = { done: "bg-emerald-4
 
 function dayLabel(day: string) {
   const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 // Class times are the studio's (Eastern), the same as the weekly time written beside them, and the same on the server and in the browser.

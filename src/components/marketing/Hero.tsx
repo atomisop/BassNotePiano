@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { WordsPullUp } from "@/components/ui/words-pull-up";
 import Link from "next/link";
 import { PillCTA } from "@/components/ui/pill-cta";
 import { ChevronRight } from "@/components/ui/appIcons";
 import { heroVideoAllowed } from "@/lib/heroVideo";
-import { EASE_IOS } from "@/lib/motionTokens";
 
 // The original 4K file, served from R2 (the same object storage the app uses for lesson files and avatars, see lib/storage.ts).
 // A smaller re-encode served from the site (2026-10-31) looked visibly softer, so the owner chose the original back (2026-11-01), and
@@ -25,7 +23,8 @@ const HERO_POSTER = "/marketing/hero-piano-poster.webp";
  * autoplay until the person touches the page, and Safari pauses it when you
  * switch apps or tabs and does not always resume it. This asks it to play again
  * on load, when the tab becomes visible, and on the first touch, click, key
- * press or scroll, and quietly gives up if the browser still says no.
+ * press or scroll, and quietly gives up if the browser still says no. Scrolled off screen, it is paused (a 4K
+ * decode running under the rest of the page costs battery and frames) and plays again when it comes back.
  */
 function useKeepPlaying(ref: React.RefObject<HTMLVideoElement | null>, enabled: boolean) {
   useEffect(() => {
@@ -35,9 +34,16 @@ function useKeepPlaying(ref: React.RefObject<HTMLVideoElement | null>, enabled: 
       video.pause();
       return;
     }
+    let onScreen = true;
     const tryPlay = () => {
-      if (video.paused && document.visibilityState === "visible") void video.play().catch(() => {});
+      if (onScreen && video.paused && document.visibilityState === "visible") void video.play().catch(() => {});
     };
+    const seen = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen) tryPlay();
+      else video.pause();
+    });
+    seen.observe(video);
     tryPlay();
     const onVisible = () => tryPlay();
     const gestures = ["touchstart", "pointerdown", "keydown", "scroll"] as const;
@@ -47,6 +53,7 @@ function useKeepPlaying(ref: React.RefObject<HTMLVideoElement | null>, enabled: 
     document.addEventListener("visibilitychange", onVisible);
     gestures.forEach((g) => window.addEventListener(g, onGesture, { passive: true }));
     return () => {
+      seen.disconnect();
       video.removeEventListener("pause", onGesture);
       video.removeEventListener("stalled", onGesture);
       document.removeEventListener("visibilitychange", onVisible);
@@ -102,27 +109,17 @@ export function Hero() {
           <h1 className="text-[clamp(3rem,11vw,8rem)] font-semibold leading-[0.95] tracking-display text-cream">
             {/* One title in the site's cream: the cyan glitch on STUDIO was the only blue on the site, on its most read line (the owner,
                 2026-11-28). */}
-            <WordsPullUp text="BNP STUDIO" className="justify-center" />
+            <WordsPullUp text="BNP STUDIO" className="justify-center" cssOnly />
           </h1>
           {/* What this is, in the first line people read under the name; the details after it are quieter and smaller. */}
-          <motion.p
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5, ease: EASE_IOS }}
-            className="mt-5 max-w-xl text-pretty"
-          >
+          <p className="rise-in mt-5 max-w-xl text-pretty" style={{ ["--rise-delay" as string]: "0.5s" }}>
             <span className="block text-xl font-medium leading-snug text-cream md:text-2xl">Ethiopian music, taught live.</span>{" "}
             <span className="mt-2 block text-body leading-snug text-cream/70 md:text-lg">
               Piano, guitar and bass lessons with a real teacher, and a curriculum that opens one scale at a time.
             </span>
-          </motion.p>
+          </p>
           {/* One next step: the solid pill. Pricing is a quiet text link beside it, so the two never look equal. */}
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.7, ease: EASE_IOS }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-3"
-          >
+          <div className="rise-in mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-3" style={{ ["--rise-delay" as string]: "0.7s" }}>
             <PillCTA href={isLoggedIn ? "/dashboard" : "/register"}>{isLoggedIn ? "Go to dashboard" : "Get started"}</PillCTA>
             <Link
               href="/pricing"
@@ -131,7 +128,7 @@ export function Hero() {
               See pricing
               <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

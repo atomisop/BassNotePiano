@@ -354,7 +354,8 @@ export function PaymentPlanTierGrid({
         // No `key` on purpose: the cards stay mounted when you flip Solo/Family
         // or the weekly length, so only the numbers change (they count).
         variants={gridContainer}
-        initial="hidden"
+        // Drawn in place in the first HTML, so the prices show before any script runs.
+        initial={false}
         animate="visible"
         className={narrow ? "hidden items-stretch gap-3 @xl:grid @xl:grid-cols-3" : "hidden items-stretch gap-5 lg:grid lg:grid-cols-3"}
       >

@@ -60,12 +60,13 @@ function FactWithExtra({ label, value, tone, extra, className }: { label: string
 
 export default async function AdminCustomerPage(props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
-  const profile = await getCustomerProfile(params.userId);
-  if (!profile) notFound();
-
+  // Everything below is read at once (it used to wait for the profile, then the rest, then the session: three round trips in a row,
+  // which a Cmd-K job such as Add credits waited through before its dialog could open).
   // The at-a-glance strip and the change log: the first questions after "who is this?" are plan, credits, next class,
   // Discord, last seen, and what an admin already changed on the account.
-  const [plan, discord, changes, lastCanceled, discountRow, scholarship, openBill, paidGroups, personPayments] = await Promise.all([
+  const [profile, viewer, plan, discord, changes, lastCanceled, discountRow, scholarship, openBill, paidGroups, personPayments] = await Promise.all([
+    getCustomerProfile(params.userId),
+    getServerAuthSession(),
     prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, familyGroupId: true, pausedAt: true, pauseUntil: true, reservedScheduleId: true, installmentAmountCents: true, installmentsPaid: true, termMonths: true, startsAt: true } }),
     prisma.user.findUnique({ where: { id: params.userId }, select: { discordId: true, discordUsername: true, trialEndsAt: true } }),
     // Their plans', payments' and classes' changes too: those are logged against the plan, payment or class, not the person.
@@ -78,9 +79,9 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
     prisma.familyPlanGroup.findMany({ where: { payerId: params.userId, plans: { some: { status: "ACTIVE" } } }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true } }),
     getPersonPayments(params.userId),
   ]);
+  if (!profile) notFound();
   const scholarshipPercent = scholarship._max.percent ?? 0;
   const nextBooking = profile.bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt.getTime() > Date.now()).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime())[0];
-  const viewer = await getServerAuthSession();
   const isOwner = isOwnerEmail(viewer?.user?.email);
   const planPaused = plan ? isPausedNow(plan, new Date()) : false;
   // One "Plan" menu replaces a row of seven buttons: the everyday jobs first, the owner's rare tools under "Advanced", and ending
