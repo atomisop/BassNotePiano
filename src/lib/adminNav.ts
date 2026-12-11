@@ -124,3 +124,19 @@ export function allAdminPages(): AdminPage[] {
 export function splitHubPages(hub: AdminHub): { tabs: AdminPage[]; more: AdminPage[] } {
   return { tabs: hub.pages.filter((p) => !p.more), more: hub.pages.filter((p) => p.more) };
 }
+
+/**
+ * Where you are, in words, for a phone (where no admin page shows a title): "Classes · Schedule", or just "People" when the section
+ * is one page. An address in no section reads as the Overview, as the menu does.
+ */
+export function adminPlaceLabel(pathname: string): string {
+  const located = locateAdminPage(pathname);
+  if (!located) return ADMIN_HUBS[0].label;
+  const { hub, page } = located;
+  return hub.pages.length < 2 || page.label === hub.label ? hub.label : `${hub.label} · ${page.label}`;
+}
+
+/** Is this an admin address (the phone dock then shows the six sections instead of the student tabs)? */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}

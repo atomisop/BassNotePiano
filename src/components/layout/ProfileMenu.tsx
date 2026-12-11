@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { isAdminPath } from "@/lib/adminNav";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { OwnerStarBadge } from "@/components/ui/OwnerStar";
@@ -50,6 +52,8 @@ export interface ProfileMenuProps {
  * JWT/session.
  */
 export function ProfileMenu({ name, username, email, image, isOwner = false, triggerClassName, appExtras, placement = "down" }: ProfileMenuProps) {
+  // On an admin page a phone's dock is the six admin sections, so Home and Settings come back here.
+  const onAdmin = isAdminPath(usePathname() ?? "");
   const [open, setOpen] = useState(false);
   // Counts the hidden top bar buttons announce, shown here and on the picture (phones only).
   const [unread, setUnread] = useState(0);
@@ -205,10 +209,11 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
           )}
 
           <MenuGroupLabel>Account</MenuGroupLabel>
-          {/* Inside the app the dock and sidebar already have Home and Settings; the menu repeats them only on the public pages. */}
-          {!appExtras && <MenuLink href="/dashboard" icon={<Home className="h-4 w-4" strokeWidth={1.5} />} label="Home" onNavigate={() => setOpen(false)} />}
+          {/* Inside the app the dock and sidebar already have Home and Settings; the menu repeats them on the public pages and on an
+              admin page (where a phone's dock is the admin menu). */}
+          {(!appExtras || onAdmin) && <MenuLink href="/dashboard" icon={<Home className="h-4 w-4" strokeWidth={1.5} />} label="Home" onNavigate={() => setOpen(false)} />}
           <MenuLink href="/profile" icon={<User className="h-4 w-4" strokeWidth={1.5} />} label="Profile" onNavigate={() => setOpen(false)} />
-          {!appExtras && <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label="Settings" onNavigate={() => setOpen(false)} />}
+          {(!appExtras || onAdmin) && <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label="Settings" onNavigate={() => setOpen(false)} />}
 
           <div className="my-1.5 border-t border-ink/10" />
 
