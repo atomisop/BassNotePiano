@@ -26,6 +26,7 @@ import { toast } from "@/components/ui/Toaster";
 import { ActionMenu, ActionMenuLabel } from "@/components/ui/ActionMenu";
 import { CardFoot, Callout, Fact, Facts, Meta } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { initialOpenSections, personSectionKey } from "@/lib/personSections";
 
 export interface CustomerProfileProps {
   profile: CustomerProfileData;
@@ -257,9 +258,23 @@ export function CustomerProfile({
   // One long page, six sections. Each opens and closes on its own header; every section stays mounted (hidden, not removed), so a
   // half-typed credit amount or an open confirmation survives closing it. The section in the address (#money) opens and scrolls to
   // it, so a link or a refresh returns there. The index above follows what is on screen.
-  // All six start open: one scroll with the index as the only way around it. Starting with five closed made the index and the closed
-  // headers two controls for the same six parts (audit A8); a header still folds its section away.
+  // On a computer all six start open: one scroll with the index as the way around it (audit A8). On a phone only the first two do
+  // (owner decision log, 2026-12-11: all six open made the page 4,000 to 5,500px). A header folds its section away, and this device
+  // remembers each header's choice (`personSections.ts`); the index, the address (#money) and `?do=` still open what they need.
   const [openSections, setOpenSections] = useState<Set<ProfileTab>>(() => new Set<ProfileTab>(PROFILE_TABS.map((t) => t.id)));
+  useEffect(() => {
+    const phone = window.matchMedia("(max-width: 767.98px)").matches;
+    const saved = (id: ProfileTab) => {
+      try {
+        return localStorage.getItem(personSectionKey(id));
+      } catch {
+        return null;
+      }
+    };
+    const start = initialOpenSections(PROFILE_TABS.map((t) => t.id), { phone, saved });
+    // Keep a section the address already opened (this runs before the #hash and ?do= effects, but be safe either way).
+    setOpenSections((prev) => (prev.size === PROFILE_TABS.length ? start : new Set([...start, ...prev])));
+  }, []);
   const [tab, setTab] = useState<ProfileTab>("overview");
   const isOpen = (id: ProfileTab) => openSections.has(id);
   const toggleSection = (id: ProfileTab) =>
@@ -267,6 +282,9 @@ export function CustomerProfile({
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      try {
+        localStorage.setItem(personSectionKey(id), next.has(id) ? "1" : "0");
+      } catch {}
       return next;
     });
   function chooseTab(next: ProfileTab) {
