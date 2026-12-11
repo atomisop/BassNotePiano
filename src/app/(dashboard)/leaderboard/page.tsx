@@ -10,7 +10,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { LeaderSpot, LeaderboardRows } from "@/components/home/LeaderboardRows";
 import { Meta } from "@/components/ui/CardKit";
 import { LeaderboardPrivacySwitch } from "@/components/home/LeaderboardPrivacySwitch";
-import { PageBack } from "@/components/ui/BackLink";
 
 export const metadata = { title: "Leaderboard" };
 
@@ -44,9 +43,9 @@ export default async function LeaderboardPage() {
 
   return (
     <WideLayout deckDesktop>
-      <div className="mx-auto grid max-w-2xl gap-3">
+      {/* The same full-width frame as every other page (G11); no Back link, the sidebar and the profile menu reach it (U-nav3). */}
+      <div className="grid gap-3">
         <div data-deck-header className="deck-header pt-4 md:pt-6">
-          <PageBack href="/dashboard" />
           <Eyebrow>Studio</Eyebrow>
           <h1 className="mt-1 text-hero font-semibold text-slate-50">Leaderboard</h1>
         </div>

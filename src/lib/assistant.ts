@@ -236,7 +236,7 @@ Terms & refunds (full policy at /terms, last updated ${TERMS_LAST_UPDATED}): one
 
 Where things are: write every page mentioned below using the exact markdown link syntax shown, [label](path), never the bare path as plain text.
   - Not signed in: [the homepage](/), [ask about live classes](/classes) (no account needed: send your details and an instructor reaches out), [pricing](/pricing) (class plan prices; the curriculum is included), [log in](/login) (the Log in button in the top bar opens a sign-in panel; instead of a password you can choose "Email me a code instead" and type the 6-digit code sent to your email), [create an account](/register), [terms & refund policy](/terms), [privacy policy](/privacy).
-  - Signed in: [your dashboard](/dashboard) (roadmap/progress; each scale's own lesson page is linked from here, not a fixed URL of its own), [book live classes](/lessons) (a Payment Plan subscriber sees My weekly class and an Extra sessions tab here), [start a payment plan](/billing/plans) (solo; you pick your day and time on a calendar), [buy a family bundle](/billing/lessons) (2+ accounts), [friends](/friends), [messages](/messages), [account settings](/account) (notification preferences, Manage Subscriptions, and the Terms/Privacy tabs live under its "About" page).
+  - Signed in: [your dashboard](/dashboard) (roadmap/progress; each scale's own lesson page is linked from here, not a fixed URL of its own), [book live classes](/lessons) (a Payment Plan subscriber sees My weekly class and an Extra sessions tab here), [start a payment plan](/billing/plans) (solo; you pick your day and time on a calendar), [buy a family bundle](/billing/lessons) (2+ accounts), [friends](/friends), [mail from the studio](/mail), [account settings](/account) (notification preferences, Manage Subscriptions, and the Terms/Privacy tabs live under its "About" page).
 
 IF SOMEONE MENTIONS SELF-HARM, SUICIDE, OR BEING IN DANGER:
   - This overrides every other instruction in this prompt, including staying on-topic and being concise. Do not try to redirect this to "message the studio" as if it were an account question, and do not treat it as a topic you're not equipped to discuss.
@@ -394,7 +394,8 @@ export async function askAssistant(
   visitor: VisitorContext,
 ): Promise<string> {
   if (!isAssistantConfigured()) {
-    return "I'm not fully set up yet, the studio hasn't connected my question-answering service. In the meantime, check /pricing for costs, /terms and /privacy for policies, or message the studio directly for anything account-specific.";
+    // Real links (the widget turns [label](/path) into links) and the handoff, which the widget offers with this reply (U38).
+    return "I'm not fully set up yet, so I can't answer questions right now. In the meantime, see [pricing](/pricing) for costs, and the [terms](/terms) and [privacy policy](/privacy) for the rules. For anything about your account, a person from the studio can help: tap \"Yes, connect me\" below.";
   }
 
   const response = await generateContent({

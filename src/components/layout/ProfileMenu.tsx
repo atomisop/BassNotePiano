@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { OwnerStarBadge } from "@/components/ui/OwnerStar";
 import { popoverVariants } from "@/lib/motionTokens";
 import { startNavigation } from "@/lib/navigationState";
-import { Bell, ClipboardCheck, Home, NotebookPen, Settings, ShieldCheck, User, Users } from "@/components/ui/appIcons";
+import { Bell, ClipboardCheck, Home, Music2, NotebookPen, Settings, ShieldCheck, Trophy, User, Users } from "@/components/ui/appIcons";
 import { useLinkedChildren } from "@/components/parent/useLinkedChildren";
 import { ATTENDANCE_READY_COUNT, OPEN_ATTENDANCE, OPEN_NOTIFICATIONS, OPEN_STUDENT_NOTES, UNREAD_COUNT, announce, listen } from "@/lib/topBarEvents";
 import { SignOut } from "@/components/ui/appIcons";
@@ -177,6 +177,16 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
               <MenuLink href="/parent" icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.5} />} label="Parent mode" onNavigate={() => setOpen(false)} />
               <div className="my-1.5 border-t border-ink/10" />
             </>
+          )}
+
+          {/* Practice and the Leaderboard have no tab in the dock; the sidebar lists them from lg up, so below that they live here (U9, U25). */}
+          {appExtras && (
+            <div className="lg:hidden">
+              <MenuGroupLabel>Practice</MenuGroupLabel>
+              <MenuLink href="/practice" icon={<Music2 className="h-4 w-4" strokeWidth={1.5} />} label="Practice" onNavigate={() => setOpen(false)} />
+              <MenuLink href="/leaderboard" icon={<Trophy className="h-4 w-4" strokeWidth={1.5} />} label="Leaderboard" onNavigate={() => setOpen(false)} />
+              <div className="my-1.5 border-t border-ink/10" />
+            </div>
           )}
 
           {appExtras && (

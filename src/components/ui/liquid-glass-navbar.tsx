@@ -119,6 +119,7 @@ const NIMBUS_CSS = `
 .nimbus-nav[data-gl="off"] .nimbus-drop{display:block}
 .nimbus-item{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--n-fg-soft);
   font-family:inherit;font-weight:500;font-size:14px;line-height:1;letter-spacing:-.01em;text-decoration:none;cursor:pointer;transition:color .25s}
+.nimbus-nav[data-none] .nimbus-drop{opacity:0}
 .nimbus-item:hover,.nimbus-item[aria-current]:not([aria-current="false"]){color:var(--n-fg)}
 .nimbus-item:focus-visible{outline:2px solid #00A2FF;outline-offset:2px}
 .nv-ico{position:relative;display:inline-flex;flex:none}
@@ -670,6 +671,7 @@ export function LiquidNavbar({
       data-bend={!water && bend ? "" : undefined}
       data-compact={compact === undefined ? undefined : String(compact)}
       data-refract={refract ? "on" : "off"}
+      data-none={current < 0 ? "" : undefined}
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       onPointerMove={onMove}

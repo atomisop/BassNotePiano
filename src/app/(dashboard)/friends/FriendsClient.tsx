@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { Avatar as UiAvatar } from "@/components/ui/Avatar";
 import Link from "next/link";
-import { Ban, ChevronDown, Mail, UserPlus } from "@/components/ui/appIcons";
+import { Ban, ChevronDown, Mail, Trophy } from "@/components/ui/appIcons";
 import { useRouter } from "next/navigation";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { useAction } from "@/hooks/useAction";
@@ -17,7 +17,8 @@ import {
 } from "./actions";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { HeroBand } from "@/components/ui/HeroBand";
-import { ActionTiles } from "@/components/ui/ActionTiles";
+import { InviteFriendTile } from "@/components/social/InviteFriendTile";
+import { HomeRow, HomeRows } from "@/components/home/HomeRow";
 import { Meta } from "@/components/ui/CardKit";
 import { OwnerStarBadge, useIsOwner } from "@/components/ui/OwnerStar";
 import { buttonVariants } from "@/components/ui/button";
@@ -248,17 +249,7 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
     sentCount > 0 ? `${sentCount} sent, waiting` : null,
   ].filter((item): item is string => item !== null);
 
-  return (
-    <WideLayout className="space-y-6">
-      <Heading />
-
-      {/* The band: what is waiting (or how many friends), and on its sheet the one thing people come here to do, finding someone. */}
-      <HeroBand
-        eyebrow={`You're @${username}`}
-        title={waiting > 0 ? (waiting === 1 ? "Friend request waiting" : "Friend requests waiting") : friends.length === 0 ? "No friends yet" : friends.length === 1 ? "Friend" : "Friends"}
-        figure={waiting > 0 ? waiting : friends.length > 0 ? friends.length : undefined}
-        meta={metaItems.length > 0 ? <Meta items={metaItems} /> : undefined}
-      >
+  const searchForm = (
         <div className="pt-3">
             <form onSubmit={handleSearch} className="flex gap-2">
               <input
@@ -303,14 +294,41 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
               </ul>
             )}
         </div>
-      </HeroBand>
+  );
 
-      <ActionTiles
-        title="What do you want to do?"
-        items={[
-          { href: "/account?tab=account", label: "Invite a friend", detail: "Share your link", icon: <UserPlus /> },
-        ]}
-      />
+  return (
+    <WideLayout className="space-y-6">
+      <Heading />
+
+      {/* A band only when something waits on you (a friend request): a count of friends is not news, so then the search sits in a
+          quiet card with the count in its line (U-soc2). */}
+      {waiting > 0 ? (
+        <HeroBand
+          eyebrow={`You're @${username}`}
+          title={waiting === 1 ? "Friend request waiting" : "Friend requests waiting"}
+          figure={waiting}
+          meta={metaItems.length > 0 ? <Meta items={metaItems} /> : undefined}
+        >
+          {searchForm}
+        </HeroBand>
+      ) : (
+        <section aria-label="Add a friend" className="rounded-card bg-neu-base p-4 shadow-raised-low md:p-5">
+          <h2 className="text-title font-semibold text-slate-50">Add a friend</h2>
+          <Meta
+            className="mt-1"
+            items={[`You're @${username}`, friends.length > 0 ? `${friends.length} ${friends.length === 1 ? "friend" : "friends"}` : null, ...metaItems]}
+          />
+          {searchForm}
+        </section>
+      )}
+
+      <InviteFriendTile />
+      {/* The leaderboard has no tab in the dock: it is one row away from Friends (U25). */}
+      <HomeRows label="Leaderboard">
+        <li>
+          <HomeRow href="/leaderboard" icon={<Trophy />} title="Leaderboard" detail="Who practiced most this week" />
+        </li>
+      </HomeRows>
 
       <div className={hasSide ? "grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start" : undefined}>
         <div className="min-w-0 space-y-6">
