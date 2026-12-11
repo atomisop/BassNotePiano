@@ -873,7 +873,7 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
           const group = await tx.familyPlanGroup.findUniqueOrThrow({ where: { id: payment.familyGroupId } });
           const waiting = plans.filter((plan) => plan.status === "ACTIVE" && plan.installmentsPaid === 0);
           if (plans.length === 0 || waiting.length !== plans.length) {
-            throw new Error("This family can no longer start together: a member's plan is not waiting to start. Refund the payment and set the family up again.");
+            throw new Error("This group can no longer start together: a member's plan is not waiting to start. Refund the payment and set the group up again.");
           }
           // A payer who switched in from a plan of their own: that plan is replaced here, in the same transaction, so there is
           // no gap and no moment with two plans. Their unused credits stay until they expire; classes already on the calendar
@@ -884,7 +884,7 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
             if (old && old.status === "ACTIVE") {
               await tx.paymentPlan.update({
                 where: { id: old.id },
-                data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "Switched to a family plan" },
+                data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "Switched to a group plan" },
               });
               await tx.zellePayment.updateMany({ where: { paymentPlanId: old.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } });
             }
@@ -1319,7 +1319,7 @@ export async function refundZellePayment(
         const free = Math.max(0, plan.user.classCredits - (held._sum.creditsSpent ?? 0));
         const take = Math.min(free, plan.creditsPerInstallment);
         if (take > 0) await adjustUserCredits(admin.id, plan.userId, -take, `Refund: ${note}`);
-        if (take < plan.creditsPerInstallment) warnings.push("Some of a family member's credits are held by their upcoming classes and were not taken back.");
+        if (take < plan.creditsPerInstallment) warnings.push("Some of a group member's credits are held by their upcoming classes and were not taken back.");
       }
       if (opts.cancelPlan && plan.status === "ACTIVE") {
         const { cancelPaymentPlan } = await import("@/lib/paymentPlans");

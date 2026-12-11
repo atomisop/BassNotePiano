@@ -43,7 +43,7 @@ describe("getTeachingDay", () => {
     expect(names).toEqual(["Ann Today", "Ben Today"]);
     const ben = day.slots[0].students.find((s) => s.name === "Ben Today")!;
     expect(ben.discord.connected).toBe(true);
-    expect(ben.planLabel).toBe("3-month");
+    expect(ben.planLabel).toBe("3 Months");
     expect(ben.billOverdue).toBe(true);
     expect(ben.note?.body).toContain("left hand");
     expect(ben.firstClass).toBe(true);

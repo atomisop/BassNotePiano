@@ -881,8 +881,8 @@ export async function cancelPaymentPlanBySelf(
   if (plan.familyGroupId) {
     await notifyAdmins("PLAN_CANCEL_FEEDBACK", {
       type: "ADMIN_ALERT",
-      title: "A family plan member canceled",
-      body: "One member of a family plan canceled. The other members keep the family rate until you decide what to do. Open Payment Plans to review that family.",
+      title: "A group plan member canceled",
+      body: "One member of a group plan canceled. The other members keep the group rate until you decide what to do. Open Payment Plans to review that group.",
       emailCategory: "social",
       cta: { label: "See the plans", path: "/admin/payment-plans" },
     }).catch((err) => console.error("Family cancel alert failed (non-blocking):", err));
@@ -1148,8 +1148,8 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
     if (group?.replacesPlanId && group.payerId !== plan.userId) {
       await noticePlanUpdated({
         userId: group.payerId,
-        title: "The family plan did not start",
-        body: "The combined first payment did not arrive in time, so the family plan was cancelled. Your current plan was not changed.",
+        title: "The group plan did not start",
+        body: "The combined first payment did not arrive in time, so the group plan was cancelled. Your current plan was not changed.",
       }).catch((err) => console.error("Switch expired notice failed (non-blocking):", err));
     }
   }
@@ -1181,7 +1181,7 @@ export async function lapsePlanForNonPayment(planId: string, options: { firstBil
     type: "ADMIN_ALERT",
     title: "Plan canceled for non-payment",
     body: failedFamilyStart
-      ? `${student?.name ?? student?.email ?? "A family"} and the rest of their family never paid the combined first bill, so every member's plan was canceled and the weekly time is free again.`
+      ? `${student?.name ?? student?.email ?? "A group"} and the rest of their group never paid the combined first bill, so every member's plan was canceled and the weekly time is free again.`
       : options.firstBill
       ? `${student?.name ?? student?.email ?? "A student"} never paid their first bill, so their plan was canceled and the weekly time is free again.`
       : `${student?.name ?? student?.email ?? "A student"} went a week past due, so their plan was canceled${lockedUserId ? " and the account that pays it is locked until you lift it on the student page" : ""}.`,
@@ -1652,7 +1652,7 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
     await prisma.$transaction([
       prisma.paymentPlan.update({
         where: { id: member.id },
-        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "The family's payer left" },
+        data: { status: "CANCELED", canceledAt: new Date(), cancellationReason: "OTHER", cancellationReasonNote: "The group's payer left" },
       }),
       prisma.zellePayment.updateMany({ where: { paymentPlanId: member.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } }),
     ]);
@@ -1666,8 +1666,8 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
   }
   await notifyAdmins("PLAN_CANCEL_FEEDBACK", {
     type: "ADMIN_ALERT",
-    title: "A family plan ended: the payer left",
-    body: `${members.length} other member${members.length === 1 ? "" : "s"} lost the family plan because the one who paid left. They keep the 28 days already paid.`,
+    title: "A group plan ended: the payer left",
+    body: `${members.length} other member${members.length === 1 ? "" : "s"} lost the group plan because the one who paid left. They keep the 28 days already paid.`,
     emailCategory: "social",
     cta: { label: "See the plans", path: "/admin/payment-plans?status=CANCELED" },
   }).catch((err) => console.error("Family ended alert failed (non-blocking):", err));
@@ -1803,7 +1803,7 @@ export async function createFamilyPlans(input: CreateFamilyPlansInput) {
         const busy = await tx.paymentPlan.findFirst({ where: { userId: { in: planMembers.map((m) => m.id) }, status: "ACTIVE" }, select: { userId: true } });
         if (busy) {
           // Another person's plan status is not told to the payer: only that someone cannot start.
-          const who = busy.userId === payerId ? "You already have an active payment plan" : "One of the accounts cannot start a family plan right now";
+          const who = busy.userId === payerId ? "You already have an active payment plan" : "One of the accounts cannot start a group plan right now";
           throw new PaymentPlanError(`${who}. Nobody was signed up. Finish or cancel the plan first, then start the group plan.`);
         }
         if (oldPlan) {

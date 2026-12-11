@@ -32,7 +32,8 @@ export interface TodaySlot {
   students: TodayStudent[];
 }
 
-const TERM_LABEL: Record<string, string> = { MONTHLY: "Monthly", TERM_3: "3-month", TERM_6: "6-month", TERM_12: "Yearly" };
+// The plan names people read everywhere else (1 Month, 3 Months, 6 Months); Yearly is retired and only labels old rows.
+const TERM_LABEL: Record<string, string> = { MONTHLY: "1 Month", TERM_3: "3 Months", TERM_6: "6 Months", TERM_12: "Yearly" };
 
 /**
  * Everything the teacher needs for one day's classes (Eastern time), grouped by start time, in one read. Today by default; `day`
