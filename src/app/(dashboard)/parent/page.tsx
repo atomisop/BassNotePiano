@@ -72,7 +72,7 @@ export default async function ParentPage() {
             eyebrow="Next class"
             title={`${nextUp.name.split(" ")[0]}, ${classDay(nextUp.nextClass)}`}
             figure={classTime(nextUp.nextClass)}
-            meta={<Meta items={[nextUp.planName ?? "No plan yet", `${nextUp.doneLast7}/7 days practiced`]} />}
+            // The child's plan and practice are on their row below, so the band says only the class (U-par1: the same facts three times).
             progress={classCountdownKeys(nextUp.nextClass)}
           >
             <div key="open" className="flex justify-end pb-1 pt-3">
@@ -143,9 +143,12 @@ export default async function ParentPage() {
                   <Link href={`/parent/${c.childId}`} className="group flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-5">
                     <div className="min-w-0">
                       <p className="truncate text-body font-semibold text-slate-50">{c.name}</p>
-                      <p className={`mt-0.5 truncate text-small ${c.nextClass ? "text-slate-300" : "text-slate-500"}`}>
-                        {c.nextClass ? `Next class ${formatDateTime(c.nextClass)}` : "No class booked"}
-                      </p>
+                      {/* The band above already gives this child's next class, so the row does not say it again. */}
+                      {c.childId !== (firstBill ? null : nextUp?.childId) && (
+                        <p className={`mt-0.5 truncate text-small ${c.nextClass ? "text-slate-300" : "text-slate-500"}`}>
+                          {c.nextClass ? `Next class ${formatDateTime(c.nextClass)}` : "No class booked"}
+                        </p>
+                      )}
                       <Meta
                         className="mt-0.5 truncate"
                         items={[
