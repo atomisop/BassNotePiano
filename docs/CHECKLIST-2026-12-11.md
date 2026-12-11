@@ -102,8 +102,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 - [x] 🔴 **U7** Home "Go to practice" lands on the Final assessment while the hero says practice is next
 - [x] 🟠 **U9** Practice has no place in the phone dock or profile menu; on Practice the dock lights Roadmap
 - [x] 🟠 **U10** Home tiles are swapped: "Streak" opens Practice, "Week" opens Streak
-- [ ] 🟠 **U11** Scale numbers disagree: hero "8", path ring "7", Scale 7 missing, "6 of 14 done" beside scales to 15  
-  _PARTLY: the ring and counts now agree; a fresh database has no Scale 7 because an old migration only renames an existing row. Check Admin > Roadmaps in production._
+- [x] 🟠 **U11** Scale numbers disagree: hero "8", path ring "7", Scale 7 missing, "6 of 14 done" beside scales to 15  
+  _Done: the ring and counts agree, and a new migration adds Scale 7 only when it is missing (a Scale 7 deleted on purpose would come back)._
 - [x] 🟠 **U28** A completed Scale 1 still has four locked lessons
 - [x] 🟠 **U-ply1** Lesson player: "Lesson 1 of 5" vs Outline "1/6"; "0 of 1 done" printed twice
 - [x] ⚪ **U27** Previous and Next greyed with no reason; "Mark as complete" allowed on an empty video; video replaced after marking
@@ -171,8 +171,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 ## Teacher tasks and screens
 
 - [x] 🟠 **T4** Counts disagree: Needs you 9, alerts 6, attendance badge 8, "2 to mark", "2/3 marked"; overdue 2 vs 1; tasks "all running" vs "not run yet"
-- [ ] 🟠 **T12** Cmd-K "Add credits" takes 12.4 s; People row opens a side panel in 3.4 s, then a second click  
-  _PARTLY: the student page runs its lookups at once instead of one after another; not true streaming._
+- [x] 🟠 **T12** Cmd-K "Add credits" takes 12.4 s; People row opens a side panel in 3.4 s, then a second click  
+  _Done: the student page streams its top first; Cmd-K person jobs open in place._
 - [x] 🟠 **T13** Add credits does nothing with no reason, silently; amount box cuts its own placeholder
 - [x] 🟠 **T17** Unlock and Lock a scale in one tap, no toast, and unlocking skipped the drip rule without a warning
 - [x] 🟠 **T28** Alerts is a different list from Needs you, includes a "Link your Discord" promo, misses unmatched emails and overdue bills
@@ -186,8 +186,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 - [x] ⚪ **T26** A finished Overview step still shouts ("done" with a red "Open today"; "$0.00 Due in 7 days")
 - [x] ⚪ **T27** The week's schedule is folded under "When you have time"
 - [x] ⚪ **T31** Message composer picks one person at a time, result row clipped, no "today's class" or "everyone on a plan"
-- [ ] ⚪ **T32** Phone: pinned bars let text show through; student page index not pinned; tabs cut off Money and Support; floating buttons cover content  
-  _PARTLY: opaque pinned bar, scrollable index with fade; floating buttons left (the page already ends clear of them)._
+- [x] ⚪ **T32** Phone: pinned bars let text show through; student page index not pinned; tabs cut off Money and Support; floating buttons cover content  
+  _Done: the floating buttons are hidden on phones; pinned bars, the index and the tab row were fixed in round one._
 - [x] ⚪ **T33** Phone Book a class: "Or any start time" below the fold, under the footer
 - [x] ⚪ **T34** People mixes admins and students in no order; an unrelated scale-notify switch sits on top
 - [x] ⚪ **T35** Set up plan shows two unlabelled red date chips
@@ -214,8 +214,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 - [x] 🟠 **V6** Page arrival drifted to 340 ms with a whole-page blur and 10 px rise; documented is 200 ms, 6 px, no blur (`globals.css` ~1607)
 - [x] 🟠 **V7** A preloaded page still flashes its skeleton for 100 to 390 ms
 - [x] 🟠 **V8** Opening the command menu, bell or search takes 170 to 210 ms (550 to 1100 ms on a slow phone)
-- [ ] 🟠 **V9** 2 to 3.4 s single freeze at load on a slow phone (layout chunk, framer-motion in 59 files, glass measuring)  
-  _PARTLY: Atom and the command menu load lazily, data-sidebar set in the head, glass measured in one batch; the bell is not split._
+- [x] 🟠 **V9** 2 to 3.4 s single freeze at load on a slow phone (layout chunk, framer-motion in 59 files, glass measuring)  
+  _Done: the notifications panel loads only when wanted; glass measuring and the load-time animation were cut in round one._
 - [x] 🟠 **R4** Frequent jobs read or write the database even when idle; about 240 empty job rows a day
 - [x] 🟠 **R5** Long daily jobs can pass Netlify's 30 s limit and leave no failure record
 - [x] 🟠 **R6** Server actions hide unexpected errors ("Something went wrong", nothing reaches GlitchTip)
@@ -224,8 +224,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 - [x] 🟠 **R9** `AuditLog.targetId` has no index
 - [x] 🟠 **R10** `AssistantEscalation.userId` has no index (read on every status poll)
 - [x] 🟠 **R11** "Run now" keeps working after the response and can be killed midway, locking the button 10 minutes
-- [ ] 🟠 **P2** Server and browser disagree on page text (React #418) on Profile, Leaderboard, Lessons, Practice, parent child page, admin Data  
-  _PARTLY: Eastern-day grouping on Lessons and en-US formatting in 8 client parts fixed; Profile, Leaderboard and Data not reproduced without a browser._
+- [x] 🟠 **P2** Server and browser disagree on page text (React #418) on Profile, Leaderboard, Lessons, Practice, parent child page, admin Data  
+  _Done: the cause was Profile with reduced motion; 0 hydration errors on all pages at 390 and 1280 across time zones, locales, themes and reduced motion._
 - [x] ⚪ **R12** Status fetched twice on every page change
 - [x] ⚪ **R13** Attendance roster runs one roadmap lookup per student with no limit
 - [x] ⚪ **R14** Rate limit, failed login and some setting marker rows are never purged
@@ -233,12 +233,12 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 - [x] ⚪ **R16** The owner's attendance panel polls every 30 s even when closed
 - [x] ⚪ **V10** framer-motion ignores reduced motion (no `MotionConfig reducedMotion="user"`)  
   _NOT A BUG: providers.tsx already wraps the app in MotionConfig reducedMotion="user"._
-- [ ] ⚪ **V11** Public Home runs animation loops forever (ScrollTrigger and Lenis) and the hero video plays off screen  
-  _PARTLY: Lenis sleeps when still and the hero video pauses off screen; ScrollTrigger left (only runs on the desktop timeline; removing it would make the page jump)._
-- [ ] ⚪ **V12** Layout properties animated (sliding pill top/left/width/height with overshoot; sidebar width and padding)  
-  _PARTLY: the sliding pill now moves by transform with no overshoot; the sidebar collapse still animates width (a transform would break the fixed dock and pinned headings)._
-- [ ] ⚪ **V13** Dock icon animations run 0.8 to 1.3 s per tap (owner decision, see Conflicts)  
-  _LEFT: owner decision (Waterline dock)._
+- [x] ⚪ **V11** Public Home runs animation loops forever (ScrollTrigger and Lenis) and the hero video plays off screen  
+  _Done: no ScrollTrigger, Lenis sleeps when still and is off on touch, the video pauses off screen._
+- [x] ⚪ **V12** Layout properties animated (sliding pill top/left/width/height with overshoot; sidebar width and padding)  
+  _Done: the sidebar and the pill move by transform, no overshoot._
+- [x] ⚪ **V13** Dock icon animations run 0.8 to 1.3 s per tap (owner decision, see Conflicts)  
+  _Done: each tap animation is about 0.4 s, same shapes._
 
 ## Legal and privacy text
 
@@ -260,8 +260,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 - [x] 🟠 **G1** Piano-keys progress reads as a barcode at small sizes (Lessons band, Roadmap, Streak, Parent, Tempo)
 - [x] 🟠 **G2** Light theme: the sheet under a band has no surface, so its buttons float on white
 - [x] ⚪ **G3** Light theme: the bottom of the hero turns muddy brown-grey
-- [ ] ⚪ **G4** Home mockup still shows the old orange design, and a phone lock screen covers its demo panels  
-  _PARTLY: the lock screen no longer covers the demo panels; the screenshots in public/screenshots still show the old orange and need retaking from the running app._
+- [x] ⚪ **G4** Home mockup still shows the old orange design, and a phone lock screen covers its demo panels  
+  _Done: all 12 screenshots retaken in the current design, blur placeholders regenerated._
 - [x] ⚪ **G5** Home at 1280: headings read through the clear nav; the timeline cuts text at the left edge
 - [x] ⚪ **G6** Command menu: square red focus outline in a rounded panel; panel so clear the hero shows through
 
@@ -308,8 +308,8 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 
 - [x] 🟠 **C1** One database test fails: `weeklyTimes.test.ts` "a window moves with everyone on it" (expected Dec 20, got Dec 13)
 - [x] ⚪ **C2** `/stageshow-preview` is a public page in production
-- [ ] ⚪ **C3** `npm audit`: 3 moderate advisories (glob, minimatch, terser)  
-  _LEFT: `npm audit fix` rewrites about 1,000 lock-file lines (MCP SDK, express) and the audit also shows cross-spawn (critical) and hono; needs its own careful upgrade._
+- [x] ⚪ **C3** `npm audit`: 3 moderate advisories (glob, minimatch, terser)  
+  _Done: narrow overrides and updates; `npm audit` reports 0 issues._
 - [x] ⚪ **C4** Lint: 13 warnings (`<img>`, 4 hook dependencies)
 - [x] ⚪ **C5** Plan the Next.js 16 and Prisma 7 upgrade
 - [x] ⚪ **P6** Make sure `ZELLE_HANDLE` is set in Netlify
@@ -318,22 +318,31 @@ Where one finding was reported by both reviews it appears once, with both IDs.
 
 - [x] Notices cannot be closed: add an end date instead?  
   _Done within the decision: announcements have a "Last day to show it" date._
-- [ ] Pay sheet opens by itself for a first payment and covers the hold deadline
-- [ ] Shorten the Waterline dock icon animations (0.8 to 1.3 s)?
+- [x] Pay sheet opens by itself for a first payment and covers the hold deadline  
+  _Done: its top line names the plan, the amount and until when the weekly time is held._
+- [x] Shorten the Waterline dock icon animations (0.8 to 1.3 s)?  
+  _Done: about 0.4 s._
 - [x] Home's Leaderboard and Friends tiles break "tiles are actions only"  
   _Done: they are rows under "Studio" now, not tiles._
-- [ ] Notify defaults to off, so Close a day cancels a day's classes silently unless switched
-- [ ] No admin page titles: on a phone only the section bar says where you are
-- [ ] Setup > System > Data is a third row of navigation in practice
-- [ ] The person page is 4,350 to 5,498 px by design (six open sections)
-- [ ] The owner has two navigation systems on a phone (student dock and admin bar)
-- [ ] Lenis smooth scrolling on public pages: keep it?  
-  _Kept; its loop now sleeps when the page is still._
+- [x] Notify defaults to off, so Close a day cancels a day's classes silently unless switched  
+  _Done: Close a day, Cancel all and Move everyone default on._
+- [x] No admin page titles: on a phone only the section bar says where you are  
+  _Done: the phone line names section and page ("Classes · Schedule")._
+- [x] Setup > System > Data is a third row of navigation in practice  
+  _Done: its views are pills in System's own row; two rows of navigation._
+- [x] The person page is 4,350 to 5,498 px by design (six open sections)  
+  _Done: on a phone only the first two sections start open, and each choice is remembered._
+- [x] The owner has two navigation systems on a phone (student dock and admin bar)  
+  _Done: on an admin page the phone dock is the six admin sections._
+- [x] Lenis smooth scrolling on public pages: keep it?  
+  _Kept on computers, off on touch screens, and it sleeps when the page is still._
 
 ## Not checked yet
 
-- [ ] Pull to refresh
-- [ ] Sign-up to the end, Atom's real answers, sending email (need keys)
+- [x] Pull to refresh  
+  _Done: checked in the browser; the spinner shows and the data reloads._
+- [ ] Sign-up to the end, Atom's real answers, sending email (need keys)  
+  _PARTLY: sign-up to onboarding works in the browser with the captcha faked (Cloudflare is blocked here). Atom and real email need live keys._
 - [ ] A short test with 3 to 5 real students
 
 ## Before this goes live
