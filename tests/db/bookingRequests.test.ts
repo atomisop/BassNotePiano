@@ -186,3 +186,17 @@ describe("the queue", () => {
     expect((await prisma.bookingRequest.findUniqueOrThrow({ where: { id: mine.id } })).status).toBe("CANCELED");
   });
 });
+
+describe("confirming a request keeps the student's own rules", () => {
+  it("refuses a second class on the same day, in words for the studio", async () => {
+    const student = await makeUser(tag, "Day Student", { classCredits: 100 });
+    userIds.push(student.id);
+    const day = nextOccurrenceDates(2, 8)[7].getTime();
+    await adminBookClass(student.id, schedules[4].id, day, 0);
+    const [result] = await createBookingRequests(student.id, [{ scheduleId: schedules[5].id, occurrenceDateMs: day, chunkIndex: 0 }]);
+    expect(result.ok).toBe(true);
+    const request = await prisma.bookingRequest.findFirstOrThrow({ where: { studentId: student.id, status: "PENDING" } });
+    await expect(confirmBookingRequest(request.id, admin.id)).rejects.toThrow(/They already have a class that day/);
+    expect((await prisma.bookingRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe("PENDING");
+  });
+});

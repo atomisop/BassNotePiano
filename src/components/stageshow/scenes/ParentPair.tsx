@@ -57,7 +57,7 @@ export function ParentPair() {
               <div className="pp-card">
                 <Row
                   lead={<span className="pp-cal"><Icon name="calendar" filled size={16} /></span>}
-                  title={<Roll>{s.moved ? 'Sunday, 11:00 AM' : 'Saturday, 3:00 PM'}</Roll>}
+                  title={<Roll>{s.moved ? 'Sunday, 11:00 AM ET' : 'Saturday, 3:00 PM ET'}</Roll>}
                   subtitle="45 minutes on Discord"
                   meta={
                     <States
@@ -102,7 +102,7 @@ export function ParentPair() {
                   <Notification
                     icon={<AppMark />}
                     title="Class moved"
-                    body="Your parent moved Saturday 3:00 PM to Sunday 11:00 AM."
+                    body="Your parent moved Saturday 3:00 PM ET to Sunday 11:00 AM ET."
                   />
                 </div>
               </LockScreen>

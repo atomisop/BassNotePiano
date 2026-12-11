@@ -79,7 +79,7 @@ function PeopleLinks({ people }: { people: { key: string; name: string; href: st
 
 /**
  * "Move everyone with it": the new window is made, each weekly plan moves to the class at the same place in it, every other class moves
- * into the same week on the new day, and the old window is turned off. Shows exactly that first; nothing moves while something is in the way.
+ * to the nearest day of the new weekday, and the old window is turned off. Shows exactly that first; nothing moves while something is in the way.
  */
 function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }: { scheduleId: string; input: ScheduleInput; preview: WindowMovePreview; onMoveEveryone: AdminScheduleManagerProps["onMoveEveryone"]; onClose: () => void }) {
   const router = useRouter();
@@ -129,7 +129,7 @@ function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }
       )}
       {preview.classes.length > 0 && (
         <div className="text-small text-slate-300">
-          <p className="text-slate-400">Other classes move into the same week:</p>
+          <p className="text-slate-400">Other classes move to the nearest day:</p>
           <ul className="mt-1 grid gap-0.5">
             {preview.classes.map((c) => (
               <li key={c.bookingId}>

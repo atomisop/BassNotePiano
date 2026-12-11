@@ -5,7 +5,7 @@ import { loadSeatLoad } from "@/lib/seatLoad";
 import { countSeatUnits, holderUnit, seatsLeftOf, seatsNeededByParty } from "@/lib/seatRules";
 import { findOwnerReservation, OWNER_RESERVED_MESSAGE, reservationCovers, reservationIsFor } from "@/lib/ownerReservations";
 import { getAdminRecipients } from "@/lib/adminNotifications";
-import { addMinutesToHHmm, formatEtDateTime } from "@/lib/classScheduleLabels";
+import { addMinutesToHHmm, formatEtDateTime, labelForDay } from "@/lib/classScheduleLabels";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
@@ -21,6 +21,13 @@ export class ClassBookingError extends Error {}
 export class PlanHoldError extends ClassBookingError {
   constructor() {
     super("This time is reserved for another student's payment plan.");
+  }
+}
+
+/** The studio moving a class onto a day the student already has another class: worded for the studio, and it can say yes (allowSecondClassThatDay). */
+export class SecondClassThatDayError extends ClassBookingError {
+  constructor() {
+    super("They already have a class that day. A student has one class a day unless you say yes to a second.");
   }
 }
 
@@ -112,6 +119,11 @@ async function assertBookingAllowed(scheduledAt: Date, opts: { family?: boolean;
     throw new ClassBookingError("Booking is by request right now. Pick your times and send a request, and you will be told when it is confirmed.");
   }
   if (opts.family && !(await getBoolSetting("booking.allowFamily"))) throw new ClassBookingError("Family bookings are not available right now.");
+  // The booking horizon the screen offers, held on the server too (a direct call could otherwise book months out).
+  const horizonWeeks = await getNumberSetting("booking.horizonWeeks");
+  if (scheduledAt.getTime() > Date.now() + (horizonWeeks * 7 + 1) * 86_400_000) {
+    throw new ClassBookingError(`Classes can be booked up to ${horizonWeeks} week${horizonWeeks === 1 ? "" : "s"} ahead. Pick an earlier date.`);
+  }
   const minNoticeHours = await getNumberSetting("booking.minNoticeHours");
   if (minNoticeHours > 0 && scheduledAt.getTime() - Date.now() < minNoticeHours * 3_600_000) {
     throw new ClassBookingError(`Classes need to be booked at least ${minNoticeHours} hour${minNoticeHours === 1 ? "" : "s"} ahead.`);
@@ -147,7 +159,14 @@ export async function resolveRequestedHour(scheduleId: string, occurrenceDateMs:
 export function etWallTimeToUtc(year: number, month: number, day: number, hour: number, minute: number): Date {
   const guess = new Date(Date.UTC(year, month - 1, day, hour, minute));
   const offsetMinutes = getEtOffsetMinutes(guess); // negative for ET (e.g. -300 EST, -240 EDT)
-  return new Date(guess.getTime() - offsetMinutes * 60_000);
+  const first = new Date(guess.getTime() - offsetMinutes * 60_000);
+  // The offset was read at the guess (the wall time read as UTC), which is 4 or 5 hours off the real instant. On the two clock-change
+  // Sundays that lands on the other side of the change for times between about 2:00 and 7:00 ET, so read it again at the answer.
+  const second = getEtOffsetMinutes(first);
+  if (second === offsetMinutes) return first;
+  const retry = new Date(guess.getTime() - second * 60_000);
+  // A wall time the spring change skips (2:30 AM) has no instant of its own: keep the first answer, an hour later.
+  return getEtOffsetMinutes(retry) === second ? retry : first;
 }
 
 /** Today's calendar date as seen in ET, regardless of the server's own timezone. */
@@ -721,6 +740,8 @@ export async function bookClass(
     isAdminAssisted?: boolean;
     /** Studio only (with isAdminAssisted): book into a weekly time another student's plan keeps, after the studio said yes on screen. */
     overridePlanHold?: boolean;
+    /** With isAdminAssisted: still apply the student's one class a day and one class a week rules (a booking request the student asked for). */
+    studentRules?: boolean;
   } = {},
 ) {
   const overridePlanHold = Boolean(options.isAdminAssisted && options.overridePlanHold);
@@ -822,6 +843,14 @@ export async function bookClass(
         if (!options.isAdminAssisted) {
           await assertNoOtherBookingSameDay(tx, studentId, occurrenceDate, scheduleId);
           await assertWithinSubscriberWeeklyLimit(tx, studentId, occurrenceDate, { scheduleId });
+        } else if (options.studentRules) {
+          // Said to the studio, about the student.
+          await assertNoOtherBookingSameDay(tx, studentId, occurrenceDate, scheduleId).catch(() => {
+            throw new ClassBookingError("They already have a class that day, and a student has one class a day. Move that class first, or book this one yourself.");
+          });
+          await assertWithinSubscriberWeeklyLimit(tx, studentId, occurrenceDate, { scheduleId }).catch(() => {
+            throw new ClassBookingError("They already have their class that week, and their plan pays for one a week. Book it yourself if it is an extra class.");
+          });
         }
 
         const [user, pending] = await Promise.all([
@@ -907,9 +936,9 @@ export async function adminBookClass(
   occurrenceDateMs: number,
   chunkIndex: number,
   creditsToBook?: number,
-  options: { overridePlanHold?: boolean } = {},
+  options: { overridePlanHold?: boolean; studentRules?: boolean } = {},
 ) {
-  return bookClass(studentId, scheduleId, occurrenceDateMs, chunkIndex, creditsToBook, { isAdminAssisted: true, overridePlanHold: options.overridePlanHold });
+  return bookClass(studentId, scheduleId, occurrenceDateMs, chunkIndex, creditsToBook, { isAdminAssisted: true, overridePlanHold: options.overridePlanHold, studentRules: options.studentRules });
 }
 
 /**
@@ -999,7 +1028,7 @@ async function notifyAdminsOfBooking(
   // Real labels already read as full names ("Wednesday class", "Monday
   // evening class"), appending "class" again produced "Wednesday class
   // class".
-  const classLabel = schedule.label ?? "class";
+  const classLabel = labelForDay(schedule.label, scheduledAt) ?? "class";
 
   await Promise.all(
     admins.map((admin) =>
@@ -1007,7 +1036,7 @@ async function notifyAdminsOfBooking(
         userId: admin.id,
         type: "LESSON_BOOKING_RECEIVED",
         title: "New one-on-one booking",
-        body: `${studentLabel} booked the ${classLabel} ${when} to ${endsAt} (${creditsLabelFromStored(creditsBooked)}).`,
+        body: `${studentLabel} booked the ${classLabel} ${when} to ${endsAt} ET (${creditsLabelFromStored(creditsBooked)}).`,
         emailCategory: "classes",
       }),
     ),
@@ -1062,7 +1091,7 @@ async function notifyAdminsOfFamilyBooking(
     hour: "numeric",
     minute: "2-digit",
   });
-  const classLabel = schedule.label ?? "class";
+  const classLabel = labelForDay(schedule.label, scheduledAt) ?? "class";
 
   await Promise.all(
     admins.map((admin) =>
@@ -1070,7 +1099,7 @@ async function notifyAdminsOfFamilyBooking(
         userId: admin.id,
         type: "LESSON_BOOKING_RECEIVED",
         title: "New family booking",
-        body: `${names} booked the ${classLabel} ${when} to ${endsAt} together (${creditsLabelFromStored(FAMILY_CREDITS_PER_STUDENT)} each).`,
+        body: `${names} booked the ${classLabel} ${when} to ${endsAt} ET together (${creditsLabelFromStored(FAMILY_CREDITS_PER_STUDENT)} each).`,
         emailCategory: "classes",
       }),
     ),
@@ -1317,7 +1346,8 @@ export async function bookFamilyClass(
   // naming themselves, so this has to check every resolved attendee, not
   // just initiatorId.
   const attendeesWithActivePlans = await prisma.paymentPlan.findMany({
-    where: { userId: { in: attendees.map((a) => a.id) }, status: "ACTIVE" },
+    // Any plan still running (a canceled or finished plan keeps its paid weeks), the same test as the weekly limit.
+    where: { userId: { in: attendees.map((a) => a.id) }, OR: livePaymentPlanConditions() },
     select: { userId: true },
   });
   if (attendeesWithActivePlans.length > 0) {
@@ -1671,10 +1701,10 @@ export async function bookExtraSessionOccurrence(
   if (extraChunk && (await findOwnerReservation(db, scheduleId, occurrenceDate, extraChunk.chunkIndex, studentId))) return false;
   if (await oneOffReservationClash(db, occurrenceDate, scheduledAt, studentId)) return false;
 
-  // Seats: refused only when other students' classes have used every seat of this time.
+  // Seats: refused when other students' classes and the weekly plans keeping this time have used every seat (the one seat rule).
   if (extraSchedule && extraChunk) {
     const load = await loadSeatLoad(db, { scheduleId, chunkIndex: extraChunk.chunkIndex, occurrenceDate, scheduledAt, ignoreStudentIds: [studentId] });
-    if (load.booked >= extraSchedule.seats) return false;
+    if (load.taken >= extraSchedule.seats) return false;
   } else {
     const conflict = await db.classBooking.findFirst({
       where: { scheduleId, occurrenceDate, scheduledAt, status: "SCHEDULED", studentId: { not: studentId } },
@@ -1878,6 +1908,8 @@ export async function rescheduleClassBooking(
     anyTime?: boolean;
     /** Admin only: move the class into a weekly time another student's plan holds. That plan keeps the time for its own weeks. */
     overridePlanHold?: boolean;
+    /** Admin only: the studio said yes to a second class on a day the student already has one. */
+    allowSecondClassThatDay?: boolean;
   } = {},
 ) {
   const byAdmin = Boolean(options.byAdmin);
@@ -1973,7 +2005,8 @@ export async function rescheduleClassBooking(
           },
           select: { id: true },
         });
-        if (otherBookingSameDay) {
+        if (otherBookingSameDay && !(byAdmin && options.allowSecondClassThatDay)) {
+          if (byAdmin) throw new SecondClassThatDayError();
           throw new ClassBookingError("You can only book one class per day, message support if you need a second class on the same day.");
         }
 
@@ -1987,7 +2020,10 @@ export async function rescheduleClassBooking(
           }),
         ]);
         const available = user.classCredits - (pendingOthers._sum.creditsSpent ?? 0);
-        if (available < credits) throw new NoFreeCreditError(credits, available);
+        // A move spends the class's own credit, never a second one: the old class is freed in the same step. Only a bigger class than the
+        // one being moved needs more. (A student moving their own class keeps the old check.)
+        const ownCredit = byAdmin && credits <= oldBooking.creditsSpent;
+        if (!ownCredit && available < credits) throw new NoFreeCreditError(credits, available);
 
         // A plan's weekly class moved for one week only: the old day is marked
         // skipped so the nightly reservation job leaves it alone, and the new

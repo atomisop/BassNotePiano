@@ -30,9 +30,9 @@ async function script(a: Act<S>) {
 }
 
 const SLOTS = [
-  { day: 'Thu', time: '5:00 PM', filler: true },
-  { day: 'Sat', time: '3:00 PM', target: true },
-  { day: 'Sun', time: '11:00 AM', filler: true },
+  { day: 'Thu', time: '5:00 PM ET', filler: true },
+  { day: 'Sat', time: '3:00 PM ET', target: true },
+  { day: 'Sun', time: '11:00 AM ET', filler: true },
 ]
 
 export function BookingHero() {
@@ -65,7 +65,7 @@ export function BookingHero() {
                 <div className="bh-up">
                   <Row
                     lead={<span className="bh-cal"><Icon name="calendar" filled size={16} /></span>}
-                    title="Saturday, 3:00 PM"
+                    title="Saturday, 3:00 PM ET"
                     subtitle="45 minutes on Discord"
                     meta={<span className="bh-pill">Booked</span>}
                   />
@@ -96,8 +96,8 @@ export function BookingHero() {
                   </div>
                 ))}
                 {[
-                  ['Mon', '6:00 PM'],
-                  ['Wed', '5:00 PM'],
+                  ['Mon', '6:00 PM ET'],
+                  ['Wed', '5:00 PM ET'],
                 ].map(([day, time]) => (
                   <div key={day} className="bh-slot bh-slot--fill">
                     <DemoLine lead={day} main={time} end="Taken" style={{ flex: 1 }} />
@@ -113,7 +113,7 @@ export function BookingHero() {
                 <Notification
                   icon={<AppMark />}
                   title="Class booked"
-                  body="Saturday at 3:00 PM on Discord. See you there."
+                  body="Saturday at 3:00 PM ET on Discord. See you there."
                 />
               </div>
             </LockScreen>

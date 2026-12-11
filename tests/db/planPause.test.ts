@@ -74,4 +74,14 @@ describe("pausePaymentPlan", () => {
       expect(after.nextDueDate.getTime()).toBe(before.nextDueDate.getTime());
     }
   });
+
+  it("keeps a class that starts inside the cancel cutoff: a pause never skips it for free", async () => {
+    const s = await setup();
+    const in30 = await prisma.classBooking.create({
+      data: { studentId: s.user.id, scheduleId: s.plan.reservedScheduleId!, occurrenceDate: new Date(Date.UTC(2031, 0, 15)), scheduledAt: new Date(Date.now() + 30 * 60_000), status: "SCHEDULED", creditsSpent: 2, reservedByPlanId: s.plan.id },
+    });
+    await pausePaymentPlan(s.user.id, 1);
+    expect((await prisma.classBooking.findUniqueOrThrow({ where: { id: in30.id } })).status).toBe("SCHEDULED");
+    expect((await prisma.classBooking.findUniqueOrThrow({ where: { id: s.inside.id } })).status).toBe("CANCELED");
+  });
 });

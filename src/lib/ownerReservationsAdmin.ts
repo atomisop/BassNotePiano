@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
-import { chunksForSchedule, ClassBookingError, classesOverlap, computeScheduledAt, oneOffScheduleFor, ONE_OFF_LABEL, parseCustomTime, todayBoundsEt } from "@/lib/classSchedule";
+import { chunksForSchedule, ClassBookingError, classesOverlap, computeScheduledAt, livePaymentPlanConditions, oneOffScheduleFor, ONE_OFF_LABEL, parseCustomTime, todayBoundsEt } from "@/lib/classSchedule";
+import { planHoldsOccurrence } from "@/lib/planHold";
 import { CLASS_MINUTES } from "@/lib/classCreditPricing";
 import { addMinutesToHHmm } from "@/lib/classScheduleLabels";
 import { parseDay } from "@/lib/slotHolds";
@@ -92,6 +93,22 @@ export async function createOwnerReservation(adminId: string, input: CreateReser
   );
   if (clash) {
     throw new ClassBookingError(`${clash.student.name ?? clash.student.email} already has a class then. Move or cancel it first.`);
+  }
+  // A weekly plan keeping one of these hours that week, with its class not booked yet (beyond the booking horizon): the reservation would
+  // silently drop that week's class, so it is named here instead.
+  const keepers = await prisma.paymentPlan.findMany({
+    where: { reservedScheduleId: { in: wanted.map((w) => w.scheduleId) }, OR: livePaymentPlanConditions() },
+    select: { reservedScheduleId: true, reservedChunkIndex: true, startsAt: true, pausedAt: true, pauseUntil: true, user: { select: { name: true, email: true } }, reservedBookings: { select: { occurrenceDate: true, status: true } } },
+  });
+  const keeper = keepers.find(
+    (p) =>
+      wanted.some((w) => w.scheduleId === p.reservedScheduleId && (w.chunkIndex === null || w.chunkIndex === (p.reservedChunkIndex ?? 0))) &&
+      planHoldsOccurrence(p.reservedBookings, day) &&
+      !(p.startsAt && p.startsAt.getTime() > day.getTime() + 86_400_000) &&
+      !(p.pausedAt && p.pauseUntil && p.pausedAt.getTime() <= day.getTime() && day.getTime() < p.pauseUntil.getTime()),
+  );
+  if (keeper) {
+    throw new ClassBookingError(`${keeper.user.name ?? keeper.user.email}'s weekly class is on that time. Move their weekly time, or pick other hours.`);
   }
 
   const groupId = randomUUID();

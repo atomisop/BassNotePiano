@@ -3,9 +3,9 @@ import { lockForNonPayment } from "@/lib/paymentLock";
 import { countLivePlanHolders, findFullInstant } from "@/lib/seatLoad";
 import { addBillingCycles } from "@/lib/billingCycle";
 import { noticePlanUpdated } from "@/lib/studentNotices";
-import { getNumberSetting } from "@/lib/siteSettings";
+import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
 import { getAdminRecipients, notifyAdmins } from "@/lib/adminNotifications";
-import { addMinutesToHHmm } from "@/lib/classScheduleLabels";
+import { addMinutesToHHmm, formatEtDateTime } from "@/lib/classScheduleLabels";
 import { PaymentPlanCadence, PaymentPlanTerm, PlanCancellationReason, type Prisma, type PaymentPlan, type PaymentPlanStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hasFirstAndLastName } from "@/lib/studentName";
@@ -26,7 +26,7 @@ import {
   computeScheduledAt,
   createReservedBookingIfAbsent,
   getEffectiveClassCredits,
-  OCCURRENCES_PER_SLOT, CANCELLATION_CUTOFF_HOURS } from "@/lib/classSchedule";
+  OCCURRENCES_PER_SLOT } from "@/lib/classSchedule";
 import { createNotification } from "@/lib/notifications";
 import { grantCredits } from "@/lib/creditLedger";
 import { adminPauseBlockedReason, INDEFINITE_PAUSE_MS, isPausedNow, PAUSE_REASON, pauseBlockedReason, pauseSpanMs } from "@/lib/planPause";
@@ -34,6 +34,7 @@ import { pauseMovesSentence } from "@/lib/planSetupRules";
 import { logAudit } from "@/lib/audit";
 import { billDateBlockedReason, movedDueDate } from "@/lib/billDateRules";
 import { etDayKey } from "@/lib/fingerPractice";
+import { weekRangeForOccurrence } from "@/lib/bookingRules";
 
 export class PaymentPlanError extends Error {}
 
@@ -701,7 +702,12 @@ export async function changePaymentPlanTerm(userId: string, newTerm: PaymentPlan
  */
 export async function changeReservedSlot(userId: string, newScheduleId: string, newChunkIndex: number, options: { byAdmin?: boolean } = {}) {
   const byAdmin = Boolean(options.byAdmin);
-  const { plan, chunk, schedule } = await prisma.$transaction(
+  // A weekly time move cancels and rebooks classes, so the owner's own switches and cutoff for students apply (the studio is not bound by them).
+  if (!byAdmin && !((await getBoolSetting("cancel.studentCanReschedule")) && (await getBoolSetting("cancel.studentCanCancel")))) {
+    throw new PaymentPlanError("Weekly times can't be changed in the app right now. Message us and we'll help.");
+  }
+  const cutoffHours = byAdmin ? 0 : await getNumberSetting("cancel.cutoffHours");
+  const { plan } = await prisma.$transaction(
     async (tx) => {
       const plan = await tx.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" } });
       if (!plan) throw new PaymentPlanError("You don't have an active payment plan.");
@@ -741,18 +747,18 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
       // Same cutoff as cancelling a class: a class that starts within the
       // cutoff has to be attended (or sorted out with support), so the standing
       // time cannot be moved out from under it.
-      const startingSoon = byAdmin ? null : await tx.classBooking.findFirst({
+      const startingSoon = byAdmin || cutoffHours <= 0 ? null : await tx.classBooking.findFirst({
         where: {
           studentId: userId,
           reservedByPlanId: plan.id,
           status: "SCHEDULED",
-          scheduledAt: { gt: new Date(), lt: new Date(Date.now() + CANCELLATION_CUTOFF_HOURS * 3_600_000) },
+          scheduledAt: { gt: new Date(), lt: new Date(Date.now() + cutoffHours * 3_600_000) },
         },
         select: { id: true },
       });
       if (startingSoon) {
         throw new PaymentPlanError(
-          `Your next class starts within ${CANCELLATION_CUTOFF_HOURS} hours, so please attend it or message support. You can change your weekly time after that.`,
+          `Your next class starts within ${cutoffHours} hours, so please attend it or message support. You can change your weekly time after that.`,
         );
       }
 
@@ -769,36 +775,15 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         data: { reservedScheduleId: newScheduleId, reservedChunkIndex: newChunkIndex },
       });
 
-      return { plan: updatedPlan, chunk, schedule };
+      return { plan: updatedPlan };
     },
     { isolationLevel: "Serializable" },
   );
 
-  // Best-effort, one occurrence at a time, same non-blocking posture as the
-  // daily maintenance job this mirrors, a hiccup on one week doesn't fail
-  // the reschedule itself (the plan's new reservedScheduleId/
-  // reservedChunkIndex already committed above); the next day's job run
-  // would catch up on whatever this loop missed regardless.
-  for (const occurrenceDate of nextOccurrenceDates(schedule.dayOfWeek, OCCURRENCES_PER_SLOT)) {
-    const scheduledAt = computeScheduledAt(schedule, occurrenceDate, chunk);
-    if (scheduledAt.getTime() <= Date.now()) continue;
-    // Only classes inside the paid period, same rule as the daily job.
-    const paidUntil = plan.status === "COMPLETED" ? addBillingCycles(plan.nextDueDate, 1) : plan.nextDueDate;
-    if (scheduledAt.getTime() >= paidUntil.getTime()) continue;
-    try {
-      await createReservedBookingIfAbsent({
-        studentId: userId,
-        scheduleId: newScheduleId,
-        occurrenceDate,
-        scheduledAt,
-        // The plan's own weekly amount (1 or 2 credits), not the time block's full size.
-        creditsSpent: PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence],
-        planId: plan.id,
-      });
-    } catch (err) {
-      console.error(`changeReservedSlot: failed to book occurrence ${occurrenceDate.toISOString()} for plan ${plan.id} (non-blocking, next daily run will catch up):`, err);
-    }
-  }
+  // The new day's classes are booked by the same rules as the daily job and an approval: only inside the paid period, only while the paid
+  // month has classes left and credits cover them, never a second class in a week that already had one (the old day's class this week
+  // stays counted). Never throws; the next daily run catches up on anything missed.
+  await bookReservedWindowForPlan(plan.id);
 
   await createNotification({
     userId,
@@ -929,6 +914,13 @@ export async function pausePaymentPlan(userId: string, weeks: number): Promise<{
 
   const span = pauseSpanMs(weeks);
   const resumesOn = new Date(now.getTime() + span);
+  // A class inside the owner's cancel cutoff could not be skipped by hand, so a pause does not cancel it for free either: it still happens.
+  const keepBefore = new Date(now.getTime() + (await getNumberSetting("cancel.cutoffHours")) * 3_600_000);
+  const keptClass = await prisma.classBooking.findFirst({
+    where: { reservedByPlanId: plan.id, status: "SCHEDULED", scheduledAt: { gt: now, lte: keepBefore } },
+    orderBy: { scheduledAt: "asc" },
+    select: { scheduledAt: true },
+  });
   await prisma.$transaction(async (tx) => {
     // Re-check inside the transaction: a double click must not push the date twice.
     const claimed = await tx.paymentPlan.updateMany({
@@ -944,17 +936,18 @@ export async function pausePaymentPlan(userId: string, weeks: number): Promise<{
       await tx.creditGrant.update({ where: { id: g.id }, data: { expiresAt: new Date(g.expiresAt!.getTime() + span), expiringSoonNotifiedAt: null } });
     }
     await tx.classBooking.updateMany({
-      where: { reservedByPlanId: plan.id, status: "SCHEDULED", scheduledAt: { gt: now, lt: resumesOn } },
+      where: { reservedByPlanId: plan.id, status: "SCHEDULED", scheduledAt: { gt: keepBefore, lt: resumesOn } },
       data: { status: "CANCELED", refunded: true, canceledReason: PAUSE_REASON },
     });
   });
+  const keptSentence = keptClass ? ` Your class on ${formatEtDateTime(keptClass.scheduledAt)} is too soon to skip, so it still happens.` : "";
 
   await logAudit({ actorId: userId, action: "plan.pause", targetType: "User", targetId: userId, detail: `Paused for ${weeks} week${weeks === 1 ? "" : "s"}, back on ${resumesOn.toISOString().slice(0, 10)}` }).catch(() => undefined);
   await createNotification({
     userId,
     type: "PAYMENT_PLAN_CANCELED",
     title: "Plan paused",
-    body: `Your plan is paused for ${weeks} week${weeks === 1 ? "" : "s"}. Your weekly time is still yours and classes start again on ${resumesOn.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}. ${plan.installmentAmountCents === 0 ? "Your plan dates and credits" : "Your next payment"} moved back by the same time.`,
+    body: `Your plan is paused for ${weeks} week${weeks === 1 ? "" : "s"}. Your weekly time is still yours and classes start again on ${resumesOn.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}. ${plan.installmentAmountCents === 0 ? "Your plan dates and credits" : "Your next payment"} moved back by the same time.${keptSentence}`,
     emailCategory: "payments",
   }).catch((err) => console.error("Pause notice failed (non-blocking):", err));
   // Names the student and opens their page, so the alert is about someone, not a trip to the whole plans list.
@@ -1404,6 +1397,14 @@ export async function bookReservedWindowForPlan(planId: string): Promise<void> {
       const scheduledAt = computeScheduledAt(plan.reservedSchedule, occurrenceDate, chunk);
       if (scheduledAt.getTime() <= Date.now() || scheduledAt.getTime() >= paidUntil.getTime()) continue;
       if ((await classesLeftInPaidMonth(plan)) <= 0) break;
+      // One weekly class a week: a week that already has one of this plan's classes on another day (the old day after a weekly time move)
+      // gets no second one.
+      const week = weekRangeForOccurrence(occurrenceDate);
+      const sameWeek = await prisma.classBooking.findFirst({
+        where: { reservedByPlanId: plan.id, status: { in: ["SCHEDULED", "COMPLETED"] }, occurrenceDate: { gte: week.start, lt: week.end }, NOT: { scheduleId: plan.reservedSchedule.id, occurrenceDate } },
+        select: { id: true },
+      });
+      if (sameWeek) continue;
       await topUpIfFifth(plan, creditsPerClass);
       if ((await getEffectiveClassCredits(plan.userId)) < creditsPerClass) continue;
       await createReservedBookingIfAbsent({

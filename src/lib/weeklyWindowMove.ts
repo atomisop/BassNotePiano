@@ -12,7 +12,7 @@ import { findClashes, windowShapes } from "@/lib/weeklyTimeOptions";
 /**
  * "Move everyone with it" on Classes > Schedule > Times: a weekly window that students are on moves to a new day or times in one step.
  * A new window is made, each running plan's weekly time moves to the class at the same place in it (changeReservedSlot, the same move as
- * Weekly time), every other class still to come on it is rescheduled into the same week on the new window, and the old window is turned
+ * Weekly time), every other class still to come on it is rescheduled to the nearest day of the new window, and the old window is turned
  * off. `previewWindowMove` shows exactly that first and names anything in the way; `moveWindowWithEveryone` does it. Each person is told
  * once (with the Notify switch).
  */
@@ -100,7 +100,7 @@ async function plan(scheduleId: string, input: ClassScheduleInput): Promise<Plan
     if (clashes.length > 0) problems.push(`${firstNameOf(p.user.name, p.user.email)}'s new weekly time runs into a class (${clashSummary(clashes)}). Move that class first.`);
   }
 
-  // A running plan's own classes are laid again by its weekly time move; every other class is rescheduled into the same week on the new day.
+  // A running plan's own classes are laid again by its weekly time move; every other class goes to the nearest day of the new weekday.
   const classes: Planned["moves"]["classes"] = [];
   const previewClasses: WindowMovePreview["classes"] = [];
   const now = Date.now();
@@ -155,7 +155,8 @@ export async function previewWindowMove(scheduleId: string, input: ClassSchedule
 export async function moveWindowWithEveryone(adminId: string, scheduleId: string, input: ClassScheduleInput): Promise<{ plans: number; classes: number; to: string }> {
   const planned = await plan(scheduleId, input);
   if (planned.preview.problems.length > 0) throw new ClassScheduleError(planned.preview.problems[0]);
-  const targetId = planned.existingTargetId ?? (await createClassSchedule(planned.target)).id;
+  // The old window is turned off at the end, so the new one may share its hours.
+  const targetId = planned.existingTargetId ?? (await createClassSchedule(planned.target, { ignoreOverlapWith: [scheduleId] })).id;
 
   const told = new Map<string, { weekly: string | null; classes: string[] }>();
   const tell = (userId: string) => told.get(userId) ?? told.set(userId, { weekly: null, classes: [] }).get(userId)!;

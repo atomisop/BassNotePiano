@@ -92,6 +92,26 @@ export function fitWeeklyTime(windows: WindowShape[], time: TypedWeeklyTime, ign
   return { kind: "new" };
 }
 
+/**
+ * The first other window on the same day whose hours run into these (two weekly windows never share any minute, or two students could
+ * book the one teacher at 11:00 and 11:30), or null. Windows are { start "HH:mm", durationMin }; `ignoreIds` are left out.
+ */
+export function overlappingWindow<W extends { id: string; dayOfWeek: number; startTime: string; durationMin: number }>(
+  windows: W[],
+  time: { dayOfWeek: number; startTime: string; durationMin: number },
+  ignoreIds: string[] = [],
+): W | null {
+  const start = minutesOfDay(time.startTime);
+  if (start === null) return null;
+  for (const w of windows) {
+    if (w.dayOfWeek !== time.dayOfWeek || ignoreIds.includes(w.id)) continue;
+    const base = minutesOfDay(w.startTime);
+    if (base === null) continue;
+    if (start < base + w.durationMin && base < start + time.durationMin) return w;
+  }
+  return null;
+}
+
 /** Why a typed time cannot be used, said plainly, or null when it can. */
 export function fitRefusal(fit: WeeklyTimeFit, dayOfWeek: number): string | null {
   if (fit.kind !== "overlap") return null;
@@ -158,11 +178,14 @@ export function addDaysYmd(ymd: string, days: number): string {
 }
 
 /**
- * Where a class on `ymd` goes when its weekly window moves from `fromDay` to `toDay`: the new weekday in the same Sunday to Saturday week.
+ * Where a class on `ymd` goes when its weekly window moves from `fromDay` to `toDay`: the nearest day of the new weekday, at most 3 days
+ * either way, so moving a window one day later moves each class one day later (Saturday to Sunday is the next day, never 6 days back).
  * The caller moves it a week later when that lands in the past.
  */
 export function sameWeekOn(ymd: string, fromDay: number, toDay: number): string {
-  return addDaysYmd(ymd, toDay - fromDay);
+  let shift = (((toDay - fromDay) % 7) + 7) % 7;
+  if (shift > 3) shift -= 7;
+  return addDaysYmd(ymd, shift);
 }
 
 /**

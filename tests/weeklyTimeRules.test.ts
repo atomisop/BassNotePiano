@@ -13,6 +13,7 @@ import {
   namesList,
   parseWeeklyTime,
   sameWeekOn,
+  overlappingWindow,
   weekdayDay,
   weeklyTimeLabel,
 } from "@/lib/weeklyTimeRules";
@@ -93,10 +94,16 @@ describe("moving a window with everyone on it", () => {
     expect(matchWindowClasses([], 1)).toEqual({ map: new Map() });
   });
 
-  it("puts a class into the same Sunday to Saturday week on the new day", () => {
+  it("puts a class on the nearest day of the new weekday", () => {
     // Tuesday Dec 1 2026 to Thursday is Dec 3; to Monday is Nov 30.
     expect(sameWeekOn("2026-12-01", 2, 4)).toBe("2026-12-03");
     expect(sameWeekOn("2026-12-01", 2, 1)).toBe("2026-11-30");
+    // Saturday Dec 19 to Sunday is the next day, Dec 20 (not Dec 13, a week early); Sunday to Saturday is the day before.
+    expect(sameWeekOn("2026-12-19", 6, 0)).toBe("2026-12-20");
+    expect(sameWeekOn("2026-12-20", 0, 6)).toBe("2026-12-19");
+    // Never more than 3 days away.
+    expect(sameWeekOn("2026-12-01", 2, 6)).toBe("2026-11-28");
+    expect(sameWeekOn("2026-12-01", 2, 5)).toBe("2026-12-04");
     expect(addDaysYmd("2026-12-31", 1)).toBe("2027-01-01");
   });
 });
@@ -133,5 +140,21 @@ describe("wording", () => {
     expect(namesList(["Ann", "Bo"])).toBe("Ann and Bo");
     expect(namesList(["Ann", "Bo", "Cy"])).toBe("Ann, Bo and Cy");
     expect(namesList(["Ann", "Bo", "Cy", "Di"])).toBe("Ann, Bo and 2 more");
+  });
+});
+
+describe("overlappingWindow", () => {
+  const w = (id: string, startTime: string, durationMin: number, dayOfWeek = 2) => ({ id, dayOfWeek, startTime, durationMin });
+  it("finds a window on the same day whose hours touch the new ones, and nothing else", () => {
+    const rows = [w("a", "11:00", 45), w("b", "14:00", 105), w("c", "11:00", 45, 3)];
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "11:30", durationMin: 45 })?.id).toBe("a");
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "10:30", durationMin: 45 })?.id).toBe("a");
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "15:30", durationMin: 45 })?.id).toBe("b");
+    // Touching end to start is fine.
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "11:45", durationMin: 45 })).toBeNull();
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "10:15", durationMin: 45 })).toBeNull();
+    // Another day, or the window itself, is ignored.
+    expect(overlappingWindow(rows, { dayOfWeek: 4, startTime: "11:00", durationMin: 45 })).toBeNull();
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "11:15", durationMin: 45 }, ["a"])).toBeNull();
   });
 });

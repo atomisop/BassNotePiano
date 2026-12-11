@@ -12,7 +12,7 @@ import { checkBotSetup, createLingeringTestChannel, isGuildMember, TEST_CHANNEL_
 import { discordChannelUrl } from "@/lib/discord";
 import { prisma } from "@/lib/prisma";
 import { getNumberSetting } from "@/lib/siteSettings";
-import { adminBookClass, rescheduleClassBooking, getUpcomingOccurrences, ClassBookingError, NoFreeCreditError, PlanHoldError } from "@/lib/classSchedule";
+import { adminBookClass, rescheduleClassBooking, getUpcomingOccurrences, ClassBookingError, NoFreeCreditError, PlanHoldError, SecondClassThatDayError } from "@/lib/classSchedule";
 import { adminBookForStudent, bookReservedHour, creditShortResult, topUpForOneClass, type AdminBookResult } from "@/lib/adminBooking";
 import { runOnce } from "@/lib/idempotency";
 import { getActiveHolds } from "@/lib/contacts";
@@ -20,7 +20,7 @@ import { holdAppliesTo } from "@/lib/slotHolds";
 import { markAttendance, undoAttendance, adminCancelClassBooking, setClassInPerson, getPendingAttendanceBookings, getBookingFeed, type PendingAttendanceRow, type BookingFeedRow } from "@/lib/classScheduleAdmin";
 import { createClassSchedule, updateClassSchedule, setClassScheduleActive, ClassScheduleError, type ClassScheduleInput } from "@/lib/classScheduleManage";
 import { searchStudentsForBooking, type BookableStudent } from "@/lib/admin";
-import { createOwnerReservation, releaseOwnerReservation, getReservableHours, type ReservableHour } from "@/lib/ownerReservationsAdmin";
+import { createOwnerReservation, releaseOwnerReservation, getReservableHours, listOwnerReservations, type ReservableHour, type ReservationGroup } from "@/lib/ownerReservationsAdmin";
 import { logAudit } from "@/lib/audit";
 import { cancelUpcomingClasses, closeStudioDay, previewClosedDay, type ClosedDayPreview } from "@/lib/adminClassTools";
 import { sendReservationEmail } from "@/lib/email";
@@ -217,33 +217,33 @@ export async function bookReservationAction(groupId: string, scheduleId: string,
  * Reschedule: moves a student's class to another open time in one step (the old class is freed and the new one booked together, or nothing
  * changes). Any class not yet marked Present or No-show can move, a past one too (`anyTime`).
  */
-export async function adminMoveBookingAction(bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify = true, overridePlanHold = false) {
+export async function adminMoveBookingAction(bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify = true, overridePlanHold = false, allowSecondClass = false) {
   return withStudentNotice(notify, async () => {
     const admin = await requireAdmin();
     try {
       const booking = await prisma.classBooking.findUniqueOrThrow({ where: { id: bookingId }, select: { studentId: true } });
-      await rescheduleClassBooking(booking.studentId, bookingId, scheduleId, occurrenceDateMs, chunkIndex, undefined, { byAdmin: true, anyTime: true, overridePlanHold });
+      await rescheduleClassBooking(booking.studentId, bookingId, scheduleId, occurrenceDateMs, chunkIndex, undefined, { byAdmin: true, anyTime: true, overridePlanHold, allowSecondClassThatDay: allowSecondClass });
       if (overridePlanHold) await logAudit({ actorId: admin.id, actorEmail: admin.email, action: "booking.move-over-plan-hold", targetType: "ClassBooking", targetId: bookingId, detail: "Moved into a weekly time another plan keeps" });
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingAction", "Something went wrong."), planHold: err instanceof PlanHoldError };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingAction", "Something went wrong."), planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
     }
   });
 }
 
 /** Reschedule to any date and start time (ET), past or future, as long as its 45 minutes overlap no other class. */
-export async function adminMoveBookingToTimeAction(bookingId: string, date: string, time: string, notify = true, overridePlanHold = false) {
+export async function adminMoveBookingToTimeAction(bookingId: string, date: string, time: string, notify = true, overridePlanHold = false, allowSecondClass = false) {
   return withStudentNotice(notify, async () => {
     const admin = await requireAdmin();
     try {
       const booking = await prisma.classBooking.findUniqueOrThrow({ where: { id: bookingId }, select: { studentId: true } });
-      await rescheduleClassBooking(booking.studentId, bookingId, "", 0, 0, undefined, { byAdmin: true, anyTime: true, customTime: { date, time }, overridePlanHold });
+      await rescheduleClassBooking(booking.studentId, bookingId, "", 0, 0, undefined, { byAdmin: true, anyTime: true, customTime: { date, time }, overridePlanHold, allowSecondClassThatDay: allowSecondClass });
       await logAudit({ actorId: admin.id, actorEmail: admin.email, action: "booking.move-custom", targetType: "ClassBooking", targetId: bookingId, detail: `${date} ${time} ET${overridePlanHold ? " (over a plan's weekly time)" : ""}` });
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingToTimeAction", "Something went wrong."), planHold: err instanceof PlanHoldError };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingToTimeAction", "Something went wrong."), planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
     }
   });
 }
@@ -388,7 +388,7 @@ export async function reserveForCustomerAction(input: {
   note?: string;
   /** "HH:mm": one class at this start on a day with no weekly times (the owner said yes to using it). */
   time?: string;
-}): Promise<{ ok: true; emailed: boolean } | { ok: false; error: string }> {
+}): Promise<{ ok: true; emailed: boolean; group: ReservationGroup | null } | { ok: false; error: string }> {
   const admin = await requireAdmin();
   try {
     const result = await createOwnerReservation(admin.id, { ...input, time: input.time ? String(input.time) : undefined });
@@ -411,7 +411,9 @@ export async function reserveForCustomerAction(input: {
       emailed = false;
       reportError(err, "reservation email");
     }
-    return { ok: true, emailed };
+    // The new reservation itself, so the screen lists it the moment the answer arrives (T36), not after a refresh.
+    const group = (await listOwnerReservations().catch((): ReservationGroup[] => [])).find((g) => g.groupId === result.groupId) ?? null;
+    return { ok: true, emailed, group };
   } catch (err) {
     return { ok: false, error: knownOrReported(err, err instanceof ClassBookingError, "reserveForCustomerAction", "Something went wrong.") };
   }

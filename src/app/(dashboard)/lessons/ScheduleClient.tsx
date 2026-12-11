@@ -1,11 +1,11 @@
 "use client";
 
-import { CLASS_MINUTES, CREDITS_PER_CLASS } from "@/lib/classCreditPricing";
+import { CLASS_MINUTES, CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { PulsatingDots } from "@/components/ui/pulsating-loader";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { formatDateTime, formatEndTime } from "@/lib/classScheduleLabels";
+import { formatDateTime, formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { getReservableSlotsForChangeAction, changeReservedSlotAction, cancelClassBookingAction } from "./actions";
 import type { ReservableSlot } from "@/lib/classSchedule";
@@ -103,30 +103,37 @@ export function ScheduleClient({
   afterHero,
 }: ScheduleClientProps) {
   const router = useRouter();
-  // Skipping one class (24+ hours ahead): two taps, then it is gone and its
-  // credit stays on the account, to use on a different time under Extra sessions.
-  const [confirmSkipId, setConfirmSkipId] = useState<string | null>(null);
+  // Skipping one class (outside the cutoff): one tap, then a few seconds to Undo (U21: the inline "Skip this class?" step was a
+  // second safety step on top of the undo toast). Its credit goes back on the account, to use on a different time.
   const [skippingId, setSkippingId] = useState<string | null>(null);
   const [skipError, setSkipError] = useState<string | null>(null);
   // A "Message support" inside a row's menu reports a failure here, shown under that row (the menu has closed by then).
   const [supportError, setSupportError] = useState<{ id: string; message: string } | null>(null);
 
-  async function handleSkip(bookingId: string) {
-    setSkippingId(bookingId);
+  async function handleSkip(booking: UpcomingBooking) {
+    const day = formatDateTime(booking.scheduledAt).replace(/, \d+:\d+ [AP]M ET$/, "");
+    setSkippingId(booking.id);
     setSkipError(null);
-    const hold = await toast.held("Skipping this class", () => cancelClassBookingAction(bookingId), { mail: true });
-    if (hold.undone) {
+    let result: Awaited<ReturnType<typeof cancelClassBookingAction>>;
+    try {
+      const hold = await toast.held(`Skipping ${day}`, () => cancelClassBookingAction(booking.id), { mail: true });
+      if (hold.undone) {
+        setSkippingId(null);
+        return;
+      }
+      result = hold.value;
+    } catch {
       setSkippingId(null);
+      setSkipError("Something went wrong. Check your connection and try again.");
       return;
     }
-    const result = hold.value;
     announceChange("booking");
     setSkippingId(null);
     if (!result.ok) {
       setSkipError(result.error);
       return;
     }
-    setConfirmSkipId(null);
+    toast.success(`Skipped ${day}. ${creditsLabelFromStored(booking.creditsSpent)} back.`);
     router.refresh();
   }
 
@@ -154,16 +161,27 @@ export function ScheduleClient({
     setReservableSlots(slots);
   }
 
-  // Arriving from a notice about a weekly time: the picker opens right away, scrolled into view, with that time chosen.
+  // Arriving from a notice about a weekly time: the picker opens right away, with that time chosen.
   const pickerRef = useRef<HTMLDivElement>(null);
+  const pickerHeadingRef = useRef<HTMLHeadingElement>(null);
   const openedOnArrival = useRef(false);
   useEffect(() => {
+    // Reset once the address no longer asks, so a second "change your time" link opens it again.
+    if (!openTimePicker) openedOnArrival.current = false;
     if (!openTimePicker || timeChange !== "self" || openedOnArrival.current) return;
     openedOnArrival.current = true;
-    void openChangeTime().then(() => pickerRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    void openChangeTime();
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openTimePicker, timeChange]);
+  // However it opens, the picker is brought to the top of the view and its heading takes focus (U17: it opened below the fold,
+  // half under the dock). Again once the times load, since the list makes the box taller.
+  useEffect(() => {
+    if (!changingTime) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pickerRef.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    pickerHeadingRef.current?.focus({ preventScroll: true });
+  }, [changingTime, loadingSlots]);
 
   async function handleChangeTime(slot: ReservableSlot) {
     const key = `${slot.scheduleId}:${slot.chunkIndex}`;
@@ -195,44 +213,10 @@ export function ScheduleClient({
       minutes,
       joinNow: hoursUntil <= 0.5 && hoursUntil > -1 && !booking.inPerson,
       calendarHref: hoursUntil > 0 ? `/api/calendar/class?s=${encodeURIComponent(booking.scheduledAt)}&m=${minutes}` : null,
-      confirming: confirmSkipId === booking.id,
       busy: skippingId === booking.id,
       lockedNote: canChange ? null : insideCutoff ? `Starts within ${cancellationCutoffHours} hours, so changes now go through the team.` : "Changes to this class go through the team.",
     };
   }
-
-  // The two-step skip, shown under whichever class asked for it.
-  function skipConfirm(booking: UpcomingBooking, busy: boolean) {
-    return (
-      <div className="mt-3 rounded-xl bg-neu-base px-3 py-2.5 shadow-pressed-low">
-        <p className="text-small text-slate-300">Skip this class? It stays on your account.</p>
-        <div className="mt-2 flex gap-2">
-          <button
-            type="button"
-            onClick={() => setConfirmSkipId(null)}
-            disabled={busy}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
-          >
-            Keep it
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSkip(booking.id)}
-            disabled={busy}
-            className={buttonVariants({ variant: "danger", size: "sm" })}
-          >
-            {busy && <MorphingSquare size={12} />}
-            {busy ? "Skipping…" : "Skip this class"}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const startSkip = (bookingId: string) => {
-    setSkipError(null);
-    setConfirmSkipId(bookingId);
-  };
 
   const weeklyLine = weeklyTime ? `Every ${DAY_LABELS[weeklyTime.dayOfWeek]} at ${formatTimeLabel(weeklyTime.startTime)} ET` : null;
   const [next, ...later] = upcomingBookings;
@@ -250,14 +234,14 @@ export function ScheduleClient({
             <p className="text-body font-semibold tabular-nums text-slate-50">{formatDateTime(booking.scheduledAt)}</p>
             <Meta
               className="mt-0.5"
-              items={[booking.label ?? "Weekly class", `ends ${formatEndTime(booking.scheduledAt, booking.creditsSpent)}`, booking.inPerson && "In person", c.lockedNote && "Changes go through the team"]}
+              items={[labelForDay(booking.label, booking.scheduledAt) ?? "Weekly class", `ends ${formatEndTime(booking.scheduledAt, booking.creditsSpent)}`, booking.inPerson && "In person", c.lockedNote && "Changes go through the team"]}
             />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {c.joinNow && (
               <JoinClassButton href={booking.discordUrl ?? DISCORD_INVITE_URL} bookingId={booking.id} label="Join" className={buttonVariants({ variant: "primary", size: "sm" })} />
             )}
-            {!c.confirming && (
+            {!c.busy && (
               <ActionMenu label="More" align="right">
                 {c.calendarHref && (
                   <a href={c.calendarHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
@@ -275,7 +259,7 @@ export function ScheduleClient({
                   className={buttonVariants({ variant: "ghost", size: "sm" })}
                 />
                 {c.canChange && canCancel && (
-                  <button type="button" onClick={() => startSkip(booking.id)} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
+                  <button type="button" onClick={() => void handleSkip(booking)} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
                     Skip this class
                   </button>
                 )}
@@ -288,7 +272,6 @@ export function ScheduleClient({
             {supportError.message}
           </p>
         )}
-        {c.canChange && c.confirming && skipConfirm(booking, c.busy)}
       </li>
     );
   };
@@ -308,16 +291,13 @@ export function ScheduleClient({
               items={[
                 `Ends ${formatEndTime(next.scheduledAt, next.creditsSpent)}`,
                 `${nextState.minutes} min`,
-                next.inPerson ? "In person" : (next.label ?? "Weekly class"),
+                next.inPerson ? "In person" : (labelForDay(next.label, next.scheduledAt) ?? "Weekly class"),
                 hasClassThisWeek && "This week is booked",
               ]}
             />
           }
         >
           {nextState.lockedNote && <p className="pt-3 text-small text-slate-500">{nextState.lockedNote}</p>}
-          {nextState.confirming && nextState.canChange ? (
-            skipConfirm(next, nextState.busy)
-          ) : (
             <CardFoot className="mt-0 border-t-0 pt-3">
               {/* One row on the right: the everyday button (Add to calendar, or Join when it is time) and one quiet More menu holding
                   Move, asking support and Skip (last and red), the same menu every later class has (audit G19: More, a bare Move and
@@ -334,7 +314,7 @@ export function ScheduleClient({
                   className={buttonVariants({ variant: "ghost", size: "sm" })}
                 />
                 {nextState.canChange && canCancel && (
-                  <button type="button" onClick={() => startSkip(next.id)} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
+                  <button type="button" onClick={() => void handleSkip(next)} disabled={nextState.busy} className={buttonVariants({ variant: "ghost", size: "sm", className: "text-red-300 hover:text-red-200" })}>
                     Skip this class
                   </button>
                 )}
@@ -349,7 +329,6 @@ export function ScheduleClient({
               )}
               {supportError?.id === next.id && <p role="alert" className="basis-full text-right text-small text-red-400">{supportError.message}</p>}
             </CardFoot>
-          )}
           {skipError && (
             <div className="flex flex-wrap items-center gap-3 pb-1" role="alert">
               <p className="text-small text-red-400">{skipError}</p>
@@ -381,8 +360,9 @@ export function ScheduleClient({
       <section aria-label="Your classes" className="rounded-card bg-neu-base p-5 shadow-raised-low sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-small font-semibold uppercase tracking-caps text-slate-400">Your classes</h2>
-          {upcomingBookings.length > 0 && (
-            <span className="min-w-7 rounded-full bg-slate-50/8 px-2 py-0.5 text-center text-small font-semibold tabular-nums text-slate-100">{upcomingBookings.length}</span>
+          {/* The rows listed below: the next class is the hero above, so it is not counted twice (U16). */}
+          {later.length > 0 && (
+            <span className="min-w-7 rounded-full bg-slate-50/8 px-2 py-0.5 text-center text-small font-semibold tabular-nums text-slate-100">{later.length}</span>
           )}
         </div>
         {later.length === 0 ? (
@@ -427,9 +407,9 @@ export function ScheduleClient({
             </div>
           )
         ) : changingTime ? (
-          <div ref={pickerRef} className="mt-4 rounded-lg p-3.5 bg-neu-base shadow-raised-low">
+          <div ref={pickerRef} className="mt-4 scroll-mt-24 rounded-lg p-3.5 bg-neu-base shadow-raised-low">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-small font-medium text-slate-300">Pick a new weekly time</p>
+              <h3 ref={pickerHeadingRef} tabIndex={-1} className="text-small font-medium text-slate-300 outline-none">Pick a new weekly time</h3>
               <button
                 type="button"
                 onClick={() => setChangingTime(false)}

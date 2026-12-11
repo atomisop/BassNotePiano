@@ -3,7 +3,7 @@
 import { viewerLocale, viewerZone } from "@/lib/viewerClock";
 import { Collapse } from "@/components/ui/Collapse";
 import { useState } from "react";
-import { formatEndTime } from "@/lib/classScheduleLabels";
+import { formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import { CLASS_MINUTES, CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { weekRangeForOccurrence } from "@/lib/bookingRules";
@@ -203,7 +203,7 @@ export function BookingCard({
           <Meta
             className="mt-0.5"
             items={[
-              b.label ?? "Class",
+              labelForDay(b.label, b.scheduledAt) ?? "Class",
               `to ${formatEndTime(b.scheduledAt, b.creditsSpent)}`,
               `${minutes} min`,
               b.creditsSpent !== CREDITS_PER_CLASS && creditsLabel(b.creditsSpent),
@@ -214,7 +214,7 @@ export function BookingCard({
           />
           {changeEligible && (
             <p className="mt-0.5 text-caption text-slate-500">
-              Free to change until {freeUntil.toLocaleString(viewerLocale(), { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: viewerZone() })}
+              Free to change until {freeUntil.toLocaleString(viewerLocale(), { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: viewerZone() })} ET
             </p>
           )}
           {insideWindow && (

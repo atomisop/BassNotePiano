@@ -11,6 +11,8 @@ export interface ChildClass {
   label: string | null;
   status: "SCHEDULED" | "COMPLETED" | "CANCELED";
   attended: boolean | null;
+  /** Stored credits the class holds (half-classes), so a skip can say what comes back. */
+  creditsSpent: number;
 }
 
 export interface ChildScaleRow {
@@ -67,10 +69,13 @@ export async function getChildView(parentId: string, childId: string): Promise<C
     label: b.schedule.label,
     status: b.status === "CANCELED" ? "CANCELED" : b.status === "COMPLETED" ? "COMPLETED" : "SCHEDULED",
     attended: b.attendance === null ? null : b.attendance === "PRESENT",
+    creditsSpent: b.creditsSpent,
   });
   const upcoming = bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt > now).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime()).map(toRow);
   const recent = bookings.filter((b) => b.status === "COMPLETED" || (b.status === "SCHEDULED" && b.scheduledAt <= now)).slice(0, 8).map(toRow);
-  const weeklyTime = plan ? await describeReservedSlot(plan.id) : null;
+  // "Tuesdays 5:00 PM ET": a class time always names its zone once (U13).
+  const slotText = plan ? await describeReservedSlot(plan.id) : null;
+  const weeklyTime = slotText ? `${slotText} ET` : null;
   return {
     id: user.id,
     name: user.name ?? user.email,

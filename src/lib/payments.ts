@@ -1,4 +1,5 @@
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
+import { loadSeatLoad } from "@/lib/seatLoad";
 import { rewardReferralForFirstPayment } from "@/lib/referrals";
 import { noticePaymentReceived } from "@/lib/studentNotices";
 import { getAdminRecipients, notifyAdmins } from "@/lib/adminNotifications";
@@ -183,11 +184,9 @@ export async function createExtraClassPayment(
   const scheduledAt = computeScheduledAt(schedule, occurrenceDate, chunk);
   if (scheduledAt.getTime() <= Date.now()) throw new ExtraCreditsError("That time has already started.");
 
-  const taken = await prisma.classBooking.findFirst({
-    where: { scheduleId, occurrenceDate, scheduledAt, status: "SCHEDULED" },
-    select: { id: true },
-  });
-  if (taken) throw new ExtraCreditsError("That time was just taken.");
+  // The one seat rule (seatLoad.ts): other students' classes plus weekly plans keeping this time. A shared time with a free seat is sold.
+  const load = await loadSeatLoad(prisma, { scheduleId, chunkIndex, occurrenceDate, scheduledAt, ignoreStudentIds: [userId] });
+  if (load.taken >= schedule.seats) throw new ExtraCreditsError("That time was just taken.");
 
   const sameDay = await prisma.classBooking.findFirst({
     where: { studentId: userId, occurrenceDate, status: "SCHEDULED" },

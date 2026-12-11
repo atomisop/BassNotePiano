@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/Toaster";
 import { BookingAttendance } from "@/components/admin/BookingAttendance";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { adminBookAtSlotAction, adminBookClassAtTimeAction } from "@/app/(dashboard)/admin/schedule/actions";
-import { addCreditLabel, etTodayKey, nextBookingAsk, offDayQuestion, typedTimeLabel, type BookingAsk } from "@/lib/adminBookingRules";
+import { addCreditLabel, etTodayKey, nextBookingAsk, offDayQuestion, typedTimeFacts, typedTimeLabel, type BookingAsk } from "@/lib/adminBookingRules";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
 
 export interface SchedulerSlot {
@@ -42,7 +42,7 @@ export interface SchedulerBooking {
   inPerson: boolean;
 }
 
-type Result = { ok: true } | { ok: false; error: string; planHold?: boolean };
+type Result = { ok: true } | { ok: false; error: string; planHold?: boolean; secondClass?: boolean };
 type OpenTimes = { open: SchedulerSlot[]; held?: SchedulerSlot[]; booked: BookedTime[]; weekdays: number[] };
 
 export interface StudentSchedulerProps {
@@ -53,8 +53,8 @@ export interface StudentSchedulerProps {
   planControls?: React.ReactNode;
   /** The times to pick from, read as this student sees them (their own reserved time is open to them). */
   loadOpenSlots: (studentId?: string) => Promise<OpenTimes>;
-  onMove: (bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify?: boolean, overridePlanHold?: boolean) => Promise<Result>;
-  onMoveToTime: (bookingId: string, date: string, time: string, notify?: boolean, overridePlanHold?: boolean) => Promise<Result>;
+  onMove: (bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify?: boolean, overridePlanHold?: boolean, allowSecondClass?: boolean) => Promise<Result>;
+  onMoveToTime: (bookingId: string, date: string, time: string, notify?: boolean, overridePlanHold?: boolean, allowSecondClass?: boolean) => Promise<Result>;
   onCancel: (bookingId: string, reason?: string, notify?: boolean) => Promise<Result>;
   /** No longer used: Book runs through adminBookAtSlotAction and adminBookClassAtTimeAction (any time, walk-ins, adding a credit). */
   onBook?: (studentId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, credits: number, notify?: boolean) => Promise<Result>;
@@ -173,18 +173,21 @@ export function StudentScheduler(props: StudentSchedulerProps) {
 
   async function doMove(acks: Set<BookingAsk>) {
     if (!moving || (!useOwn && !picked)) return;
-    const ask = nextBookingAsk(acks, { typed: useOwn, day, time: ownTime, weekdays, heldBy: picked?.heldBy, heldFor: picked?.heldFor, recordPast: false });
+    const ask = nextBookingAsk(acks, { typed: useOwn, day, time: ownTime, weekdays, heldBy: picked?.heldBy, heldFor: picked?.heldFor, recordPast: false, factsShown: true });
     if (ask) return setMoveAsk(ask);
     const overridePlanHold = acks.has("plan");
+    const allowSecondClass = acks.has("second");
     setBusy(true);
     setError(null);
-    const result = useOwn
-      ? await onMoveToTime(moving.id, day!, ownTime, notify, overridePlanHold)
-      : await onMove(moving.id, picked!.scheduleId, picked!.occurrenceDateMs, picked!.chunkIndex, notify, overridePlanHold);
+    const result = await (useOwn
+      ? onMoveToTime(moving.id, day!, ownTime, notify, overridePlanHold, allowSecondClass)
+      : onMove(moving.id, picked!.scheduleId, picked!.occurrenceDateMs, picked!.chunkIndex, notify, overridePlanHold, allowSecondClass)
+    ).catch((): Result => ({ ok: false, error: "Something went wrong. Try again." }));
     setBusy(false);
     if (!result.ok) {
-      // A typed time that lands on a plan's weekly time is only found out by the server: ask the same question, then try again.
+      // A typed time that lands on a plan's weekly time, or a day that already has a class, is only found out by the server: ask, then try again.
       if (result.planHold && !overridePlanHold) return setMoveAsk("plan");
+      if (result.secondClass && !allowSecondClass) return setMoveAsk("second");
       return setError(result.error);
     }
     toast.success("Class rescheduled.");
@@ -205,20 +208,24 @@ export function StudentScheduler(props: StudentSchedulerProps) {
     void doMove(next);
   }
 
+  // The dialog closes at once; the Undo toast carries the rest, and a refusal arrives as its own toast.
   async function doCancel() {
     if (!canceling) return;
-    setBusy(true);
-    const hold = await toast.held("Canceling the class", () => onCancel(canceling.id, reason.trim() || undefined, notify), { mail: notify });
-    setBusy(false);
-    if (hold.undone) return;
-    const result = hold.value;
-    if (!result.ok) return setError(result.error);
-    toast.success("Class canceled and refunded.");
+    const target = canceling;
+    const why = notify ? reason.trim() || undefined : undefined;
     setCanceling(null);
     setReason("");
     setError(null);
-    setTimes(null);
-    router.refresh();
+    try {
+      const hold = await toast.held("Canceling the class", () => onCancel(target.id, why, notify), { mail: notify });
+      if (hold.undone) return;
+      if (!hold.value.ok) return void toast.error(hold.value.error);
+      toast.success("Class canceled. 1 credit back.");
+      setTimes(null);
+      router.refresh();
+    } catch {
+      toast.error("Could not cancel the class. Try again.");
+    }
   }
 
   const bookTyped = Boolean(bookDay && bookTime && !booking);
@@ -237,7 +244,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
 
   async function doBook(acks: Set<BookingAsk>, addCredit = false) {
     if (!bookTyped && !booking) return;
-    const ask = nextBookingAsk(acks, { typed: bookTyped, day: bookDay, time: bookTime, weekdays, heldBy: booking?.heldBy, heldFor: booking?.heldFor, recordPast: true });
+    const ask = nextBookingAsk(acks, { typed: bookTyped, day: bookDay, time: bookTime, weekdays, heldBy: booking?.heldBy, heldFor: booking?.heldFor, recordPast: true, factsShown: true });
     if (ask) return setBookAsk(ask);
     const opts = { overridePlanHold: acks.has("plan"), addCredit, key: bookKey };
     setBusy(true);
@@ -342,6 +349,12 @@ export function StudentScheduler(props: StudentSchedulerProps) {
           {typedTimeLabel(d, t)} is not one of your weekly times. Create it as a one-time slot and {verb} there?
         </AskCard>
       );
+    if (ask === "second")
+      return (
+        <AskCard title={`${first} already has a class that day`} warn>
+          A student has one class a day. Give {first} a second class that day? It uses the class&apos;s own credit.
+        </AskCard>
+      );
     if (ask === "plan")
       return (
         <AskCard title={slot?.heldBy ? `This is ${slot.heldBy}'s weekly time` : "This time belongs to a weekly plan"} warn>
@@ -354,7 +367,16 @@ export function StudentScheduler(props: StudentSchedulerProps) {
       </AskCard>
     );
   };
-  const askYes: Record<BookingAsk, string> = { offday: "Yes, use it", past: "Yes, record it", new: "Yes, create it", plan: "Yes, use it anyway", contact: "Yes, use it anyway" };
+  const askYes: Record<BookingAsk, string> = { offday: "Yes, use it", past: "Yes, record it", new: "Yes, create it", plan: "Yes, use it anyway", contact: "Yes, use it anyway", second: "Yes, two classes that day" };
+  // The facts of a typed time, said once beside the one button (no question for each).
+  const factsLine = (d: string | null, t: string, typed: boolean, recordPast: boolean) =>
+    typed && d ? <p className="mt-3 text-small text-slate-300">{typedTimeFacts({ day: d, time: t, weekdays, recordPast, first }).join(" ")}</p> : null;
+  // An error sits by the buttons, where the eye is, not under a long calendar.
+  const footerError = error ? (
+    <p role="alert" className="w-full text-right text-small text-red-400">
+      {error}
+    </p>
+  ) : null;
   const next = upcoming[0];
   const groupTitle = "flex items-center gap-1.5 text-caption font-medium uppercase tracking-caps";
   const countPill = "min-w-6 rounded-full bg-slate-50/8 px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-slate-200";
@@ -412,6 +434,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
         description={moving ? `Now: ${formatEtShort(moving.scheduledAt)}` : undefined}
         footer={
           <div className="flex flex-wrap justify-end gap-2">
+            {footerError}
             {moveAsk ? (
               <>
                 <Button type="button" variant="secondary" disabled={busy} onClick={() => setMoveAsk(null)}>
@@ -440,9 +463,11 @@ export function StudentScheduler(props: StudentSchedulerProps) {
         ) : times === null ? (
           <p className="text-small text-slate-500">Loading open times…</p>
         ) : (
-          <SlotCalendarPicker slots={slotsReady} booked={bookedReady} weekdays={weekdays} allowAnyDay allDays namedHolds allowPast held={heldReady} day={day} onDay={setDay} picked={picked} onPick={setPicked} ownTime={ownTime} onOwnTime={setOwnTime} />
+          <>
+            <SlotCalendarPicker slots={slotsReady} booked={bookedReady} weekdays={weekdays} allowAnyDay allDays namedHolds allowPast held={heldReady} day={day} onDay={setDay} picked={picked} onPick={setPicked} ownTime={ownTime} onOwnTime={setOwnTime} />
+            {factsLine(day, ownTime, useOwn, false)}
+          </>
         )}
-        {error && <p role="alert" className="mt-3 text-small text-red-400">{error}</p>}
       </Dialog>
 
       <Dialog
@@ -454,6 +479,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
         description="Pick a time, or tap any day and type a start time. It uses one class credit."
         footer={
           <div className="flex flex-wrap justify-end gap-2">
+            {footerError}
             {bookAsk ? (
               <>
                 <Button type="button" variant="secondary" disabled={busy} onClick={() => setBookAsk(null)}>
@@ -506,10 +532,9 @@ export function StudentScheduler(props: StudentSchedulerProps) {
               ownTime={bookTime}
               onOwnTime={setBookTime}
             />
-            {bookPastDay && <p className="mt-2 text-small text-slate-400">A past day records a class {first} already took. It is marked Present.</p>}
+            {bookTyped ? factsLine(bookDay, bookTime, true, true) : bookPastDay && <p className="mt-2 text-small text-slate-400">A past day records a class {first} already took. It is marked Present.</p>}
           </>
         )}
-        {error && <p role="alert" className="mt-3 text-small text-red-400">{error}</p>}
       </Dialog>
 
       <Dialog
@@ -522,7 +547,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
           }
         }}
         title="Cancel this class?"
-        description={canceling ? `${formatEtShort(canceling.scheduledAt)}. The student is told and the credit is refunded.` : undefined}
+        description={canceling ? `${formatEtShort(canceling.scheduledAt)}. The credit goes back.${notify ? ` ${first} is told.` : ` ${first} is not told (Notify is off).`}` : undefined}
         footer={
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" disabled={busy} onClick={() => { setCanceling(null); setReason(""); }}>
@@ -534,8 +559,10 @@ export function StudentScheduler(props: StudentSchedulerProps) {
           </div>
         }
       >
-        <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional, shown to the student)" className="w-full glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none" />
-        {error && <p role="alert" className="mt-3 text-small text-red-400">{error}</p>}
+        {/* A reason only means something when the student is told. */}
+        {notify ? (
+          <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} aria-label="Reason" placeholder="Reason (optional, shown to the student)" className="w-full glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none" />
+        ) : null}
       </Dialog>
     </div>
   );

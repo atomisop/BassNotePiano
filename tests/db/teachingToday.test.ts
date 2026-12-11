@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ getServerAuthSession: async () => null, authOptions: {} }));
-import { getStillToMark, getTeachingDay } from "@/lib/teachingToday";
+import { getStillToMark, getTeachingDay, getWeekSchedule } from "@/lib/teachingToday";
 import { etDayKey } from "@/lib/fingerPractice";
 import { makeUser, newTag, prisma } from "./helpers";
 
@@ -62,6 +62,24 @@ describe("getTeachingDay", () => {
     expect((await getTeachingDay(now, "2031-03-14")).slots).toEqual([]);
   });
 
+  it("keeps a first class flagged, and in its place, once it is marked present (T9)", async () => {
+    const e = await makeUser(tag, "Eve First");
+    const f = await makeUser(tag, "Fay First");
+    ids.push(e.id, f.id);
+    // Class at 2:00 PM Eastern; the teacher marks it at 3:00 PM.
+    const at = new Date("2031-05-14T18:00:00Z");
+    const now = new Date("2031-05-14T19:00:00Z");
+    const mk = (studentId: string) =>
+      prisma.classBooking.create({ data: { studentId, scheduleId: slotId, occurrenceDate: new Date(Date.UTC(2031, 4, 14)), scheduledAt: at, creditsSpent: 2 } });
+    const eb = await mk(e.id);
+    await mk(f.id);
+    const before = (await getTeachingDay(now)).slots[0].students.map((s) => s.bookingId);
+    await prisma.classBooking.update({ where: { id: eb.id }, data: { status: "COMPLETED", attendance: "PRESENT" } });
+    const after = (await getTeachingDay(now)).slots[0].students;
+    expect(after.map((s) => s.bookingId)).toEqual(before);
+    expect(after.find((s) => s.bookingId === eb.id)!.firstClass).toBe(true);
+  });
+
   it("lists the earlier classes still to mark, oldest first, and leaves marked and later ones out", async () => {
     const d = await makeUser(tag, "Dee Unmarked");
     ids.push(d.id);
@@ -76,5 +94,15 @@ describe("getTeachingDay", () => {
     const mine = rows.filter((r) => r.studentId === d.id).map((r) => r.bookingId);
     expect(mine).toEqual([older.id, newer.id]);
     expect(mine).not.toContain(sameDay.id);
+  });
+});
+
+describe("the Overview week strip on the fall-back night (B11)", () => {
+  it("lists seven different Eastern days in order", async () => {
+    // 12:30 AM EDT on Sunday November 1, 2026: 24 hours later is still November 1 (11:30 PM EST).
+    const days = await getWeekSchedule(new Date("2026-11-01T04:30:00Z"));
+    expect(days.map((d) => d.dayKey)).toEqual(["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"]);
+    expect(days.map((d) => d.weekday)).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    expect(days[0].day).toBe(1);
   });
 });
