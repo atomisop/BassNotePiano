@@ -47,6 +47,18 @@ Do these in order, after this change has been merged:
 4. Run the workflow once more after the next merge and watch Netlify > Deploys: the newest production deploy should say it came from
    the `release` branch.
 
+## Variables the live site must have
+
+Netlify > Site configuration > Environment variables, Production context. Without these a part of the site stops working, and the
+server says so in its log and in GlitchTip:
+
+- `ZELLE_HANDLE`: the studio's real Zelle email or phone number. Without it the pay screen cannot show where to send money (reported
+  when the server starts, `src/instrumentation.ts`, and on the first pay screen, `src/lib/zelleHandle.ts`). There is no default.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`: the human check. Without them sign-up and the class form cannot be sent
+  (the forms say the check could not load and switch the button off). The site key is read at build time, so redeploy after setting it.
+- `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`: the app itself. The full list, with what each one does, is
+  `.env.example`.
+
 ## What is live right now
 
 - Netlify > Deploys shows the production deploy and its commit.
