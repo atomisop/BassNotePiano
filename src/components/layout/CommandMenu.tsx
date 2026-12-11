@@ -262,8 +262,8 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
           <CommandItem value="parent mode children kids progress pay" onSelect={() => go("/parent")}>
             Parent mode
           </CommandItem>
-          <CommandItem value="account settings" onSelect={() => go("/account")}>
-            Settings
+          <CommandItem value="account settings my account" onSelect={() => go("/account")}>
+            {isAdmin ? "My account" : "Settings"}
             {hint("/account")}
           </CommandItem>
         </CommandGroup>
@@ -374,8 +374,8 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
             <CommandItem value="admin credits grant adjust" onSelect={() => go("/admin/payments?tab=credits", "Grant or take credits")}>
               Grant or take credits
             </CommandItem>
-            <CommandItem value="admin settings owner switches" onSelect={() => go("/admin/settings", "Settings")}>
-              Settings
+            <CommandItem value="admin settings owner switches" onSelect={() => go("/admin/settings", "Studio settings")}>
+              Studio settings
             </CommandItem>
             {isOwner && (
               <>

@@ -275,12 +275,12 @@ export function StudentScheduler(props: StudentSchedulerProps) {
     void doBook(next);
   }
 
-  // Each class is a row (date first and bright, credits and label quiet, the tools on the right), not a pile of equal boxes.
+  // Each class is a row (date first and bright, credits quiet; the window's label is left out, G20, the tools on the right), not a pile of equal boxes.
   const row = (b: SchedulerBooking, actions: boolean) => (
     <div key={b.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5">
       <div className="min-w-0">
         <p className={`text-body font-medium tabular-nums ${b.status === "CANCELED" ? "text-slate-400" : "text-slate-50"}`}>{formatEtShort(b.scheduledAt)}</p>
-        <Meta items={[b.status === "CANCELED" ? "Canceled" : creditsLabelFromStored(b.creditsSpent), b.label]} />
+        <Meta items={[b.status === "CANCELED" ? "Canceled" : creditsLabelFromStored(b.creditsSpent)]} />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <BookingAttendance

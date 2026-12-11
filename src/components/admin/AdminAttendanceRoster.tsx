@@ -87,7 +87,6 @@ function ClassRows({ occ, onMarkAttendance, onUndoAttendance, onSetInPerson }: {
                   className="truncate"
                   items={[
                     <span key="when" className="tabular-nums text-slate-300">{formatEtShort(occ.scheduledAt)}</span>,
-                    occ.label,
                     isFamily ? `Family · ${active.length}` : null,
                     entry.focus.scaleLabel ? `${entry.focus.scaleLabel}${entry.focus.action ? ` · ${entry.focus.action}` : ""}` : null,
                   ]}

@@ -93,7 +93,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                     {time(slot.startsAt)}
                     <span className="text-small font-normal text-slate-500">
                       {/* "Over" in words, not a dimmed section: these are the rows still to mark, and dimming took them under AA (audit A5-3). */}
-                      {[past ? "Over" : null, slot.label, `${slot.students.length} ${slot.students.length === 1 ? "student" : "students"}`].filter(Boolean).join(" · ")}
+                      {[past ? "Over" : null, `${slot.students.length} ${slot.students.length === 1 ? "student" : "students"}`].filter(Boolean).join(" · ")}
                     </span>
                   </h2>
                   <ClassMessageButton studentIds={[...new Set(slot.students.map((s) => s.studentId))]} label={time(slot.startsAt)} />
@@ -201,7 +201,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                     <span className="truncate">{r.name}</span>
                     <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
                   </Link>
-                  <Meta className="mt-0.5" items={[`${shortDay(r.scheduledAt)}, ${time(r.scheduledAt)}`, r.label, r.inPerson ? "In person" : null]} />
+                  <Meta className="mt-0.5" items={[`${shortDay(r.scheduledAt)}, ${time(r.scheduledAt)}`, r.inPerson ? "In person" : null]} />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <TodayAttendance bookingId={r.bookingId} name={r.name} attendance={null} started onMark={markAttendanceAction} onUndo={undoAttendanceAction} />
