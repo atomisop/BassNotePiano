@@ -29,8 +29,8 @@ const TERM_OPTIONS: { value: PaymentPlanTerm; label: string }[] = [
 
 /** The card that gets the glow and the rising stars (a marketing choice, not the lowest price). */
 const FEATURED_TERM: PaymentPlanTerm = "TERM_6";
-/** Plans that carry their colour (the tint, the glow ring, the badge and the button). Only the featured one also gets the stars. */
-const COLORED_TERMS: readonly PaymentPlanTerm[] = ["TERM_3", FEATURED_TERM];
+// No plan carries its own colour since 2026-12-11 (the owner: "make the real app the same as the demos"): the demo's plan tiles are
+// plain grey, and the featured plan is the one soft red highlight with the solid red button.
 
 /**
  * One look per plan length, for Just me and for a group. Every value is a registered CSS colour (globals.css), so flipping between
@@ -58,11 +58,6 @@ const TIER_LOOK: Record<"MONTHLY" | "TERM_3" | "TERM_6", { tag: string; solo: Lo
 };
 type Look = { tint: string; accent: string; glow: string };
 
-const STARS = [
-  { l: 8, s: 13, d: 3.6, y: 0 }, { l: 22, s: 16, d: 4.8, y: 1.4 }, { l: 36, s: 12, d: 3.9, y: 0.6 },
-  { l: 49, s: 15, d: 5.2, y: 2.2 }, { l: 61, s: 13, d: 4.1, y: 0.9 }, { l: 74, s: 17, d: 5, y: 1.8 },
-  { l: 86, s: 12, d: 3.7, y: 0.3 }, { l: 15, s: 14, d: 4.5, y: 2.9 }, { l: 68, s: 12, d: 4.3, y: 3.4 }, { l: 42, s: 14, d: 4.9, y: 3.8 },
-];
 
 /** The phone carousel's order: the featured plan first, then the rest from the longest down. */
 const PHONE_ORDER = [...TERM_OPTIONS].sort((a, b) => (a.value === FEATURED_TERM ? -1 : b.value === FEATURED_TERM ? 1 : TERM_OPTIONS.indexOf(b) - TERM_OPTIONS.indexOf(a)));
@@ -156,7 +151,6 @@ export function PaymentPlanTierGrid({
     const family = calculateFamilyBundleTotal(cadence, option.value, MIN_FAMILY_BUNDLE_RECIPIENTS, pricing);
     const isMonthly = option.value === "MONTHLY";
     const featured = option.value === FEATURED_TERM;
-    const colored = COLORED_TERMS.includes(option.value);
 
     const perStudentCents = isFamily ? family.perStudentMonthlyCents : solo(rate.installmentAmountCents, option.value);
     const classesPerMonth = rate.creditsPerInstallment / PLAN_CADENCE_CREDITS_PER_WEEK[cadence];
@@ -199,7 +193,7 @@ export function PaymentPlanTierGrid({
     // plan has the solid button; the 1 Month plan stays a plain card with a quiet button.
     // The featured Just me card is the accent red: a white label on the app's red fill (DESIGN.md), never black on the brighter red.
     // The lighter fills (3 Months, and every group colour) keep a black label, which is what reads on them.
-    const primaryCta = featured && !isFamily ? "bg-signal text-signal-ink hover:brightness-110" : "tier-accent-bg text-black hover:brightness-110";
+    const primaryCta = "bg-signal text-signal-ink hover:brightness-110";
     const quietCta = "bg-slate-50/8 text-slate-50 hover:bg-slate-50/12";
     const ctaBase = "tap flex h-12 w-full items-center justify-center rounded-full text-small font-semibold transition disabled:cursor-not-allowed active:scale-[0.99]";
 
@@ -208,35 +202,12 @@ export function PaymentPlanTierGrid({
       node: (
           <div
             style={tierVars(look(option.value))}
-            className={`relative isolate flex flex-1 flex-col rounded-2xl border border-ink/10 bg-neu-base ${narrow ? "gap-4 p-4" : "gap-6 p-7 sm:p-8"} ${
-              colored ? "" : "transition hover:shadow-raised-high"
-            }`}
+            className={`relative isolate flex flex-1 flex-col rounded-2xl ${featured ? "clean-highlight" : "bg-neu-base"} ${narrow ? "gap-4 p-4" : "gap-6 p-7 sm:p-8"}`}
           >
-            {/* Both colour sets are painted once and the flip fades between them (opacity only), so nothing repaints while it glides. */}
-            {colored &&
-              (["solo", "family"] as const).map((who) => (
-                <div
-                  key={who}
-                  aria-hidden
-                  style={tierVars(tierLook(option.value)[who])}
-                  className={`tier-layer tier-card tier-glow pointer-events-none absolute inset-0 -z-10 rounded-2xl ${(who === "family") === isFamily ? "opacity-100" : "opacity-0"}`}
-                />
-              ))}
-            {featured && (
-              <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
-                {STARS.map((star, i) => (
-                  <span
-                    key={i}
-                    className="tier-star"
-                    style={{ left: `${star.l}%`, width: star.s, height: star.s, "--star-d": `${star.d}s`, "--star-delay": `${star.y}s` } as CSSProperties}
-                  />
-                ))}
-              </div>
-            )}
             {/* Which plan, quietly: the price below is the one loud thing on the card. */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className="text-body font-semibold text-slate-50">{option.label}</p>
-              <span className={colored ? "tier-accent-bg rounded-full px-2.5 py-0.5 text-small font-semibold text-black" : "text-small text-slate-400"}>
+              <span className="rounded-full bg-slate-50/8 px-2.5 py-0.5 text-small text-slate-300">
                 {tierLook(option.value).tag}
               </span>
             </div>
@@ -258,7 +229,7 @@ export function PaymentPlanTierGrid({
               </p>
             </div>
 
-            <div className="h-px w-full bg-ink/10" />
+            <div className="h-px w-full bg-slate-50/8" />
 
             <ul className="flex flex-1 flex-col gap-3">
               {features.map((feature, i) => (
@@ -280,7 +251,7 @@ export function PaymentPlanTierGrid({
                     className={
                       current
                         ? "tap flex h-12 w-full items-center justify-center rounded-full bg-neu-base text-small font-semibold text-slate-400 shadow-pressed-low"
-                        : `${ctaBase} ${colored ? primaryCta : quietCta} disabled:opacity-60`
+                        : `${ctaBase} ${featured ? primaryCta : quietCta} disabled:opacity-60`
                     }
                   >
                     {switchTo.pendingTerm === option.value && <MorphingSquare size={14} className="mr-2 shrink-0" />}
@@ -298,7 +269,7 @@ export function PaymentPlanTierGrid({
                 );
               }
               return (
-                <Link href={`/billing/plans?term=${option.value}&who=${isFamily ? "family" : "solo"}`} className={`${ctaBase} ${colored ? primaryCta : quietCta}`}>
+                <Link href={`/billing/plans?term=${option.value}&who=${isFamily ? "family" : "solo"}`} className={`${ctaBase} ${featured ? primaryCta : quietCta}`}>
                   {isFamily ? "Bundle & save" : "Start plan"}
                   {/* Three links with one name read the same to a screen reader: say which plan (audit, 2026-11-29). */}
                   <span className="sr-only">: {option.label}</span>

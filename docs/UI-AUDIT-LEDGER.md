@@ -643,3 +643,4 @@ The four items the first round left for a separate pass are fixed:
 
 Kept by the owner's earlier decisions (not design findings to undo): the red bill bar, the coloured 3 and 6 Month plan cards, the piano-key progress, the glass dock and top bar.
 Checks: tsc, lint, 987 tests, build, axe serious/critical 0, the guard and Select mode tried in a browser at 390 and 1280.
+- **Later the same day, the owner repeated "make the real app the same as the demos. Use the same UI basically!"**, so the two kept exceptions follow the demos too: the plan cards are plain grey tiles (no plan colours, no rising stars; 6 Months is the one soft red highlight), and the bill reminder is a plain grey row with the red Pay button, turning to the soft red tint only once the bill is late.

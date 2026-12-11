@@ -33,16 +33,17 @@ export function BillBar() {
     <div
       role={urgent ? "alert" : "status"}
       className={cn(
-        // Red at every stage (2026-11-29, the owner: "bill reminder (which should be red btw)"); only the words grow firmer once it is late.
-        // A red wash over the card's own frost, so its words stay readable over the photo behind it.
-        "bill-bar flex shrink-0 items-center gap-3 rounded-card bg-neu-base bg-[linear-gradient(rgb(var(--c-rd-500)/0.16),rgb(var(--c-rd-500)/0.16))] p-3",
+        // Like the demos (2026-12-11, the owner: "make the real app the same as the demos"): a friendly reminder is a plain grey row
+        // with the one red button; a late bill is the soft red tint, because then it is news.
+        "bill-bar flex shrink-0 items-center gap-3 rounded-card p-3",
+        urgent ? "bg-neu-base bg-[linear-gradient(rgb(var(--c-rd-500)/0.16),rgb(var(--c-rd-500)/0.16))]" : "bg-neu-base",
       )}
     >
-      <Icon aria-hidden className={"h-5 w-5 shrink-0 text-red-400"} />
+      <Icon aria-hidden className={cn("h-5 w-5 shrink-0", urgent ? "text-red-400" : "text-slate-400")} />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-small font-semibold text-red-300", !urgent && "max-md:hidden")}>{text.title}</p>
+        <p className={cn("text-small font-semibold", urgent ? "text-red-300" : "text-slate-50", !urgent && "max-md:hidden")}>{text.title}</p>
         {!urgent && (
-          <p className="text-small font-semibold text-red-300 md:hidden">
+          <p className="text-small font-semibold text-slate-50 md:hidden">
             ${(bill.amountCents / 100).toFixed(2)} due{" "}
             {new Date(bill.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}
           </p>
@@ -51,7 +52,7 @@ export function BillBar() {
         <p className={cn("mt-0.5 text-small text-slate-300", !urgent && "max-md:hidden")}>{text.body}</p>
       </div>
       {pathname !== bill.href && (
-        <Link href={bill.href} className={cn(buttonVariants({ variant: "danger", size: "sm" }), "win-host shrink-0")}>
+        <Link href={bill.href} className={cn(buttonVariants({ variant: urgent ? "danger" : "primary", size: "sm" }), "win-host shrink-0")}>
           {/* Elevate pass 3: what paying keeps. */}
           <HoverWin win="Keep your classes">Pay now</HoverWin>
         </Link>
