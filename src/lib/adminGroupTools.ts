@@ -179,7 +179,7 @@ export async function adminLinkParent(adminId: string, userId: string, otherEmai
     type: "PARENT_LINK_ACCEPTED",
     emailCategory: "roleUpdates",
     title: "The studio linked your parent account",
-    body: `${nameOf(parent)} is now your parent account. They can see your progress, practice and classes, change your class times, and pay for your plan. You can end the link any time in Settings > Parent mode.`,
+    body: `${nameOf(parent)} is now your parent account. They can see your progress, practice and classes, change your class times, and pay for your plan. While the link lasts they manage your classes, email, password and new friendships. Only they or the studio can end it.`,
   }).catch(() => undefined);
   await createNotification({
     userId: parent.id,

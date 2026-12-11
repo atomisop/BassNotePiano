@@ -82,7 +82,7 @@ export function MarketingNav() {
   const [pastHero, setPastHero] = useState(false);
   const ctaClass = pathname === "/" && !pastHero
     ? "text-slate-200 hover:text-slate-50"
-    : "bg-amber-400 text-black shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low";
+    : "bg-signal text-signal-ink shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low";
   const [menuOpen, setMenuOpen] = useState(false);
   // `image` isn't on the session (see the avatar route's own comment), so
   // this is the client-side equivalent of TopBar's server-side DB fetch:
