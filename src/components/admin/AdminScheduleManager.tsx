@@ -395,14 +395,14 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
     <div className="space-y-4">
       {/* The week as seven rows, each day's times written out, so the schedule is readable without opening anything (audit A10). A tap
           opens the day, where its times are turned off, edited or added. */}
-      <ul className="overflow-hidden rounded-card bg-neu-base shadow-raised-low">
+      <ul className="flex flex-col gap-2">
         {WEEK_ORDER.map((day) => {
           const dayRows = rowsOf(day);
           const liveRows = dayRows.filter((r) => r.active);
           const live = liveRows.length;
           const booked = dayRows.reduce((n, r) => n + r.upcomingBookings, 0);
           return (
-            <li key={day} className="border-t border-slate-50/8 first:border-t-0">
+            <li key={day} className="overflow-hidden rounded-xl bg-neu-base">
               <button
                 type="button"
                 onClick={() => openWindow(day)}
