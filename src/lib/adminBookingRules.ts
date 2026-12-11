@@ -28,6 +28,12 @@ export function offDayQuestion(dateKey: string): string {
   return `You don't usually teach ${weekday === null ? "that day" : `${DAY_NAMES[weekday]}s`}. Use it anyway?`;
 }
 
+/** The plain fact for keeping a day off for a customer: no question, because there is nothing on that day to warn about (T-res1). */
+export function offDayNote(dateKey: string): string {
+  const weekday = weekdayOf(dateKey);
+  return `You don't usually teach ${weekday === null ? "that day" : `${DAY_NAMES[weekday]}s`}, so type the time to keep.`;
+}
+
 /** Today's Eastern calendar day, "YYYY-MM-DD". */
 export function etTodayKey(now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: ET });

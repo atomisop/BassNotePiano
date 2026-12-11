@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCreditLabel,
+  offDayNote,
   creditShortMessage,
   etTodayKey,
   firstNameOf,
@@ -112,5 +113,13 @@ describe("no free credit, worded for the studio", () => {
   it("uses a first name, or the email's name part", () => {
     expect(firstNameOf({ name: "Sam Lee", email: "s@x.com" })).toBe("Sam");
     expect(firstNameOf({ name: null, email: "pat@x.com" })).toBe("pat");
+  });
+});
+
+describe("offDayNote (T-res1)", () => {
+  it("states the fact with no question", () => {
+    const text = offDayNote("2026-12-12");
+    expect(text).toBe("You don't usually teach Saturdays, so type the time to keep.");
+    expect(text).not.toMatch(/\?/);
   });
 });

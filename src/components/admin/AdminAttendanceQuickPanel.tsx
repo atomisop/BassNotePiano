@@ -15,7 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 const POLL_INTERVAL_MS = 30_000;
-// Present and Absent stay greyed out until this long before the class starts.
+// Present and No-show stay greyed out until this long before the class starts.
 const ATTENDANCE_OPENS_MIN_BEFORE = 10;
 
 interface FeedRow {
@@ -42,11 +42,16 @@ function dayKeyOf(iso: string): string {
 }
 
 function dayLabelOf(iso: string): string {
-  const diff = Math.round((Date.parse(dayKeyOf(iso)) - Date.parse(dayKeyOf(new Date().toISOString()))) / 86_400_000);
+  const todayMs = Date.parse(dayKeyOf(new Date().toISOString()));
+  const dayMs = Date.parse(dayKeyOf(iso));
+  const diff = Math.round((dayMs - todayMs) / 86_400_000);
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
-  if (diff === -1) return "Yesterday";
-  return new Date(iso).toLocaleDateString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric" });
+  const date = diff === -1 ? "Yesterday" : new Date(iso).toLocaleDateString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric" });
+  // A class from before this week (Sunday to Saturday) is here only because nobody marked it yet: say so, so the list of "this
+  // week" does not seem to hold last week (T10).
+  const weekStartMs = todayMs - new Date(todayMs).getUTCDay() * 86_400_000;
+  return dayMs < weekStartMs ? `${date} · not marked yet` : date;
 }
 
 function timeOf(iso: string): string {
@@ -57,9 +62,9 @@ function timeOf(iso: string): string {
  * TopBar-level class bookings panel, admin-only. It reads the same active
  * ClassBooking rows as Schedule's bookings tab (see getBookingFeed in
  * classSchedule.ts) and groups them by day, each day a drop-down. Per booking:
- * the student and time on the left; Present and Absent on the right, greyed
+ * the student and time on the left; Present and No-show on the right, greyed
  * out until 10 minutes before the class starts (that is when attendance gets
- * taken); and a solid cancel button that works at any time. Present/Absent use
+ * taken); and a solid cancel button that works at any time. Present/No-show use
  * the same markAttendanceAction as the full roster, which stays the place to
  * correct a mistake later.
  *
@@ -193,7 +198,8 @@ export function AdminAttendanceQuickPanel() {
 
   const gatedClass =
     "tap flex min-h-9 items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-small font-medium transition bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-pressed-low disabled:hover:shadow-pressed-low";
-  // Absent is the rarer answer, so it is flat red text beside the raised Present: one obvious tap per row.
+  // No-show is the rarer answer, so it is flat red text beside the raised Present: one obvious tap per row. Same words as Today and
+  // Attendance (T10).
   const quietGatedClass =
     "tap flex min-h-9 items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-small font-medium transition hover:bg-slate-50/6 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -340,11 +346,11 @@ export function AdminAttendanceQuickPanel() {
                                     type="button"
                                     disabled={!ready || busy}
                                     onClick={() => handleMark(r.bookingId, "NO_SHOW")}
-                                    title={ready ? "Mark absent" : `Opens ${ATTENDANCE_OPENS_MIN_BEFORE} minutes before class`}
+                                    title={ready ? "Mark no-show" : `Opens ${ATTENDANCE_OPENS_MIN_BEFORE} minutes before class`}
                                     className={`${quietGatedClass} text-red-400`}
                                   >
                                     {busy ? <MorphingSquare size={11} /> : <XIcon className="h-3.5 w-3.5" strokeWidth={2} />}
-                                    Absent
+                                    No-show
                                   </button>
                                   {/* Reschedule and Cancel right in the panel; it stays open while their box is up. */}
                                   <ClassMoveCancelButtons

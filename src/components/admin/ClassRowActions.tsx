@@ -414,9 +414,9 @@ export function ClassMoveCancelButtons({
   }
   return (
     <>
-      <button type="button" onClick={() => show("move")} aria-label={`Move ${row.name}'s class to another time`} title="Reschedule" className={iconBtn}>
+      <button type="button" onClick={() => show("move")} aria-label={`Reschedule ${row.name}'s class`} title="Reschedule" className={iconBtn}>
         <ArrowRightLeft aria-hidden className="h-4 w-4" />
-        <span className="text-caption">Move</span>
+        <span className="text-caption">Reschedule</span>
       </button>
       <button type="button" onClick={() => show("cancel")} aria-label={`Cancel ${row.name}'s class`} title="Cancel class" className={cn(iconBtn, "text-red-300 hover:text-red-200")}>
         <X aria-hidden className="h-4 w-4" />

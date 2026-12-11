@@ -60,6 +60,24 @@ describe("getTeachingDay", () => {
     expect((await getTeachingDay(now, "2031-03-14")).slots).toEqual([]);
   });
 
+  it("keeps a first class flagged, and in its place, once it is marked present (T9)", async () => {
+    const e = await makeUser(tag, "Eve First");
+    const f = await makeUser(tag, "Fay First");
+    ids.push(e.id, f.id);
+    // Class at 2:00 PM Eastern; the teacher marks it at 3:00 PM.
+    const at = new Date("2031-05-14T18:00:00Z");
+    const now = new Date("2031-05-14T19:00:00Z");
+    const mk = (studentId: string) =>
+      prisma.classBooking.create({ data: { studentId, scheduleId: slotId, occurrenceDate: new Date(Date.UTC(2031, 4, 14)), scheduledAt: at, creditsSpent: 2 } });
+    const eb = await mk(e.id);
+    await mk(f.id);
+    const before = (await getTeachingDay(now)).slots[0].students.map((s) => s.bookingId);
+    await prisma.classBooking.update({ where: { id: eb.id }, data: { status: "COMPLETED", attendance: "PRESENT" } });
+    const after = (await getTeachingDay(now)).slots[0].students;
+    expect(after.map((s) => s.bookingId)).toEqual(before);
+    expect(after.find((s) => s.bookingId === eb.id)!.firstClass).toBe(true);
+  });
+
   it("lists the earlier classes still to mark, oldest first, and leaves marked and later ones out", async () => {
     const d = await makeUser(tag, "Dee Unmarked");
     ids.push(d.id);

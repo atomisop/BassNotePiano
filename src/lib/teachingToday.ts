@@ -44,7 +44,8 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
   const window = easternDayWindow(dayKey);
   const bookings = await prisma.classBooking.findMany({
     where: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: window.from, lt: window.to } },
-    orderBy: { scheduledAt: "asc" },
+    // By time, then by id: rows sharing a time keep their place when one is marked (T9: a marked row jumped to the bottom).
+    orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
       scheduledAt: true,
@@ -69,10 +70,15 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
   const ids = [...new Set(today.map((b) => b.student.id))];
   if (ids.length === 0) return { dayKey, slots: [] };
 
-  // A first class is one with no class finished before this day (for today: before now, as before).
+  // A first class is one with no class finished before this day (for today: before now, as before). The day's own classes never
+  // count, so marking a first class present keeps its "First class" flag (T9).
   const firstBefore = dayKey === etDayKey(now) ? now : easternDayStart(dayKey);
   const [completed, notes, progress, practice, nextScales] = await Promise.all([
-    prisma.classBooking.groupBy({ by: ["studentId"], where: { studentId: { in: ids }, status: "COMPLETED", scheduledAt: { lt: firstBefore } }, _count: { _all: true } }),
+    prisma.classBooking.groupBy({
+      by: ["studentId"],
+      where: { studentId: { in: ids }, status: "COMPLETED", scheduledAt: { lt: firstBefore }, id: { notIn: today.map((b) => b.id) } },
+      _count: { _all: true },
+    }),
     prisma.studentNote.findMany({ where: { studentId: { in: ids } }, orderBy: { createdAt: "desc" }, select: { studentId: true, body: true, createdAt: true } }),
     prisma.scaleProgress.findMany({
       where: { userId: { in: ids }, unlockedAt: { not: null }, completedAt: null },

@@ -185,11 +185,11 @@ export function ContactHolds({
 
   return (
     <Card>
-      <h2 className="text-title font-semibold text-slate-50">Reserved times</h2>
-      <p className="mt-1 text-small text-slate-400">A reminder only. Booking someone into one of these times from Schedule asks first; nothing is blocked.</p>
+      <h2 className="text-title font-semibold text-slate-50">Held times</h2>
+      <p className="mt-1 text-small text-slate-400">A reminder only: nothing is blocked. Booking someone into one of these times asks first. To block a time from students, use Schedule &gt; Reserved.</p>
       {/* Each kept time is a row: the day and time bright, how long and why quiet, Release a quiet text button. */}
       <ul className="mt-3 divide-y divide-slate-50/6">
-        {active.length === 0 && <li className="py-2.5 text-small text-slate-500">No reserved times.</li>}
+        {active.length === 0 && <li className="py-2.5 text-small text-slate-500">No held times.</li>}
         {active.map((hold) => (
           <li key={hold.id} className="flex min-h-12 items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
@@ -238,7 +238,7 @@ export function ContactHolds({
         </div>
         <ErrorLine error={error} />
         <div>
-          <Button type="submit" size="sm" loading={pending}>Reserve this time</Button>
+          <Button type="submit" size="sm" loading={pending}>Hold a time (reminder only)</Button>
         </div>
       </form>
     </Card>

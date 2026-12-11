@@ -19,7 +19,7 @@ import { holdAppliesTo } from "@/lib/slotHolds";
 import { markAttendance, undoAttendance, adminCancelClassBooking, setClassInPerson, getPendingAttendanceBookings, getBookingFeed, type PendingAttendanceRow, type BookingFeedRow } from "@/lib/classScheduleAdmin";
 import { createClassSchedule, updateClassSchedule, setClassScheduleActive, ClassScheduleError, type ClassScheduleInput } from "@/lib/classScheduleManage";
 import { searchStudentsForBooking, type BookableStudent } from "@/lib/admin";
-import { createOwnerReservation, releaseOwnerReservation, getReservableHours, type ReservableHour } from "@/lib/ownerReservationsAdmin";
+import { createOwnerReservation, releaseOwnerReservation, getReservableHours, listOwnerReservations, type ReservableHour, type ReservationGroup } from "@/lib/ownerReservationsAdmin";
 import { logAudit } from "@/lib/audit";
 import { cancelUpcomingClasses, closeStudioDay, previewClosedDay, type ClosedDayPreview } from "@/lib/adminClassTools";
 import { sendReservationEmail } from "@/lib/email";
@@ -387,7 +387,7 @@ export async function reserveForCustomerAction(input: {
   note?: string;
   /** "HH:mm": one class at this start on a day with no weekly times (the owner said yes to using it). */
   time?: string;
-}): Promise<{ ok: true; emailed: boolean } | { ok: false; error: string }> {
+}): Promise<{ ok: true; emailed: boolean; group: ReservationGroup | null } | { ok: false; error: string }> {
   const admin = await requireAdmin();
   try {
     const result = await createOwnerReservation(admin.id, { ...input, time: input.time ? String(input.time) : undefined });
@@ -410,7 +410,9 @@ export async function reserveForCustomerAction(input: {
       emailed = false;
       reportError(err, "reservation email");
     }
-    return { ok: true, emailed };
+    // The new reservation itself, so the screen lists it the moment the answer arrives (T36), not after a refresh.
+    const group = (await listOwnerReservations().catch((): ReservationGroup[] => [])).find((g) => g.groupId === result.groupId) ?? null;
+    return { ok: true, emailed, group };
   } catch (err) {
     return { ok: false, error: err instanceof ClassBookingError ? err.message : "Something went wrong." };
   }

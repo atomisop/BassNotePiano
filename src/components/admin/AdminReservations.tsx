@@ -10,7 +10,7 @@ import { toast } from "@/components/ui/Toaster";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { reserveForCustomerAction, releaseReservationAction, getReservableHoursAction, bookReservationAction } from "@/app/(dashboard)/admin/schedule/actions";
 import type { ReservableHour, ReservationGroup, ReservedHour } from "@/lib/ownerReservationsAdmin";
-import { addCreditLabel, offDayQuestion } from "@/lib/adminBookingRules";
+import { addCreditLabel, offDayNote } from "@/lib/adminBookingRules";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -34,6 +34,12 @@ export function AdminReservations({
   initial?: { name?: string; email?: string; phone?: string };
 }) {
   const router = useRouter();
+  // The list on screen: the page's copy, plus a reservation the moment the server makes it (T36: it used to show up about ten
+  // seconds later, after an undo wait and a refresh, and once not at all). A fresh page copy replaces it.
+  const [list, setList] = useState(reservations);
+  const reservationsSig = JSON.stringify(reservations);
+  useEffect(() => setList(reservations), [reservationsSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [formError, setFormError] = useState<string | null>(null);
   const [date, setDate] = useState("");
   const [whole, setWhole] = useState(true);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -44,12 +50,11 @@ export function AdminReservations({
   const [busy, setBusy] = useState(false);
   const [releasing, setReleasing] = useState<string | null>(null);
   const [sure, setSure] = useState<string | null>(null);
-  // A day with no weekly times: the owner said yes to using it, and the start time typed for it.
-  const [offDayOk, setOffDayOk] = useState(false);
+  // A day with no weekly times: the start time typed for it. There is no "use it anyway?" step (T-res1): keeping a day off for a
+  // customer is the whole point of the form, and a day with no classes has nothing to warn about.
   const [offTime, setOffTime] = useState("");
   const [booking, setBooking] = useState<ReservationGroup | null>(null);
   useEffect(() => {
-    setOffDayOk(false);
     setOffTime("");
   }, [date]);
   // A new link (?name=&email=&phone=) while this view is already open fills the customer in again.
@@ -84,28 +89,23 @@ export function AdminReservations({
 
   async function reserve(e: React.FormEvent) {
     e.preventDefault();
-    if (!date) return toast.warning("Pick a day.");
-    if (offDay && !offDayOk) return toast.warning(offDayQuestion(date));
-    if (offDay && !offTime) return toast.warning("Type a start time.");
+    setFormError(null);
+    if (!date) return setFormError("Pick a day.");
+    if (offDay && !offTime) return setFormError("Type a start time.");
     setBusy(true);
-    const hold = await toast.held(
-      "Reserving for the customer",
-      () =>
-        reserveForCustomerAction({
-          date,
-          hours: offDay || whole ? null : dayHours.filter((h) => picked.has(key(h))).map((h) => ({ scheduleId: h.scheduleId, chunkIndex: h.chunkIndex })),
-          ...(offDay ? { time: offTime } : {}),
-          name,
-          email,
-          phone,
-          note,
-        }).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." })),
-      { mail: true },
-    );
+    // Runs at once, with no undo wait: Release on the new row is the way back, and the answer shows straight away (T36).
+    const result = await reserveForCustomerAction({
+      date,
+      hours: offDay || whole ? null : dayHours.filter((h) => picked.has(key(h))).map((h) => ({ scheduleId: h.scheduleId, chunkIndex: h.chunkIndex })),
+      ...(offDay ? { time: offTime } : {}),
+      name,
+      email,
+      phone,
+      note,
+    }).catch(() => ({ ok: false as const, error: "Something went wrong. Check your connection and try again." }));
     setBusy(false);
-    if (hold.undone) return;
-    const result = hold.value;
-    if (!result.ok) return toast.warning(result.error);
+    if (!result.ok) return setFormError(result.error);
+    if (result.group) setList((prev) => [result.group!, ...prev.filter((g) => g.groupId !== result.group!.groupId)]);
     if (result.emailed) toast.success(`Reserved. ${name.trim().split(/\s+/)[0] || "The customer"} was emailed.`);
     else toast.warning("Reserved, but the email could not be sent. Tell the customer yourself.");
     setDate("");
@@ -131,6 +131,7 @@ export function AdminReservations({
     if (hold.undone) return;
     const result = hold.value;
     if (!result.ok) return toast.warning(result.error);
+    setList((prev) => prev.filter((g) => g.groupId !== groupId));
     toast.success("Released");
     router.refresh();
   }
@@ -148,25 +149,17 @@ export function AdminReservations({
         {date && (
           <div>
             {offDay ? (
-              offDayOk ? (
-                <label className="block text-small text-slate-400">
-                  Start time (Eastern)
-                  <input
-                    type="time"
-                    step={300}
-                    value={offTime}
-                    onChange={(e) => setOffTime(e.target.value)}
-                    className="mt-1.5 block h-11 w-40 rounded-control bg-neu-base px-4 text-body text-slate-100 shadow-pressed-low outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                </label>
-              ) : (
-                <div className="rounded-control bg-yellow-300/10 p-4 ring-1 ring-inset ring-yellow-300/20">
-                  <p className="text-small text-slate-200">{offDayQuestion(date)}</p>
-                  <button type="button" onClick={() => setOffDayOk(true)} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-3" })}>
-                    Yes, use it
-                  </button>
-                </div>
-              )
+              <label className="block text-small text-slate-400">
+                Start time (Eastern)
+                <span className="mt-0.5 block text-caption text-slate-500">{offDayNote(date)}</span>
+                <input
+                  type="time"
+                  step={300}
+                  value={offTime}
+                  onChange={(e) => setOffTime(e.target.value)}
+                  className="mt-1.5 block h-11 w-40 rounded-control bg-neu-base px-4 text-body text-slate-100 shadow-pressed-low outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </label>
             ) : (
               <>
                 <div className="flex gap-2" role="group" aria-label="What to keep">
@@ -224,6 +217,11 @@ export function AdminReservations({
           <input value={note} onChange={(e) => setNote(e.target.value)} className={`${field} mt-1.5`} maxLength={200} />
         </label>
 
+        {formError && (
+          <p role="alert" className="text-small text-red-400">
+            {formError}
+          </p>
+        )}
         <button type="submit" disabled={busy} aria-busy={busy} className={buttonVariants({ variant: "primary", className: "w-full sm:w-auto" })}>
           {busy ? <MorphingSquare size={14} className="mr-2 shrink-0" /> : <CalendarCheck aria-hidden className="mr-2 h-4 w-4" />}
           Reserve
@@ -233,13 +231,13 @@ export function AdminReservations({
       <section className="rounded-2xl bg-neu-base p-5 shadow-raised-low">
         <h2 className="flex items-baseline justify-between gap-3 text-title font-semibold text-slate-50">
           Kept for customers
-          {reservations.length > 0 && <span className="text-small font-normal tabular-nums text-slate-500">{reservations.length}</span>}
+          {list.length > 0 && <span className="text-small font-normal tabular-nums text-slate-500">{list.length}</span>}
         </h2>
-        {reservations.length === 0 ? (
+        {list.length === 0 ? (
           <p className="mt-3 text-small text-slate-500">Nothing is reserved.</p>
         ) : (
           <ul className="mt-2 divide-y divide-slate-50/8">
-            {reservations.map((r) => {
+            {list.map((r) => {
               // Where the reservation stands, as one quiet status word (green only once the customer has booked), not an orange caps line.
               const state = r.booked
                 ? { tone: "success" as const, text: "Booked by the customer" }
