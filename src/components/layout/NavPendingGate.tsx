@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { withViewTransition } from "@/lib/viewTransition";
 import GenericLoading from "@/app/(dashboard)/loading";
 import DashboardLoading from "@/app/(dashboard)/dashboard/loading";
 import RoadmapLoading from "@/app/(dashboard)/roadmap/loading";
@@ -21,32 +19,41 @@ const SKELETONS: Record<string, () => ReactNode> = {
   "/account": () => <AccountLoading />,
 };
 
+// A preloaded page usually arrives within this long; the skeleton shows only when it has not, so a fast tap never flashes it.
+const SKELETON_DELAY_MS = 150;
+
 /**
- * Shows the next page's skeleton the instant a dock tab is tapped, instead of the old page sitting there while the server
- * works. It clears itself as soon as the address changes (the real page, or its own loading screen, takes over).
+ * Shows the next page's skeleton when a dock tab is tapped and the page has not arrived within a moment, instead of the old page
+ * sitting there while the server works. It clears itself as soon as the address changes (the real page, or its own loading screen,
+ * takes over). No animation of its own: the arriving page's settle (`.page-arrive`, PageArrive.tsx) is the one motion of a tap.
  */
 export function NavPendingGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [pending, setPending] = useState<string | null>(null);
+  const waitRef = useRef<number | undefined>(undefined);
 
-  // The real page arrives: crossfade from the skeleton to it.
+  // The real page arrives: drop the skeleton (or the one still waiting to show).
   useEffect(() => {
-    withViewTransition(() => flushSync(() => setPending(null)));
+    window.clearTimeout(waitRef.current);
+    setPending(null);
   }, [pathname]);
 
   useEffect(() => {
     let timer: number | undefined;
     const onPending = (e: Event) => {
       const href = (e as CustomEvent<string>).detail;
-      // Crossfade from the page being left to the next page's skeleton.
-      withViewTransition(() => flushSync(() => setPending(href)));
+      window.clearTimeout(waitRef.current);
       window.clearTimeout(timer);
-      // Never leave a skeleton up for good if a navigation fails.
-      timer = window.setTimeout(() => setPending(null), 12_000);
+      waitRef.current = window.setTimeout(() => {
+        setPending(href);
+        // Never leave a skeleton up for good if a navigation fails.
+        timer = window.setTimeout(() => setPending(null), 12_000);
+      }, SKELETON_DELAY_MS);
     };
     window.addEventListener(NAV_PENDING_EVENT, onPending);
     return () => {
       window.removeEventListener(NAV_PENDING_EVENT, onPending);
+      window.clearTimeout(waitRef.current);
       window.clearTimeout(timer);
     };
   }, []);

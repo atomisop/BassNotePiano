@@ -52,7 +52,7 @@ export async function runAttendanceAutoCharge(now = new Date()): Promise<{ charg
       body: `${lines}. Mark each Present or No-show, or cancel it, before then.`,
       emailCategory: "classes",
       // The Today screen lists every earlier class still to mark, each with Present and No-show right there.
-      cta: { label: "Mark attendance", path: "/admin/today" },
+      cta: { label: "Mark attendance", path: "/admin/schedule?view=TODAY" },
     }).catch((err) => console.error("Unmarked-class alert failed (non-blocking):", err));
   }
   return { charged, warned: soon.length };

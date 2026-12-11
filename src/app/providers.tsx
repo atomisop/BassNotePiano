@@ -10,7 +10,7 @@ import { HoverHints } from "@/components/ui/HoverHints";
 import { ServiceWorkerSetup } from "@/components/pwa/ServiceWorkerSetup";
 import { LaunchSplash } from "@/components/pwa/LaunchSplash";
 import { NavigationOverlay } from "@/components/layout/NavigationOverlay";
-import { AssistantWidget } from "@/components/assistant/AssistantWidget";
+import dynamic from "next/dynamic";
 import { NavTracker } from "@/components/layout/NavTracker";
 import { KeyboardAvoider } from "@/components/layout/KeyboardAvoider";
 import { LiquidPress } from "@/components/layout/LiquidPress";
@@ -18,6 +18,9 @@ import { LiquidPress } from "@/components/layout/LiquidPress";
 // Sign-in, sign-up and password screens: nothing to ask Atom about yet, and the
 // launcher only gets in the way of the form. Unmounting (not just hiding) also
 // stops its polling and greeting timers on these pages.
+// Atom is a floating window nobody needs in the first second: its code loads after the page is up, so it never adds to the first freeze.
+const AssistantWidget = dynamic(() => import("@/components/assistant/AssistantWidget").then((m) => m.AssistantWidget), { ssr: false });
+
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"];
 
 function AtomUnlessAuth() {

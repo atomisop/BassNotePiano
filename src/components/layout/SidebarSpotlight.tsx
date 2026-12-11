@@ -131,7 +131,7 @@ function railFor(card: SidebarCard): Rail | undefined {
     case "needsYou":
       return { icon: Inbox, label: `${card.total} waiting`, href: card.items[0]?.href ?? "/admin", count: card.total, warn: true };
     case "todayClasses":
-      return { icon: CalendarDays, label: `Today: ${card.count} ${card.count === 1 ? "class" : "classes"}`, href: "/admin/today", count: card.count };
+      return { icon: CalendarDays, label: `Today: ${card.count} ${card.count === 1 ? "class" : "classes"}`, href: "/admin/schedule?view=TODAY", count: card.count };
     case "jobsStopped":
       return { icon: AlertTriangle, label: `${card.count} automatic ${card.count === 1 ? "task" : "tasks"} stopped`, href: "/admin/security#tasks", count: card.count, warn: true };
   }
@@ -254,7 +254,7 @@ function rawSlotFor(card: SidebarCard): Slot {
       return {
         id: "todayClasses",
         node: (now) => (
-          <Shell href="/admin/today" icon={CalendarDays} label="Today" cta="Open today">
+          <Shell href="/admin/schedule?view=TODAY" icon={CalendarDays} label="Today" cta="Open today">
             <Big>
               {card.count} {card.count === 1 ? "class" : "classes"} today
             </Big>

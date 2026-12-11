@@ -131,7 +131,7 @@ export async function getNeedsYouItems(kind: NeedsYouKind, opts: { isOwner: bool
         key: b.id,
         title: who(b.student),
         detail: when(b.scheduledAt),
-        href: `/admin/today?day=${etDayKey(b.scheduledAt)}`,
+        href: `/admin/schedule?view=TODAY&day=${etDayKey(b.scheduledAt)}`,
         action: { kind: "mark", id: b.id },
       }));
     }

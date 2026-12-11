@@ -242,7 +242,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
               <section key="change-log" className="glass-surface p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-caption font-medium uppercase tracking-caps text-slate-500">Changes made on this account</h2>
-                  <Link href={`/admin/activity?user=${params.userId}&days=all`} className="tap inline-flex shrink-0 items-center gap-1 rounded-sm text-small font-medium text-slate-400 hover:text-slate-200">
+                  <Link href={`/admin/security?section=activity&user=${params.userId}&days=all`} className="tap inline-flex shrink-0 items-center gap-1 rounded-sm text-small font-medium text-slate-400 hover:text-slate-200">
                     See all
                     <ChevronRight aria-hidden className="h-3.5 w-3.5" />
                   </Link>

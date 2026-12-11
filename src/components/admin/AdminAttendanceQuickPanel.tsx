@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 const POLL_INTERVAL_MS = 30_000;
+const BACKGROUND_REFRESH_MS = 5 * 60_000;
 // Present and Absent stay greyed out until this long before the class starts.
 const ATTENDANCE_OPENS_MIN_BEFORE = 10;
 
@@ -111,29 +112,41 @@ export function AdminAttendanceQuickPanel() {
     }
   }
 
+  // The count on the button: loaded once, and again when the tab comes back after a while. The list polls only while the panel
+  // is open and the tab is visible (each tick is a server render of the roster).
+  const lastLoadRef = useRef(0);
   useEffect(() => {
+    lastLoadRef.current = Date.now();
     refresh();
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        setNow(Date.now());
-        refresh();
-      }
-    }, POLL_INTERVAL_MS);
-    const clock = setInterval(() => setNow(Date.now()), 20_000);
+    const clock = setInterval(() => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    }, 20_000);
     function handleVisibility() {
-      if (document.visibilityState === "visible") {
-        setNow(Date.now());
-        refresh();
-      }
+      if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
+      if (Date.now() - lastLoadRef.current < BACKGROUND_REFRESH_MS) return;
+      lastLoadRef.current = Date.now();
+      refresh();
     }
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
-      clearInterval(interval);
       clearInterval(clock);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const interval = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
+      lastLoadRef.current = Date.now();
+      refresh();
+    }, POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PanelLeft } from "@/components/ui/appIcons";
 import { TOGGLE_SIDEBAR_EVENT } from "@/lib/shortcuts";
 
-const KEY = "bnp-sidebar-collapsed";
+import { SIDEBAR_STORAGE_KEY as KEY } from "@/lib/sidebarBoot";
 
 /**
  * Expands the sidebar or shrinks it to a rail of icons (tablets and computers, md and up). The choice is kept in
@@ -15,16 +15,20 @@ export function SidebarToggle() {
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
-    // No saved choice yet: a tablet (under 1024px) starts as a rail so the page keeps its room; a computer starts open.
-    let saved = window.innerWidth < 1024;
-    try {
-      const stored = localStorage.getItem(KEY);
-      if (stored !== null) saved = stored === "1";
-    } catch {
-      // Storage blocked: use the width's default.
+    // The head script (SIDEBAR_BOOT_SCRIPT) already applied the saved choice before first paint; this only reads it back.
+    let saved = document.documentElement.dataset.sidebar === "collapsed";
+    if (document.documentElement.dataset.sidebar === undefined) {
+      // No head script ran (should not happen): no saved choice means a rail under 1024px, open from there up.
+      saved = window.innerWidth < 1024;
+      try {
+        const stored = localStorage.getItem(KEY);
+        if (stored !== null) saved = stored === "1";
+      } catch {
+        // Storage blocked: use the width's default.
+      }
+      document.documentElement.dataset.sidebar = saved ? "collapsed" : "open";
     }
     setCollapsed(saved);
-    document.documentElement.dataset.sidebar = saved ? "collapsed" : "open";
     // Turn the slide animation on only after the saved state has painted.
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.sidebarAnim = "")));
     return () => cancelAnimationFrame(frame);
