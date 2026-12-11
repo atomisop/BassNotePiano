@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { withStudentNotice } from "@/lib/notifyScope";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -124,7 +125,7 @@ export async function matchReceiptAction(receiptId: string, paymentId: string, n
       revalidatePath("/", "layout");
       return { ok: true, error: null };
     } catch (err) {
-      return { ok: false, error: err instanceof ReceiptError ? err.message : "Something went wrong. Nothing was changed." };
+      return { ok: false, error: knownOrReported(err, err instanceof ReceiptError, "matchReceiptAction", "Something went wrong. Nothing was changed.") };
     }
   });
 }
@@ -150,7 +151,7 @@ export async function ignoreSenderAction(receiptId: string): Promise<{ ok: boole
     revalidatePath("/", "layout");
     return { ok: true, error: null };
   } catch (err) {
-    return { ok: false, error: err instanceof ReceiptError ? err.message : "Something went wrong. Nothing was changed." };
+    return { ok: false, error: knownOrReported(err, err instanceof ReceiptError, "ignoreSenderAction", "Something went wrong. Nothing was changed.") };
   }
 }
 
@@ -197,7 +198,7 @@ export async function previewReceiptForStudentAction(receiptId: string, userId: 
   try {
     return { ok: true, target: await previewReceiptForStudent(String(receiptId), String(userId)) };
   } catch (err) {
-    return { ok: false, error: err instanceof ReceiptError ? err.message : "Something went wrong. Nothing was changed." };
+    return { ok: false, error: knownOrReported(err, err instanceof ReceiptError, "previewReceiptForStudentAction", "Something went wrong. Nothing was changed.") };
   }
 }
 
@@ -214,7 +215,7 @@ export async function attachReceiptToStudentAction(receiptId: string, userId: st
           await attachReceiptToStudent({ receiptId: String(receiptId), userId: String(userId), admin: { id: admin.id, email: admin.email ?? null } });
           return { ok: true, error: null };
         } catch (err) {
-          return { ok: false, error: err instanceof ReceiptError ? err.message : "Something went wrong. Nothing was changed." };
+          return { ok: false, error: knownOrReported(err, err instanceof ReceiptError, "attachReceiptToStudentAction", "Something went wrong. Nothing was changed.") };
         }
       },
       { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Already working on it." } },

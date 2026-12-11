@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { withStudentNotice } from "@/lib/notifyScope";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -41,7 +42,7 @@ export async function createClassScheduleAction(input: ClassScheduleInput) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof ClassScheduleError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassScheduleError, "createClassScheduleAction", "Something went wrong.") };
   }
 }
 
@@ -52,7 +53,7 @@ export async function updateClassScheduleAction(scheduleId: string, input: Class
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof ClassScheduleError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassScheduleError, "updateClassScheduleAction", "Something went wrong.") };
   }
 }
 
@@ -91,7 +92,7 @@ export async function undoAttendanceAction(bookingId: string, notify = true) {
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong." };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "undoAttendanceAction", "Something went wrong.") };
     }
   });
 }
@@ -111,7 +112,7 @@ export async function adminCancelBookingAction(bookingId: string, reason?: strin
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong." };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminCancelBookingAction", "Something went wrong.") };
     }
   });
 }
@@ -226,7 +227,7 @@ export async function adminMoveBookingAction(bookingId: string, scheduleId: stri
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong.", planHold: err instanceof PlanHoldError };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingAction", "Something went wrong."), planHold: err instanceof PlanHoldError };
     }
   });
 }
@@ -242,7 +243,7 @@ export async function adminMoveBookingToTimeAction(bookingId: string, date: stri
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong.", planHold: err instanceof PlanHoldError };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminMoveBookingToTimeAction", "Something went wrong."), planHold: err instanceof PlanHoldError };
     }
   });
 }
@@ -256,7 +257,7 @@ export async function setClassInPersonAction(bookingId: string, inPerson: boolea
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong." };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "setClassInPersonAction", "Something went wrong.") };
     }
   });
 }
@@ -283,7 +284,7 @@ export async function adminBookClassAction(
     } catch (err) {
       // Worded for the studio ("Sam has no free credit"), not for the student.
       if (err instanceof NoFreeCreditError) return creditShortResult({ id: admin.id, email: admin.email ?? null }, studentId, err);
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong." };
+      return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "adminBookClassAction", "Something went wrong.") };
     }
   });
 }
@@ -320,7 +321,7 @@ export async function confirmBookingRequestAction(
         return { ok: true };
       } catch (err) {
         if (err instanceof NoFreeCreditError && request) return creditShortResult(actor, request.studentId, err);
-        return { ok: false, error: err instanceof BookingRequestError || err instanceof ClassBookingError ? err.message : "Something went wrong." };
+        return { ok: false, error: knownOrReported(err, err instanceof BookingRequestError || err instanceof ClassBookingError, "confirmBookingRequestAction", "Something went wrong.") };
       }
     },
     { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Already working on it." } },
@@ -336,7 +337,7 @@ export async function declineBookingRequestAction(requestId: string, reason?: st
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof BookingRequestError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof BookingRequestError, "declineBookingRequestAction", "Something went wrong.") };
   }
 }
 
@@ -412,7 +413,7 @@ export async function reserveForCustomerAction(input: {
     }
     return { ok: true, emailed };
   } catch (err) {
-    return { ok: false, error: err instanceof ClassBookingError ? err.message : "Something went wrong." };
+    return { ok: false, error: knownOrReported(err, err instanceof ClassBookingError, "reserveForCustomerAction", "Something went wrong.") };
   }
 }
 

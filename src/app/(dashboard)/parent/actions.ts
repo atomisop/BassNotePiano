@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { FriendReviewError, removeChildFriend, respondToFriendReview } from "@/lib/friendParentReview";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -38,7 +39,12 @@ async function requireUser() {
 
 type Fail = { ok: false; error: string };
 const messageOf = (err: unknown, fallback = "Something went wrong. Try again."): string =>
-  err instanceof ParentLinkError || err instanceof FriendReviewError || err instanceof ClassBookingError || err instanceof PaymentPlanError || err instanceof RateLimitError ? err.message : fallback;
+  knownOrReported(
+    err,
+    err instanceof ParentLinkError || err instanceof FriendReviewError || err instanceof ClassBookingError || err instanceof PaymentPlanError || err instanceof RateLimitError,
+    "parent action",
+    fallback,
+  );
 
 // ---------------------------------------------------------------------------
 // Linking (settings and the plan form)

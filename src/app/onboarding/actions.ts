@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import type { LearningGoal, MusicGenre, PrimaryInstrument, SkillLevel } from "@prisma/client";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -69,7 +70,7 @@ export async function saveOnboardingAction(input: OnboardingInput) {
   try {
     await setUsername(session.user.id, input.username);
   } catch (err) {
-    return { ok: false as const, error: err instanceof SocialError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "saveOnboardingAction", "Something went wrong.") };
   }
 
   await prisma.user.update({

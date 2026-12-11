@@ -1,5 +1,6 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import { todayBoundsEt } from "@/lib/classSchedule";
@@ -23,7 +24,7 @@ async function requireAdminId(): Promise<string> {
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 function fail(err: unknown): { ok: false; error: string } {
-  return { ok: false, error: err instanceof Error ? err.message : "Something went wrong." };
+  return { ok: false, error: knownOrReported(err, err instanceof Error, "action", "Something went wrong.") };
 }
 
 /** The students with a class today (US Eastern time), for the Student Notes panel. */

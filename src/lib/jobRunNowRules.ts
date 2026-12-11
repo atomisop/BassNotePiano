@@ -7,22 +7,14 @@
 /** keep-warm only asks for a page and is not a watched task; it has no Run now. */
 export const RUN_NOW_SKIPPED = new Set(["keep-warm"]);
 
-/** How long the screen waits for a run. A server request cannot wait forever; a run that takes longer keeps going and records itself. */
-export const RUN_NOW_WAIT_MS = 15_000;
-/** The backup copies every table, so it gets the longest wait. */
-export const RUN_NOW_WAIT_MS_BY_JOB: Record<string, number> = { "db-backup": 25_000 };
-
-export function runNowWaitMs(name: string): number {
-  return RUN_NOW_WAIT_MS_BY_JOB[name] ?? RUN_NOW_WAIT_MS;
-}
-
 /** One run at a time per task: a row in AppSetting under this key, made before the run and removed after it. */
 export function runNowLockKey(name: string): string {
   return `job-run-now:${name}`;
 }
 
-/** A lock older than this belongs to a run that died before it could remove it, so the next press may take it over. */
-export const RUN_NOW_LOCK_STALE_MS = 10 * 60_000;
+/** A lock older than this belongs to a run that was stopped before it could remove it (a request never runs longer than about 30
+    seconds), so the next press may take it over. */
+export const RUN_NOW_LOCK_STALE_MS = 60_000;
 
 /**
  * Daily tasks send notices or bills. Once one has run fine within this many hours it is not stopped, and running it again could

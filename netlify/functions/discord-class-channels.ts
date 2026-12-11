@@ -1,7 +1,7 @@
 import { schedule } from "@netlify/functions";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../src/lib/prisma";
-import { runJob } from "../../src/lib/jobRun";
+import { restJob, runJob } from "../../src/lib/jobRun";
 import { OWNER_EMAIL } from "../../src/lib/adminNotifications";
 import { createNotification } from "../../src/lib/notifications";
 import { discordChannelUrl } from "../../src/lib/discord";
@@ -10,6 +10,9 @@ import { getBoolSetting, getNumberSetting } from "../../src/lib/siteSettings";
 import { movedMarker, peopleToMove } from "../../src/lib/discordMove";
 
 const MINUTE_MS = 60_000;
+const JOB = "discord-class-channels";
+// The longest the job rests when idle: a class the studio books a few minutes ahead still gets its call before it starts.
+const REST_CAP_MS = 8 * MINUTE_MS;
 // How early a call opens and how long it stays after class are admin settings (Settings → Discord live classes). Defaults: 5 and 5.
 const CLASS_MINUTES = 45;
 // Someone who joins voice late is still pulled into their call for this long after the class starts.
@@ -41,7 +44,7 @@ async function tellOwnerOnce(ownerId: string | undefined, marker: string, title:
 // Every minute, so a call opens and closes, and people are pulled into it, within a minute of their time. Does nothing until the bot token is set, so it is safe to
 // ship before Discord is fully set up.
 export const runDiscordClassChannels = () =>
-  runJob("discord-class-channels", async () => {
+  runJob(JOB, async () => {
     if (!process.env.DISCORD_BOT_TOKEN) {
       console.log("Discord class channels: no bot token yet, nothing to do");
       return { statusCode: 200 };
@@ -56,11 +59,21 @@ export const runDiscordClassChannels = () =>
       prisma.appSetting.findUnique({ where: { key: TEST_CHANNEL_KEY }, select: { key: true } }),
     ]);
     if (!enabled) {
+      // Turned off: look again in a few minutes, not every minute (a switch turned back on is picked up within REST_CAP_MS).
+      restJob(JOB, Date.now() + REST_CAP_MS);
       return { statusCode: 200, body: "idle" };
     }
     const OPEN_BEFORE_MIN = await getNumberSetting("discord.openBeforeMinutes");
     const now = Date.now();
     if (!hasOpenCall && !hasTestCall && !(await prisma.classBooking.findFirst({ where: needsCallWhere(now, OPEN_BEFORE_MIN), select: { id: true } }))) {
+      // Nothing open and nothing near: rest until a minute before the next online class's call opens, at most REST_CAP_MS (a class
+      // booked at short notice by the studio is still picked up in time), so most minutes of the day touch no database at all.
+      const next = await prisma.classBooking.findFirst({
+        where: { status: "SCHEDULED", discordChannelId: null, inPerson: false, scheduledAt: { gt: new Date(now) } },
+        orderBy: { scheduledAt: "asc" },
+        select: { scheduledAt: true },
+      });
+      restJob(JOB, Math.min(next ? next.scheduledAt.getTime() - (OPEN_BEFORE_MIN + 1) * MINUTE_MS : Infinity, now + REST_CAP_MS), now);
       return { statusCode: 200, body: "idle" };
     }
 

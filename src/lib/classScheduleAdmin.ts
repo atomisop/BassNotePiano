@@ -3,6 +3,7 @@
 // time and slot rules.
 
 import { noticeAttendanceRecorded } from "@/lib/studentNotices";
+import { mapLimit } from "@/lib/concurrency";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { formatEtDateTime } from "@/lib/classScheduleLabels";
 import type { AttendanceStatus } from "@prisma/client";
@@ -207,7 +208,8 @@ export async function getAdminOccurrences(): Promise<AdminOccurrenceGroup[]> {
   // already-marked classes in the 60-day window cost no roadmap lookup at all (this was most of the page's load time).
   const studentIds = Array.from(new Set(bookings.filter((b) => b.status === "SCHEDULED" && !b.attendance).map((b) => b.student.id)));
   const focusByStudent = new Map(
-    await Promise.all(studentIds.map(async (id) => [id, summarizeFocus(await getRoadmap(id))] as const)),
+    // A few at a time: each lookup is several queries, and a long roster all at once would take every database connection.
+    await mapLimit(studentIds, 4, async (id) => [id, summarizeFocus(await getRoadmap(id))] as const),
   );
 
   const groups = new Map<string, AdminOccurrenceGroup>();

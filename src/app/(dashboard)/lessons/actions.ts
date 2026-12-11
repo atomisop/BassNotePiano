@@ -2,6 +2,8 @@
 
 import { hasParentControl, PARENT_CONTROL_MESSAGE } from "@/lib/parentLinks";
 import { runOnce } from "@/lib/idempotency";
+import { knownOrReported } from "@/lib/actionErrors";
+import { reportError } from "@/lib/reportError";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
@@ -36,7 +38,7 @@ export async function bookClassAction(scheduleId: string, occurrenceDateMs: numb
     revalidatePath("/", "layout");
     return { ok: true as const, id: booking.id };
   } catch (err) {
-    return { ok: false as const, error: err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError || err instanceof RateLimitError, "bookClassAction") };
   }
 }
 
@@ -66,7 +68,7 @@ export async function requestClassTimesAction(selections: RequestSelection[]) {
     revalidatePath("/", "layout");
     return { ok: true as const, results };
   } catch (err) {
-    return { ok: false as const, error: err instanceof BookingRequestError || err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof BookingRequestError || err instanceof ClassBookingError || err instanceof RateLimitError, "requestClassTimesAction") };
   }
 }
 
@@ -80,7 +82,7 @@ export async function cancelBookingRequestAction(requestId: string) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof BookingRequestError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof BookingRequestError, "cancelBookingRequestAction") };
   }
 }
 
@@ -108,7 +110,7 @@ export async function bookFamilyClassAction(scheduleId: string, occurrenceDateMs
         revalidatePath("/", "layout");
         return { ok: true as const, ids: bookings.map((b) => b.id) };
       } catch (err) {
-        return { ok: false as const, error: err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+        return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError || err instanceof RateLimitError, "bookFamilyClassAction") };
       }
     },
     { isSuccess: (r) => r.ok, whileRunning: { ok: false, error: "Booking your class. One moment." } },
@@ -125,7 +127,7 @@ export async function cancelClassBookingAction(bookingId: string) {
     revalidatePath("/", "layout");
     return { ok: true as const, refunded: result.refunded };
   } catch (err) {
-    return { ok: false as const, error: err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError || err instanceof RateLimitError, "cancelClassBookingAction") };
   }
 }
 
@@ -145,7 +147,7 @@ export async function rescheduleClassBookingAction(
     revalidatePath("/", "layout");
     return { ok: true as const, id: booking.id, scheduledAt: booking.scheduledAt.toISOString() };
   } catch (err) {
-    return { ok: false as const, error: err instanceof ClassBookingError || err instanceof RateLimitError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError || err instanceof RateLimitError, "rescheduleClassBookingAction") };
   }
 }
 
@@ -170,7 +172,7 @@ export async function changeReservedSlotAction(newScheduleId: string, newChunkIn
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: err instanceof PaymentPlanError ? err.message : "Something went wrong." };
+    return { ok: false as const, error: knownOrReported(err, err instanceof PaymentPlanError, "changeReservedSlotAction") };
   }
 }
 
@@ -191,6 +193,7 @@ export async function contactSupportAboutBookingAction(
     return { ok: true, escalationId };
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
+    reportError(err, "contactSupportAboutBookingAction");
     return { ok: false, error: "Something went wrong. Please try again." };
   }
 }
@@ -218,6 +221,7 @@ export async function contactSupportAboutBookingProblemAction(
     return { ok: true, escalationId };
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
+    reportError(err, "contactSupportAboutBookingProblemAction");
     return { ok: false, error: "Something went wrong. Please try again." };
   }
 }

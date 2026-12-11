@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { JOB_MAX_SILENCE_HOURS } from "@/lib/jobRun";
+import { JOB_MAX_SILENCE_HOURS, wakeJob } from "@/lib/jobRun";
 import { isJobPaused } from "@/lib/jobPause";
-import { RUN_NOW_LOCK_STALE_MS, runNowBlock, runNowLockKey, runNowWaitMs } from "@/lib/jobRunNowRules";
+import { RUN_NOW_LOCK_STALE_MS, runNowBlock, runNowLockKey } from "@/lib/jobRunNowRules";
 
 // "Run now" on System > Automatic tasks (owner only, see jobActions.ts). It calls the very function each schedule calls: the run
 // exported by the job's file in netlify/functions, which wraps its work in runJob, so the run is recorded like a scheduled one and a
@@ -31,18 +31,16 @@ export function runnableJobNames(): string[] {
   return Object.keys(RUNNERS).filter((name) => Object.prototype.hasOwnProperty.call(JOB_MAX_SILENCE_HOURS, name));
 }
 
-export type RunNowResult =
-  | { ok: true; outcome: "done" }
-  /** Still going when the wait ran out; it records itself when it ends. */
-  | { ok: true; outcome: "still-running" }
-  | { ok: false; error: string; failed?: boolean };
+export type RunNowResult = { ok: true; outcome: "done" } | { ok: false; error: string; failed?: boolean };
 
 /**
  * Runs one task now, once: refused while it is paused, while a run from here is still going, or (for a daily task) when it already
- * ran fine today. Waits up to the task's limit for the run to end; a longer one keeps going and frees the lock when it ends.
- * `run` replaces the task's real run in tests.
+ * ran fine today. The run happens inside this request and the answer waits for it: nothing keeps working after the answer (on a
+ * serverless host that work could be stopped at any moment, half done). A run stopped at the request's time limit is still recorded,
+ * because runJob writes a "started" row first (the task list then says it stopped before it finished), and its lock counts as
+ * abandoned after RUN_NOW_LOCK_STALE_MS, a little longer than any request may run. `run` replaces the task's real run in tests.
  */
-export async function runJobNow(name: string, options: { now?: Date; waitMs?: number; run?: Run } = {}): Promise<RunNowResult> {
+export async function runJobNow(name: string, options: { now?: Date; run?: Run } = {}): Promise<RunNowResult> {
   const now = options.now ?? new Date();
   const known = Object.prototype.hasOwnProperty.call(JOB_MAX_SILENCE_HOURS, name) && Object.prototype.hasOwnProperty.call(RUNNERS, name);
   const [paused, lastOk] = known
@@ -54,7 +52,7 @@ export async function runJobNow(name: string, options: { now?: Date; waitMs?: nu
   const blocked = runNowBlock({ name, maxSilenceHours: known ? JOB_MAX_SILENCE_HOURS[name] : null, paused, lastOkAt: lastOk?.ranAt ?? null, now });
   if (blocked) return { ok: false, error: blocked };
 
-  // One at a time: the lock row can only be made once. A lock left by a run that died long ago is cleared first.
+  // One at a time: the lock row can only be made once. A lock left by a run that was stopped mid-way is cleared first.
   const key = runNowLockKey(name);
   await prisma.appSetting.deleteMany({ where: { key, updatedAt: { lt: new Date(now.getTime() - RUN_NOW_LOCK_STALE_MS) } } });
   const claimed = await prisma.appSetting
@@ -63,26 +61,16 @@ export async function runJobNow(name: string, options: { now?: Date; waitMs?: nu
     .catch(() => false);
   if (!claimed) return { ok: false, error: "It is already running. Give it a minute." };
 
-  const run = options.run ?? (await RUNNERS[name]().catch(() => null));
-  if (!run) {
-    await prisma.appSetting.deleteMany({ where: { key } });
-    return { ok: false, error: "Could not load that task." };
+  try {
+    const run = options.run ?? (await RUNNERS[name]().catch(() => null));
+    if (!run) return { ok: false, error: "Could not load that task." };
+    // A frequent task resting on this server (nothing to do, restJob) must still run when the owner asks.
+    wakeJob(name);
+    await run();
+    return { ok: true, outcome: "done" };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message.slice(0, 300) : "It failed.", failed: true };
+  } finally {
+    await prisma.appSetting.deleteMany({ where: { key } }).catch(() => undefined);
   }
-  const work = Promise.resolve()
-    .then(run)
-    .then(
-      () => ({ kind: "done" as const }),
-      (err: unknown) => ({ kind: "failed" as const, message: err instanceof Error ? err.message.slice(0, 300) : "It failed." }),
-    )
-    .finally(() => prisma.appSetting.deleteMany({ where: { key } }).catch(() => undefined));
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const waited = new Promise<{ kind: "waiting" }>((resolve) => {
-    timer = setTimeout(() => resolve({ kind: "waiting" }), options.waitMs ?? runNowWaitMs(name));
-  });
-  const result = await Promise.race([work, waited]);
-  clearTimeout(timer);
-  if (result.kind === "done") return { ok: true, outcome: "done" };
-  if (result.kind === "waiting") return { ok: true, outcome: "still-running" };
-  return { ok: false, error: result.message, failed: true };
 }
