@@ -155,7 +155,8 @@ export async function previewWindowMove(scheduleId: string, input: ClassSchedule
 export async function moveWindowWithEveryone(adminId: string, scheduleId: string, input: ClassScheduleInput): Promise<{ plans: number; classes: number; to: string }> {
   const planned = await plan(scheduleId, input);
   if (planned.preview.problems.length > 0) throw new ClassScheduleError(planned.preview.problems[0]);
-  const targetId = planned.existingTargetId ?? (await createClassSchedule(planned.target)).id;
+  // The old window is turned off at the end, so the new one may share its hours.
+  const targetId = planned.existingTargetId ?? (await createClassSchedule(planned.target, { ignoreOverlapWith: [scheduleId] })).id;
 
   const told = new Map<string, { weekly: string | null; classes: string[] }>();
   const tell = (userId: string) => told.get(userId) ?? told.set(userId, { weekly: null, classes: [] }).get(userId)!;

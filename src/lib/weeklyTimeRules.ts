@@ -92,6 +92,26 @@ export function fitWeeklyTime(windows: WindowShape[], time: TypedWeeklyTime, ign
   return { kind: "new" };
 }
 
+/**
+ * The first other window on the same day whose hours run into these (two weekly windows never share any minute, or two students could
+ * book the one teacher at 11:00 and 11:30), or null. Windows are { start "HH:mm", durationMin }; `ignoreIds` are left out.
+ */
+export function overlappingWindow<W extends { id: string; dayOfWeek: number; startTime: string; durationMin: number }>(
+  windows: W[],
+  time: { dayOfWeek: number; startTime: string; durationMin: number },
+  ignoreIds: string[] = [],
+): W | null {
+  const start = minutesOfDay(time.startTime);
+  if (start === null) return null;
+  for (const w of windows) {
+    if (w.dayOfWeek !== time.dayOfWeek || ignoreIds.includes(w.id)) continue;
+    const base = minutesOfDay(w.startTime);
+    if (base === null) continue;
+    if (start < base + w.durationMin && base < start + time.durationMin) return w;
+  }
+  return null;
+}
+
 /** Why a typed time cannot be used, said plainly, or null when it can. */
 export function fitRefusal(fit: WeeklyTimeFit, dayOfWeek: number): string | null {
   if (fit.kind !== "overlap") return null;

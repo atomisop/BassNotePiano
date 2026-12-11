@@ -13,6 +13,7 @@ import {
   namesList,
   parseWeeklyTime,
   sameWeekOn,
+  overlappingWindow,
   weekdayDay,
   weeklyTimeLabel,
 } from "@/lib/weeklyTimeRules";
@@ -139,5 +140,21 @@ describe("wording", () => {
     expect(namesList(["Ann", "Bo"])).toBe("Ann and Bo");
     expect(namesList(["Ann", "Bo", "Cy"])).toBe("Ann, Bo and Cy");
     expect(namesList(["Ann", "Bo", "Cy", "Di"])).toBe("Ann, Bo and 2 more");
+  });
+});
+
+describe("overlappingWindow", () => {
+  const w = (id: string, startTime: string, durationMin: number, dayOfWeek = 2) => ({ id, dayOfWeek, startTime, durationMin });
+  it("finds a window on the same day whose hours touch the new ones, and nothing else", () => {
+    const rows = [w("a", "11:00", 45), w("b", "14:00", 105), w("c", "11:00", 45, 3)];
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "11:30", durationMin: 45 })?.id).toBe("a");
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "10:30", durationMin: 45 })?.id).toBe("a");
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "15:30", durationMin: 45 })?.id).toBe("b");
+    // Touching end to start is fine.
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "11:45", durationMin: 45 })).toBeNull();
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "10:15", durationMin: 45 })).toBeNull();
+    // Another day, or the window itself, is ignored.
+    expect(overlappingWindow(rows, { dayOfWeek: 4, startTime: "11:00", durationMin: 45 })).toBeNull();
+    expect(overlappingWindow(rows, { dayOfWeek: 2, startTime: "11:15", durationMin: 45 }, ["a"])).toBeNull();
   });
 });
