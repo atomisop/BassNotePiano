@@ -79,7 +79,7 @@ function ClassRows({ occ, onMarkAttendance, onUndoAttendance, onSetInPerson }: {
       {active.map((entry) => {
         const name = entry.studentName ?? "Student";
         return (
-          <li key={entry.bookingId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-50/8 px-4 py-3 first:border-t-0">
+          <li key={entry.bookingId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-neu-base px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <Avatar image={entry.studentImage} label={name} size="sm" className="h-8 w-8" />
               <div className="min-w-0">
@@ -126,7 +126,7 @@ function GroupList({ items, initial, ...props }: { items: OccurrenceGroup[]; ini
   const [limit, setLimit] = useState(initial);
   return (
     <>
-      <ul className="overflow-hidden rounded-card bg-neu-base shadow-raised-low">
+      <ul className="flex flex-col gap-2">
         {items.slice(0, limit).map((occ) => (
           <ClassRows key={`${occ.scheduleId}:${occ.occurrenceDateMs}`} occ={occ} {...props} />
         ))}

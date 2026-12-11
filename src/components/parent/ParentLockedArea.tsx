@@ -73,9 +73,9 @@ function AskParentList() {
     <section aria-label="Your next classes" className="mb-6">
       <h2 className="text-title font-semibold text-slate-50">Your next classes</h2>
       <p className="mt-1 text-small text-slate-400">Need another time or a week off? Ask your parent and they can move or skip it for you.</p>
-      <ul className="mt-3 overflow-hidden rounded-card bg-neu-base shadow-raised-low">
+      <ul className="mt-3 flex flex-col gap-2">
         {classes.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-3 border-t border-slate-50/8 px-4 py-3 first:border-t-0">
+          <li key={c.id} className="flex items-center justify-between gap-3 rounded-xl bg-neu-base px-4 py-3">
             <div className="min-w-0">
               <p className="text-small font-medium text-slate-100">{formatDateTime(c.scheduledAt)}</p>
               {labelForDay(c.label, c.scheduledAt) && <p className="mt-0.5 truncate text-small text-slate-500">{c.label}</p>}

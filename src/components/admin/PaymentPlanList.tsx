@@ -188,7 +188,7 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
       {shown.length === 0 && <p className="text-small text-slate-400">Nothing matches that search.</p>}
       {recordError && <p className="text-small text-red-400">{recordError}</p>}
       {shown.length > 0 && (
-      <ul className="overflow-hidden rounded-card bg-neu-base shadow-raised-low">
+      <ul className="flex flex-col gap-2">
       {shown.slice(0, limit).map((plan) => {
         const name = plan.user.name ?? plan.user.email;
         const paused = plan.status === "ACTIVE" && isPausedNow(plan, new Date());
@@ -257,7 +257,7 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
             </button>
           ) : null;
         return (
-        <li key={plan.id} className={cn("border-t border-slate-50/8 first:border-t-0", late && "bg-red-500/5")}>
+        <li key={plan.id} className={cn("overflow-hidden rounded-xl bg-neu-base", late && "bg-[linear-gradient(rgb(var(--c-rd-500)/0.08),rgb(var(--c-rd-500)/0.08))]")}>
           {/* The row: who, what and when at a glance; the rest one tap away. */}
           <div className="flex min-h-16 items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
