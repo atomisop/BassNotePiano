@@ -38,6 +38,7 @@ export interface ReceiptStudentTargetView {
 }
 
 type FindStudents = (query: string) => Promise<{ id: string; name: string | null; email: string }[]>;
+type SuggestStudents = (receiptId: string) => Promise<{ id: string; name: string | null; email: string; reasons: string[] }[]>;
 type PreviewStudent = (receiptId: string, userId: string) => Promise<{ ok: true; target: ReceiptStudentTargetView } | { ok: false; error: string }>;
 type AttachToStudent = (receiptId: string, userId: string, notify?: boolean, key?: string) => Promise<Result>;
 
@@ -62,6 +63,7 @@ export function UnmatchedEmailList({
   onDismiss,
   onIgnoreSender,
   onFindStudents,
+  onSuggestStudents,
   onPreviewStudent,
   onAttachToStudent,
 }: {
@@ -72,6 +74,8 @@ export function UnmatchedEmailList({
   onIgnoreSender?: (receiptId: string) => Promise<Result>;
   /** Owner only, all three: find the person who paid when no open payment fits (they paid before their bill opened). */
   onFindStudents?: FindStudents;
+  /** Owner only: who most likely sent it, by its code and exact amount, listed before any typing. */
+  onSuggestStudents?: SuggestStudents;
   onPreviewStudent?: PreviewStudent;
   onAttachToStudent?: AttachToStudent;
 }) {
@@ -208,6 +212,7 @@ export function UnmatchedEmailList({
               row={row}
               notify={notify}
               onFind={finder.find}
+              onSuggest={onSuggestStudents}
               onPreview={finder.preview}
               onAttach={finder.attach}
               onClose={() => setFinding(null)}
@@ -284,6 +289,7 @@ function StudentFinder({
   row,
   notify,
   onFind,
+  onSuggest,
   onPreview,
   onAttach,
   onClose,
@@ -291,6 +297,7 @@ function StudentFinder({
   row: UnmatchedEmailRow;
   notify: boolean;
   onFind: FindStudents;
+  onSuggest?: SuggestStudents;
   onPreview: PreviewStudent;
   onAttach: AttachToStudent;
   onClose: () => void;
@@ -303,6 +310,19 @@ function StudentFinder({
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => newIdempotencyKey());
+  const [likely, setLikely] = useState<Awaited<ReturnType<SuggestStudents>> | null>(null);
+
+  // T18: the likely senders (their BNP code in the note, a bill of exactly this amount) are listed first, before any typing.
+  useEffect(() => {
+    if (!onSuggest) return;
+    let live = true;
+    onSuggest(row.id)
+      .then((found) => live && setLikely(found))
+      .catch(() => live && setLikely([]));
+    return () => {
+      live = false;
+    };
+  }, [onSuggest, row.id]);
 
   // The list follows the box, a moment after the last key.
   useEffect(() => {
@@ -374,6 +394,28 @@ function StudentFinder({
         </button>
       </div>
 
+      {!picked && likely && likely.length > 0 && (
+        <div>
+          <p className="text-caption font-medium uppercase tracking-caps text-slate-50/60">Likely</p>
+          <ul className="divide-y divide-slate-50/6">
+            {likely.map((p) => (
+              <li key={p.id}>
+                <button type="button" disabled={busy} onClick={() => void pick(p.id)} className="tap flex w-full items-center justify-between gap-2 py-2 text-left text-small text-slate-200 hover:text-slate-50 disabled:opacity-60">
+                  <span className="min-w-0">
+                    <span className="block truncate">
+                      <span className="font-medium text-slate-50">{p.name ?? p.email}</span>
+                      {p.name && <span className="text-slate-500"> · {p.email}</span>}
+                    </span>
+                    <span className="block text-slate-500">{p.reasons.join(" · ")}</span>
+                  </span>
+                  <span className="shrink-0 text-slate-500">Pick</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-caption font-medium uppercase tracking-caps text-slate-50/60">Search</p>
+        </div>
+      )}
       {!picked && people && people.length === 0 && <p className="text-small text-slate-500">Nobody matches that.</p>}
       {!picked && people && people.length > 0 && (
         <ul className="divide-y divide-slate-50/6">

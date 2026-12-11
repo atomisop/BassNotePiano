@@ -11,7 +11,7 @@ import { AdminCreditGrantPanel } from "@/components/admin/AdminCreditGrantPanel"
 import { searchUsersForCreditsAction, adjustUserCreditsAction, getUserCreditHistoryAction } from "./credit-actions";
 import { BulkConfirmButton } from "@/components/admin/BulkConfirmButton";
 import Link from "next/link";
-import { approvePaymentAction, attachReceiptToStudentAction, checkAllPaymentsAction, checkPaymentAction, deletePaymentAction, dismissReceiptAction, ignoreSenderAction, markBillPaidAction, matchReceiptAction, previewReceiptForStudentAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction, cancelBillAction } from "./actions";
+import { approvePaymentAction, attachReceiptToStudentAction, checkAllPaymentsAction, checkPaymentAction, deletePaymentAction, dismissReceiptAction, ignoreSenderAction, markBillPaidAction, matchReceiptAction, previewReceiptForStudentAction, suggestStudentsForReceiptAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction, cancelBillAction } from "./actions";
 import { countUnmatchedReceipts, getPaymentPipelineHealth } from "@/lib/paymentPipelineStatus";
 import { listUnmatchedReceipts } from "@/lib/paymentReceipts";
 import { PaymentPipelineBanner } from "@/components/admin/PaymentPipelineBanner";
@@ -270,6 +270,7 @@ async function EmailsTab() {
           onDismiss={dismissReceiptAction}
           onIgnoreSender={isOwner ? ignoreSenderAction : undefined}
           onFindStudents={isOwner ? searchUsersForCreditsAction : undefined}
+          onSuggestStudents={isOwner ? suggestStudentsForReceiptAction : undefined}
           onPreviewStudent={isOwner ? previewReceiptForStudentAction : undefined}
           onAttachToStudent={isOwner ? attachReceiptToStudentAction : undefined}
         />

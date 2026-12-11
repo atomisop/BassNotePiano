@@ -12,6 +12,90 @@ import { rankPayments, type Confidence } from "@/lib/paymentScoring";
 import { getOrCreateOpenInstallmentPayment } from "@/lib/paymentPlans";
 import { describePaymentPlan } from "@/lib/classCreditPricing";
 import type { PaymentPlan, ZellePayment } from "@prisma/client";
+import { normalizedCodeOf, referenceInMemo } from "@/lib/paymentReference";
+
+/** One person "Find the student" offers before any typing (T18), with why. */
+export interface ReceiptSuggestion {
+  id: string;
+  name: string | null;
+  email: string;
+  reasons: string[];
+}
+
+/** Every lower-case ending a payment id could have for a normalized code ("0" may be o or 0, "1" may be i, l or 1). */
+function idEndingsFor(code: string): string[] {
+  let endings = [""];
+  for (const ch of code.toLowerCase()) {
+    const options = ch === "0" ? ["0", "o"] : ch === "1" ? ["1", "i", "l"] : [ch];
+    endings = endings.flatMap((e) => options.map((o) => e + o));
+    if (endings.length > 81) return [];
+  }
+  return endings;
+}
+
+/**
+ * Who most likely sent an unmatched email, strongest first, before the owner types anything (T18): the account whose payment's BNP code
+ * is in the note (any payment of theirs, an old or expired bill too), then whoever pays a running plan whose bill is exactly this
+ * amount (a group's payer for the group's total), with a name that matches the sender ranked higher. Only a pointer: picking still
+ * goes through the preview and the exact-amount check.
+ */
+export async function suggestStudentsForReceipt(receiptId: string): Promise<ReceiptSuggestion[]> {
+  const receipt = await prisma.processedPaymentEmail.findUnique({ where: { id: receiptId }, select: { amountCents: true, memo: true, senderName: true } });
+  if (!receipt) return [];
+  const found = new Map<string, ReceiptSuggestion & { score: number }>();
+  const add = (user: { id: string; name: string | null; email: string; role?: string }, reason: string, score: number) => {
+    if (user.role === "ADMIN") return;
+    const row = found.get(user.id) ?? { id: user.id, name: user.name, email: user.email, reasons: [], score: 0 };
+    if (!row.reasons.includes(reason)) row.reasons.push(reason);
+    row.score += score;
+    found.set(user.id, row);
+  };
+  const userSelect = { id: true, name: true, email: true, role: true } as const;
+  const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+  const code = referenceInMemo(receipt.memo);
+  if (code) {
+    const endings = idEndingsFor(code);
+    if (endings.length > 0) {
+      const byCode = await prisma.zellePayment.findMany({
+        where: { OR: endings.map((e) => ({ id: { endsWith: e } })) },
+        take: 10,
+        select: { id: true, user: { select: userSelect }, familyGroup: { select: { payer: { select: userSelect } } } },
+      });
+      for (const p of byCode.filter((p) => normalizedCodeOf(p.id) === code)) add(p.familyGroup?.payer ?? p.user, `Note has their code BNP-${code}`, 100);
+    }
+  }
+
+  const plans = await prisma.paymentPlan.findMany({
+    where: { status: "ACTIVE", installmentAmountCents: { gt: 0 } },
+    select: { userId: true, installmentAmountCents: true, familyGroupId: true, user: { select: userSelect }, familyGroup: { select: { payer: { select: userSelect } } } },
+  });
+  for (const plan of plans) if (!plan.familyGroupId && plan.installmentAmountCents === receipt.amountCents) add(plan.user, `Their plan bill is ${money(receipt.amountCents)}`, 40);
+  const groups = new Map<string, { payer: { id: string; name: string | null; email: string; role: string }; total: number }>();
+  for (const plan of plans) {
+    if (!plan.familyGroupId || !plan.familyGroup) continue;
+    const g = groups.get(plan.familyGroupId) ?? { payer: plan.familyGroup.payer, total: 0 };
+    g.total += plan.installmentAmountCents;
+    groups.set(plan.familyGroupId, g);
+  }
+  for (const g of groups.values()) if (g.total === receipt.amountCents) add(g.payer, `Their group's bill is ${money(receipt.amountCents)}`, 40);
+
+  // A name that matches the sender lifts someone already found; on its own it is the search box's job.
+  if (found.size > 0) {
+    const names = await prisma.user.findMany({ where: { id: { in: [...found.keys()] } }, select: { id: true, name: true, payerAliases: { select: { name: true } } } });
+    for (const u of names) {
+      if ([u.name, ...u.payerAliases.map((a) => a.name)].some((n) => n && namesMatch(n, receipt.senderName))) {
+        const row = found.get(u.id)!;
+        row.reasons.push("Name matches the sender");
+        row.score += 30;
+      }
+    }
+  }
+  return [...found.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6)
+    .map(({ score: _score, ...rest }) => rest);
+}
 
 // Bank and Venmo emails that matched no payment, and what an admin can do
 // about them: attach one to a payment, or dismiss it. Every function here
