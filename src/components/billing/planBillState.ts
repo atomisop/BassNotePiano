@@ -90,5 +90,7 @@ export function groupPlanSentence(group: PlanBillGroup): string {
 export function planBillName(plan: PlanBillPlan, installment: PlanBillInstallment, group: PlanBillGroup | null): string {
   if (group?.waitingForStart) return `First payment for ${group.memberCount} accounts`;
   if (installment.isBundle) return `One bill for ${group?.memberCount ?? "everyone in the"} accounts`;
+  // Before anything is paid it is simply the first bill: "Bill 1 of 1" read like a count of something not started (U-pay2).
+  if (plan.installmentsPaid === 0 && (installment.installmentNumber ?? 1) === 1) return "First bill";
   return `Bill ${installment.installmentNumber ?? plan.installmentsPaid + 1} of ${plan.termMonths}`;
 }
