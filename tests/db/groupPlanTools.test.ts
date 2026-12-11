@@ -16,7 +16,8 @@ const groupIds: string[] = [];
 async function account(label: string, role: "STUDENT" | "ADMIN" = "STUDENT") {
   const email = `${tag}-${label}-${emails.length}@example.test`;
   emails.push(email);
-  return prisma.user.create({ data: { email, name: `${label} Test`, passwordHash: "x", emailCanonical: canonicalEmail(email), role } });
+  // A paid plan holds its cycle's credits; moving a weekly time books by the plan's own rules, which need them (B1).
+  return prisma.user.create({ data: { email, name: `${label} Test`, passwordHash: "x", emailCanonical: canonicalEmail(email), role, classCredits: role === "STUDENT" ? 8 : 0 } });
 }
 
 async function slot(dayOfWeek: number, startTime: string) {
