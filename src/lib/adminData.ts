@@ -352,7 +352,7 @@ export async function getInsightInputs(report: ScaleReport): Promise<InsightInpu
       where: { ...STUDENT, trialEndsAt: { gte: since90 } },
       select: { trialEndsAt: true, paymentPlans: { select: { createdAt: true }, orderBy: { createdAt: "asc" }, take: 1 } },
     }),
-    prisma.paymentPlan.findMany({ where: { status: "ACTIVE", user: STUDENT }, select: { nextDueDate: true, pauseUntil: true, installmentAmountCents: true } }),
+    prisma.paymentPlan.findMany({ where: { status: "ACTIVE", user: STUDENT }, select: { nextDueDate: true, installmentAmountCents: true, installmentsPaid: true } }),
   ]);
 
   const learnerIds = new Set(learners.map((l) => l.id));
@@ -395,7 +395,8 @@ export async function getInsightInputs(report: ScaleReport): Promise<InsightInpu
     },
     plans: {
       active: activePlans.length,
-      overdue: activePlans.filter((p) => p.installmentAmountCents > 0 && p.nextDueDate.getTime() < now && !(p.pauseUntil && p.pauseUntil.getTime() > now)).length,
+      // The same rule as Billing > Plans' Overdue and the follow-ups (T4): a renewal bill (one already paid), with money in it, past its date.
+      overdue: activePlans.filter((p) => p.installmentsPaid > 0 && p.installmentAmountCents > 0 && p.nextDueDate.getTime() < now).length,
     },
   };
 }

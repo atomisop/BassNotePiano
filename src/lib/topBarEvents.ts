@@ -8,7 +8,7 @@ export const OPEN_SUPPORT = "bnp:open-support";
 export const OPEN_STUDENT_NOTES = "bnp:open-student-notes";
 export const OPEN_ATTENDANCE = "bnp:open-attendance";
 export const UNREAD_COUNT = "bnp:unread-count";
-/** The number of active bookings (the same number the panel's own badge shows). */
+/** Needs you's "classes to mark": the attendance shortcut's badge and the phone profile menu's count. */
 export const ATTENDANCE_READY_COUNT = "bnp:attendance-ready-count";
 
 export function announce(name: string, detail?: number): void {

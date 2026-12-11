@@ -186,7 +186,7 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
               <MenuAction icon={<Bell className="h-4 w-4" strokeWidth={1.5} />} label="Inbox" count={unread} onClick={() => { setOpen(false); announce(OPEN_NOTIFICATIONS); }} />
               {isOwner && (
                 <>
-                  <MenuAction icon={<ClipboardCheck className="h-4 w-4" strokeWidth={1.5} />} label="Class bookings and attendance" count={activeBookings} onClick={() => { setOpen(false); announce(OPEN_ATTENDANCE); }} />
+                  <MenuAction icon={<ClipboardCheck className="h-4 w-4" strokeWidth={1.5} />} label="Today's classes" count={activeBookings} onClick={() => { setOpen(false); announce(OPEN_ATTENDANCE); }} />
                   <MenuAction icon={<NotebookPen className="h-4 w-4" strokeWidth={1.5} />} label="Student notes" onClick={() => { setOpen(false); announce(OPEN_STUDENT_NOTES); }} />
                 </>
               )}

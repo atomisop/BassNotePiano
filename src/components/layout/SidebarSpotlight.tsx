@@ -1,9 +1,10 @@
 "use client";
 
+import { ATTENDANCE_READY_COUNT, announce } from "@/lib/topBarEvents";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowRight, CalendarCheck, CalendarDays, Flame, Hourglass, Inbox, PlayCircle, Plus, Sparkles, Ticket, Users, type AppIcon } from "@/components/ui/appIcons";
+import { AlertTriangle, ArrowRight, CalendarCheck, CalendarDays, ChevronRight, Flame, Hourglass, Inbox, PlayCircle, Plus, Sparkles, Ticket, Users, type AppIcon } from "@/components/ui/appIcons";
 import { useMeStatus } from "@/components/layout/MeStatusProvider";
 import { DiscordIcon } from "@/components/ui/icons";
 import { DAILY_GOAL_SECONDS } from "@/lib/fingerPracticeConstants";
@@ -238,11 +239,12 @@ function rawSlotFor(card: SidebarCard): Slot {
         node: () => (
           <Shell icon={Inbox} label="Needs you now">
             <ul className="-mx-1.5 grid gap-0.5">
-              {card.items.slice(0, 4).map((item) => (
+              {/* Every row of Needs you, in its words ("3 payments to approve"), so the count is said once (T28). */}
+              {card.items.map((item) => (
                 <li key={item.href + item.label}>
                   <Link href={item.href} prefetch className="tap flex items-center justify-between gap-2 rounded-control px-1.5 py-1 text-small text-slate-200 hover:bg-slate-800/50">
                     <span className="truncate">{item.label}</span>
-                    <span className="rounded-full bg-slate-50/10 px-2 font-semibold tabular-nums text-slate-100">{item.count}</span>
+                    <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                   </Link>
                 </li>
               ))}
@@ -361,7 +363,8 @@ export function SidebarSpotlight({
   }, []);
 
   const slots: Slot[] = [];
-  if (status && !status.discordConnected) slots.push({ id: "discord", node: () => <DiscordCard />, rail: { icon: Plus, label: "Link your Discord", href: "/api/discord/connect", dot: true } });
+  // The studio's own Discord link is not work waiting for it, so the owner's alerts never carry it (G22, T28).
+  if (!isAdmin && status && !status.discordConnected) slots.push({ id: "discord", node: () => <DiscordCard />, rail: { icon: Plus, label: "Link your Discord", href: "/api/discord/connect", dot: true } });
   // Home already shows the next class in its This week card, so the sidebar does not repeat it there (audit S4).
   const server = cards.filter((c) => !(c.kind === "nextClass" && pathname === "/dashboard")).map(slotFor);
   if (!isAdmin && status && status.credits <= 1) {
@@ -377,6 +380,11 @@ export function SidebarSpotlight({
   // and one without adding 1. Today's classes are news, not work, so they add nothing.
   const attention = slots.reduce((sum, s) => (!s.rail || !(s.rail.warn || s.rail.dot) ? sum : sum + Math.max(1, s.rail.count ?? 0)), 0);
   useEffect(() => onAttention?.(attention), [attention, onAttention]);
+  // The attendance shortcut's badge is Needs you's "classes to mark" row, from these same cards (T4, G19).
+  const toMark = isAdmin ? (cards.find((c) => c.kind === "needsYou") as Extract<SidebarCard, { kind: "needsYou" }> | undefined)?.items.find((i) => i.id === "unmarked")?.count ?? 0 : 0;
+  useEffect(() => {
+    if (isAdmin) announce(ATTENDANCE_READY_COUNT, toMark);
+  }, [isAdmin, toMark]);
 
   if (mode === "list") {
     return slots.length === 0 ? (
