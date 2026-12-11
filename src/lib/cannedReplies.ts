@@ -28,3 +28,26 @@ export const CANNED_REPLIES: { label: string; text: string }[] = [
     text: "Thanks for letting me know. I am looking into it now and will reply here as soon as I have an answer.",
   },
 ];
+
+/**
+ * Replies for someone who has no account yet (an email from a prospect): the student replies above talk about Home, Lessons and Settings,
+ * which they cannot open (T20).
+ */
+export const PROSPECT_REPLIES: { label: string; text: string }[] = [
+  {
+    label: "How classes work",
+    text: "Thanks for writing! Classes are live, one on one, 45 minutes once a week at the same time, held on Discord. Plans are billed every 28 days and each bill pays for exactly 4 classes. I can send you a link to create your account, then we pick your weekly time together.",
+  },
+  {
+    label: "Sign-up link",
+    text: "I just sent you a link to create your account with this email address. Once it is made, reply here and I will help you choose your weekly time.",
+  },
+  {
+    label: "Prices",
+    text: "You can see every plan and price at bassnotepiano.com/pricing. The longer plans cost less per class. Tell me which one you like and I will help you start.",
+  },
+  {
+    label: "Got it, checking",
+    text: "Thanks for letting me know. I am looking into it now and will reply here as soon as I have an answer.",
+  },
+];

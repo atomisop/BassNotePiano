@@ -8,6 +8,8 @@ import { getCollectedInventory, getInsightInputs, getPeopleRows, getScaleReport,
 import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/adminInsightsRules";
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { BulkConfirmButton } from "@/components/admin/BulkConfirmButton";
+import { sendAllFollowUpRemindersAction } from "../followup-actions";
 
 // The four views, picked from a small "Show:" menu (the same control as a list's status filter).
 const TABS = [
@@ -471,12 +473,23 @@ async function InsightsView() {
                     <span className="font-medium text-slate-200">Try this: </span>
                     {i.tryThis}
                   </p>
-                  {i.href && (
-                    <Link href={i.href} className="tap mt-1 inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 hover:text-slate-50">
-                      Open it
-                      <ChevronRight aria-hidden className="h-4 w-4" />
-                    </Link>
-                  )}
+                  <div className="mt-1 flex flex-wrap items-center gap-3">
+                    {/* The reminder the finding suggests is sent from here, not from another page (T38). */}
+                    {i.remind && (
+                      <BulkConfirmButton
+                        label="Send the reminder"
+                        question={`Send the "${i.remind.title}" reminder to everyone it applies to? Anyone already reminded today is skipped.`}
+                        confirmLabel="Yes, remind them"
+                        onConfirm={sendAllFollowUpRemindersAction.bind(null, i.remind.kind)}
+                      />
+                    )}
+                    {i.href && (
+                      <Link href={i.href} className="tap inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 hover:text-slate-50">
+                        Open it
+                        <ChevronRight aria-hidden className="h-4 w-4" />
+                      </Link>
+                    )}
+                  </div>
                 </Card>
               ))}
             </div>

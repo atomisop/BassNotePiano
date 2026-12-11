@@ -2,7 +2,9 @@
 
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { describePaymentPlan, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
+import { describePaymentPlan } from "@/lib/classCreditPricing";
+import { creditSplitLabel } from "@/lib/creditSplit";
+import { heldCreditsByUser } from "@/lib/creditHeld";
 
 export interface PersonPeek {
   id: string;
@@ -19,10 +21,11 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
   const session = await getServerAuthSession();
   if (!session?.user || session.user.role !== "ADMIN") return null;
   if (typeof userId !== "string" || userId.length > 64) return null;
-  const [user, plan, next] = await Promise.all([
+  const [user, plan, next, held] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, bannedAt: true, classCredits: true, currentStreak: true, discordId: true, lastActivityDate: true } }),
     prisma.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { cadence: true, term: true, nextDueDate: true } }),
     prisma.classBooking.findFirst({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { scheduledAt: true } }),
+    heldCreditsByUser([userId]),
   ]);
   if (!user) return null;
   return {
@@ -33,7 +36,8 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
     facts: [
       { label: "Plan", value: plan ? describePaymentPlan(plan.cadence, plan.term) : "None" },
       { label: "Next bill", value: plan ? when(plan.nextDueDate).replace(/, \d+:\d+ [AP]M$/, "") : "None", warn: !!plan && plan.nextDueDate.getTime() < Date.now() },
-      { label: "Credits", value: formatCredits(storedToCredits(user.classCredits)) },
+      // Free and booked, the same split as the student page and Today (T3).
+      { label: "Credits", value: creditSplitLabel(user.classCredits, held.get(userId) ?? 0) },
       { label: "Next class", value: next ? when(next.scheduledAt) : "None booked" },
       { label: "Discord", value: user.discordId ? "Linked" : "Not linked", warn: !user.discordId },
       { label: "Streak", value: `${user.currentStreak} days` },

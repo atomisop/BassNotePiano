@@ -24,7 +24,8 @@ function when(iso: string): string {
 export function StudentNotesEditor({ studentId }: { studentId: string }) {
   const [notes, setNotes] = useState<StudentNoteRow[] | null>(null);
   const [draft, setDraft] = useState("");
-  const [hidden, setHidden] = useState(false);
+  // A new note is private unless the teacher chooses to share it.
+  const [hidden, setHidden] = useState(true);
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +55,7 @@ export function StudentNotesEditor({ studentId }: { studentId: string }) {
     if (!r.ok) return setError(r.error);
     setNotes((prev) => (editingId ? (prev ?? []).map((n) => (n.id === r.note.id ? r.note : n)) : [r.note, ...(prev ?? [])]));
     setDraft("");
-    setHidden(false);
+    setHidden(true);
     setEditingId(null);
   }
 
@@ -106,7 +107,7 @@ export function StudentNotesEditor({ studentId }: { studentId: string }) {
                 onClick={() => {
                   setEditingId(null);
                   setDraft("");
-                  setHidden(false);
+                  setHidden(true);
                 }}
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               >

@@ -61,23 +61,34 @@ async function ChatsView(
   return (
     <div>
       <h1 className="sr-only">Support Chat</h1>
-      {/* Where it came from and its status are ONE "Show" menu (Open chats, Open emails, ...), directly under the Chats and Messages pills:
-          two pill rows under the section tabs made three stacked rows, and read "Chats > Chat" (audit A5-13). */}
-      <div className="mt-3">
-        <AdminFilterTabs
-          label="Show"
-          desktop="compact"
-          items={[
-            ...SOURCES.flatMap((source) =>
-              FILTERS.filter((f) => f.value !== "MINE").map((filter) => ({
-                label: `${filter.label} ${source.value === "EMAIL" ? "emails" : "chats"}`,
-                href: hrefFor(filter.value, source.value),
-                active: !mine && activeFilter === filter.value && activeSource === source.value,
+      {/* Chats, emails and your own cases are one row of pills, so an email thread is one tap away (T-pp2: they hid behind a 7-option
+          "Show" menu); the status is the small menu beside them, scoped to the row picked. */}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="-mx-4 max-w-full overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+          <AdminFilterTabs
+            label="Where from"
+            inline
+            items={[
+              ...SOURCES.map((source) => ({
+                label: source.value === "EMAIL" ? "Emails" : "Chats",
+                href: hrefFor(mine ? "OPEN" : activeFilter, source.value),
+                active: !mine && activeSource === source.value,
               })),
-            ),
-            { label: "Assigned to me", href: hrefFor("MINE", "CHAT"), active: mine },
-          ]}
-        />
+              { label: "Assigned to me", href: hrefFor("MINE", "CHAT"), active: mine },
+            ]}
+          />
+        </div>
+        {!mine && (
+          <AdminFilterTabs
+            label="Status"
+            desktop="compact"
+            items={FILTERS.filter((f) => f.value !== "MINE").map((filter) => ({
+              label: filter.label,
+              href: hrefFor(filter.value, activeSource),
+              active: activeFilter === filter.value,
+            }))}
+          />
+        )}
       </div>
 
       {/* The Inbox's one fact, figure first, right over the list it counts. */}

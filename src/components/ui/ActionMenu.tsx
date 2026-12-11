@@ -18,7 +18,25 @@ import { cn } from "@/lib/utils";
  * card that comes later on the page, a card with its own stacking (a transform, a blur, a squircle) or one that hides its overflow.
  * It opens below the button, or above it when there is more room there, and follows the button while the page scrolls.
  */
-export function ActionMenu({ label, icon, children, align = "left", className, openEvent }: { label: string; icon?: ReactNode; children: ReactNode; align?: "left" | "right"; className?: string; /** A window event name that opens the panel (the command menu uses it to jump to a job). */ openEvent?: string }) {
+export function ActionMenu({
+  label,
+  icon,
+  children,
+  align = "left",
+  className,
+  openEvent,
+  sheetOnPhone = false,
+}: {
+  label: string;
+  icon?: ReactNode;
+  children: ReactNode;
+  align?: "left" | "right";
+  className?: string;
+  /** A window event name that opens the panel (the command menu uses it to jump to a job). */
+  openEvent?: string;
+  /** On a phone, open as a bottom sheet over the dock instead of a panel under the button (a long menu never runs under the dock). */
+  sheetOnPhone?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -27,12 +45,16 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   // Where the panel sits on the screen (fixed), and whether it opened upward.
-  const [pos, setPos] = useState<{ top: number; left: number; up: boolean; maxHeight: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; up: boolean; maxHeight: number; sheet?: boolean } | null>(null);
 
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
       if (!panel.current || !root.current) return;
+      if (sheetOnPhone && window.innerWidth < 640) {
+        setPos({ top: 0, left: 0, up: true, maxHeight: Math.round(window.innerHeight * 0.85), sheet: true });
+        return;
+      }
       const margin = 16;
       const gap = 8;
       const width = panel.current.offsetWidth;
@@ -55,7 +77,7 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
-  }, [open, align]);
+  }, [open, align, sheetOnPhone]);
 
   useEffect(() => {
     if (!openEvent) return;
@@ -116,22 +138,27 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
       </button>
       {/* Stays mounted while closed (a dialog opened from a button in here keeps its state); it fades and shrinks from the trigger's corner
           (rules 10, 11, 12, 15) and is taken out of the tab order and the pointer path once it has left. */}
+      {/* A sheet sits over a dimmed page, as every bottom sheet does; a tap on the dim closes it. */}
+      {mounted && open && pos?.sheet && createPortal(<div aria-hidden className="fixed inset-0 z-50 bg-scrim/50" onClick={() => setOpen(false)} />, document.body)}
       {mounted &&
         createPortal(
           <div
             id={panelId}
             ref={panel}
-            style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, maxHeight: pos?.maxHeight }}
+            style={pos?.sheet ? { bottom: 0, left: 0, right: 0, maxHeight: pos.maxHeight } : { top: pos?.top ?? 0, left: pos?.left ?? 0, maxHeight: pos?.maxHeight }}
             aria-hidden={!open}
             data-menu-panel=""
             data-open={open && pos ? "" : undefined}
             // A tap on any action closes the panel on the next turn, after that action's own click has run.
             onClick={(e) => {
-              if ((e.target as HTMLElement).closest("button, a")) window.setTimeout(() => setOpen(false), 0);
+              // A group's own toggle (ActionMenuGroup) opens its choices in place instead.
+              const hit = (e.target as HTMLElement).closest("button, a");
+              if (hit && !hit.closest("[data-menu-keep]")) window.setTimeout(() => setOpen(false), 0);
             }}
             className={cn(
               "menu-panel glass-menu stage-glass fixed z-50 flex min-w-[15rem] max-w-[calc(100vw-2rem)] flex-col rounded-2xl",
-              pos?.up ? (align === "right" ? "origin-bottom-right" : "origin-bottom-left") : align === "right" ? "origin-top-right" : "origin-top-left",
+              pos?.sheet && "max-w-none rounded-b-none pb-[env(safe-area-inset-bottom)]",
+              pos?.sheet ? "origin-bottom" : pos?.up ? (align === "right" ? "origin-bottom-right" : "origin-bottom-left") : align === "right" ? "origin-top-right" : "origin-top-left",
             )}
           >
             {/* Glass only while open: a closed menu stays mounted, and every menu on a page holding a glass piece would spend the budget. */}
@@ -150,4 +177,33 @@ export function ActionMenu({ label, icon, children, align = "left", className, o
 /** A quiet heading inside an ActionMenu that separates everyday actions from rare or risky ones. */
 export function ActionMenuLabel({ children }: { children: ReactNode }) {
   return <p className="px-2 pt-2 text-caption font-medium uppercase tracking-caps text-slate-50/60">{children}</p>;
+}
+
+/**
+ * Several related actions behind one row of an ActionMenu ("Record a payment", "Change dates"): a tap opens the choices in place, with
+ * a short question over them, so a long menu shows one row per job. The actions stay mounted while folded (each owns its own dialog).
+ */
+export function ActionMenuGroup({ label, icon, question, children }: { label: string; icon?: ReactNode; question?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="flex flex-col items-stretch gap-1">
+      <button
+        type="button"
+        data-menu-keep=""
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 px-2.5" })}
+      >
+        {icon}
+        {label}
+        <CaretDown aria-hidden className={cn("ml-auto h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+      </button>
+      <div id={id} hidden={!open} className="ml-3 border-l border-slate-50/10 pl-2">
+        {question && <p className="px-2 pb-1 pt-0.5 text-caption text-slate-400">{question}</p>}
+        <div className="flex flex-col items-stretch gap-1 [&_button]:w-full [&_button]:justify-start">{children}</div>
+      </div>
+    </div>
+  );
 }

@@ -2,6 +2,7 @@
 
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { CREDITS_PER_CLASS, creditsLabelFromStored, creditsToStored, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
+import { splitCredits } from "@/lib/creditSplit";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -44,6 +45,8 @@ export interface CustomerProfileProps {
   paymentsPanel?: React.ReactNode;
   onSetCurriculumAccess: (userId: string, hasAccess: boolean, notify?: boolean) => Promise<void>;
   onToggleScale: (userId: string, scaleSlug: string, unlock: boolean, notify?: boolean) => Promise<void>;
+  /** Per locked scale slug, the line saying which drip rule a hand unlock would skip (built by the page from the next approval). */
+  unlockWarnings?: Record<string, string>;
   onClearAssistantHistory: (userId: string) => Promise<void>;
   onSetRole: (userId: string, role: Role, notify?: boolean) => Promise<void>;
   onAdjustCredits: (userId: string, amount: number, reasonNote: string, notify?: boolean) => Promise<{ ok: true; balance: number } | { ok: false; error: string }>;
@@ -233,6 +236,7 @@ export function CustomerProfile({
   paymentsPanel,
   onSetCurriculumAccess,
   onToggleScale,
+  unlockWarnings,
   onClearAssistantHistory,
   onSetRole,
   onAdjustCredits,
@@ -276,13 +280,22 @@ export function CustomerProfile({
   // The admin menu pins itself at the top; the index sticks just under it, wherever its height ends up on this screen size.
   const [stickyTop, setStickyTop] = useState(60);
   useEffect(() => {
-    const deck = document.querySelector<HTMLElement>("[data-deck-header]");
-    if (!deck) return;
-    const measure = () => setStickyTop(Math.max(0, deck.offsetHeight - 16 + 4));
+    // On a phone the admin menu lives in the fixed top bar (AdminBarSlot), so the index pins under the whole bar instead (T32).
+    const phone = window.matchMedia("(max-width: 767.98px)");
+    const measure = () => {
+      const bar = document.querySelector<HTMLElement>("[data-topbar]");
+      const deck = document.querySelector<HTMLElement>("[data-deck-header]");
+      if (phone.matches && bar) setStickyTop(bar.offsetHeight);
+      else if (deck) setStickyTop(Math.max(0, deck.offsetHeight - 16 + 4));
+    };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(deck);
-    return () => ro.disconnect();
+    for (const el of document.querySelectorAll<HTMLElement>("[data-topbar], [data-deck-header]")) ro.observe(el);
+    phone.addEventListener("change", measure);
+    return () => {
+      ro.disconnect();
+      phone.removeEventListener("change", measure);
+    };
   }, []);
   useEffect(() => {
     const target = pendingScroll.current;
@@ -341,7 +354,7 @@ export function CustomerProfile({
         chooseTab("learning");
         window.setTimeout(() => {
           const card = document.getElementById("cp-curriculum");
-          const unlock = Array.from(card?.querySelectorAll("button") ?? []).find((b) => b.textContent?.trim() === "Unlock");
+          const unlock = card?.querySelector<HTMLButtonElement>("button[data-scale-unlock]");
           (unlock ?? card)?.scrollIntoView({ behavior: "smooth", block: "center" });
           if (unlock) unlock.focus({ preventScroll: true });
           else toast.info(`Every scale is already open for ${firstName}.`);
@@ -404,6 +417,10 @@ export function CustomerProfile({
   }, []);
   const [creditAmount, setCreditAmount] = useState("");
   const [creditReason, setCreditReason] = useState("");
+  const [amountError, setAmountError] = useState<string | null>(null);
+  const [confirmLock, setConfirmLock] = useState<string | null>(null);
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const creditSplit = splitCredits(user.classCredits, profile.bookings.filter((b) => b.status === "SCHEDULED").reduce((sum, b) => sum + b.creditsSpent, 0));
   const [creditSuccess, setCreditSuccess] = useState<string | null>(null);
   // Mirrors AdminCreditGrantPanel's own review step: a free-typed signed
   // amount is easy to typo (wrong sign, extra digit) and was previously one
@@ -442,14 +459,19 @@ export function CustomerProfile({
     e.preventDefault();
     // Typed in credits (1 credit = 1 class, 45 minutes); half credits are allowed.
     const amount = Number(creditAmount);
+    setAmountError(null);
     if (!Number.isFinite(amount) || amount === 0 || !Number.isInteger(amount * CREDITS_PER_CLASS)) {
-      setError("Enter a non-zero number in whole or half credits (e.g. 4, 0.5 or -2).");
+      setAmountError("Enter a number of credits other than 0, in whole or half credits (4, 0.5 or -2).");
+      document.getElementById("cp-amount")?.focus();
       return;
     }
     if (!creditReason.trim()) {
-      setError("A reason is required.");
+      // Said beside the field, not at the top of the page where it was never seen (T13).
+      setReasonError("Add a reason, so the change log says why.");
+      document.getElementById("cp-reason")?.focus();
       return;
     }
+    setReasonError(null);
     setError(null);
     setCreditConfirming(true);
   }
@@ -504,6 +526,11 @@ export function CustomerProfile({
     if (!result.ok) return setError(result.error);
     setConfirmingUnban(false);
     router.refresh();
+  }
+
+  async function changeScale(slug: string, name: string, unlock: boolean) {
+    setConfirmLock(null);
+    await withBusy(() => toast.held(unlock ? `Unlocking ${name}` : `Locking ${name}`, () => onToggleScale(user.id, slug, unlock, notify), { mail: unlock && notify }));
   }
 
   async function handleLiftLock() {
@@ -567,8 +594,16 @@ export function CustomerProfile({
       </div>
 
       {/* The index: jumps to a section and opens it. It stays under the top while the page scrolls. */}
-      <div className="z-20 md:sticky" style={{ top: stickyTop }}>
-        <Tabs<ProfileTab> label="Jump to a section of this account" items={PROFILE_TABS} value={tab} onChange={chooseTab} />
+      {/* Pinned at every width, on the page's own colour so the cards never show through; on a phone the row scrolls sideways and
+          fades at its end, so Money and Support read as more to swipe to rather than cut off (T32). */}
+      <div className="sticky z-20 -mx-1 bg-[rgb(var(--ground))] px-1 py-1" style={{ top: stickyTop }}>
+        <Tabs<ProfileTab>
+          label="Jump to a section of this account"
+          items={PROFILE_TABS}
+          value={tab}
+          onChange={chooseTab}
+          className="max-md:pr-6 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]"
+        />
       </div>
 
       <div className="space-y-5">
@@ -652,7 +687,7 @@ export function CustomerProfile({
             <Facts className="mt-4">
               <Fact label="Joined" value={formatDate(user.createdAt)} />
               {/* Streak and Last active are in the summary at the top of the page, once. */}
-              <Fact label={user.phone && user.phoneVerifiedAt ? "Phone, verified" : "Phone"} value={user.phone ? formatPhone(user.phone) : "None"} tone={user.phone ? "default" : "muted"} />
+              <Fact label={user.phone && user.phoneVerifiedAt ? "Phone, verified" : "Phone"} value={user.phone ? formatPhone(user.phone) : <span className="text-small font-normal">None</span>} tone={user.phone ? "default" : "muted"} />
             </Facts>
 
             <Meta
@@ -813,8 +848,10 @@ export function CustomerProfile({
               const shownCount = Math.min(profile.roadmap.length, lastOpen + 2);
               const scaleRow = (scale: (typeof profile.roadmap)[number]) => {
                 const locked = scale.status === "LOCKED";
+                const scaleName = scale.scaleGroup.kinitName ?? scale.scaleGroup.title;
+                const warning = locked ? unlockWarnings?.[scale.scaleGroup.slug] : undefined;
                 return (
-                  <li key={scale.scaleGroup.id} className="flex min-h-12 items-center justify-between gap-3 py-2.5">
+                  <li key={scale.scaleGroup.id} className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className={`truncate text-body font-medium ${locked ? "text-slate-400" : "text-slate-50"}`}>
                         {scale.scaleGroup.code} · {scale.scaleGroup.kinitName ?? scale.scaleGroup.title}
@@ -831,17 +868,33 @@ export function CustomerProfile({
                               ]
                         }
                       />
+                      {warning && <p className="mt-0.5 text-caption text-yellow-300">{warning}</p>}
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => withBusy(() => onToggleScale(user.id, scale.scaleGroup.slug, locked, notify))}
-                      className={buttonVariants({ variant: locked ? "secondary" : "ghost", size: "sm", className: "shrink-0" })}
-                    >
-                      {locked ? "Unlock" : "Lock"}
-                      {/* A list of buttons all called "Lock" did not say which scale to a screen reader (audit, 2026-11-29). */}
-                      <span className="sr-only"> {scale.scaleGroup.kinitName ?? scale.scaleGroup.title}</span>
-                    </button>
+                    {/* Unlock runs after a short hold with Undo; Lock asks once first (T17). */}
+                    {confirmLock === scale.scaleGroup.slug ? (
+                      <InlineConfirm
+                        className="basis-full"
+                        question={`Lock ${scaleName}?`}
+                        detail="They cannot open it again until you unlock it."
+                        confirmLabel="Lock it"
+                        busyLabel="Locking…"
+                        busy={busy}
+                        onCancel={() => setConfirmLock(null)}
+                        onConfirm={() => void changeScale(scale.scaleGroup.slug, scaleName, false)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        data-scale-unlock={locked ? "" : undefined}
+                        onClick={() => (locked ? void changeScale(scale.scaleGroup.slug, scaleName, true) : setConfirmLock(scale.scaleGroup.slug))}
+                        className={buttonVariants({ variant: locked ? "secondary" : "ghost", size: "sm", className: "shrink-0" })}
+                      >
+                        {locked ? "Unlock" : "Lock"}
+                        {/* A list of buttons all called "Lock" did not say which scale to a screen reader (audit, 2026-11-29). */}
+                        <span className="sr-only"> {scaleName}</span>
+                      </button>
+                    )}
                   </li>
                 );
               };
@@ -872,11 +925,12 @@ export function CustomerProfile({
         <div hidden={!isOpen("classes")} className="space-y-5">
           {/* Credits + bookings: the balance is the card's one loud figure, the form to change it sits under a hairline. */}
           <SectionCard title="Class credits" action={creditTools}>
+            {/* Free is what booking uses; what booked classes hold is beside it (the summary at the top shows the same split). */}
             <div className="flex items-baseline gap-2">
-              <p className={`text-headline font-semibold tabular-nums ${user.classCredits > 0 ? "text-slate-50" : "text-slate-400"}`}>
-                {formatCredits(storedToCredits(user.classCredits))}
+              <p className={`text-headline font-semibold tabular-nums ${creditSplit.free > 0 ? "text-slate-50" : "text-slate-400"}`}>{formatCredits(creditSplit.free)}</p>
+              <p className="text-small text-slate-400">
+                free{creditSplit.booked > 0 ? ` · ${formatCredits(creditSplit.booked)} booked` : ""}
               </p>
-              <p className="text-small text-slate-400">{storedToCredits(user.classCredits) === 1 ? "credit" : "credits"} available</p>
             </div>
             <form onSubmit={handleReviewCredits} className="mt-4 flex flex-wrap items-end gap-2 border-t border-slate-50/8 pt-4">
               <div>
@@ -888,10 +942,15 @@ export function CustomerProfile({
                   type="number"
                   step={1}
                   value={creditAmount}
-                  onChange={(e) => setCreditAmount(e.target.value)}
-                  placeholder="e.g. 4 or -2"
+                  onChange={(e) => {
+                    setCreditAmount(e.target.value);
+                    setAmountError(null);
+                  }}
+                  placeholder="4 or -2"
                   disabled={creditConfirming}
-                  className="mt-1 w-28 glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none transition focus:border-slate-50/60 disabled:opacity-60"
+                  aria-invalid={amountError ? true : undefined}
+                  aria-describedby={amountError ? "cp-amount-error" : undefined}
+                  className="mt-1 w-32 glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none transition focus:border-slate-50/60 disabled:opacity-60"
                 />
               </div>
               <div className="min-w-40 flex-1">
@@ -902,9 +961,14 @@ export function CustomerProfile({
                   id="cp-reason"
                   type="text"
                   value={creditReason}
-                  onChange={(e) => setCreditReason(e.target.value)}
+                  onChange={(e) => {
+                    setCreditReason(e.target.value);
+                    setReasonError(null);
+                  }}
                   placeholder="e.g. Paid in person instead of Zelle"
                   disabled={creditConfirming}
+                  aria-invalid={reasonError ? true : undefined}
+                  aria-describedby={reasonError ? "cp-reason-error" : undefined}
                   className="mt-1 w-full glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none transition focus:border-slate-50/60 disabled:opacity-60"
                 />
               </div>
@@ -918,6 +982,11 @@ export function CustomerProfile({
                 </button>
               )}
             </form>
+            {(amountError || reasonError) && (
+              <p id={amountError ? "cp-amount-error" : "cp-reason-error"} role="alert" className="mt-2 text-small text-red-400">
+                {amountError ?? reasonError}
+              </p>
+            )}
             {creditConfirming && (
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2 rounded-control bg-slate-50/5 px-3 py-2.5 text-small text-slate-300 ring-1 ring-inset ring-slate-50/10">
                 <p className="mr-auto min-w-0">

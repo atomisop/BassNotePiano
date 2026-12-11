@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { getSupportThread, listMentionableAdmins } from "@/lib/support";
 import { SupportThreadView } from "@/components/admin/SupportThreadView";
+import { findSupportProspect } from "@/lib/supportProspect";
 
 const FILTER_PARAMS = new Set(["open", "resolved", "all", "mine"]);
 
@@ -20,6 +21,8 @@ export default async function SupportThreadPage(
   if (session?.user?.role !== "ADMIN") redirect("/dashboard");
   const [detail, admins] = await Promise.all([getSupportThread(params.id), listMentionableAdmins()]);
   if (!detail) notFound();
+  // A thread with no account on it (an email from someone new) shows who they are in People and how to sign them up (T20).
+  const prospect = detail.thread.user || !detail.thread.contactEmail ? null : await findSupportProspect(detail.thread.contactEmail, detail.thread.contactName);
 
   // Back returns to the list this was opened from: same tab, same filter.
   const filter = FILTER_PARAMS.has(searchParams.filter ?? "") ? searchParams.filter : null;
@@ -37,6 +40,7 @@ export default async function SupportThreadPage(
       admins={admins}
       currentAdminId={session?.user?.id ?? ""}
       backHref={`/admin/support${query ? `?${query}` : ""}`}
+      prospect={prospect}
     />
   );
 }

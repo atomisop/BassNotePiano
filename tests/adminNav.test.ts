@@ -49,6 +49,12 @@ describe("locateAdminPage", () => {
   it("counts a student's own page as People", () => {
     expect(locateAdminPage("/admin/users/abc123")?.page.label).toBe("People");
   });
+  it("lights the page that now holds an older address", () => {
+    expect(locateAdminPage("/admin/contacts/abc123")?.page.label).toBe("People");
+    expect(locateAdminPage("/admin/contacts")?.hub.id).toBe("people");
+    expect(locateAdminPage("/admin/today")?.page.label).toBe("Schedule");
+    expect(locateAdminPage("/admin/announcements")?.hub.id).toBe("inbox");
+  });
   it("returns null for an address in no hub", () => {
     expect(locateAdminPage("/admin/unknown")).toBeNull();
     expect(locateAdminPage("/admin/paymentsx")).toBeNull();

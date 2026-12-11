@@ -10,6 +10,8 @@ import { prisma } from "@/lib/prisma";
 import { sendRegisterInvite } from "@/lib/registerInvite";
 import { RateLimitError } from "@/lib/rateLimit";
 import { removeClassRegistration } from "@/lib/classRegistration";
+import { getAppUrl } from "@/lib/email";
+import { signUpPath, type SignUpLinkResult } from "@/lib/signUpLink";
 
 async function requireAdmin() {
   const session = await getServerAuthSession();
@@ -72,19 +74,23 @@ export async function addHoldAction(contactId: string, scheduleId: string, chunk
   });
 }
 
-/** Emails `email` the studio's own sign-up invitation (no referral, their address filled in), and says how it went. */
-async function sendStudioSignUp(adminId: string, email: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+/**
+ * Emails `email` the studio's own sign-up invitation (no referral, their address filled in), and says how it went. When the email does not
+ * go out, the answer carries the link and their phone so the screen can offer Copy link and Text it (T21).
+ */
+async function sendStudioSignUp(adminId: string, email: string, phone: string | null): Promise<SignUpLinkResult> {
+  const fallback = { link: getAppUrl(signUpPath(email)), phone };
   try {
     const result = await sendRegisterInvite(adminId, email, { fromStudio: true });
     if (result === "sent") return { ok: true, message: `Sign-up link sent to ${email}` };
     if (result === "exists") return { ok: false, error: "That email already has an account. Refresh to set up their plan." };
-    if (result === "recent") return { ok: false, error: "A sign-up link already went to that email today. Give it a little time." };
+    if (result === "recent") return { ok: false, error: "A sign-up link already went to that email today. Copy it or text it instead.", ...fallback };
     if (result === "invalid") return { ok: false, error: "That email does not look right." };
-    return { ok: false, error: "The email could not be sent. Try again later." };
+    return { ok: false, error: "The email did not go out. Copy the link or text it instead.", ...fallback };
   } catch (err) {
-    if (err instanceof RateLimitError) return { ok: false, error: err.message };
+    if (err instanceof RateLimitError) return { ok: false, error: err.message, ...fallback };
     reportError(err, "Studio sign-up link");
-    return { ok: false, error: "Something went wrong." };
+    return { ok: false, error: "Something went wrong. Copy the link or text it instead.", ...fallback };
   }
 }
 
@@ -92,20 +98,41 @@ async function sendStudioSignUp(adminId: string, email: string): Promise<{ ok: t
  * "Send sign-up link" on a contact: emails them an invitation to create an account with the email on file (the studio's wording, no
  * referral). Never to an address that already has an account, at most once a day per address (sendRegisterInvite).
  */
-export async function sendContactSignUpAction(contactId: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+export async function sendContactSignUpAction(contactId: string): Promise<SignUpLinkResult> {
   const admin = await requireAdmin();
-  const contact = await prisma.contact.findUnique({ where: { id: String(contactId) }, select: { email: true } });
+  const contact = await prisma.contact.findUnique({ where: { id: String(contactId) }, select: { email: true, phone: true } });
   if (!contact) return { ok: false, error: "That person was not found." };
   if (!contact.email) return { ok: false, error: "Add their email first, then send the link." };
-  return sendStudioSignUp(admin.id, contact.email);
+  return sendStudioSignUp(admin.id, contact.email, contact.phone);
 }
 
 /** The same "Send sign-up link" on a class form entry, to the address they typed on the form. */
-export async function sendClassFormSignUpAction(registrationId: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+export async function sendClassFormSignUpAction(registrationId: string): Promise<SignUpLinkResult> {
   const admin = await requireAdmin();
-  const form = await prisma.classRegistration.findUnique({ where: { id: String(registrationId) }, select: { email: true } });
+  const form = await prisma.classRegistration.findUnique({ where: { id: String(registrationId) }, select: { email: true, phone: true } });
   if (!form) return { ok: false, error: "That class form entry is gone." };
-  return sendStudioSignUp(admin.id, form.email);
+  return sendStudioSignUp(admin.id, form.email, form.phone);
+}
+
+/** "Send sign-up link" from an email thread with someone who has no account yet: the address the thread came from (T20). */
+export async function sendThreadSignUpAction(escalationId: string): Promise<SignUpLinkResult> {
+  const admin = await requireAdmin();
+  const thread = await prisma.assistantEscalation.findUnique({ where: { id: String(escalationId) }, select: { contactEmail: true } });
+  if (!thread?.contactEmail) return { ok: false, error: "This conversation has no email address." };
+  const contact = await prisma.contact.findFirst({ where: { email: { equals: thread.contactEmail, mode: "insensitive" } }, select: { phone: true } });
+  return sendStudioSignUp(admin.id, thread.contactEmail, contact?.phone ?? null);
+}
+
+/** "Add to People" from an email thread with someone who has no entry yet: a contact with the thread's name and address (T20). */
+export async function addThreadToPeopleAction(escalationId: string): Promise<Result<{ id: string }>> {
+  return run(async () => {
+    const thread = await prisma.assistantEscalation.findUnique({ where: { id: String(escalationId) }, select: { contactEmail: true, contactName: true } });
+    if (!thread?.contactEmail) throw new ContactError("This conversation has no email address.");
+    const existing = await prisma.contact.findFirst({ where: { email: { equals: thread.contactEmail, mode: "insensitive" } }, select: { id: true } });
+    if (existing) return { id: existing.id };
+    const name = thread.contactName?.trim() || thread.contactEmail.split("@")[0];
+    return { id: (await createContact({ name, email: thread.contactEmail, source: "Email" })).id };
+  });
 }
 
 export async function releaseHoldAction(holdId: string): Promise<Result> {

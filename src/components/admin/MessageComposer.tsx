@@ -8,6 +8,7 @@ import { Search, X } from "@/components/ui/appIcons";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { Switch } from "@/components/ui/switch";
 import {
+  groupRecipientsAction,
   searchRecipientsAction,
   sendMessageAction,
   type MessageRecipient,
@@ -91,10 +92,26 @@ export function MessageComposer({ sent, prefill = [] }: { sent: SentRow[]; prefi
 
   const visibleResults = results.filter((r) => !recipients.some((chosen) => chosen.id === r.id));
 
-  function addRecipients(list: MessageRecipient[]) {
+  // Picking one person keeps the search and its list open, so several can be picked in a row (T31); "Add all" clears it.
+  function addRecipients(list: MessageRecipient[], keepSearch = false) {
     setRecipients((current) => [...current, ...list.filter((r) => !current.some((c) => c.id === r.id))]);
+    if (keepSearch) return;
     setQuery("");
     setResults([]);
+  }
+
+  const [grouping, setGrouping] = useState<"today" | "plan" | null>(null);
+  async function addGroup(kind: "today" | "plan") {
+    setGrouping(kind);
+    try {
+      const found = await groupRecipientsAction(kind);
+      if (found.length === 0) toast.info(kind === "today" ? "Nobody has a class today." : "Nobody is on a running plan.");
+      else addRecipients(found);
+    } catch {
+      toast.warning("Could not load them. Try again.");
+    } finally {
+      setGrouping(null);
+    }
   }
 
   async function send() {
@@ -158,12 +175,25 @@ export function MessageComposer({ sent, prefill = [] }: { sent: SentRow[]; prefi
             </div>
           )}
 
+          {/* Whole groups in one tap: today's class, or everyone on a plan (T31). */}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void addGroup("today")} disabled={grouping !== null} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {grouping === "today" && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
+              Add today&apos;s class
+            </button>
+            <button type="button" onClick={() => void addGroup("plan")} disabled={grouping !== null} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {grouping === "plan" && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
+              Add everyone on a plan
+            </button>
+          </div>
+
           <div>
             {/* The icon is centered on the input alone, so it stays in the bar when results open below. */}
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
-                type="text"
+                type="search"
+                aria-label="Search people to add"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={recipients.length ? "Add someone else" : "Search a name or email"}
@@ -187,17 +217,21 @@ export function MessageComposer({ sent, prefill = [] }: { sent: SentRow[]; prefi
                         Add all {visibleResults.length}
                       </button>
                     )}
-                    {visibleResults.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        onClick={() => addRecipients([r])}
-                        className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full flex-col text-left" })}
-                      >
-                        <span className="truncate text-small font-medium text-slate-100">{r.name ?? r.email}</span>
-                        {r.name && <span className="truncate text-small text-slate-500">{r.email}</span>}
-                      </button>
-                    ))}
+                    {/* A plain list of people, one row each, name over email, never cut in half (T31). */}
+                    <ul className="divide-y divide-slate-50/8 overflow-hidden rounded-control bg-neu-base shadow-raised-low">
+                      {visibleResults.map((r) => (
+                        <li key={r.id}>
+                          <button
+                            type="button"
+                            onClick={() => addRecipients([r], true)}
+                            className="tap flex w-full min-w-0 flex-col items-start px-3 py-2.5 text-left transition hover:bg-slate-50/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                          >
+                            <span className="w-full truncate text-small font-medium text-slate-100">{r.name ?? r.email}</span>
+                            {r.name && <span className="w-full truncate text-small text-slate-500">{r.email}</span>}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </>
                 )}
               </div>

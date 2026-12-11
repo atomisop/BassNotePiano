@@ -45,6 +45,9 @@ describe("buildInsights", () => {
   it("compares practice with last week", () => {
     const drop = buildInsights({ ...quiet, practice: { learners: 10, practicedThisWeek: 3, practicedLastWeek: 8 } });
     expect(drop[0].id).toBe("practice:drop");
+    // The finding offers its reminder in place, not on another page (T38).
+    expect(drop[0].remind?.kind).toBe("atRisk");
+    expect(drop[0].tryThis).not.toMatch(/Overview/);
     const good = buildInsights({ ...quiet, practice: { learners: 4, practicedThisWeek: 4, practicedLastWeek: 4 } });
     expect(good[0]).toMatchObject({ id: "practice:good", tone: "good" });
   });

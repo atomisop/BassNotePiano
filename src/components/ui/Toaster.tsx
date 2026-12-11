@@ -41,9 +41,10 @@ export function Toaster() {
   return (
     <SileoToaster
       // Top centre: Atom (bottom right) and the dock (bottom) both live at the
-      // bottom of every screen, so a toast there would sit under them.
+      // bottom of every screen, so a toast there would sit under them. It drops
+      // just under the top bar (T37): over it, it covered the page path.
       position="top-center"
-      offset={{ top: "calc(env(safe-area-inset-top, 0px) + 0.5rem)" }}
+      offset={{ top: "calc(var(--bar-h, calc(env(safe-area-inset-top, 0px) + 4.25rem)) + 0.5rem)" }}
       options={{ fill }}
     />
   );
@@ -70,6 +71,19 @@ export const UNDO_MS = 5000;
 
 const PILL_LABEL = { success: "Done", error: "Something went wrong", warning: "Heads up", info: "Note" } as const;
 
+/**
+ * A toast for something the person just did (T37): the action is the title ("Adjusting credits") and the body says how long Undo
+ * lasts, under the success check rather than the generic "Note" pill and its lifebuoy.
+ */
+function actionToast(title: string, button: { title: string; onClick: () => void }, options: { description?: SileoOptions["description"]; duration: number; holdMs: number }) {
+  return sileo.success({
+    title,
+    description: options.description ?? `Undo within ${Math.round(options.holdMs / 1000)} seconds.`,
+    duration: options.duration,
+    button,
+  });
+}
+
 function withBody(kind: keyof typeof PILL_LABEL, title: string, description?: SileoOptions["description"]) {
   return description ? { title, description } : { title: PILL_LABEL[kind], description: title };
 }
@@ -88,16 +102,8 @@ function show(kind: "success" | "error" | "warning" | "info") {
  * ignored. Use it for quick actions that are cheap to reverse (a removed item, a dismissed notice) instead of a confirm step.
  */
 function undo(title: string, onUndo: () => void | Promise<void>, extras: Omit<ToastExtras, "action"> = {}) {
-  return sileo.info({
-    ...withBody("info", title, extras.description),
-    duration: extras.duration ?? UNDO_MS,
-    button: {
-      title: "Undo",
-      onClick: () => {
-        void onUndo();
-      },
-    },
-  });
+  const duration = extras.duration ?? UNDO_MS;
+  return actionToast(title, { title: "Undo", onClick: () => void onUndo() }, { description: extras.description, duration: duration ?? UNDO_MS, holdMs: duration ?? UNDO_MS });
 }
 
 /** Emails go out 10 seconds after the click (the Undo button is still on screen for the first 5); everything else runs after 5. */
@@ -130,10 +136,9 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
     const timer = setTimeout(go, options.mail ? MAIL_HOLD_MS : UNDO_MS);
     // Closing the tab inside the window must not lose what the person asked for.
     window.addEventListener("pagehide", go);
-    sileo.info({
-      ...withBody("info", title, options.description),
-      duration: UNDO_MS,
-      button: {
+    actionToast(
+      title,
+      {
         title: "Undo",
         onClick: () => {
           if (settled) return;
@@ -142,7 +147,8 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
           resolve({ undone: true });
         },
       },
-    });
+      { description: options.description, duration: UNDO_MS, holdMs: UNDO_MS },
+    );
   });
 }
 
@@ -169,7 +175,7 @@ async function run<T>(
   work: Promise<T>,
   messages: { loading: string; success: string | ((value: T) => string); error?: string | ((err: unknown) => string) },
 ): Promise<T> {
-  const id = sileo.info({ title: messages.loading, duration: null });
+  const id = sileo.show({ title: messages.loading, type: "loading", duration: null });
   try {
     const value = await work;
     sileo.dismiss(id);

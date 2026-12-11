@@ -172,15 +172,17 @@ function PricesCard({ initial, onSave }: { initial: PricingFormValues; onSave: P
             </p>
             <div className="mt-2 flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setAsking(false)} disabled={busy} className={buttonVariants({ variant: "secondary", size: "sm" })}>Not yet</button>
-              <button type="button" onClick={() => void save()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+              <button type="button" onClick={() => void save()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm" })}>
                 {busy && <MorphingSquare size={12} />}
                 {busy ? "Saving…" : "Yes, save"}
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex justify-end">
-            <button type="button" disabled={changed.length === 0 || !!parsed.problem} onClick={() => { setMessage(null); setAsking(true); }} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {/* The page's one action stays the red primary; with nothing changed yet it says why it waits instead of looking switched off (T-set1). */}
+            {changed.length === 0 && !parsed.problem && <span className="text-small text-slate-400">Change a price to save it.</span>}
+            <button type="button" disabled={changed.length === 0 || !!parsed.problem} onClick={() => { setMessage(null); setAsking(true); }} className={buttonVariants({ variant: "primary", size: "sm" })}>
               Save prices
             </button>
           </div>
@@ -246,7 +248,7 @@ function DiscountRow({ row, onSet, onClear }: { row: PricingDiscountRow; onSet: 
           <input id={`dp-${row.userId}`} type="number" inputMode="numeric" min={1} max={MAX_PERSONAL_DISCOUNT_PERCENT} value={value} onChange={(e) => setValue(e.target.value)} className={`${inputClass} w-20 font-semibold tabular-nums`} />
           <span className="text-small text-slate-400">% off</span>
           {dirty && (
-            <button type="button" disabled={busy} onClick={() => void run(() => onSet(row.userId, percent, row.note ?? ""))} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+            <button type="button" disabled={busy} onClick={() => void run(() => onSet(row.userId, percent, row.note ?? ""))} className={buttonVariants({ variant: "primary", size: "sm" })}>
               {busy && <MorphingSquare size={12} />}
               Save {percent}%
             </button>
@@ -366,7 +368,7 @@ function AddDiscount({ onSearch, onSet }: { onSearch: Props["onSearch"]; onSet: 
                 </p>
                 <div className="mt-2 flex flex-wrap justify-end gap-2">
                   <button type="button" onClick={() => setAsking(false)} disabled={busy} className={buttonVariants({ variant: "secondary", size: "sm" })}>Not yet</button>
-                  <button type="button" onClick={() => void add()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+                  <button type="button" onClick={() => void add()} disabled={busy} className={buttonVariants({ variant: "primary", size: "sm" })}>
                     {busy && <MorphingSquare size={12} />}
                     {busy ? "Saving…" : "Yes, give it"}
                   </button>
@@ -375,7 +377,7 @@ function AddDiscount({ onSearch, onSet }: { onSearch: Props["onSearch"]; onSet: 
             ) : (
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => { setPicked(null); setQuery(""); }} className={buttonVariants({ variant: "secondary", size: "sm" })}>Cancel</button>
-                <button type="button" disabled={!valid} onClick={() => setAsking(true)} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
+                <button type="button" disabled={!valid} onClick={() => setAsking(true)} className={buttonVariants({ variant: "primary", size: "sm" })}>
                   {picked.discountPercent > 0 ? "Change discount" : "Give discount"}
                 </button>
               </div>

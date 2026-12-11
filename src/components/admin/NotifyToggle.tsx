@@ -55,3 +55,11 @@ export function NotifyToggle({ on, onChange, label = "Notify student", className
     </div>
   );
 }
+
+/**
+ * Inside a dialog opened from a page that already has the switch for its place (the student page's "Notify ... when I change something"):
+ * one quiet line saying what that switch will do, instead of a second switch to keep in step (G21).
+ */
+export function NotifyNote({ on, className = "" }: { on: boolean; className?: string }) {
+  return <p className={`text-small text-slate-400 ${className}`}>{on ? "They will be told, as the switch on their page says." : "Done quietly: the switch on their page is off."}</p>;
+}

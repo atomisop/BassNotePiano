@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Map, Music2, Trophy, CalendarCheck, Users, Settings, Globe, ArrowUpRight, ShieldCheck, type AppIcon } from "@/components/ui/appIcons";
+import { Home, Map, Music2, Trophy, CalendarCheck, Users, Settings, Globe, ArrowUpRight, ShieldCheck, User, type AppIcon } from "@/components/ui/appIcons";
 import GenerateAIButton from "@/components/ui/button-33";
 import { SidebarSpotlight } from "@/components/layout/SidebarSpotlight";
 import type { SidebarCard } from "@/lib/sidebarCards";
@@ -97,7 +97,8 @@ export function AppSidebar({ cards, isAdmin, adminBadges = {} }: { cards: Sideba
                 isActive: (p: string) => student.some((i) => p === i.href || (i.match ?? []).some((m) => p.startsWith(m))),
                 flyout: { title: "Student view", pages: student.map((i) => ({ href: i.href, label: i.label })) },
               },
-              ...g.items,
+              // The owner's own account is "My account" with a person, so it never reads as a second Settings beside the studio's (T23).
+              ...g.items.map((i) => (i.href === "/account" ? { ...i, label: "My account", icon: User } : i)),
             ],
           };
         }),

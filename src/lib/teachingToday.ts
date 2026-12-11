@@ -1,8 +1,9 @@
+import { creditSplitLabel } from "@/lib/creditSplit";
+import { heldCreditsByUser } from "@/lib/creditHeld";
 import { prisma } from "@/lib/prisma";
 import { etDayKey } from "@/lib/fingerPractice";
 import { getDoneLast7ByUser } from "@/lib/practiceActivity";
 import { discordLinkState } from "@/lib/discordLinkState";
-import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { getNextScales, type NextScaleInfo } from "@/lib/nextScaleSummary";
 import { easternDayStart, easternDayWindow } from "@/lib/teachingDayRules";
 
@@ -71,7 +72,7 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
 
   // A first class is one with no class finished before this day (for today: before now, as before).
   const firstBefore = dayKey === etDayKey(now) ? now : easternDayStart(dayKey);
-  const [completed, notes, progress, practice, nextScales] = await Promise.all([
+  const [completed, notes, progress, practice, nextScales, held] = await Promise.all([
     prisma.classBooking.groupBy({ by: ["studentId"], where: { studentId: { in: ids }, status: "COMPLETED", scheduledAt: { lt: firstBefore } }, _count: { _all: true } }),
     prisma.studentNote.findMany({ where: { studentId: { in: ids } }, orderBy: { createdAt: "desc" }, select: { studentId: true, body: true, createdAt: true } }),
     prisma.scaleProgress.findMany({
@@ -81,6 +82,7 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
     }),
     getDoneLast7ByUser(ids),
     getNextScales(ids),
+    heldCreditsByUser(ids),
   ]);
   const done = new Map(completed.map((c) => [c.studentId, c._count._all]));
   const noteBy = new Map<string, { body: string; at: Date }>();
@@ -101,7 +103,8 @@ export async function getTeachingDay(now: Date = new Date(), day?: string): Prom
       inPerson: b.inPerson,
       firstClass: (done.get(s.id) ?? 0) === 0,
       discord: discordLinkState({ discordId: s.discordId, discordUsername: s.discordUsername }),
-      credits: creditsLabelFromStored(s.classCredits),
+      // Free and booked, as the student page and the booking rules count them (T3).
+      credits: creditSplitLabel(s.classCredits, held.get(s.id) ?? 0),
       planLabel: plan ? TERM_LABEL[plan.term] ?? plan.term : null,
       // A plan that costs nothing (a full scholarship) has no bill to be late with.
       billOverdue: Boolean(plan && plan.installmentAmountCents > 0 && plan.nextDueDate.getTime() < now.getTime()),

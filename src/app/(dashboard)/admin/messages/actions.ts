@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendAdminMessage, MailError, type SendAdminMessageResult } from "@/lib/mail";
+import { etDayKey } from "@/lib/fingerPractice";
+import { easternDayWindow } from "@/lib/teachingDayRules";
 
 async function requireAdminId(): Promise<string> {
   const session = await getServerAuthSession();
@@ -32,6 +34,32 @@ export async function searchRecipientsAction(query: string): Promise<MessageReci
 }
 
 const MAX_RECIPIENTS = 50;
+
+/**
+ * A whole group for the To list in one tap (T31): "today" is everyone with a class today (Eastern day), "plan" everyone on a running plan.
+ * Admins are never in it. At most MAX_RECIPIENTS, the most a message can go to.
+ */
+export async function groupRecipientsAction(kind: "today" | "plan"): Promise<MessageRecipient[]> {
+  await requireAdminId();
+  const notAdmin = { role: { not: "ADMIN" as const }, bannedAt: null };
+  if (kind === "today") {
+    const window = easternDayWindow(etDayKey(new Date()));
+    return prisma.user.findMany({
+      where: { ...notAdmin, classBookings: { some: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: window.from, lt: window.to } } } },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: "asc" },
+      take: MAX_RECIPIENTS,
+    });
+  }
+  if (kind !== "plan") return [];
+  return prisma.user.findMany({
+    where: { ...notAdmin, paymentPlans: { some: { status: "ACTIVE" } } },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+    take: MAX_RECIPIENTS,
+  });
+}
+
 
 export interface SendSummary {
   sent: number;
