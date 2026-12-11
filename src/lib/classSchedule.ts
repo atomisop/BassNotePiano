@@ -1671,10 +1671,10 @@ export async function bookExtraSessionOccurrence(
   if (extraChunk && (await findOwnerReservation(db, scheduleId, occurrenceDate, extraChunk.chunkIndex, studentId))) return false;
   if (await oneOffReservationClash(db, occurrenceDate, scheduledAt, studentId)) return false;
 
-  // Seats: refused only when other students' classes have used every seat of this time.
+  // Seats: refused when other students' classes and the weekly plans keeping this time have used every seat (the one seat rule).
   if (extraSchedule && extraChunk) {
     const load = await loadSeatLoad(db, { scheduleId, chunkIndex: extraChunk.chunkIndex, occurrenceDate, scheduledAt, ignoreStudentIds: [studentId] });
-    if (load.booked >= extraSchedule.seats) return false;
+    if (load.taken >= extraSchedule.seats) return false;
   } else {
     const conflict = await db.classBooking.findFirst({
       where: { scheduleId, occurrenceDate, scheduledAt, status: "SCHEDULED", studentId: { not: studentId } },
