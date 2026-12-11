@@ -110,8 +110,9 @@ export function ScrollTimeline({
       aria-label={label}
       className="relative hidden h-screen w-full p-2 sm:p-3 md:block motion-reduce:!hidden"
     >
-      {/* Soft fades at both sides, so a step's words slide in and out instead of being sliced at the edge mid-word (audit G19). */}
-      <div className="relative h-full w-full overflow-hidden rounded-2xl bg-black [mask-image:linear-gradient(to_right,transparent,#000_4%,#000_94%,transparent)] md:rounded-3xl">
+      {/* Soft fades at both sides, so a step's words slide in and out instead of being sliced at the edge mid-word (audit G19). The left
+          one is wide (14%): at 4% a step leaving at 1280px still read as text cut off at the edge (G5). */}
+      <div className="relative h-full w-full overflow-hidden rounded-2xl bg-black [mask-image:linear-gradient(to_right,transparent,#000_14%,#000_90%,transparent)] md:rounded-3xl">
         <div
           ref={trackRef}
           className="relative flex h-full w-max items-stretch pl-6 md:pl-16"

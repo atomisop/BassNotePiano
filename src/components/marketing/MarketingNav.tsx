@@ -152,8 +152,9 @@ export function MarketingNav() {
           lifted ? "border-b border-slate-50/10" : "border-b border-transparent",
         ].join(" ")}
         // Once the page scrolls under it the bar is frosted glass ("Stage": glass only on what floats over content); the veil keeps the
-        // links readable over the photos. The public pages are always dark.
-        style={{ ["--stage-panel-veil" as string]: "rgb(0 0 0 / 0.5)" }}
+        // links readable over the photos. The public pages are always dark. The veil is dense (85%) so large headings scrolling under
+        // the bar no longer read through it (G5); the glass still shows at its edge.
+        style={{ ["--stage-panel-veil" as string]: "rgb(0 0 0 / 0.85)" }}
       >
         {lifted && <GlassBacking forceAppearance="dark" />}
         {/* HOMEPAGE REPLACEMENT: header-2's own "compact state on scroll" is
