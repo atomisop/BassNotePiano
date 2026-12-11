@@ -15,6 +15,7 @@ import { StudentNotesEditor } from "@/components/admin/StudentNotesEditor";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { formatEtShort } from "@/lib/classScheduleLabels";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
+import { typedTimeFacts, typedTimeLabel } from "@/lib/adminBookingRules";
 import { cn } from "@/lib/utils";
 import type { NextScaleInfo } from "@/lib/nextScaleSummary";
 import {
@@ -54,8 +55,11 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
   const [day, setDay] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickerSlot | null>(null);
   const [ownTime, setOwnTime] = useState("");
-  const [confirmNew, setConfirmNew] = useState(false);
   const [planHold, setPlanHold] = useState<string | null>(null);
+  // The day already has another of their classes: the studio may say yes to a second one.
+  const [secondAsk, setSecondAsk] = useState(false);
+  const [secondOk, setSecondOk] = useState(false);
+  const [planOk, setPlanOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,32 +74,49 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
     };
   }, [open, times, row.bookingId]);
 
+  // A new choice starts its questions over.
+  useEffect(() => {
+    setPlanHold(null);
+    setSecondAsk(false);
+    setSecondOk(false);
+    setPlanOk(false);
+    setError(null);
+  }, [day, picked, ownTime]);
+
   function reset() {
     setTimes(null);
     setDay(null);
     setPicked(null);
     setOwnTime("");
-    setConfirmNew(false);
     setPlanHold(null);
+    setSecondAsk(false);
+    setSecondOk(false);
+    setPlanOk(false);
     setError(null);
   }
 
   const useOwn = Boolean(day && ownTime && !picked);
 
-  async function move(overridePlanHold = false) {
+  async function move(answers: { plan?: boolean; second?: boolean } = {}) {
     if (!useOwn && !picked) return;
-    if (useOwn && !confirmNew) return setConfirmNew(true);
+    const overridePlanHold = planOk || Boolean(answers.plan);
+    const allowSecond = secondOk || Boolean(answers.second);
+    if (answers.plan) setPlanOk(true);
+    if (answers.second) setSecondOk(true);
     if (!useOwn && picked?.heldBy && !overridePlanHold) return setPlanHold(picked.heldBy);
+    setPlanHold(null);
+    setSecondAsk(false);
     setBusy(true);
     setError(null);
     const result = await (useOwn
-      ? adminMoveBookingToTimeAction(row.bookingId, day!, ownTime, notify, overridePlanHold)
-      : adminMoveBookingAction(row.bookingId, picked!.scheduleId, picked!.occurrenceDateMs, picked!.chunkIndex, notify, overridePlanHold)
-    ).catch(() => ({ ok: false as const, error: "Something went wrong.", planHold: false }));
+      ? adminMoveBookingToTimeAction(row.bookingId, day!, ownTime, notify, overridePlanHold, allowSecond)
+      : adminMoveBookingAction(row.bookingId, picked!.scheduleId, picked!.occurrenceDateMs, picked!.chunkIndex, notify, overridePlanHold, allowSecond)
+    ).catch(() => ({ ok: false as const, error: "Something went wrong.", planHold: false, secondClass: false }));
     setBusy(false);
     if (!result.ok) {
-      // A typed time that lands on a plan's weekly time is only found out by the server: ask, then try again.
+      // A typed time that lands on a plan's weekly time, or a day that already has a class, is only found out by the server: ask, then try again.
       if (result.planHold && !overridePlanHold) return setPlanHold("another student");
+      if (result.secondClass && !allowSecond) return setSecondAsk(true);
       return setError(result.error);
     }
     toast.success(`${row.name.split(" ")[0]}'s class rescheduled`);
@@ -104,6 +125,7 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
   }
 
   const first = row.name.split(" ")[0];
+  const asking = Boolean(planHold || secondAsk);
   return (
     <Dialog
       open={open}
@@ -117,13 +139,18 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
       description={`Now: ${formatEtShort(row.scheduledAt)}`}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          {planHold || confirmNew ? (
+          {error && (
+            <p role="alert" className="w-full text-right text-small text-red-400">
+              {error}
+            </p>
+          )}
+          {asking ? (
             <>
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => (planHold ? setPlanHold(null) : setConfirmNew(false))}>
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => (planHold ? setPlanHold(null) : setSecondAsk(false))}>
                 Back
               </Button>
-              <Button type="button" disabled={busy} loading={busy} onClick={() => void move(Boolean(planHold))}>
-                {planHold ? "Yes, move it here" : "Yes, create it and reschedule"}
+              <Button type="button" disabled={busy} loading={busy} onClick={() => void move(planHold ? { plan: true } : { second: true })}>
+                {planHold ? "Yes, move it here" : "Yes, two classes that day"}
               </Button>
             </>
           ) : (
@@ -132,7 +159,7 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
                 Never mind
               </Button>
               <Button type="button" disabled={(!useOwn && !picked) || busy} loading={busy} onClick={() => void move()}>
-                {useOwn ? `Reschedule to ${day} at ${ownTime}` : picked ? `Reschedule to ${formatEtShort(picked.scheduledAt)}` : "Pick a time"}
+                {useOwn ? `Reschedule to ${typedTimeLabel(day!, ownTime)}` : picked ? `Reschedule to ${formatEtShort(picked.scheduledAt)}` : "Pick a time"}
               </Button>
             </>
           )}
@@ -146,32 +173,32 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
             {planHold === "another student" ? "Another student's" : `${planHold}'s`} plan keeps this weekly time, though nobody has a class in it this week. Move {first}&apos;s class here anyway?
           </p>
         </div>
-      ) : confirmNew ? (
-        <div className="rounded-xl border border-slate-50/35 bg-neu-base p-4 shadow-pressed-low">
-          <p className="text-body font-semibold text-slate-50">This time does not exist yet</p>
-          <p className="mt-1 text-small text-slate-300">
-            {day} at {ownTime} is not one of your weekly times. Create it as a one-time slot and reschedule {first} there?
-          </p>
+      ) : secondAsk ? (
+        <div className="rounded-xl border border-yellow-300/40 bg-neu-base p-4 shadow-pressed-low">
+          <p className="text-body font-semibold text-slate-50">{first} already has a class that day</p>
+          <p className="mt-1 text-small text-slate-300">A student has one class a day. Give {first} a second class that day? It uses the class&apos;s own credit.</p>
         </div>
       ) : times === null ? (
         <p className="text-small text-slate-500">{error ? "" : "Loading open times…"}</p>
       ) : (
-        <SlotCalendarPicker
-          slots={times.open}
-          booked={times.booked}
-          weekdays={times.weekdays}
-          allowAnyDay
-          allowPast
-          held={times.held}
-          day={day}
-          onDay={setDay}
-          picked={picked}
-          onPick={setPicked}
-          ownTime={ownTime}
-          onOwnTime={setOwnTime}
-        />
+        <>
+          <SlotCalendarPicker
+            slots={times.open}
+            booked={times.booked}
+            weekdays={times.weekdays}
+            allowAnyDay
+            allowPast
+            held={times.held}
+            day={day}
+            onDay={setDay}
+            picked={picked}
+            onPick={setPicked}
+            ownTime={ownTime}
+            onOwnTime={setOwnTime}
+          />
+          {useOwn && day && <p className="mt-3 text-small text-slate-300">{typedTimeFacts({ day, time: ownTime, weekdays: times.weekdays, recordPast: false, first }).join(" ")}</p>}
+        </>
       )}
-      {error && <p role="alert" className="mt-3 text-small text-red-400">{error}</p>}
     </Dialog>
   );
 }
@@ -179,28 +206,30 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
 /** Cancel one class (refunded), with an optional reason the student sees. */
 function CancelDialog({ row, open, onClose, notify, onDone }: { row: ClassActionRow; open: boolean; onClose: () => void; notify: boolean; onDone: () => void }) {
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
+  // The dialog closes at once; the Undo toast carries the rest (a result or an error arrives as its own toast).
   async function cancel() {
-    setBusy(true);
-    setError(null);
-    const hold = await toast.held("Canceling the class", () => adminCancelBookingAction(row.bookingId, reason.trim() || undefined, notify), { mail: notify });
-    setBusy(false);
-    if (hold.undone) return;
-    if (!hold.value.ok) return setError(hold.value.error);
-    toast.success(`${row.name.split(" ")[0]}'s class canceled and refunded`);
+    const why = notify ? reason.trim() || undefined : undefined;
     setReason("");
-    onDone();
+    onClose();
+    const first = row.name.split(" ")[0];
+    try {
+      const hold = await toast.held(`Canceling ${first}'s class`, () => adminCancelBookingAction(row.bookingId, why, notify), { mail: notify });
+      if (hold.undone) return;
+      if (!hold.value.ok) return void toast.error(hold.value.error);
+      toast.success(`${first}'s class canceled. 1 credit back.`);
+      onDone();
+    } catch {
+      toast.error("Could not cancel the class. Try again.");
+    }
   }
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && !busy) {
+        if (!next) {
           setReason("");
-          setError(null);
           onClose();
         }
       }}
@@ -208,25 +237,27 @@ function CancelDialog({ row, open, onClose, notify, onDone }: { row: ClassAction
       description={`${formatEtShort(row.scheduledAt)}. The credit goes back.${notify ? " The student is told." : " The student is not told (Notify is off)."}`}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Keep it
           </Button>
-          <Button type="button" variant="danger" disabled={busy} loading={busy} onClick={() => void cancel()}>
+          <Button type="button" variant="danger" onClick={() => void cancel()}>
             Cancel class
           </Button>
         </div>
       }
     >
-      <input
-        type="text"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        maxLength={200}
-        placeholder="Reason (optional, shown to the student)"
-        aria-label="Reason"
-        className="w-full rounded-control bg-neu-base px-3.5 py-2.5 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
-      />
-      {error && <p role="alert" className="mt-3 text-small text-red-400">{error}</p>}
+      {/* A reason only means something when the student is told. */}
+      {notify ? (
+        <input
+          type="text"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={200}
+          placeholder="Reason (optional, shown to the student)"
+          aria-label="Reason"
+          className="w-full rounded-control bg-neu-base px-3.5 py-2.5 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      ) : null}
     </Dialog>
   );
 }

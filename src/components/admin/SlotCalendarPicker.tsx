@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { BookingCalendar, dayKey } from "@/app/(dashboard)/lessons/BookingCalendar";
 import { isOffDay, weekdayOf } from "@/lib/adminBookingRules";
 
@@ -106,6 +106,15 @@ export function SlotCalendarPicker({
     return dayBooked.find((b) => Math.abs(etMinutes(b.scheduledAt) - at) < 45) ?? null;
   }, [day, ownTime, dayBooked]);
 
+  // On a phone the day's times (and the typed start time at their end) sit below the calendar: bring them into view once a day is picked.
+  const dayRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!day) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = requestAnimationFrame(() => dayRef.current?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" }));
+    return () => cancelAnimationFrame(frame);
+  }, [day]);
+
   const daySlots = useMemo(() => (day ? slots.filter((s) => dayKey(s.occurrenceDateMs) === day) : []), [slots, day]);
   const dayHeld = useMemo(() => (day ? held.filter((s) => dayKey(s.occurrenceDateMs) === day) : []), [held, day]);
 
@@ -123,7 +132,7 @@ export function SlotCalendarPicker({
       />
       {!day && <p className="mt-2 text-small text-slate-500">Tap a day.</p>}
       {day && (
-        <div className="mt-3">
+        <div ref={dayRef} className="mt-3 scroll-mb-4">
           {offDay && <p className="mb-2 text-small text-yellow-300">You don&apos;t usually teach {DAY_NAMES[weekdayOf(day) ?? 0]}s.</p>}
           {daySlots.length > 0 && (
             <>

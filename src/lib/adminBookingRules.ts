@@ -41,14 +41,14 @@ export function isPastEt(dateKey: string, time: string, now: Date = new Date()):
   return time <= clock;
 }
 
-/** "Thu, Nov 12 at 4:05 PM" for a typed Eastern day and start time ("YYYY-MM-DD", "HH:mm"). */
+/** "Thu, Nov 12 at 4:05 PM ET" for a typed Eastern day and start time ("YYYY-MM-DD", "HH:mm"). */
 export function typedTimeLabel(dateKey: string, time: string): string {
   const weekday = weekdayOf(dateKey);
   const t = /^(\d{2}):(\d{2})$/.exec(time);
   if (weekday === null || !t) return `${dateKey} at ${time}`;
   const day = new Date(`${dateKey}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
   const h = Number(t[1]);
-  return `${day} at ${h % 12 === 0 ? 12 : h % 12}:${t[2]} ${h >= 12 ? "PM" : "AM"}`;
+  return `${day} at ${h % 12 === 0 ? 12 : h % 12}:${t[2]} ${h >= 12 ? "PM" : "AM"} ET`;
 }
 
 /** "Sam" from "Sam Lee"; the email's name part when there is no name. */
@@ -73,15 +73,26 @@ export function creditShortMessage(first: string, available: number, needed: num
  * a typed time (a new one-time slot, or a class already taught when it is past and `recordPast`), then a plan's weekly time, then
  * a contact's soft hold. Each is asked once; `acks` holds the ones already answered yes. Null when nothing is left to ask.
  */
-export type BookingAsk = "offday" | "new" | "past" | "plan" | "contact";
+export type BookingAsk = "offday" | "new" | "past" | "plan" | "contact" | "second";
 
 export function nextBookingAsk(
   acks: ReadonlySet<BookingAsk>,
-  c: { typed: boolean; day: string | null; time: string; weekdays: number[]; heldBy?: string; heldFor?: string; recordPast: boolean; now?: Date },
+  c: {
+    typed: boolean;
+    day: string | null;
+    time: string;
+    weekdays: number[];
+    heldBy?: string;
+    heldFor?: string;
+    recordPast: boolean;
+    now?: Date;
+    /** The screen lists the typed time's facts beside the one button (typedTimeFacts), so they are not asked one by one. */
+    factsShown?: boolean;
+  },
 ): BookingAsk | null {
   const asks: BookingAsk[] = [];
-  if (c.typed && c.day && isOffDay(c.day, c.weekdays)) asks.push("offday");
-  if (c.typed && c.day) asks.push(c.recordPast && isPastEt(c.day, c.time, c.now) ? "past" : "new");
+  if (c.typed && c.day && !c.factsShown && isOffDay(c.day, c.weekdays)) asks.push("offday");
+  if (c.typed && c.day && !c.factsShown) asks.push(c.recordPast && isPastEt(c.day, c.time, c.now) ? "past" : "new");
   if (!c.typed && c.heldBy) asks.push("plan");
   if (!c.typed && c.heldFor) asks.push("contact");
   return asks.find((a) => !acks.has(a)) ?? null;
@@ -90,4 +101,19 @@ export function nextBookingAsk(
 /** "Add 1 credit and book", for the credit the student is short. */
 export function addCreditLabel(shortBy: number, verb = "book"): string {
   return `Add ${creditsLabelFromStored(Math.max(1, shortBy))} and ${verb}`;
+}
+
+/**
+ * What a typed time means, said once beside the one button that books or moves it: a new one-time slot, a day the studio does not
+ * usually teach, and (for a booking) a past time recorded as a class already taught. Empty for a time that is not typed.
+ */
+export function typedTimeFacts(c: { day: string; time: string; weekdays: number[]; recordPast: boolean; first: string; now?: Date }): string[] {
+  const facts: string[] = [];
+  if (c.recordPast && isPastEt(c.day, c.time, c.now)) facts.push(`Records a class ${c.first} already took, marked Present (uses 1 credit).`);
+  else facts.push("Creates a one-time slot at that time.");
+  if (isOffDay(c.day, c.weekdays)) {
+    const weekday = weekdayOf(c.day);
+    facts.push(`You don't usually teach ${weekday === null ? "that day" : `${DAY_NAMES[weekday]}s`}.`);
+  }
+  return facts;
 }

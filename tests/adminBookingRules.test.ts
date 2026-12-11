@@ -7,6 +7,7 @@ import {
   isOffDay,
   isPastEt,
   nextBookingAsk,
+  typedTimeFacts,
   offDayQuestion,
   typedTimeLabel,
   weekdayOf,
@@ -44,9 +45,9 @@ describe("a typed time", () => {
   });
 
   it("reads as a short day and a 12-hour time", () => {
-    expect(typedTimeLabel("2026-11-14", "16:05")).toBe("Sat, Nov 14 at 4:05 PM");
-    expect(typedTimeLabel("2026-11-14", "00:30")).toBe("Sat, Nov 14 at 12:30 AM");
-    expect(typedTimeLabel("2026-11-14", "12:00")).toBe("Sat, Nov 14 at 12:00 PM");
+    expect(typedTimeLabel("2026-11-14", "16:05")).toBe("Sat, Nov 14 at 4:05 PM ET");
+    expect(typedTimeLabel("2026-11-14", "00:30")).toBe("Sat, Nov 14 at 12:30 AM ET");
+    expect(typedTimeLabel("2026-11-14", "12:00")).toBe("Sat, Nov 14 at 12:00 PM ET");
   });
 });
 
@@ -76,6 +77,23 @@ describe("the questions a studio booking asks first", () => {
     expect(nextBookingAsk(none, c)).toBe("plan");
     expect(nextBookingAsk(new Set<BookingAsk>(["plan"]), c)).toBe("contact");
     expect(nextBookingAsk(new Set<BookingAsk>(["plan", "contact"]), c)).toBeNull();
+  });
+});
+
+describe("a typed time is one button with its facts listed (T14)", () => {
+  const base = { typed: true, day: "2026-11-14", time: "11:00", weekdays: [1, 2, 3], recordPast: true, now, factsShown: true };
+  it("asks nothing about the day or the new slot when the facts are on screen", () => {
+    expect(nextBookingAsk(new Set<BookingAsk>(), base)).toBeNull();
+    expect(nextBookingAsk(new Set<BookingAsk>(), { ...base, day: "2026-11-03", time: "16:00" })).toBeNull();
+  });
+  it("lists the facts plainly", () => {
+    expect(typedTimeFacts({ day: "2026-11-14", time: "11:00", weekdays: [1, 2, 3], recordPast: true, first: "Sam", now })).toEqual([
+      "Creates a one-time slot at that time.",
+      "You don't usually teach Saturdays.",
+    ]);
+    expect(typedTimeFacts({ day: "2026-11-03", time: "16:00", weekdays: [1, 2, 3], recordPast: true, first: "Sam", now })).toEqual([
+      "Records a class Sam already took, marked Present (uses 1 credit).",
+    ]);
   });
 });
 

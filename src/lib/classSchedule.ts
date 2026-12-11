@@ -24,6 +24,13 @@ export class PlanHoldError extends ClassBookingError {
   }
 }
 
+/** The studio moving a class onto a day the student already has another class: worded for the studio, and it can say yes (allowSecondClassThatDay). */
+export class SecondClassThatDayError extends ClassBookingError {
+  constructor() {
+    super("They already have a class that day. A student has one class a day unless you say yes to a second.");
+  }
+}
+
 /**
  * The student has no free credit for this class (their balance minus what their booked classes already hold). The message is
  * worded for the student; the studio's screens reword it with the student's name and offer to add the credit (adminBooking.ts).
@@ -1901,6 +1908,8 @@ export async function rescheduleClassBooking(
     anyTime?: boolean;
     /** Admin only: move the class into a weekly time another student's plan holds. That plan keeps the time for its own weeks. */
     overridePlanHold?: boolean;
+    /** Admin only: the studio said yes to a second class on a day the student already has one. */
+    allowSecondClassThatDay?: boolean;
   } = {},
 ) {
   const byAdmin = Boolean(options.byAdmin);
@@ -1996,7 +2005,8 @@ export async function rescheduleClassBooking(
           },
           select: { id: true },
         });
-        if (otherBookingSameDay) {
+        if (otherBookingSameDay && !(byAdmin && options.allowSecondClassThatDay)) {
+          if (byAdmin) throw new SecondClassThatDayError();
           throw new ClassBookingError("You can only book one class per day, message support if you need a second class on the same day.");
         }
 
@@ -2010,7 +2020,10 @@ export async function rescheduleClassBooking(
           }),
         ]);
         const available = user.classCredits - (pendingOthers._sum.creditsSpent ?? 0);
-        if (available < credits) throw new NoFreeCreditError(credits, available);
+        // A move spends the class's own credit, never a second one: the old class is freed in the same step. Only a bigger class than the
+        // one being moved needs more. (A student moving their own class keeps the old check.)
+        const ownCredit = byAdmin && credits <= oldBooking.creditsSpent;
+        if (!ownCredit && available < credits) throw new NoFreeCreditError(credits, available);
 
         // A plan's weekly class moved for one week only: the old day is marked
         // skipped so the nightly reservation job leaves it alone, and the new

@@ -11,7 +11,7 @@ import { checkBotSetup, createLingeringTestChannel, isGuildMember, TEST_CHANNEL_
 import { discordChannelUrl } from "@/lib/discord";
 import { prisma } from "@/lib/prisma";
 import { getNumberSetting } from "@/lib/siteSettings";
-import { adminBookClass, rescheduleClassBooking, getUpcomingOccurrences, ClassBookingError, NoFreeCreditError, PlanHoldError } from "@/lib/classSchedule";
+import { adminBookClass, rescheduleClassBooking, getUpcomingOccurrences, ClassBookingError, NoFreeCreditError, PlanHoldError, SecondClassThatDayError } from "@/lib/classSchedule";
 import { adminBookForStudent, bookReservedHour, creditShortResult, topUpForOneClass, type AdminBookResult } from "@/lib/adminBooking";
 import { runOnce } from "@/lib/idempotency";
 import { getActiveHolds } from "@/lib/contacts";
@@ -216,33 +216,33 @@ export async function bookReservationAction(groupId: string, scheduleId: string,
  * Reschedule: moves a student's class to another open time in one step (the old class is freed and the new one booked together, or nothing
  * changes). Any class not yet marked Present or No-show can move, a past one too (`anyTime`).
  */
-export async function adminMoveBookingAction(bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify = true, overridePlanHold = false) {
+export async function adminMoveBookingAction(bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify = true, overridePlanHold = false, allowSecondClass = false) {
   return withStudentNotice(notify, async () => {
     const admin = await requireAdmin();
     try {
       const booking = await prisma.classBooking.findUniqueOrThrow({ where: { id: bookingId }, select: { studentId: true } });
-      await rescheduleClassBooking(booking.studentId, bookingId, scheduleId, occurrenceDateMs, chunkIndex, undefined, { byAdmin: true, anyTime: true, overridePlanHold });
+      await rescheduleClassBooking(booking.studentId, bookingId, scheduleId, occurrenceDateMs, chunkIndex, undefined, { byAdmin: true, anyTime: true, overridePlanHold, allowSecondClassThatDay: allowSecondClass });
       if (overridePlanHold) await logAudit({ actorId: admin.id, actorEmail: admin.email, action: "booking.move-over-plan-hold", targetType: "ClassBooking", targetId: bookingId, detail: "Moved into a weekly time another plan keeps" });
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong.", planHold: err instanceof PlanHoldError };
+      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong.", planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
     }
   });
 }
 
 /** Reschedule to any date and start time (ET), past or future, as long as its 45 minutes overlap no other class. */
-export async function adminMoveBookingToTimeAction(bookingId: string, date: string, time: string, notify = true, overridePlanHold = false) {
+export async function adminMoveBookingToTimeAction(bookingId: string, date: string, time: string, notify = true, overridePlanHold = false, allowSecondClass = false) {
   return withStudentNotice(notify, async () => {
     const admin = await requireAdmin();
     try {
       const booking = await prisma.classBooking.findUniqueOrThrow({ where: { id: bookingId }, select: { studentId: true } });
-      await rescheduleClassBooking(booking.studentId, bookingId, "", 0, 0, undefined, { byAdmin: true, anyTime: true, customTime: { date, time }, overridePlanHold });
+      await rescheduleClassBooking(booking.studentId, bookingId, "", 0, 0, undefined, { byAdmin: true, anyTime: true, customTime: { date, time }, overridePlanHold, allowSecondClassThatDay: allowSecondClass });
       await logAudit({ actorId: admin.id, actorEmail: admin.email, action: "booking.move-custom", targetType: "ClassBooking", targetId: bookingId, detail: `${date} ${time} ET${overridePlanHold ? " (over a plan's weekly time)" : ""}` });
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {
-      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong.", planHold: err instanceof PlanHoldError };
+      return { ok: false as const, error: err instanceof ClassBookingError ? err.message : "Something went wrong.", planHold: err instanceof PlanHoldError, secondClass: err instanceof SecondClassThatDayError };
     }
   });
 }
