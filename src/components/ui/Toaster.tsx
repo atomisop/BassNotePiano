@@ -80,6 +80,9 @@ function actionToast(title: string, button: { title: string; onClick: () => void
     title,
     description: options.description ?? `Undo within ${Math.round(options.holdMs / 1000)} seconds.`,
     duration: options.duration,
+    // Undo stays in view for the whole hold: by default the toast folds its body (the Undo) away after 4 seconds, which left a 10 second
+    // hold with no way to take it back for the last 6.
+    autopilot: { collapse: options.holdMs },
     button,
   });
 }
@@ -108,6 +111,8 @@ function undo(title: string, onUndo: () => void | Promise<void>, extras: Omit<To
 
 /** Emails go out 10 seconds after the click (the Undo button is still on screen for the first 5); everything else runs after 5. */
 export const MAIL_HOLD_MS = 10000;
+/** How long a held toast stays (without its Undo) after the hold ends, waiting for the action's own result toast to take its place. */
+const HELD_TAIL_MS = 4000;
 
 type HeldOptions = { mail?: boolean; description?: SileoOptions["description"] };
 type HeldResult<T> = { undone: true } | { undone: false; value: T };
@@ -150,7 +155,10 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
           },
         );
     };
-    const timer = setTimeout(go, options.mail ? MAIL_HOLD_MS : UNDO_MS);
+    // The toast stays up, and says so, for exactly as long as the action is held: a mail action held 10 seconds behind a toast that
+    // said "5 seconds" and vanished left the person 5 seconds with nothing on screen and no Undo.
+    const holdMs = options.mail ? MAIL_HOLD_MS : UNDO_MS;
+    const timer = setTimeout(go, holdMs);
     // Closing the tab inside the window must not lose what the person asked for.
     window.addEventListener("pagehide", go);
     actionToast(
@@ -162,10 +170,14 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
           settled = true;
           finish();
           done();
+          // Replaces the "Skipping..." toast at once, so it never sits there for the rest of its time after it was taken back.
+          sileo.success({ ...withBody("success", "Undone. Nothing changed."), duration: 2500 });
           resolve({ undone: true });
         },
       },
-      { description: options.description, duration: UNDO_MS, holdMs: UNDO_MS },
+      // The toast outlives the hold by a little: every toast shares one slot, and a toast still leaving when the action's own follow-up
+      // ("Skipped Mon, Dec 14. 1 credit back.") arrives takes that follow-up away with it. Still up, the follow-up simply replaces it.
+      { description: options.description, duration: holdMs + HELD_TAIL_MS, holdMs },
     );
   });
 }
