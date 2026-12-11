@@ -106,7 +106,7 @@ function ResetPasswordForm() {
         variants={cardVariants}
         initial="hidden"
         animate="visible"
-        className="w-full glass-surface-elevated p-6 text-center sm:p-7"
+        data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-6 text-center sm:p-7"
       >
         {/* A heading, one sentence and one button (audit G17: "Missing email. Start over." alone looked like a broken page). */}
         <h1 className="text-title font-semibold text-slate-50">This link is missing your email</h1>
@@ -129,7 +129,7 @@ function ResetPasswordForm() {
       variants={cardVariants}
       initial="hidden"
       animate="visible"
-      className="w-full glass-surface-elevated p-5 sm:p-7"
+      data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-5 sm:p-7"
     >
       {/* Codes get mistyped, or someone starts this flow and changes their
           mind about which account to sign into. The only way out used to

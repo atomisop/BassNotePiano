@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
       variants={cardVariants}
       initial="hidden"
       animate="visible"
-      className="w-full glass-surface-elevated p-7"
+      data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7"
     >
       <AuthHeading title="Forgot your password?">Enter your email and we will send you a 6-digit code.</AuthHeading>
 
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
       <p className="mt-6 text-center text-small text-slate-500">
         Remembered it?{" "}
         <Link href="/login" className="font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 transition hover:text-slate-50">
-          Back to login
+          Back to log in
         </Link>
       </p>
     </motion.div>

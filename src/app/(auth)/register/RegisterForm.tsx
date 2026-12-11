@@ -5,7 +5,7 @@ import { HoverWin } from "@/components/ui/HoverWin";
 import { EmailTypoHint } from "@/components/auth/EmailTypoHint";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { TurnstileWidget, type CaptchaState } from "@/components/security/TurnstileWidget";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -83,6 +83,11 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
   const [captchaReset, setCaptchaReset] = useState(0);
   const [captchaState, setCaptchaState] = useState<CaptchaState>("off");
   const shakeControls = useErrorShake(error);
+  // After an error the message grows the form, which at 390px pushed "Create account" below the fold: bring the button back into view.
+  const submitRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) submitRow.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [error]);
 
   // Coming back from the "verify your email" screen (Back, or after a typo): the name and email they already typed are put back, so only
   // the password has to be entered again. Never the password itself. A value in the address bar (an invitation link) wins.
@@ -99,6 +104,11 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
 
     if (!hasFirstAndLastName(name)) {
       setError(FULL_NAME_MESSAGE);
+      return;
+    }
+    // The form is noValidate (only the app's own messages show, never the browser's bubble), so the email is checked here.
+    if (!LOOKS_LIKE_EMAIL.test(email.trim())) {
+      setError("Enter an email address like name@example.com.");
       return;
     }
     const passwordError = passwordRequirementError(password);
@@ -164,7 +174,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
         <GoogleSignInButton callbackUrl="/dashboard" label="Sign up with Google" />
       </div>
 
-      <motion.form onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">
+      <motion.form noValidate onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label htmlFor="reg-hp">Leave this empty</label>
         <input id="reg-hp" name="bn_trap_x7" type="text" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" value={website} onChange={(e) => setWebsite(e.target.value)} />
@@ -271,11 +281,13 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
           </p>
         )}
 
-        <Button type="submit" loading={submitting} disabled={captchaState === "blocked"} className="cta-sheen win-host w-full">
-          {submitting ? "Creating account…" : (
-            <HoverWin win={trialDays ? `Start your ${trialDays}-day free trial` : "Start learning"}>Create account</HoverWin>
-          )}
-        </Button>
+        <div ref={submitRow} className="scroll-mb-6">
+          <Button type="submit" loading={submitting} disabled={captchaState === "blocked"} className="cta-sheen win-host w-full">
+            {submitting ? "Creating account…" : (
+              <HoverWin win={trialDays ? `Start your ${trialDays}-day free trial` : "Start learning"}>Create account</HoverWin>
+            )}
+          </Button>
+        </div>
         {/* One quiet line instead of a checkbox: creating the account is agreeing to the terms. */}
         <p className="text-center text-caption text-slate-500">
           By creating an account you agree to the{" "}
@@ -293,7 +305,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
       <p className="mt-6 text-center text-small text-slate-500">
         Have an account already?{" "}
         <Link href={loginHref(callbackUrl)} className="font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 transition hover:text-slate-50">
-          Sign in
+          Log in
         </Link>
       </p>
       </AuthGlassCard>

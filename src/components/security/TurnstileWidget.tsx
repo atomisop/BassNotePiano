@@ -25,7 +25,13 @@ const LOAD_TIMEOUT_MS = 12_000;
 export type CaptchaState = "off" | "loading" | "ready" | "blocked";
 
 /**
- * Renders nothing unless NEXT_PUBLIC_TURNSTILE_SITE_KEY is set. `resetKey` changes to request a fresh token.
+ * The server refuses every form without a token in production (turnstile.ts fails closed), so a production build that has no site key
+ * can never pass the check. That is reported as "blocked" with its own words, never as "off".
+ */
+const MISSING_IN_PRODUCTION = !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && process.env.NODE_ENV === "production";
+
+/**
+ * Renders nothing unless NEXT_PUBLIC_TURNSTILE_SITE_KEY is set (outside production). `resetKey` changes to request a fresh token.
  * `onState` reports where the check is (see CaptchaState). When the check cannot load, the widget says so itself, in words, and offers
  * "Try again", so no form is left with a submit button that can never work and nothing on screen explaining why.
  */
@@ -43,13 +49,17 @@ export function TurnstileWidget({
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const ref = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | undefined>(undefined);
-  const [state, setState] = useState<CaptchaState>(siteKey ? "loading" : "off");
+  const [state, setState] = useState<CaptchaState>(siteKey ? "loading" : MISSING_IN_PRODUCTION ? "blocked" : "off");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     onState?.(state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
+
+  useEffect(() => {
+    if (MISSING_IN_PRODUCTION) console.error("NEXT_PUBLIC_TURNSTILE_SITE_KEY is not set in this build, so the human check cannot load and the form cannot be sent.");
+  }, []);
 
   useEffect(() => {
     if (!siteKey || !ref.current) return;
@@ -116,6 +126,17 @@ export function TurnstileWidget({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteKey, resetKey, attempt]);
 
+  if (MISSING_IN_PRODUCTION) {
+    return (
+      <p role="alert" className="text-small text-red-400">
+        The quick human check could not load, so this form cannot be sent right now. Please try again later, or email us at{" "}
+        <a href="mailto:music@bassnotepiano.com" className="font-medium underline underline-offset-4">
+          music@bassnotepiano.com
+        </a>
+        .
+      </p>
+    );
+  }
   if (!siteKey) return null;
   return (
     <div>

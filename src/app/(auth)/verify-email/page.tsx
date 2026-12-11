@@ -151,7 +151,7 @@ function VerifyEmailForm() {
 
   if (afterConfirm) {
     return (
-      <motion.div variants={cardVariants} initial="hidden" animate="visible" className="w-full glass-surface-elevated p-7">
+      <motion.div variants={cardVariants} initial="hidden" animate="visible" data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7">
         <AuthHeading title="Email confirmed">You are signed in.</AuthHeading>
         <p className="mt-4 text-small text-slate-300">
           We could not tell which password you chose for this account, so for your safety it was cleared. Next time, tap &ldquo;Email me a code instead&rdquo; on the log in
@@ -170,7 +170,7 @@ function VerifyEmailForm() {
         variants={cardVariants}
         initial="hidden"
         animate="visible"
-        className="w-full glass-surface-elevated p-7 text-center"
+        data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7 text-center"
       >
         {/* A heading, one sentence and one button (audit G17: "Missing email. Start over." alone looked like a broken page). */}
         <h1 className="text-title font-semibold text-slate-50">This link is missing your email</h1>
@@ -187,7 +187,7 @@ function VerifyEmailForm() {
       variants={cardVariants}
       initial="hidden"
       animate="visible"
-      className="w-full glass-surface-elevated p-7"
+      data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7"
     >
       {/* Matches the "missing email" branch's own escape hatch below:
           register, not login, since there's no verified account to log
@@ -230,7 +230,7 @@ function VerifyEmailForm() {
             </p>
           )}
           <div className="flex items-center gap-2">
-            <Button type="submit" size="sm" loading={changeBusy} className="flex-1">
+            <Button type="submit" loading={changeBusy} className="flex-1">
               {changeBusy ? "Sending…" : "Send code to this email"}
             </Button>
             <button
