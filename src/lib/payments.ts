@@ -25,6 +25,7 @@ import { createNotification } from "@/lib/notifications";
 import { sendPaymentReceipt } from "@/lib/paymentReceipt";
 import { groupBillPath, payAgainPath, receiptPath } from "@/lib/inPlaceLinks";
 import { reportError } from "@/lib/reportError";
+import { runAfterResponse } from "@/lib/afterResponse";
 import { logAudit } from "@/lib/audit";
 import { adjustUserCredits } from "@/lib/creditAdjustments";
 import { assertRateLimit } from "@/lib/rateLimit";
@@ -784,6 +785,9 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
   // other purpose, and for a legacy CLASS_CREDITS row with no occurrence to
   // book at all.
   let extraSessionBooked: boolean | undefined;
+  // T2: what tells people about the approval (bell notices, the receipt, the owner's alerts) waits here and runs after the response,
+  // in this order, so the screen answers as soon as the money is recorded. Bookings and the referral reward stay inline below.
+  const notices: Array<() => Promise<unknown>> = [];
 
   // A group's combined 28-day bill: approving it approves every member bill it holds and sends one receipt (paymentBundles.ts).
   {
@@ -973,22 +977,26 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
 
     // A first payment going through is the moment someone becomes a subscriber: tell the admins who and when.
     if (payment.installmentNumber === 1) {
+      const paymentPlanId = payment.paymentPlanId;
+      const studentId = payment.userId;
+      notices.push(async () => {
       try {
         const [plan, student, slot] = await Promise.all([
-          prisma.paymentPlan.findUnique({ where: { id: payment.paymentPlanId }, select: { cadence: true, term: true } }),
-          prisma.user.findUnique({ where: { id: payment.userId }, select: { name: true, email: true } }),
-          describeReservedSlot(payment.paymentPlanId),
+          prisma.paymentPlan.findUnique({ where: { id: paymentPlanId }, select: { cadence: true, term: true } }),
+          prisma.user.findUnique({ where: { id: studentId }, select: { name: true, email: true } }),
+          describeReservedSlot(paymentPlanId),
         ]);
         await notifyAdmins("NEW_SUBSCRIPTION", {
           type: "ADMIN_ALERT",
           title: "New subscriber",
           body: `${student?.name ?? student?.email ?? "A student"} is on the ${plan ? describePaymentPlan(plan.cadence, plan.term) : "plan"}${slot ? `, ${slot}` : ""}.`,
           emailCategory: "social",
-          cta: { label: "See the subscriber", path: `/admin/users/${payment.userId}` },
+          cta: { label: "See the subscriber", path: `/admin/users/${studentId}` },
         });
       } catch (err) {
         console.error("New subscriber notification failed (non-blocking):", err);
       }
+      });
     }
   }
 
@@ -1006,9 +1014,10 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
     familyStartBody = parentPaid
       ? `The plan started for ${plans.length === 1 ? "your child" : `${plans.length} accounts`}. Their credits are on their accounts and the weekly class is booked. You can see their progress and change their class times from Parent mode in Settings. Credits expire at the end of each 28-day cycle.`
       : `Your group plan started for ${plans.length} accounts. Your weekly class is booked. Everyone else has their credits and picks their own class times. Credits expire at the end of each 28-day cycle.`;
-    await Promise.all(
+    const payerId = payment.userId;
+    notices.push(() => Promise.all(
       plans
-        .filter((plan) => plan.userId !== payment.userId)
+        .filter((plan) => plan.userId !== payerId)
         .map((plan) =>
           createNotification({
             userId: plan.userId,
@@ -1019,7 +1028,8 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
             cta: { label: "Pick your class time", path: "/lessons" },
           }).catch((err) => console.error(`Failed to notify family member ${plan.userId} (non-blocking):`, err)),
         ),
-    );
+    ));
+    notices.push(async () => {
     try {
       const slot = plans[0] ? await describeReservedSlot(plans[0].id) : null;
       await notifyAdmins("NEW_SUBSCRIPTION", {
@@ -1032,6 +1042,7 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
     } catch (err) {
       console.error("New family plan notification failed (non-blocking):", err);
     }
+    });
   }
 
   let notificationBody = familyStartBody ?? "Your payment was verified.";
@@ -1073,9 +1084,10 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
   // Skipped only when the caller tells the student itself in one notice (the owner's "Set up plan", planSetup.ts).
   // A covered plan that just went on for another six cycles gets ONE notice, "Your scholarship plan continues", in place of this one.
   if (scholarshipRenewed && payment.paymentPlanId) {
-    await afterScholarshipRenewal(payment.paymentPlanId, { notify: !opts?.skipStudentNotice, via: "last bill" });
+    const renewedPlanId = payment.paymentPlanId;
+    notices.push(() => afterScholarshipRenewal(renewedPlanId, { notify: !opts?.skipStudentNotice, via: "last bill" }));
   } else if (!opts?.skipStudentNotice) {
-    await createNotification({
+    notices.push(() => createNotification({
       userId: payment.userId,
       type: "PAYMENT_APPROVED",
       title: payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.amountCents === 0 ? coveredBillNotice("").title : "Payment approved",
@@ -1087,9 +1099,9 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
         : payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.amountCents === 0
           ? { label: "See your classes", path: "/lessons" }
           : { label: "View your receipt", path: receiptPath(payment.id) },
-    });
+    }));
   }
-  if (!opts?.skipReceipt) await sendPaymentReceipt(payment.id, notificationBody).catch((err) => reportError(err, `sendPaymentReceipt ${payment.id}`));
+  if (!opts?.skipReceipt) notices.push(() => sendPaymentReceipt(payment.id, notificationBody).catch((err) => reportError(err, `sendPaymentReceipt ${payment.id}`)));
 
   // A completed plan is a distinct milestone worth its own bell entry, on
   // top of the ordinary "payment approved" above, same "more than one
@@ -1098,14 +1110,15 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
   if (payment.purpose === "PAYMENT_PLAN_INSTALLMENT" && payment.paymentPlanId) {
     const plan = await prisma.paymentPlan.findUnique({ where: { id: payment.paymentPlanId } });
     if (plan?.status === "COMPLETED") {
-      await createNotification({
-        userId: payment.userId,
+      const studentId = payment.userId;
+      notices.push(() => createNotification({
+        userId: studentId,
         type: "PAYMENT_PLAN_COMPLETED",
         title: plan.installmentAmountCents === 0 ? "Your plan is complete" : "Payment plan complete",
         // A plan that cost nothing was never paid off, so it is not congratulated for paying.
         body: plan.installmentAmountCents === 0 ? `Your ${plan.termMonths * 28}-day plan is complete. Nice work.` : `You've paid off your ${plan.termMonths * 28}-day plan in full. Nice work.`,
         emailCategory: "payments",
-      });
+      }));
     }
   }
 
@@ -1118,17 +1131,18 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
       where: { paymentId: payment.id, userId: { not: payment.userId } },
       select: { userId: true },
     });
-    await Promise.all(
+    const lessonQuantity = payment.lessonQuantity;
+    notices.push(() => Promise.all(
       recipients.map((r) =>
         createNotification({
           userId: r.userId,
           type: "CREDIT_ADJUSTED",
-          title: `${creditsLabelFromStored(payment.lessonQuantity)} added`,
+          title: `${creditsLabelFromStored(lessonQuantity)} added`,
           body: "Someone bundled a family purchase that included your account. The credits are on your balance now.",
           emailCategory: "payments",
         }).catch((err) => console.error(`Failed to notify family bundle recipient ${r.userId} (non-blocking):`, err)),
       ),
-    );
+    ));
   }
 
   // Same reasoning as FAMILY_BUNDLE's own per-recipient notice above, for
@@ -1138,7 +1152,7 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
       where: { paymentId: payment.id, userId: { not: payment.userId } },
       select: { userId: true },
     });
-    await Promise.all(
+    notices.push(() => Promise.all(
       recipients.map((r) =>
         createNotification({
           userId: r.userId,
@@ -1148,8 +1162,12 @@ export async function approveZellePayment(paymentId: string, reviewerId: string 
           emailCategory: "payments",
         }).catch((err) => console.error(`Failed to notify curriculum bundle recipient ${r.userId} (non-blocking):`, err)),
       ),
-    );
+    ));
   }
+
+  await runAfterResponse(`approval notices ${payment.id}`, async () => {
+    for (const notice of notices) await notice();
+  });
 }
 
 /**

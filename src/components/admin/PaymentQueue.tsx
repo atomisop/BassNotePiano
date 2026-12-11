@@ -248,7 +248,7 @@ export function PaymentQueue({
   async function handleApprove(id: string) {
     setBusyId(id);
     try {
-      const h = await toast.held("Approving payment", () => onApprove(id, notify), { mail: notify });
+      const h = await toast.held("Approving payment", () => onApprove(id, notify));
       if (h.undone) return;
       toast.success("Payment approved", { description: whoAndHow(id) });
       router.refresh();
@@ -324,7 +324,7 @@ export function PaymentQueue({
     if (!onMarkPaid) return;
     setBusyId(id);
     try {
-      const h = await toast.held("Marking the bill paid", () => onMarkPaid(id, notify, markKey), { mail: notify });
+      const h = await toast.held("Marking the bill paid", () => onMarkPaid(id, notify, markKey));
       if (h.undone) return;
       const result = h.value;
       if (!result.ok) return void toast.warning(result.error ?? "Could not mark the bill paid.");

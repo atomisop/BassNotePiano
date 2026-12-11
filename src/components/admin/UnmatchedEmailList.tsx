@@ -95,7 +95,8 @@ export function UnmatchedEmailList({
     setError(null);
     let result: Result;
     try {
-      const hold = await toast.held(done.title, action, { mail: true });
+      // Approving here records the money at once; its receipt and emails follow on the server (T2), so the ordinary Undo window.
+      const hold = await toast.held(done.title, action);
       if (hold.undone) {
         setBusy(null);
         return;
@@ -353,7 +354,7 @@ function StudentFinder({
     setBusy(true);
     let result: Result;
     try {
-      const hold = await toast.held("Attaching the email", () => onAttach(row.id, picked.userId, notify, key), { mail: true });
+      const hold = await toast.held("Attaching the email", () => onAttach(row.id, picked.userId, notify, key));
       if (hold.undone) return setBusy(false);
       result = hold.value;
     } catch {

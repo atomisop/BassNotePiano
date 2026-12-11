@@ -8,6 +8,7 @@
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import { runAfterResponse } from "@/lib/afterResponse";
 import { recordCreditGrant, drawDownCredits, type GrantCreditsOptions } from "@/lib/creditLedger";
 
 export class CreditAdjustmentError extends Error {}
@@ -132,13 +133,14 @@ export async function adjustUserCredits(
   }
 
   const magnitude = Math.abs(amount);
-  await createNotification({
+  // The balance is recorded above; telling the person follows the response (T2), so the owner's screen answers at once.
+  await runAfterResponse(`credit notice ${userId}`, () => createNotification({
     userId,
     type: "CREDIT_ADJUSTED",
     title: amount > 0 ? `${creditsLabelFromStored(magnitude)} added` : `${creditsLabelFromStored(magnitude)} removed`,
     body: `${note}. New balance: ${creditsLabelFromStored(balance)}.`,
     emailCategory: "payments",
-  });
+  }));
 
   return { balance };
 }

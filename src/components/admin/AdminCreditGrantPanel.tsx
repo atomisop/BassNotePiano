@@ -135,7 +135,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
     const parsed = creditsToStored(mode === "revoke" ? -Number(amount) : Number(amount));
     setSubmitting(true);
     try {
-      const h = await toast.held("Adjusting credits", () => onAdjust(selected.id, parsed, reason.trim(), notify), { mail: notify });
+      const h = await toast.held("Adjusting credits", () => onAdjust(selected.id, parsed, reason.trim(), notify));
       if (h.undone) {
         setConfirming(false);
         return;

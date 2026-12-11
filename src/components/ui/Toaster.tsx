@@ -115,6 +115,14 @@ type HeldResult<T> = { undone: true } | { undone: false; value: T };
 function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions = {}): Promise<HeldResult<T>> {
   return new Promise((resolve, reject) => {
     let settled = false;
+    // T2: until the action has really run, leaving the page asks first. A request sent while the page unloads can be dropped by the
+    // browser (a credit grant left at "Applying..." never landed), so the warning stays up until the server has answered.
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    const done = () => window.removeEventListener("beforeunload", warn);
     const finish = () => {
       clearTimeout(timer);
       window.removeEventListener("pagehide", go);
@@ -125,7 +133,16 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
       finish();
       Promise.resolve()
         .then(run)
-        .then((value) => resolve({ undone: false, value }), reject);
+        .then(
+          (value) => {
+            done();
+            resolve({ undone: false, value });
+          },
+          (err) => {
+            done();
+            reject(err);
+          },
+        );
     };
     const timer = setTimeout(go, options.mail ? MAIL_HOLD_MS : UNDO_MS);
     // Closing the tab inside the window must not lose what the person asked for.
@@ -139,6 +156,7 @@ function held<T>(title: string, run: () => T | Promise<T>, options: HeldOptions 
           if (settled) return;
           settled = true;
           finish();
+          done();
           resolve({ undone: true });
         },
       },

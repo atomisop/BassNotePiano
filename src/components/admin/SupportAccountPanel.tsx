@@ -74,7 +74,7 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
   async function approve(id: string) {
     setBusy(id);
     try {
-      const hold = await toast.held("Approving payment", () => approvePaymentAction(id, notify), { mail: notify });
+      const hold = await toast.held("Approving payment", () => approvePaymentAction(id, notify));
       if (hold.undone) return;
       toast.success("Payment approved");
       changed();

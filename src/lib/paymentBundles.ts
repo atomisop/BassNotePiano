@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { runAfterResponse } from "@/lib/afterResponse";
 import { approveZellePayment } from "@/lib/payments";
 import { sendPaymentReceipt } from "@/lib/paymentReceipt";
-import { reportError } from "@/lib/reportError";
 
 /**
  * One bill a cycle for a group (family plan or parent mode) instead of one per person. Each member still has their own 28-day bill row,
@@ -114,5 +114,6 @@ export async function approveBundlePayment(bundleId: string, reviewerId: string 
     data: { status: "VERIFIED", reviewedAt: new Date(), reviewedById: reviewerId, autoApproved: opts?.auto === true },
   });
   if (won.count !== 1) return;
-  await sendPaymentReceipt(bundleId).catch((err) => reportError(err, `sendPaymentReceipt ${bundleId}`));
+  // The one receipt goes after the response (T2), like every approval's notices.
+  await runAfterResponse(`sendPaymentReceipt ${bundleId}`, () => sendPaymentReceipt(bundleId));
 }
