@@ -22,9 +22,10 @@ import { RateLimitError } from "@/lib/rateLimit";
 
 // Individual a-la-carte credit purchasing (createClassCreditsPendingPaymentAction)
 // was removed once Payment Plans (/billing/plans) covered every solo case,
-// this file is Family bundle only now. submitClassCreditsPaymentAction stays
-// exported: FamilyBundleFlow still submits its Zelle reference through it,
-// the name predating the split between the two purchase paths.
+// this file is the retired family bundle and the extra class only now.
+// submitClassCreditsPaymentAction stays exported: the Lessons page still
+// submits a Zelle reference through it, the name predating the split
+// between the two purchase paths.
 export async function submitClassCreditsPaymentAction(paymentId: string, payload: ZelleReferenceSubmission) {
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/billing/lessons");
