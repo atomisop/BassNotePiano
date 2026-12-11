@@ -187,6 +187,28 @@ Where an older line here disagrees (a band's "colored sky over piano keys", "row
     icons only.
 14. A highlight band (`HeroBand`) is one tint card: its buttons sit inside the tint, not on a grey sheet under it.
 
+## Buttons (2026-12-11, owner: "one UI design language ... buttons the way they are meant to be based on laws and rules")
+
+One flat iOS set, all in `buttonVariants` (`src/components/ui/button.tsx`). Never hand-build a pill button; pass a `className` for size or width only, never for colour.
+
+| Variant | Role | Look |
+| --- | --- | --- |
+| `primary` (`default`) | The one main action of a screen or sheet | Solid red, white label |
+| `secondary` (`paper`, `outline`, `glass`) | Every other action | Grey fill, theme text |
+| `ghost` | Quiet actions in rows and toolbars | No fill until hover |
+| `destructive` | Delete, remove, cancel something real | Red tint, red text |
+| `danger` | The final step of a confirmed destructive action | Solid red |
+| `link` | An action inside text | Red text, underline on hover |
+
+The rules, and the law behind each:
+1. **One primary per screen or sheet** (Von Restorff, Hick): the eye lands on one thing; everything else is secondary or ghost.
+2. **Labels start with a verb and say the result** ("Add credits", "Record payment", "Remove access"), never "OK", "Confirm" or "Submit". "Save", "Done" and "Next" stay, as the platform's own words (Jakob).
+3. **Every target is at least 44px on touch** (Fitts): every button carries `tap`; heights are 36, 40 or 48px.
+4. **Press answers at once** (Doherty): 70% opacity while held, 150ms; an action that waits shows its own pending label and is disabled until it ends.
+5. **Destructive is quiet and guarded**: a red tint, never the primary, and always a confirm step or an undo.
+6. **Icon-only buttons have a name**: `aria-label` (and a title on a computer).
+7. **Disabled is 40% opacity** and takes no taps.
+
 ## Spacing
 
 4-point grid. Inside a card 16 (phone) / 20 (computer); between cards 12 / 16; between page sections 32 / 48.

@@ -314,7 +314,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
                       className={buttonVariants({ variant: "primary", size: "sm", className: "flex flex-1" })}
                     >
                       {submitting && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
-                      {submitting ? "Applying…" : "Confirm"}
+                      {submitting ? "Applying…" : mode === "grant" ? "Add credits" : "Take credits"}
                     </button>
                   </div>
                 </div>

@@ -70,8 +70,8 @@ export function BulkBar({
             <button type="button" onClick={() => setAsking(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
               Not yet
             </button>
-            <button type="button" onClick={() => void go(asking)} className={buttonVariants({ variant: "primary", size: "sm", className: "text-black" })}>
-              {asking.confirmLabel ?? "Yes"}
+            <button type="button" onClick={() => void go(asking)} className={buttonVariants({ variant: "primary", size: "sm" })}>
+              {asking.confirmLabel ?? asking.label}
             </button>
           </>
         ) : (

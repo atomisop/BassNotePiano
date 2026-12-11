@@ -6,55 +6,48 @@ import { cn } from "@/lib/utils"
 import { MorphingSquare } from "@/components/ui/morphing-square"
 
 /**
- * The one button for the whole app. Buttons live on the front plane of the
- * depth system (see globals.css), so every variant except `link` lifts on
- * hover and presses down on click: a color change alone was reported as
- * "almost impossible to tell if I need to click it or not".
+ * The one button for the whole app, in the app's one design language (DESIGN.md "Buttons", 2026-12-11): flat iOS buttons.
  *
- * Color rule: `default` (alias `primary`) is the screen section's ONE main
- * action. It is signal green via --cta-bg, except on the public marketing
- * pages, which reset --cta-bg to the neutral --primary. `paper` is the
- * neutral solid button for places that must not push one choice (the cookie
- * banner). Everything else is ink and paper, never green.
+ * - primary: the solid red fill, the screen's ONE main action (Von Restorff: one thing stands out).
+ * - secondary: the grey fill, every other action beside it.
+ * - ghost: text with no fill until hover, for menu rows and tertiary actions.
+ * - destructive: red words on a faint red fill, an action that removes or ends something.
+ * - danger: solid red, only the final, irreversible step of a destructive flow.
+ * - link: words in the accent, inside running text.
+ *
+ * Every button answers a press at once (Doherty: it dims while held, the iOS highlight), is a whole pill to hit (Fitts: 36px on a
+ * computer at the smallest, 44px on a touch screen through `tap`), and is never lifted, shadowed or made of glass. `outline`, `paper`,
+ * `glass` and `default` are kept as names so older call sites compile, and they draw the same as secondary or primary.
  */
-// Neumorphic press: raised at rest, the same shape pushes IN (pressed
-// shadow) and dips (scale, from the center, so layout never shifts) while
-// held, then springs back (see `press` in globals.css).
-const lift = "press active:shadow-pressed-low"
-
-const primary = cn(
-  "liquid-signal relative bg-[rgb(var(--cta-bg,var(--primary)))] text-[rgb(var(--cta-ink,var(--primary-foreground)))] font-semibold hover:brightness-110 active:brightness-95",
-  lift,
-)
+const press = "transition-[opacity,background-color,filter] duration-150 ease-out active:opacity-70"
+const primary = "bg-signal text-signal-ink font-semibold hover:brightness-110"
+const secondary = "bg-slate-50/10 text-slate-50 font-semibold hover:bg-slate-50/[0.14]"
 
 const buttonCva = cva(
-  "tap inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-small font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  cn(
+    "tap inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full text-small focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40",
+    press,
+  ),
   {
     variants: {
       variant: {
         default: primary,
         primary,
-        paper: cn(
-          "relative bg-[rgb(var(--primary))] text-primary-foreground font-semibold shadow-raised-mid hover:brightness-110 active:brightness-95",
-          lift,
-        ),
-        // Quiet, raised paper/ink button for every secondary action.
-        secondary: cn("liquid text-slate-50", lift),
-        outline: cn("liquid text-slate-100", lift),
-        ghost: cn("text-slate-300 hover:text-slate-50 hover:liquid", lift),
-        destructive: cn("liquid text-red-300", lift),
-        // Inline text link: tappable, so it carries the signal color.
-        // Solid red: only for the final, irreversible step of a destructive flow.
-        danger: cn("liquid-signal relative bg-red-600 text-white font-semibold [--cta-bg:220_38_38] hover:brightness-110 active:brightness-95", lift),
-        link: "text-signal-fg underline-offset-4 hover:underline",
-        glass: cn("liquid text-slate-50 hover:brightness-110", lift),
+        paper: secondary,
+        secondary,
+        outline: secondary,
+        glass: secondary,
+        ghost: "font-medium text-slate-200 hover:bg-slate-50/[0.08] hover:text-slate-50",
+        destructive: "bg-red-500/[0.12] font-semibold text-red-300 hover:bg-red-500/[0.18]",
+        danger: "bg-red-600 font-semibold text-white hover:brightness-110",
+        link: "font-medium text-signal-fg underline-offset-4 hover:underline active:opacity-70",
       },
       size: {
-        default: "h-9 px-4",
-        sm: "h-8 px-3",
-        lg: "h-10 px-5",
-        icon: "h-9 w-9",
-        iconSm: "h-8 w-8 px-0",
+        default: "h-10 px-4",
+        sm: "h-9 px-3.5",
+        lg: "h-12 px-6 text-body",
+        icon: "h-10 w-10 px-0",
+        iconSm: "h-9 w-9 px-0",
       },
     },
     defaultVariants: {

@@ -358,7 +358,7 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
                       className={buttonVariants({ variant: "primary", size: "sm", className: "flex-1" })}
                     >
                       {busyId === plan.id && <MorphingSquare size={13} className="mr-1.5 shrink-0" />}
-                      {busyId === plan.id ? "Recording…" : "Confirm"}
+                      {busyId === plan.id ? "Recording…" : "Record payment"}
                     </button>
                   </div>
                 </Callout>

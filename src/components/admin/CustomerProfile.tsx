@@ -766,7 +766,7 @@ export function CustomerProfile({
               <InlineConfirm
                 className="mt-3"
                 question={user.hasCurriculumAccess ? "Remove complimentary access?" : "Give complimentary curriculum access?"}
-                confirmLabel="Confirm"
+                confirmLabel={user.hasCurriculumAccess ? "Remove access" : "Give access"}
                 busyLabel="Applying…"
                 busy={busy}
                 onCancel={() => setPendingAction(null)}
@@ -778,7 +778,7 @@ export function CustomerProfile({
                 className="mt-3"
                 question={user.role === "ADMIN" ? "Remove admin access from this account?" : "Make this account an admin?"}
                 detail={user.role === "ADMIN" ? "They are signed out right away." : "They will be able to manage payments, users and credits."}
-                confirmLabel="Confirm"
+                confirmLabel={user.role === "ADMIN" ? "Remove admin" : "Make admin"}
                 busyLabel="Applying…"
                 busy={busy}
                 onCancel={() => setPendingAction(null)}
@@ -1028,7 +1028,7 @@ export function CustomerProfile({
                   className={buttonVariants({ variant: "primary", size: "sm" })}
                 >
                   {busy && <MorphingSquare size={11} className="mr-1 shrink-0" />}
-                  {busy ? "Applying…" : "Confirm"}
+                  {busy ? "Applying…" : Number(creditAmount) > 0 ? "Add credits" : "Take credits"}
                 </button>
               </div>
             )}
