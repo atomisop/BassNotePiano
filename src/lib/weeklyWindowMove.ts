@@ -12,7 +12,7 @@ import { findClashes, windowShapes } from "@/lib/weeklyTimeOptions";
 /**
  * "Move everyone with it" on Classes > Schedule > Times: a weekly window that students are on moves to a new day or times in one step.
  * A new window is made, each running plan's weekly time moves to the class at the same place in it (changeReservedSlot, the same move as
- * Weekly time), every other class still to come on it is rescheduled into the same week on the new window, and the old window is turned
+ * Weekly time), every other class still to come on it is rescheduled to the nearest day of the new window, and the old window is turned
  * off. `previewWindowMove` shows exactly that first and names anything in the way; `moveWindowWithEveryone` does it. Each person is told
  * once (with the Notify switch).
  */
@@ -100,7 +100,7 @@ async function plan(scheduleId: string, input: ClassScheduleInput): Promise<Plan
     if (clashes.length > 0) problems.push(`${firstNameOf(p.user.name, p.user.email)}'s new weekly time runs into a class (${clashSummary(clashes)}). Move that class first.`);
   }
 
-  // A running plan's own classes are laid again by its weekly time move; every other class is rescheduled into the same week on the new day.
+  // A running plan's own classes are laid again by its weekly time move; every other class goes to the nearest day of the new weekday.
   const classes: Planned["moves"]["classes"] = [];
   const previewClasses: WindowMovePreview["classes"] = [];
   const now = Date.now();

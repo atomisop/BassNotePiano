@@ -93,10 +93,16 @@ describe("moving a window with everyone on it", () => {
     expect(matchWindowClasses([], 1)).toEqual({ map: new Map() });
   });
 
-  it("puts a class into the same Sunday to Saturday week on the new day", () => {
+  it("puts a class on the nearest day of the new weekday", () => {
     // Tuesday Dec 1 2026 to Thursday is Dec 3; to Monday is Nov 30.
     expect(sameWeekOn("2026-12-01", 2, 4)).toBe("2026-12-03");
     expect(sameWeekOn("2026-12-01", 2, 1)).toBe("2026-11-30");
+    // Saturday Dec 19 to Sunday is the next day, Dec 20 (not Dec 13, a week early); Sunday to Saturday is the day before.
+    expect(sameWeekOn("2026-12-19", 6, 0)).toBe("2026-12-20");
+    expect(sameWeekOn("2026-12-20", 0, 6)).toBe("2026-12-19");
+    // Never more than 3 days away.
+    expect(sameWeekOn("2026-12-01", 2, 6)).toBe("2026-11-28");
+    expect(sameWeekOn("2026-12-01", 2, 5)).toBe("2026-12-04");
     expect(addDaysYmd("2026-12-31", 1)).toBe("2027-01-01");
   });
 });

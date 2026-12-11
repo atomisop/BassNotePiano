@@ -158,11 +158,14 @@ export function addDaysYmd(ymd: string, days: number): string {
 }
 
 /**
- * Where a class on `ymd` goes when its weekly window moves from `fromDay` to `toDay`: the new weekday in the same Sunday to Saturday week.
+ * Where a class on `ymd` goes when its weekly window moves from `fromDay` to `toDay`: the nearest day of the new weekday, at most 3 days
+ * either way, so moving a window one day later moves each class one day later (Saturday to Sunday is the next day, never 6 days back).
  * The caller moves it a week later when that lands in the past.
  */
 export function sameWeekOn(ymd: string, fromDay: number, toDay: number): string {
-  return addDaysYmd(ymd, toDay - fromDay);
+  let shift = (((toDay - fromDay) % 7) + 7) % 7;
+  if (shift > 3) shift -= 7;
+  return addDaysYmd(ymd, shift);
 }
 
 /**
