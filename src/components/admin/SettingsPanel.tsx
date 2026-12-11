@@ -134,6 +134,7 @@ export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Pr
   return (
     <div className="space-y-6">
       <input
+        type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search settings"

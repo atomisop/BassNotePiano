@@ -201,7 +201,7 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
           ))}
         </div>
         <label htmlFor="sch-search" className="sr-only">Search codes</label>
-        <input id="sch-search" placeholder="Search email, code or name" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} mt-3`} />
+        <input id="sch-search" type="search" placeholder="Search email, code or name" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} mt-3`} />
         {visible.length === 0 ? (
           <p className="mt-3 text-small text-slate-400">{rows.length === 0 ? "No codes yet." : "Nothing matches."}</p>
         ) : (

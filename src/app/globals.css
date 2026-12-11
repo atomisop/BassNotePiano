@@ -4350,6 +4350,56 @@ html[data-kb-motion="off"] .keys-progress-white[data-on] { animation: none; }
   box-shadow: none !important;
 }
 
+/* Selects and date fields drawn like the app's other fields, not the system's grey box (G9: Add person, Scholarships, Pause): no OS
+   bevel, one chevron at the right in the field's own text colour, and the date picker's icon quiet in both themes. The control is still
+   the native one, so a phone opens its own wheel or calendar. */
+:is([data-surface="app"], body:has([data-surface="app"])) select:not([data-bare]):not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  border-radius: 12px;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='rgb(235 235 245)' stroke-opacity='0.6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 16px;
+}
+[data-mode="light"] :is([data-surface="app"], body:has([data-surface="app"])) select:not([data-bare]):not([multiple]),
+:is([data-surface="app"], body:has([data-surface="app"]))[data-mode="light"] select:not([data-bare]):not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='rgb(60 60 67)' stroke-opacity='0.6' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(input[type="date"], input[type="time"]) {
+  border-radius: 12px;
+  padding-left: 0.875rem;
+  padding-right: 0.75rem;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) :is(input[type="date"], input[type="time"])::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+/* On a phone the admin's section bar and tabs live in the top bar (AdminBarSlot). With no strip behind the bar, page text showed through
+   between the pills; on an admin page the bar is drawn on the page's own colour instead, so what is pinned reads as pinned (T32). */
+@media (max-width: 767.98px) {
+  .topbar-shell:has(#bar-admin-slot:not(:empty)) {
+    background: rgb(var(--ground));
+  }
+}
+/* Every search box is one style (G7): Apple's grey fill with no outline, so a search never looks like a form field to fill in. Written
+   after the general field rules so it wins over them. */
+:is([data-surface="app"], body:has([data-surface="app"])) input[type="search"] {
+  background-color: rgb(118 118 128 / 0.24) !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  border-radius: 12px;
+}
+:is([data-surface="app"], body:has([data-surface="app"])) input[type="search"]:focus-visible {
+  outline: 2px solid rgb(var(--signal-fg));
+  outline-offset: 1px;
+}
+[data-mode="light"] :is([data-surface="app"], body:has([data-surface="app"])) input[type="search"] {
+  background-color: rgb(118 118 128 / 0.12) !important;
+}
+
 /* A sign-in step with its own Back in the card (verify email, reset password) shows only that one; the corner "Back to homepage" went
    somewhere else, and two Backs on one screen read "Back Back" (audit P5-6). */
 body:has([data-own-back]) .auth-back-link {

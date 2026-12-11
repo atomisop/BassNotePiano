@@ -11,8 +11,8 @@ import { BackLink, PageBack } from "@/components/ui/BackLink";
 import { prisma } from "@/lib/prisma";
 import { accountAuditWhere } from "@/lib/accountAudit";
 import type { ReactNode } from "react";
-import { ActionMenu, ActionMenuLabel } from "@/components/ui/ActionMenu";
-import { ChevronRight, Wrench } from "@/components/ui/appIcons";
+import { ActionMenu, ActionMenuGroup, ActionMenuLabel } from "@/components/ui/ActionMenu";
+import { CalendarClock, ChevronRight, Coins, Wrench } from "@/components/ui/appIcons";
 import { Fact, Facts, Meta } from "@/components/ui/CardKit";
 import { auditLabel } from "@/lib/auditView";
 import { AdminPausePlanButton } from "@/components/admin/AdminPausePlanButton";
@@ -30,7 +30,10 @@ import { AdminPlanSetupButton } from "@/components/admin/AdminPlanSetupButton";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { getServerAuthSession } from "@/lib/auth";
 import { isIndefinitePause, isPausedNow } from "@/lib/planPause";
-import { describePaymentPlan, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
+import { describePaymentPlan } from "@/lib/classCreditPricing";
+import { creditSplitLabel, splitCredits } from "@/lib/creditSplit";
+import { getNextApproval } from "@/lib/scaleApproval";
+import { unlockWarning } from "@/lib/scaleUnlockWarning";
 import { countUpcomingClasses, getPersonPayments } from "@/lib/payments";
 import { PaymentQueue } from "@/components/admin/PaymentQueue";
 import { approvePaymentAction, cancelBillAction, checkPaymentAction, markBillPaidAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction } from "../../payments/actions";
@@ -48,7 +51,7 @@ const FACT_TONE: Record<FactTone, string> = { default: "text-slate-100", muted: 
  * A `Fact` (value over its label) with one more quiet line under the label that belongs to it. Badges and buttons under a fact are
  * part of its value, so they sit in a second dd (a bare element inside a dl group is invalid); the grid rows draw value, label, extra.
  */
-function FactWithExtra({ label, value, tone, extra, className }: { label: string; value: string; tone: FactTone; extra: ReactNode; className?: string }) {
+function FactWithExtra({ label, value, tone, extra, className }: { label: string; value: ReactNode; tone: FactTone; extra: ReactNode; className?: string }) {
   return (
     <div className={`grid min-w-0 content-start ${className ?? ""}`}>
       <dt className="row-start-2 mt-0.5 text-caption text-slate-500">{label}</dt>
@@ -79,6 +82,14 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
     getPersonPayments(params.userId),
   ]);
   const scholarshipPercent = scholarship._max.percent ?? 0;
+  // Which drip rule a hand Unlock would skip, per locked scale, said under its button (T17).
+  const nextApproval = await getNextApproval(params.userId);
+  const unlockWarnings: Record<string, string> = {};
+  for (const scale of profile.roadmap) {
+    if (scale.status !== "LOCKED") continue;
+    const line = unlockWarning(scale.scaleGroup.slug, nextApproval, Date.now());
+    if (line) unlockWarnings[scale.scaleGroup.slug] = line;
+  }
   const nextBooking = profile.bookings.filter((b) => b.status === "SCHEDULED" && b.scheduledAt.getTime() > Date.now()).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime())[0];
   const viewer = await getServerAuthSession();
   const isOwner = isOwnerEmail(viewer?.user?.email);
@@ -95,7 +106,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
   const upcomingByUser = isOwner ? await countUpcomingClasses([params.userId, ...personPayments.map((p) => p.user.id)]) : {};
   const planMenu =
     plan || isOwner || nextBooking ? (
-      <ActionMenu key="plan-menu" label="Plan" openEvent="bnp-open-plan-menu" icon={<Wrench aria-hidden className="mr-1.5 h-4 w-4" />}>
+      <ActionMenu key="plan-menu" label="Plan" openEvent="bnp-open-plan-menu" sheetOnPhone icon={<Wrench aria-hidden className="mr-1.5 h-4 w-4" />}>
         {/* The everyday way to put someone on a plan or move its start: weekly time, first class and scholarship in one step. */}
         {isOwner && <AdminPlanSetupButton userId={params.userId} compact />}
         {/* Group and parent plans too: each person on one has their own plan, paused, moved and rebuilt on its own. */}
@@ -104,8 +115,14 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
         {plan && openBill && <AdminResendBillButton planId={plan.id} compact />}
         {hasAdvanced && <ActionMenuLabel>Advanced (owner)</ActionMenuLabel>}
         {/* Each person's bill has its own date, group and parent plans included, so the owner can move any running one. */}
-        {plan && isOwner && !planPaused && <AdminBillDateButton planId={plan.id} currentDay={etDayKey(plan.nextDueDate)} compact />}
-        {plan && isOwner && <AdminPlanProgressButton planId={plan.id} billsPaid={plan.installmentsPaid} termMonths={plan.termMonths} currentDay={etDayKey(plan.nextDueDate)} compact />}
+        {/* One row per job (T15): the three date tools under "Change dates", the money recorders under "Record a payment". */}
+        {isOwner && (
+          <ActionMenuGroup label="Change dates" icon={<CalendarClock aria-hidden className="mr-1.5 h-3.5 w-3.5" />} question="Which date?">
+            {plan && !planPaused && <AdminBillDateButton planId={plan.id} currentDay={etDayKey(plan.nextDueDate)} compact />}
+            {plan && <AdminPlanProgressButton planId={plan.id} billsPaid={plan.installmentsPaid} termMonths={plan.termMonths} currentDay={etDayKey(plan.nextDueDate)} compact />}
+            <AdminPlanBuilderButton userId={params.userId} />
+          </ActionMenuGroup>
+        )}
         {plan && isOwner && !planPaused && (
           <AdminPlanSettingsButton
             planId={plan.id}
@@ -120,15 +137,18 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
             compact
           />
         )}
-        {plan && isOwner && <AdminRecordPaymentButton planId={plan.id} amountCents={openBill?.amountCents ?? plan.installmentAmountCents} firstPayment={plan.installmentsPaid === 0} openBill={!!openBill} compact />}
-        {plan && isOwner && !planPaused && planLate && <AdminSettleLateButton planId={plan.id} compact />}
+        {plan && isOwner && (
+          <ActionMenuGroup label="Record a payment" icon={<Coins aria-hidden className="mr-1.5 h-3.5 w-3.5" />} question="Which kind?">
+            <AdminRecordPaymentButton planId={plan.id} amountCents={openBill?.amountCents ?? plan.installmentAmountCents} firstPayment={plan.installmentsPaid === 0} openBill={!!openBill} compact />
+            {!planPaused && planLate && <AdminSettleLateButton planId={plan.id} compact />}
+          </ActionMenuGroup>
+        )}
         {plan?.familyGroupId && isOwner && <AdminGroupButton groupId={plan.familyGroupId} planId={plan.id} userId={params.userId} />}
         {isOwner &&
           groupsTheyPay.map((g) => (
             <AdminGroupButton key={g.id} groupId={g.id} planId={null} userId={params.userId} label={g.kind === "PARENT" ? "Parent plan they pay for" : "Group they pay for"} />
           ))}
         {!plan && isOwner && lastCanceled && <AdminRestartPlanButton planId={lastCanceled.id} label={describePaymentPlan(lastCanceled.cadence, lastCanceled.term)} compact />}
-        {isOwner && <AdminPlanBuilderButton userId={params.userId} />}
         {/* Destructive, so last and in red, under their own label (DESIGN.md, Hierarchy rule 6); each dialog still asks first. */}
         <ActionMenuLabel>Danger</ActionMenuLabel>
         {plan && isOwner && <AdminCancelPlanButton planId={plan.id} label={describePaymentPlan(plan.cadence, plan.term)} compact />}
@@ -148,21 +168,35 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
         startsLater && plan.startsAt ? <span className="text-slate-200">Starts {when(plan.startsAt).replace(/, \d+:\d+ [AP]M$/, "")}</span> : null,
       ]
     : [];
-  const facts: { label: string; value: string; tone: FactTone; wide?: boolean; extra?: ReactNode }[] = [
+  // An empty fact is a quiet line, never a big "None" (student page audit, T-pp1).
+  const quiet = (text: string) => <span className="text-small font-normal">{text}</span>;
+  // Free is what the booking rules use; credits that booked classes already hold are shown beside it, as on the top bar (T3).
+  const heldStored = profile.bookings.filter((b) => b.status === "SCHEDULED").reduce((sum, b) => sum + b.creditsSpent, 0);
+  const credits = splitCredits(profile.user.classCredits, heldStored);
+  // Only what no section card below already shows: Streak lives in Daily practice, the full credit form in Class credits.
+  const facts: { label: string; value: ReactNode; tone: FactTone; wide?: boolean; extra?: ReactNode }[] = [
     {
       label: "Plan",
-      value: plan ? describePaymentPlan(plan.cadence, plan.term) : "None",
+      value: plan ? describePaymentPlan(plan.cadence, plan.term) : quiet("No plan"),
       tone: plan ? "default" : "muted",
       wide: true,
       extra: planExtras.some(Boolean) ? <Meta items={planExtras} /> : undefined,
     },
+    ...(plan
+      ? [
+          {
+            label: billLate ? "Bill was due" : "Next bill",
+            value: planPaused && isIndefinitePause(plan) ? "Paused" : when(plan.nextDueDate).replace(/, \d+:\d+ [AP]M$/, ""),
+            tone: (billLate ? "danger" : "default") as FactTone,
+          },
+        ]
+      : []),
     {
-      label: billLate ? "Bill was due" : "Next bill",
-      value: plan && planPaused && isIndefinitePause(plan) ? "Paused" : plan ? when(plan.nextDueDate).replace(/, \d+:\d+ [AP]M$/, "") : "None",
-      tone: billLate ? "danger" : plan ? "default" : "muted",
+      label: "Credits",
+      value: credits.free === 0 && credits.booked === 0 ? quiet("None") : creditSplitLabel(profile.user.classCredits, heldStored),
+      tone: credits.free > 0 ? "default" : "muted",
     },
-    { label: "Credits", value: formatCredits(storedToCredits(profile.user.classCredits)), tone: profile.user.classCredits > 0 ? "default" : "muted" },
-    { label: "Next class", value: nextBooking ? when(nextBooking.scheduledAt) : "None booked", tone: nextBooking ? "default" : "muted" },
+    { label: "Next class", value: nextBooking ? when(nextBooking.scheduledAt) : quiet("Nothing booked"), tone: nextBooking ? "default" : "muted" },
     {
       label: "Discord",
       value: discord?.discordId ? (discord.discordUsername ?? "Linked") : "Not linked",
@@ -170,8 +204,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
       // The fixed "connect Discord to join your class" reminder, right where the gap shows (it needs a running plan).
       extra: !discord?.discordId && plan ? <RemindButton kind="discord" userId={params.userId} name={firstName} /> : undefined,
     },
-    { label: "Streak", value: `${profile.user.currentStreak} ${profile.user.currentStreak === 1 ? "day" : "days"}`, tone: profile.user.currentStreak > 0 ? "default" : "muted" },
-    { label: "Last active", value: profile.user.lastActivityAt ? when(profile.user.lastActivityAt) : "Not seen yet", tone: profile.user.lastActivityAt ? "default" : "muted" },
+    { label: "Last active", value: profile.user.lastActivityAt ? when(profile.user.lastActivityAt) : quiet("Not seen yet"), tone: profile.user.lastActivityAt ? "default" : "muted" },
   ];
 
   return (
@@ -203,6 +236,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
             <PaymentQueue
               key="payments"
               personView
+              personId={params.userId}
               payments={personPayments}
               onApprove={approvePaymentAction}
               onReject={rejectPaymentAction}
@@ -260,6 +294,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
           }
           onSetCurriculumAccess={setCurriculumAccessAction}
           onToggleScale={toggleScaleUnlockAction}
+          unlockWarnings={unlockWarnings}
           onClearAssistantHistory={clearAssistantHistoryAction}
           onSetRole={setUserRoleAction}
           onAdjustCredits={adjustUserCreditsAction}

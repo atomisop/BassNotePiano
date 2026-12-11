@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { NotifyNote, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { CalendarPlus } from "@/components/ui/appIcons";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -51,7 +51,7 @@ export const OPEN_PLAN_SETUP_EVENT = "bnp-open-plan-setup";
 export function AdminPlanSetupButton({ userId, compact = false }: { userId: string; compact?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [notify, setNotify] = useNotifyStudent("student-changes");
+  const [notify] = useNotifyStudent("student-changes");
   const [ctx, setCtx] = useState<PlanSetupContext | null>(null);
   /** Times typed with "Another time…" in this dialog, shown with the listed ones. */
   const [typed, setTyped] = useState<PlanSetupSlot[]>([]);
@@ -265,7 +265,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
         title={ctx ? `Set up a plan for ${ctx.studentName}` : "Set up plan"}
         footer={
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
-            <NotifyToggle on={notify} onChange={setNotify} className="col-span-2 sm:mr-auto" />
+            <NotifyNote on={notify} className="col-span-2 sm:mr-auto" />
             <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)} className="w-full sm:w-auto">
               Never mind
             </Button>
@@ -475,13 +475,13 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
                   {preview.priceCents === 0 ? "Free, covered by the scholarship" : `${usd(preview.priceCents)} every 28 days`}
                   <span className="font-normal text-slate-500"> · {preview.nextBill ? `next bill ${longDate(preview.nextBill)}` : "first bill to pay"}</span>
                 </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {preview.classDates.map((d) => (
-                    <span key={d} className="rounded-lg bg-signal/16 px-2 py-1 text-caption text-signal-fg">
-                      {shortDate(d)}
-                    </span>
-                  ))}
-                </div>
+                {/* The class days this booking makes, said in words; two red chips with no label read as warnings (T35). */}
+                {preview.classDates.length > 0 && (
+                  <p className="mt-2 text-small text-slate-300">
+                    {preview.classDates.length === 1 ? "Class booked: " : "Classes booked: "}
+                    <span className="text-slate-50">{preview.classDates.map((d) => shortDate(d)).join(", ")}</span>
+                  </p>
+                )}
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-small text-slate-300">
                   {preview.steps.map((s) => (
                     <li key={s}>{s}</li>

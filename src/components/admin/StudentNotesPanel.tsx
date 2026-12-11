@@ -138,6 +138,7 @@ export function StudentNotesPanel() {
                 <div className="relative mt-1.5">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                   <input
+                    type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search by name or email"
