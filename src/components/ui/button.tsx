@@ -6,26 +6,27 @@ import { cn } from "@/lib/utils"
 import { MorphingSquare } from "@/components/ui/morphing-square"
 
 /**
- * The one button for the whole app, in the app's one design language (DESIGN.md "Buttons", 2026-12-11): flat iOS buttons.
+ * The one button for the whole app, in the app's one design language (DESIGN.md "Buttons"; Higgsfield shapes since 2026-12-12):
+ * 12px rounded rectangles in the studio's red, black, white and grey.
  *
- * - primary: the solid red fill, the screen's ONE main action (Von Restorff: one thing stands out).
- * - secondary: the grey fill, every other action beside it.
+ * - primary: the solid red fill with a darker lip along its foot (`hf-primary`), the screen's ONE main action (Von Restorff).
+ * - secondary: a faint fill with a thin edge (`hf-secondary`), every other action beside it.
  * - ghost: text with no fill until hover, for menu rows and tertiary actions.
  * - destructive: red words on a faint red fill, an action that removes or ends something.
  * - danger: solid red, only the final, irreversible step of a destructive flow.
  * - link: words in the accent, inside running text.
  *
- * Every button answers a press at once (Doherty: it dims while held, the iOS highlight), is a whole pill to hit (Fitts: 36px on a
- * computer at the smallest, 44px on a touch screen through `tap`), and is never lifted, shadowed or made of glass. `outline`, `paper`,
+ * Every button answers a press at once (Doherty: it dims and the main button sinks onto its lip while held), and is big enough to hit
+ * (Fitts: 36px on a computer at the smallest, 44px on a touch screen through `tap`). Never made of glass. `outline`, `paper`,
  * `glass` and `default` are kept as names so older call sites compile, and they draw the same as secondary or primary.
  */
-const press = "transition-[opacity,background-color,filter] duration-150 ease-out active:opacity-70"
-const primary = "bg-signal text-signal-ink font-semibold hover:brightness-110"
-const secondary = "bg-slate-50/10 text-slate-50 font-semibold hover:bg-slate-50/[0.14]"
+const press = "transition-[opacity,background-color,filter,transform,box-shadow] duration-150 ease-out active:opacity-80"
+const primary = "hf-primary bg-signal text-signal-ink font-semibold hover:brightness-110"
+const secondary = "hf-secondary bg-slate-50/[0.06] text-slate-50 font-semibold hover:bg-slate-50/10"
 
 const buttonCva = cva(
   cn(
-    "tap inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full text-small focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40",
+    "tap inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[12px] text-small focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40",
     press,
   ),
   {

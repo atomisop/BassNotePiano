@@ -45,7 +45,7 @@ export const THEMES: ThemeMeta[] = [
     description: "White, soft grey panels and Apple Music red.",
     mode: "light",
     source: "curated",
-    swatch: ["#FFFFFF", "#F2F2F7", "#000000"],
+    swatch: ["#F4F4F5", "#FFFFFF", "#131416"],
   },
   {
     id: "ink",
@@ -53,7 +53,7 @@ export const THEMES: ThemeMeta[] = [
     description: "Black, charcoal panels and Apple Music red, the default look.",
     mode: "dark",
     source: "curated",
-    swatch: ["#000000", "#1C1C1E", "#FFFFFF"],
+    swatch: ["#131416", "#1C1E21", "#FFFFFF"],
   },
 ];
 

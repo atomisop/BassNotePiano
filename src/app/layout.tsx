@@ -6,11 +6,13 @@ import { LOGGED_OUT_THEME, THEME_BOOT_SCRIPT, themeGroundColor } from "@/lib/the
 import { LAUNCH_SPLASH_SCRIPT } from "@/lib/launchSplash";
 import { LaunchLogo } from "@/components/pwa/LaunchLogo";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/space-grotesk/wght.css";
 import "./globals.css";
 
-// Type (2026-12-04, the owner: "redesign the whole color of the app to apple music colors, UI too"): the Apple Music look uses
-// Apple's own system face, SF Pro, on Apple devices, and the platform's system sans elsewhere. Nothing is downloaded, so the
-// rounded Nunito and Baloo 2 files are no longer loaded; the stacks live in globals.css (`.type-system`).
+// Type (2026-12-12, the owner: "Full app UI language = higgsfield ... with my red black and white and gray"): Inter for text and
+// Space Grotesk for page titles, both self-hosted from @fontsource (served from this site, so the font-src 'self' CSP holds).
+// The stacks live in globals.css (`.type-system`, last block "Higgsfield").
 
 // Tints iOS/Android browser chrome (the strip around the address bar, and
 // the strip around the bottom toolbar) to match the app instead of the
