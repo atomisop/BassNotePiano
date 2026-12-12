@@ -2547,19 +2547,20 @@ body:has([data-surface="app"]) {
      The token names keep "neu" so every card, field and tab follows without touching call sites: raised = a lifted surface, pressed = a well. */
   /* Apple Music (2026-12-04): flat content. A card is #1C1C1E on the black page, with no edge and no shade; a menu or sheet is
      #2C2C2E. The token names keep "neu" so every card, field and tab follows without touching call sites. */
-  --ground: 0 0 0;
-  --neu-base: 28 28 30;
-  --neu-lift: 44 44 46;
+  /* Higgsfield (2026-12-12): a cool near-black page, panels one step up, nested and floating panels another, each with a thin edge. */
+  --ground: 19 20 22;
+  --neu-base: 28 30 33;
+  --neu-lift: 35 38 42;
   --neu-alpha: 1;
   --card-wash: transparent;
-  --card-shade: rgb(118 118 128 / 0.16);
+  --card-shade: rgb(255 255 255 / 0.06);
   --card-line: rgb(84 84 88 / 0.6);
   --stage-hair: transparent;
   --stage-hair-strong: rgb(84 84 88 / 0.5);
   --stage-top: transparent;
   --stage-drop: rgb(0 0 0 / 0.6);
   --stage-glass-veil: rgb(28 28 30 / 0.62);
-  --stage-panel-veil: rgb(30 30 32 / 0.7);
+  --stage-panel-veil: rgb(28 30 33 / 0.86);
   --stage-float-shadow: inset 0 0 0 0.5px var(--stage-hair-strong), 0 20px 50px -20px rgb(0 0 0 / 0.9);
   --glass-hi: var(--stage-top);
   --glass-lo: var(--stage-drop);
@@ -2569,8 +2570,8 @@ body:has([data-surface="app"]) {
   --glass-edge3d: inset 0 1px 0 var(--glass-rim);
   --neu-hi: var(--glass-hi);
   --neu-lo: var(--glass-lo);
-  --neu-raised-low: 0 0 0 0 transparent;
-  --neu-raised-mid: 0 0 0 0 transparent;
+  --neu-raised-low: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --neu-raised-mid: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   --neu-raised-high: inset 0 0 0 0.5px var(--stage-hair-strong), 0 24px 48px -20px var(--stage-drop);
   --neu-float: var(--stage-float-shadow);
   --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade);
@@ -2592,12 +2593,13 @@ body:has([data-surface="app"]) {
 [data-mode="light"] [data-surface="app"],
 [data-mode="light"] body:has([data-surface="app"]) {
   /* Light: a white page, #F2F2F7 content with no edge, white menus and sheets with a soft shadow (Apple Music, 2026-12-04). */
-  --ground: 255 255 255;
-  --neu-base: 242 242 247;
+  /* Higgsfield (2026-12-12): a light grey page with white panels and a thin black edge. */
+  --ground: 244 244 245;
+  --neu-base: 255 255 255;
   --neu-lift: 255 255 255;
   --neu-alpha: 1;
   --card-wash: transparent;
-  --card-shade: rgb(118 118 128 / 0.12);
+  --card-shade: rgb(0 0 0 / 0.05);
   --card-line: rgb(60 60 67 / 0.18);
   --stage-hair: transparent;
   --stage-hair-strong: rgb(60 60 67 / 0.14);
@@ -2613,8 +2615,8 @@ body:has([data-surface="app"]) {
   --glass-sheen: none;
   --neu-hi: var(--glass-hi);
   --neu-lo: var(--glass-lo);
-  --neu-raised-low: 0 0 0 0 transparent;
-  --neu-raised-mid: 0 0 0 0 transparent;
+  --neu-raised-low: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  --neu-raised-mid: inset 0 0 0 1px rgb(0 0 0 / 0.08);
   --neu-raised-high: inset 0 0 0 0.5px var(--stage-hair-strong), 0 24px 48px -20px var(--stage-drop);
   --neu-float: var(--stage-float-shadow);
   --neu-pressed-low: inset 0 0 0 100vmax var(--card-shade);
@@ -4580,4 +4582,122 @@ body:has([data-own-back]) .auth-back-link {
 .scroll-progress {
   background: rgb(var(--signal)) !important;
   box-shadow: none !important;
+}
+
+/* ===================================================================
+   Higgsfield (2026-12-12, the owner: "Full app UI language = higgsfield ... Do it with my red black and white and gray").
+   higgsfield.ai's interface language, measured from their own CSS, in the studio's colours. The last word on surfaces, type and
+   controls; where an older block above disagrees (Apple Music, Clean, iOS), this one wins.
+   - Surfaces: a cool near-black page (#131416), panels one step up (#1C1E21) and nested or floating ones another (#23262A), each with
+     a thin white edge at 6 to 10%. Light: a #F4F4F5 page with white panels and a thin black edge.
+   - Accent: the studio red only (#DE1F38 fill, white label). The main button is a 12px rounded rectangle with a darker lip along its
+     foot, as Higgsfield's Generate button has; secondary buttons are the next surface up with the thin edge.
+   - Corners: 12px for buttons, chips, rows and nav items; 16px for cards; 20px for sheets. Circles stay circles.
+   - Type: Inter for text; Space Grotesk, bold, uppercase and tight, for page titles and hero figures.
+   =================================================================== */
+.type-system {
+  --font-body: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk Variable", "Space Grotesk", "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+}
+body {
+  font-family: var(--font-body);
+}
+
+[data-mode="dark"] {
+  --ground: 19 20 22; /* #131416 */
+  --neu-base: 28 30 33; /* #1C1E21, panels */
+  --neu-lift: 35 38 42; /* #23262A, nested and floating panels */
+  --neu-well: rgb(255 255 255 / 0.05);
+  --neu-edge: rgb(255 255 255 / 0.08);
+  --card-shade: rgb(255 255 255 / 0.06);
+  --field-edge: rgb(255 255 255 / 0.34);
+  --hf-lip: 140 16 34; /* the main button's foot, a deep red */
+}
+[data-mode="light"] {
+  --ground: 244 244 245; /* #F4F4F5 */
+  --neu-base: 255 255 255; /* white panels */
+  --neu-lift: 255 255 255;
+  --neu-well: rgb(0 0 0 / 0.04);
+  --neu-edge: rgb(0 0 0 / 0.08);
+  --card-shade: rgb(0 0 0 / 0.05);
+  --field-edge: rgb(0 0 0 / 0.4);
+  --hf-lip: 150 14 34;
+}
+[data-theme="ink"] {
+  --c-s-900: 28 30 33;
+  --c-s-950: 19 20 22;
+  --c-surface-solid: 35 38 42;
+}
+[data-theme="paper"] {
+  --c-s-900: 255 255 255;
+  --c-s-950: 244 244 245;
+}
+
+/* Panels: the thin edge Higgsfield's panels have, and nothing else (no shade). */
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(.rounded-card, .glass-surface, [class*="shadow-raised"]):not(button):not(a):not(input):not(.color-tile):not(.clean-highlight) {
+  box-shadow: inset 0 0 0 1px var(--neu-edge) !important;
+}
+/* A list of separate rows: each row carries the edge too. */
+[data-surface="app"] :is(ul, ol, div)[class*="divide-y"]:is(.rounded-card, .glass-surface) {
+  box-shadow: none !important;
+}
+[data-surface="app"] :is(ul, ol, div)[class*="divide-y"]:is(.rounded-card, .glass-surface) > * {
+  box-shadow: inset 0 0 0 1px var(--neu-edge);
+}
+
+/* The highlight card: a soft red tint over the new panel colour, with a red edge at low strength. */
+.clean-highlight {
+  background: color-mix(in srgb, #de1f38 16%, #1c1e21) !important;
+  box-shadow: inset 0 0 0 1px rgb(222 31 56 / 0.28) !important;
+}
+[data-mode="light"] .clean-highlight {
+  background: color-mix(in srgb, #de1f38 7%, #ffffff) !important;
+  box-shadow: inset 0 0 0 1px rgb(222 31 56 / 0.2) !important;
+}
+
+/* Buttons (DESIGN.md "Buttons"): the main button keeps its lip; others take the thin edge. */
+.hf-primary {
+  box-shadow: inset 0 -3px 0 0 rgb(var(--hf-lip)), 0 10px 24px -12px rgb(0 0 0 / 0.5);
+}
+.hf-primary:active:not(:disabled) {
+  box-shadow: inset 0 -1px 0 0 rgb(var(--hf-lip));
+  transform: translateY(1px);
+}
+.hf-secondary {
+  box-shadow: inset 0 0 0 1px var(--neu-edge);
+}
+
+/* Segmented controls and tab rows: Higgsfield's chip track, a faint fill with the chosen chip one surface up. */
+.seg-track {
+  background: rgb(var(--c-s-50) / 0.05);
+  box-shadow: inset 0 0 0 1px var(--neu-edge);
+}
+.seg-on {
+  background: rgb(var(--neu-lift));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-s-50) / 0.1);
+}
+[data-mode="light"] .seg-track {
+  background: rgb(0 0 0 / 0.04);
+}
+[data-mode="light"] .seg-on {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+/* Fields: the page colour inside, the thin edge around, red when focused. */
+:is([data-surface="app"], body:has([data-surface="app"]))
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), textarea, select) {
+  border-radius: 12px;
+}
+
+/* Page titles: Space Grotesk, bold, uppercase, tight, like "BRING YOUR STORIES TO LIFE". */
+:is([data-surface="app"], body:has([data-surface="app"])) h1:not(.sr-only),
+.font-hero {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
 }

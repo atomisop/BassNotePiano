@@ -37,7 +37,7 @@ Progress: the piano keys (`KeysProgress`). An octave of white keys, one per step
 | `text-body` | 16 / 1.6 | reading text: lesson instructions, chat, descriptions |
 | `text-title` | 20 / 1.3 | a card's or section's own heading |
 | `text-headline` | 24 / 1.2 | the one big line on a feature card (Home's next step) |
-| `text-hero` | 28 to 44 / 1.02 | the page title (system font, bold, tight), one per page |
+| `text-hero` | 28 to 44 / 1.02 | the page title (Space Grotesk, bold, uppercase, tight), one per page |
 | `text-figure` | 52 to 64 / 1 | a counter that is the point of the screen (the streak) |
 
 Tiny count badges (the 9+ on the bell) keep 10px; nothing else sits off the scale.
@@ -150,6 +150,24 @@ one tap away.
 5. **Filter inside the search**: a list with categories gets one search field with a scope chip or icon pills, not a second row of tabs.
 6. **Quiet cards under it**: `rounded-card bg-neu-base`, flat (no edge, no shadow, see Depth); rows with hairlines for lists (`Hierarchy` 8).
 7. Both themes, 390px and 320px wide, nothing under the dock (`pb-32`), menus never clipped by a rounded parent.
+
+## Higgsfield (2026-12-12, owner: "Full app UI language = higgsfield ... Do it with my red black and white and gray")
+
+The whole signed-in app speaks higgsfield.ai's interface language, measured from their own CSS, in the studio's own colours (red,
+black, white and grey; no lime). Where an older section here disagrees (Apple Music type and surfaces, iOS controls), this one wins.
+The rules live in the last block of `globals.css` ("Higgsfield") and in the `[data-surface="app"]` token blocks.
+
+1. **Surfaces.** Dark: a cool near-black page `#131416`, panels `#1C1E21`, nested and floating panels `#23262A`, each with a thin
+   white edge at 8%. Light: a `#F4F4F5` page with white panels and a thin black edge at 8%. No shade under content.
+2. **Accent.** The studio red only: `#DE1F38` fill with a white label, `--signal-fg` for red text. The one highlight card is a soft
+   red tint with a faint red edge (`.clean-highlight`).
+3. **Buttons.** 12px rounded rectangles, not pills. The main button carries a darker red lip along its foot (`hf-primary`) and sinks
+   onto it while held, as Higgsfield's Generate button does; secondary buttons are a faint fill with the thin edge (`hf-secondary`).
+   Circles (avatars, round icon buttons) stay circles.
+4. **Corners.** 12px for buttons, chips, fields, rows and nav items; 16px for cards; 20px for sheets.
+5. **Type.** Inter for all text; Space Grotesk, bold, uppercase and tight (-0.035em), for page titles (`h1`) and hero figures
+   (`.font-hero`). Both are self-hosted through `@fontsource-variable`, so nothing comes from a font service.
+6. **Controls.** Tab rows and segmented controls are a faint track with the chosen chip one surface up and a thin edge.
 
 ## Clean (2026-12-11, owner: "study the See it work section ... implement that cleanliness all over my app")
 
