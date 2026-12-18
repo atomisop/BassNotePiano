@@ -20,7 +20,7 @@ export function OverviewMenus({ needsCount, followCount, needs, follow, classNam
 
   const button = (which: "needs" | "follow", label: string, count: number, panelId: string) =>
     count === 0 ? (
-      <span className="inline-flex min-h-11 items-center rounded-full px-4 text-small font-medium text-slate-500 ring-1 ring-inset ring-slate-50/8">{label} · all clear</span>
+      null
     ) : (
       <button type="button" onClick={() => toggle(which)} aria-expanded={open === which} aria-controls={panelId} data-keep-chrome="" className={BUTTON}>
         {label}
@@ -29,10 +29,11 @@ export function OverviewMenus({ needsCount, followCount, needs, follow, classNam
       </button>
     );
 
+  if (needsCount === 0 && followCount === 0) return null;
   return (
     <div className={className}>
       <div className="flex flex-wrap items-center gap-2">
-        {button("needs", "Needs you", needsCount, "overview-needs")}
+        {button("needs", "Needs review", needsCount, "overview-needs")}
         {button("follow", "Follow up", followCount, "overview-follow")}
       </div>
       <div id="overview-needs" hidden={open !== "needs"} className="mt-3">

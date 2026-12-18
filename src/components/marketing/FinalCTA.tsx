@@ -1,23 +1,19 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight } from "@/components/ui/appIcons";
 import { useSession } from "next-auth/react";
-import { ScrollReveal } from "@/components/marketing/ScrollReveal";
-import { WordsPullUp } from "@/components/ui/words-pull-up";
-import { PillCTA } from "@/components/ui/pill-cta";
 
 export function FinalCTA() {
   const { data: session } = useSession();
   const isLoggedIn = Boolean(session?.user);
 
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col items-center px-6 py-28 text-center md:py-44">
-      <WordsPullUp
-        text="You already knew the sound. Now you can play it."
-        className="justify-center text-[clamp(2.5rem,7vw,5.5rem)] font-semibold leading-[1] tracking-display text-cream"
-      />
-      <ScrollReveal className="mt-10">
-        <PillCTA href={isLoggedIn ? "/dashboard" : "/register"}>{isLoggedIn ? "Go to dashboard" : "Get started"}</PillCTA>
-      </ScrollReveal>
+    <section className="site-frame public-section join-section">
+      <h2 className="site-heading">{isLoggedIn ? "Pick up where you left off." : "Ready to play?"}</h2>
+      <Link className="site-action" href={isLoggedIn ? "/dashboard" : "/register"}>
+        {isLoggedIn ? "Open dashboard" : "Start learning"} <ArrowRight size={18} aria-hidden />
+      </Link>
     </section>
   );
 }

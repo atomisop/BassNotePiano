@@ -1,9 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { PracticeHeader, TeacherCue, assignmentDetail, type PlayerTask } from "../PracticeHeader";
 import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PianoKeyboard } from "@/components/piano/PianoKeyboard";
-import { keyboardKeyToMidi, midiToName } from "@/lib/piano/notes";
+import { useRouter } from "next/navigation";
+import { ROOT_KEYS, type RootKey } from "@/lib/music-theory";
+import { usePhraseDemo } from "@/components/piano/usePhraseDemo";
+import { Play, ChevronDown } from "@/components/ui/appIcons";
 import { usePianoAudio } from "@/lib/piano/usePianoAudio";
 import { useMidiInput } from "@/lib/piano/useMidiInput";
 import {
@@ -18,30 +23,35 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { GlassSlider } from "@/components/ui/GlassSlider";
-import { WARM_UP } from "@/lib/piano/exercises";
-import type { PianoBest } from "@/lib/piano/attempts";
+import { WARM_UP, STUDIES, computerKeys, displayNote, exerciseId, pianoExercise, type Study } from "@/lib/piano/exercises";
+import type { PianoBests } from "@/lib/piano/attempts";
 import { savePianoAttemptAction } from "./actions";
 
-const START = 60;
-const END = 72;
 
 type Tab = "listen" | PracticeMode;
-const TABS: { id: Tab; label: string; hint: string }[] = [
-  { id: "listen", label: "Listen", hint: "Hear the phrase, then play along freely." },
-  { id: "guided", label: "Guided", hint: "The next key is outlined. Play the phrase in order." },
-  { id: "memory", label: "From memory", hint: "No outline. Play the phrase from what you heard." },
+const TABS: { id: Tab; label: string }[] = [
+  { id: "listen", label: "Listen" },
+  { id: "guided", label: "Guided" },
+  { id: "memory", label: "From memory" },
 ];
 
-export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
+export function PianoLesson({ studyId, initialBest, task, initialMode = "guided" }: {
+  task?: PlayerTask | null; studyId: string; initialBest: PianoBests; initialMode?: PracticeMode;
+}) {
+  const exercise = pianoExercise(studyId) ?? WARM_UP;
+  const keyMap = useMemo(() => computerKeys(exercise.start, exercise.end), [exercise]);
+  const nameOf = (midi: number) => displayNote(exercise, midi);
+  const router = useRouter();
+  const [changing, transition] = useTransition();
   const audio = usePianoAudio();
-  const [tab, setTab] = useState<Tab>("guided");
-  const [labels, setLabels] = useState(true);
+  const demo = usePhraseDemo(exercise.notes, audio);
+  const { playing, stop: stopDemo } = demo;
+  const [tab, setTab] = useState<Tab>(initialMode);
+  const [labels, setLabels] = useState(initialMode !== "memory");
   const [pressed, setPressed] = useState<ReadonlySet<number>>(new Set());
-  const [session, setSession] = useState(() => createSession(WARM_UP, "guided"));
-  const [demoNote, setDemoNote] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const timers = useRef<number[]>([]);
-  const [best, setBest] = useState<PianoBest>(initialBest);
+  const [session, setSession] = useState(() => createSession(exercise, initialMode));
+  const [bests, setBests] = useState<PianoBests>(initialBest);
+  const best = bests[tab === "memory" ? "memory" : "guided"];
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   // One key per run, so a retry or a double tap saves the run once. A new run (restart, new mode) gets a new key.
@@ -52,11 +62,12 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
 
   const noteOn = useCallback(
     (midi: number) => {
+      if (playing) stopDemo();
       audio.noteOn(midi);
       setPressed((prev) => new Set(prev).add(midi));
       if (tab !== "listen") setSession((s) => applyNote(s, midi, performance.now()));
     },
-    [audio, tab],
+    [audio, tab, playing, stopDemo],
   );
   const noteOff = useCallback(
     (midi: number) => {
@@ -73,27 +84,29 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
 
   const midi = useMidiInput({ onNoteOn: noteOn, onNoteOff: noteOff });
 
-  // The computer keyboard plays too: A S D F G H J K are the white keys from middle C, W E T Y U the black ones.
+  // Follow the visible key layout, including the new positions of black keys after transposition.
+  const { allOff } = audio;
   useEffect(() => {
     const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      const m = keyboardKeyToMidi(e.key, START);
-      if (m !== null && m <= END) noteOn(m);
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const note = keyMap.get(e.key.toLowerCase());
+      if (note !== undefined) noteOn(note);
     };
     const up = (e: KeyboardEvent) => {
-      const m = keyboardKeyToMidi(e.key, START);
-      if (m !== null && m <= END) noteOff(m);
+      const note = keyMap.get(e.key.toLowerCase());
+      if (note !== undefined) noteOff(note);
     };
+    const release = () => { stopDemo(); allOff(); setPressed(new Set()); };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", release);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", release);
     };
-  }, [noteOn, noteOff]);
-
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  }, [noteOn, noteOff, keyMap, stopDemo, allOff]);
 
   // Save a finished run once. The screen keeps the result either way; a failed save says so and can be retried.
   const finished = scoring?.finished === true;
@@ -118,15 +131,17 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
     setSaveState("saving");
     setSaveError(null);
     try {
-      const result = await savePianoAttemptAction({ exerciseId: WARM_UP.id, mode: finishedMode, attempts: finishedAttempts, correct: finishedCorrect, clientKey: key });
+      const result = await savePianoAttemptAction({ exerciseId: exercise.id, mode: finishedMode, attempts: finishedAttempts, correct: finishedCorrect, clientKey: key });
+      if (key !== runKey.current) return;
       if (result.ok) {
-        setBest(result.best);
+        setBests(result.best);
         setSaveState("saved");
       } else {
         setSaveError(result.error);
         setSaveState("failed");
       }
     } catch {
+      if (key !== runKey.current) return;
       setSaveError("Could not save this run. Your result is still on screen.");
       setSaveState("failed");
     }
@@ -134,110 +149,82 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
 
 
   function chooseTab(next: Tab) {
+    if (tab === next) return;
     stopDemo();
     setTab(next);
     setLabels(next !== "memory");
-    if (next !== "listen") setSession(createSession(WARM_UP, next));
+    if (next !== "listen") setSession(createSession(exercise, next));
   }
 
   function restart() {
-    setSession(createSession(WARM_UP, tab === "memory" ? "memory" : "guided"));
-  }
-
-  function stopDemo() {
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-    setDemoNote(null);
-    setPlaying(false);
-  }
-
-  function playDemo() {
     stopDemo();
-    audio.unlock();
-    setPlaying(true);
-    WARM_UP.notes.forEach((m, i) => {
-      timers.current.push(
-        window.setTimeout(() => {
-          audio.noteOn(m);
-          setDemoNote(m);
-        }, i * 650),
-        window.setTimeout(() => audio.noteOff(m), i * 650 + 500),
-      );
-    });
-    timers.current.push(
-      window.setTimeout(() => {
-        setDemoNote(null);
-        setPlaying(false);
-      }, WARM_UP.notes.length * 650),
-    );
+    setSession(createSession(exercise, tab === "memory" ? "memory" : "guided"));
   }
 
-  const target = tab === "guided" ? targetNote(session) : tab === "listen" ? demoNote : null;
-  const feedback = useMemo(() => {
-    if (!scoring) return playing ? "Listen to the phrase." : "Tap Hear it, then try the notes yourself.";
-    if (scoring.finished) return "Finished. Well done.";
-    if (!scoring.last) return tab === "guided" ? `Play ${midiToName(WARM_UP.notes[0])} to begin.` : "Play the phrase from memory.";
-    if (scoring.last.result === "correct") return `Correct: ${midiToName(scoring.last.midi)}.`;
-    return tab === "guided"
-      ? `Not quite: you played ${midiToName(scoring.last.midi)}. The next note is ${midiToName(scoring.last.expected)}.`
-      : `Not quite: you played ${midiToName(scoring.last.midi)}. Try again.`;
-  }, [scoring, tab, playing]);
+  function changeStudy(study: Study, root: RootKey) {
+    const id = exerciseId(study, root);
+    if (id === exercise.id) return;
+    stopDemo();
+    allOff();
+    transition(() => router.replace(`/practice/piano?study=${encodeURIComponent(id)}`, { scroll: false }));
+  }
 
-  const activeTab = TABS.find((t) => t.id === tab)!;
+  const target = demo.index !== null ? exercise.notes[demo.index] : tab === "guided" ? targetNote(session) : null;
   const hardest = scoring ? hardestNote(scoring) : null;
+  const feedback = playing ? (demo.repeat ? "Playing on repeat" : "Listen to the phrase")
+    : !scoring ? "Listen first, then try it on the keys."
+    : scoring.finished ? "Phrase complete"
+    : !scoring.last ? tab === "guided" ? `Play ${nameOf(exercise.notes[0])} to begin.` : "Play the phrase from memory."
+    : scoring.last.result === "correct" ? tab === "guided" && target !== null ? `Next, play ${nameOf(target)}.` : "Correct"
+    : tab === "guided" ? `You played ${nameOf(scoring.last.midi)}. Try ${nameOf(scoring.last.expected)}.` : `You played ${nameOf(scoring.last.midi)}. Try again.`;
+  const following = STUDIES[STUDIES.findIndex((s) => s.id === exercise.study.id) + 1];
 
   return (
-    // The same full-width frame as the rest of the app (G11), not a narrower column under the notices.
-    <div className="w-full pb-24">
-      <h1 className="font-hero text-hero font-bold text-balance text-slate-50">Piano practice</h1>
-      <p className="mt-1.5 text-small text-slate-400">
-        {WARM_UP.title}: a plain five-note scale to warm your hands up. It is a teaching exercise, not a recording of any Ethiopian mode.
-      </p>
-
-      <div role="group" aria-label="Practice mode" className={`mt-6 ${TAB_TRACK}`}>
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={tab === t.id}
-            onClick={() => chooseTab(t.id)}
-            // A choice of mode, not the next step: an iOS segmented control, so "Hear it" and "Try again" stay the only red buttons here.
-            className={tabItem(tab === t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-small text-slate-400">{activeTab.hint}</p>
-
-      {scoring && (
-        <div className="mt-5">
-          <div className="mb-1.5 flex items-center justify-between text-small text-slate-500">
-            <span id="piano-progress-label">Progress</span>
-            <span className="font-medium tabular-nums text-slate-300">
-              {scoring.position} of {WARM_UP.notes.length} notes
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-labelledby="piano-progress-label"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent(scoring)}
-            className="h-2 overflow-hidden rounded-full bg-slate-50/10"
-          >
-            <div className="h-full rounded-full bg-signal transition-[width] duration-200" style={{ width: `${progressPercent(scoring)}%` }} />
-          </div>
+    <div className="practice-space">
+      <PracticeHeader piano />
+      {task && !scoring?.finished && <TeacherCue task={task} />}
+      <section className="piano-bench" aria-label="Play the virtual piano" aria-busy={changing}>
+        <div className="study-choices">
+          <label>
+            <span>Exercise</span>
+            <select value={exercise.study.id} disabled={changing} onChange={(e) => changeStudy(STUDIES.find((s) => s.id === e.target.value) ?? exercise.study, exercise.root)}>
+              {STUDIES.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+            </select>
+            <ChevronDown aria-hidden size={16} />
+          </label>
+          <label>
+            <span>Key</span>
+            <select value={exercise.root} disabled={changing} onChange={(e) => changeStudy(exercise.study, e.target.value as RootKey)}>
+              {ROOT_KEYS.map((root) => <option key={root}>{root}</option>)}
+            </select>
+            <ChevronDown aria-hidden size={16} />
+          </label>
         </div>
-      )}
-
-      <p role="status" aria-live="polite" className="mt-5 min-h-[1.5rem] text-body text-slate-50">
-        {feedback}
-      </p>
-
-      {/* Above the keyboard, so on a small phone the result is on screen the moment the exercise ends. */}
+        <div role="group" aria-label="Practice mode" className={`piano-modes ${TAB_TRACK}`}>
+          {TABS.map((t) => (
+            <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => chooseTab(t.id)} className={tabItem(tab === t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="phrase-meter">
+          <p role="status" aria-live="polite">{feedback}</p>
+          {scoring && <span>{scoring.position} / {exercise.notes.length}</span>}
+        </div>
+        <ol className="phrase-notes" aria-label={tab === "memory" ? "Progress" : "Notes to play"}>
+          {exercise.notes.map((note, index) => (
+            <li key={index} aria-current={index === (demo.index ?? scoring?.position) ? "step" : undefined}
+              data-done={scoring && index < scoring.position ? "true" : undefined}>
+              {tab === "memory" && !finished ? <span aria-label={index < session.position ? "Played" : "Waiting"}>•</span> :
+                <button type="button" onClick={() => demo.play(index)} aria-label={`Listen from note ${index + 1}, ${nameOf(note)}`}>
+                  {nameOf(note).replace(/\d+$/, "")}
+                </button>}
+            </li>
+          ))}
+        </ol>
+        {scoring && <span className="sr-only" role="progressbar" aria-label="Notes played" aria-valuenow={progressPercent(scoring)} />}
       {scoring?.finished && (
-        <section aria-label="Your result" className="mt-4 rounded-2xl glass-surface-subtle p-5">
+        <section aria-label="Your result" className="study-result">
           <h2 className="text-caption font-medium uppercase tracking-caps text-slate-500">Your result</h2>
           {/* Accuracy is the one figure; the other two are quieter facts beside it. */}
           <dl className="mt-2 grid grid-cols-3 items-end gap-3">
@@ -250,8 +237,8 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
               <dd className="text-body font-semibold tabular-nums text-slate-50">{scoring.attempts}</dd>
             </div>
             <div className="flex flex-col-reverse">
-              <dt className="mt-0.5 text-caption text-slate-500">Needed a retry</dt>
-              <dd className="text-body font-semibold text-slate-50">{hardest === null ? "None" : midiToName(hardest)}</dd>
+              <dt className="mt-0.5 text-caption text-slate-500">Trickiest note</dt>
+              <dd className="text-body font-semibold text-slate-50">{hardest === null ? "None" : nameOf(hardest)}</dd>
             </div>
           </dl>
           <p role="status" className="mt-3 text-small text-slate-400">
@@ -267,7 +254,12 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
             )}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={restart} className={buttonVariants({ variant: "primary", size: "sm" })}>
+            {task && saveState === "saved" && !task.submitted && (
+              <Link prefetch={false} href={assignmentDetail(task.id)} className={buttonVariants({ variant: "primary", size: "sm" })}>
+                Send work
+              </Link>
+            )}
+            <button type="button" onClick={restart} className={buttonVariants({ variant: task && saveState === "saved" && !task.submitted ? "secondary" : "primary", size: "sm" })}>
               Try again
             </button>
             {tab === "guided" && (
@@ -275,48 +267,58 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
                 Try it from memory
               </button>
             )}
+            {following && (
+              <button type="button" disabled={changing} onClick={() => changeStudy(following, exercise.root)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                Next exercise
+              </button>
+            )}
           </div>
         </section>
       )}
 
-      <div className="mt-4">
-        <PianoKeyboard startMidi={START} endMidi={END} pressed={pressed} target={target} showLabels={labels} onNoteOn={noteOn} onNoteOff={noteOff} />
-      </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        {tab === "listen" && (
-          <button type="button" onClick={playing ? stopDemo : playDemo} className={buttonVariants({ variant: "primary", size: "sm" })}>
-            {playing ? "Stop" : "Hear it"}
-          </button>
-        )}
-        {tab === "memory" && (
-          <button type="button" onClick={playDemo} disabled={playing} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-            Hear it again
-          </button>
-        )}
-        {scoring && !scoring.finished && (
-          <button type="button" onClick={restart} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-            Start over
-          </button>
-        )}
-        {/* The app's own switches and slider, not the browser's checkboxes and blue range (U-pr2). */}
-        <label className="inline-flex items-center gap-2 text-small text-slate-400">
-          <Switch checked={labels} onCheckedChange={setLabels} aria-label="Show note names" />
-          Show note names
-        </label>
-        <label className="inline-flex items-center gap-2 text-small text-slate-400">
-          <Switch checked={audio.muted} onCheckedChange={audio.setMuted} aria-label="Mute sound" />
-          Mute sound
-        </label>
-        <div className="inline-flex items-center gap-2 text-small text-slate-400">
-          <span aria-hidden>Volume</span>
-          <GlassSlider min={0} max={1} step={0.05} value={audio.volume} onChange={(e) => audio.setVolume(Number(e.target.value))} aria-label="Volume" className="w-28" />
+        <div className="piano-frame">
+          <PianoKeyboard startMidi={exercise.start} endMidi={exercise.end} names={exercise.names}
+            pressed={pressed} target={target} showLabels={labels} onNoteOn={noteOn} onNoteOff={noteOff} />
         </div>
-      </div>
-
-      <div className="mt-6 text-small text-slate-400">
-        <p>
-          Play with your finger or mouse, or with the A S D F G H J K keys (W E T Y U for the black keys). Tab to a key and press Space to play it.
+        <div className="practice-transport">
+          <button type="button" onClick={playing ? stopDemo : () => demo.play()} className={buttonVariants({ variant: tab === "listen" ? "primary" : "secondary", size: "sm" })}>
+            {playing ? <><i aria-hidden /> Stop</> : <><Play aria-hidden size={15} /> Hear it</>}
+          </button>
+          <label>
+            <span className="sr-only">Playback speed</span>
+            <select value={demo.tempo} onChange={(event) => demo.setTempo(Number(event.target.value))}>
+              {[48, 60, 72, 84, 92, 100, 112, 120, 128].map((speed) => <option key={speed} value={speed}>{speed} BPM</option>)}
+            </select>
+            <ChevronDown aria-hidden size={14} />
+          </label>
+          <button type="button" className="study-repeat" aria-pressed={demo.repeat} onClick={() => demo.setRepeat(!demo.repeat)}>
+            {demo.repeat ? "Repeat on" : "Repeat"}
+          </button>
+          {scoring && !finished && scoring.attempts > 0 && (
+            <button type="button" onClick={restart} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              Start over
+            </button>
+          )}
+          {tab === "listen" && (
+            <button type="button" onClick={() => chooseTab("guided")} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              Play along
+            </button>
+          )}
+        </div>
+        <p className="exercise-tip">{exercise.study.tip}</p>
+      </section>
+      <details className="piano-help">
+        <summary>Keyboard, MIDI and sound <ChevronDown size={17} aria-hidden /></summary>
+        <div className="piano-options">
+          <label><Switch checked={labels} onCheckedChange={setLabels} aria-label="Show note names" /> Note names</label>
+          <label><Switch checked={audio.muted} onCheckedChange={audio.setMuted} aria-label="Mute sound" /> Mute sound</label>
+          <label>Volume
+            <GlassSlider min={0} max={1} step={0.05} value={audio.volume} onChange={(e) => audio.setVolume(Number(e.target.value))} aria-label="Volume" className="w-28" />
+          </label>
+        </div>
+        <p className="mt-4 hidden md:block">
+          Use <kbd>{[...keyMap.keys()].map((key) => key.toUpperCase()).join(" ")}</kbd> from left to right, including the black keys.
         </p>
         {audio.state === "unsupported" && <p className="mt-2 text-yellow-300">This browser cannot play sound. You can still follow the outlined keys and the written feedback.</p>}
         <div className="mt-3">
@@ -335,8 +337,15 @@ export function PianoLesson({ initialBest }: { initialBest: PianoBest }) {
             <p>A physical MIDI keyboard needs a browser that supports Web MIDI, such as Chrome or Edge on a computer. The on-screen keys work everywhere.</p>
           )}
         </div>
-        <p className="mt-3">{best.bestAccuracy === null ? "Finish a run and your result is saved." : `Your best so far: ${best.bestAccuracy}% over ${best.runs} ${best.runs === 1 ? "run" : "runs"}.`}</p>
-      </div>
+      </details>
+      <p className="practice-foot">
+        {scoring && !finished && (
+          <span className="practice-best">{best.bestAccuracy === null
+            ? "Finish the phrase to save your score."
+            : `Best ${best.bestAccuracy}% · ${best.runs} ${best.runs === 1 ? "run" : "runs"} ${tab === "memory" ? "from memory" : "with guidance"}`}</span>
+        )}
+        <Link prefetch={false} href="/streak">Practice history</Link>
+      </p>
     </div>
   );
 }

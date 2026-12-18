@@ -48,7 +48,7 @@ export const SITE_TAGLINE = "Learn Piano, Guitar & Bass";
  * thing someone would plausibly search for.
  */
 export const SITE_DESCRIPTION =
-  "Live one-on-one piano, guitar and bass lessons with a real teacher, and a curriculum that opens one scale at a time.";
+  "Learn Ethiopian music on piano, guitar or bass. Meet your teacher on Discord each week and practice scales and chords between classes.";
 
 /** Absolute URL helper, sitemap entries and canonicals both need one. */
 export function absoluteUrl(path = "/"): string {

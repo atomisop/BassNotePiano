@@ -84,7 +84,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
 
   return (
     <div>
-      <h1 className="sr-only">People</h1>
+      <h1 className="admin-page-title text-hero">People</h1>
 
       <div className="md:mt-3">
         <AdminFilterTabs
@@ -110,7 +110,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
       <div className="mt-4 flex flex-wrap items-start justify-end gap-2">
         {/* The list's one fact, figure first, sharing its line with the two side actions. */}
         <FigureLead
-          className="mr-auto"
+          className="mr-auto max-sm:w-full"
           figure={contactsOnly ? noAccount.length : rows.length}
           label={
             classForm

@@ -76,6 +76,13 @@ describe("joinReadiness", () => {
     expect(joinReadiness({ scheduledAt: start, inPerson: false, now: at(-20) }).ready).toBe(true);
     expect(joinReadiness({ scheduledAt: start, inPerson: false, now: at(-61) }).text).toBe("This class has ended");
   });
+  it("opens at the exact first millisecond and closes at the exact hour", () => {
+    const ready = (now: Date) => joinReadiness({ scheduledAt: start, inPerson: false, now }).ready;
+    expect(ready(new Date(at(30).getTime() - 1))).toBe(false);
+    expect(ready(at(30))).toBe(true);
+    expect(ready(new Date(at(-60).getTime() - 1))).toBe(true);
+    expect(ready(at(-60))).toBe(false);
+  });
   it("never offers a link for an in-person class", () => {
     expect(joinReadiness({ scheduledAt: start, inPerson: true, now: at(5) })).toEqual({ ready: false, text: "In person, no link needed" });
   });

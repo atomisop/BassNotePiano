@@ -9,7 +9,7 @@ export const FIRST_ROADMAP_ID = "roadmap-scales";
 
 /** The picture choices for a roadmap card: a sky that runs from the first color at the top to the second at the bottom. */
 export const ROADMAP_ARTWORKS = {
-  dusk: { label: "Red", from: "#fa2d48", via: "#b3142f", to: "#1c0d12" }, // Apple Music red (2026-12-05); the key stays "dusk", rows store it
+  dusk: { label: "Clay", from: "#d97757", via: "#953f21", to: "#22140f" },
   ocean: { label: "Ocean", from: "#4fa3d9", via: "#2f5f9e", to: "#141a2a" },
   forest: { label: "Forest", from: "#7dbb73", via: "#3f7a52", to: "#13201a" },
   plum: { label: "Plum", from: "#c477c9", via: "#7a3f8f", to: "#1c1424" },

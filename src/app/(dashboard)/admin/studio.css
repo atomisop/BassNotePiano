@@ -1,0 +1,66 @@
+[data-admin-page] { container: studio / inline-size; min-width: 0; }
+.admin-page-title { padding: 1.5rem 0 1.25rem; }
+.studio-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding-block: 1.35rem 1.6rem; }
+.studio-columns { display: grid; grid-template-columns: minmax(0,1fr) clamp(20rem,34%,25rem); gap: clamp(1.5rem,2.85cqi,2.75rem); align-items: start; }
+.studio-agenda, .studio-overview .step-section {
+  background: rgb(var(--neu-base));
+  border: 1px solid var(--neu-edge);
+  border-radius: var(--radius-card);
+  padding: clamp(1rem, 1.9cqi, 1.5rem);
+}
+.studio-agenda { background: linear-gradient(120deg, rgb(var(--clay) / .095), transparent 70%),rgb(var(--neu-base)); }
+.agenda-now { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.agenda-now h2 { font-size: clamp(1.5rem,2.7cqi,2rem); margin-top: .4rem; }
+.studio-week { margin-top: 1.4rem; padding-top: 1.25rem; border-top: 1px solid var(--neu-edge); }
+.studio-week li:first-child a { background: rgb(var(--clay) / .19); box-shadow: inset 0 0 0 1px rgb(var(--clay) / .32); }
+.studio-week li:first-child a > span, .studio-week li a:hover > span { color: rgb(var(--signal-fg)); }
+.studio-week li a:hover { background-color: rgb(var(--clay) / .1); }
+.studio-week li [aria-hidden] > .bg-slate-300 { background-color: rgb(var(--clay)); }
+.studio-overview .step-section > summary > span[aria-hidden] { display: none; }
+.studio-overview .step-section > summary { padding-block: 0; min-height: 2.25rem; }
+.studio-overview .step-section > summary:hover { background: transparent; }
+.studio-overview div.step-section { padding-block: 1rem; }
+.studio-overview div.step-section > span { color: rgb(var(--c-em-300)); background-color: rgb(var(--c-em-400) / .13); }
+.studio-overview .studio-reports ul { margin-top: 0; }
+.studio-reports ul > li a[data-no-lens], .studio-overview .studio-shortcuts li > a { border: 1px solid var(--neu-edge); background-color: rgb(var(--neu-base)); }
+.studio-reports ul > li a[data-no-lens] { background-color: var(--card-shade) !important; box-shadow: none !important; }
+.studio-reports ul > li a[data-no-lens]:hover { background-color: rgb(var(--c-ink) / .09) !important; }
+.studio-reports .step-section > div > div:first-child { justify-content: flex-start; margin-top: -.5rem; }
+.studio-reports { container: reports / inline-size; }
+.studio-reports .studio-amount { font-size: clamp(1.125rem, 6.6cqi, 1.5rem); }
+@container reports (max-width: 23rem) {
+  .studio-periods a[data-no-lens] { padding-inline: .75rem; }
+}
+@container reports (max-width: 19rem) {
+  .studio-periods { grid-template-columns: minmax(0, 1fr); }
+}
+.studio-overview .studio-shortcuts h2 { font-size: 1.18rem; font-weight: 630; color: rgb(var(--c-s-50)); text-transform: none; }
+.studio-overview .studio-shortcuts a { min-height: 5rem; border-radius: 1rem; }
+.studio-overview .studio-shortcuts a:hover { background-color: rgb(var(--neu-lift)); }
+.studio-overview .studio-shortcuts a > span:first-child { color: rgb(var(--signal-fg)); background-color: rgb(var(--clay) / .1); }
+@container studio (max-width: 54rem) {
+  .studio-columns { grid-template-columns: minmax(0,1fr); }
+}
+@container studio (max-width: 41rem) {
+  .student-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .student-actions > :is(button,a), .student-actions > .relative > button {
+    width: 100%; min-height: 2.75rem; justify-content: flex-start; padding-inline: .8rem;
+  }
+  .student-actions .student-notify { grid-column: 1 / -1; margin: .35rem 0 0; overflow-wrap: anywhere; }
+}
+@container studio (max-width: 20rem) {
+  .student-actions > :is(button,a), .student-actions > .relative > button {
+    padding-inline: .5rem; gap: .35rem; font-size: .8125rem;
+  }
+}
+@container studio (max-width: 34rem) {
+  .studio-heading { padding-top: .5rem; padding-bottom: 1.1rem; }
+  .studio-heading .bnp-secondary { padding-inline: .75rem; }
+  .studio-heading .bnp-secondary svg { display: none; }
+  .studio-heading h1 { font-size: clamp(1.4rem, 6.7cqi, 1.875rem); }
+  .studio-week ul { gap: .125rem; margin-inline: -.35rem; }
+  .studio-week ul .text-caption { font-size: .72rem; }
+  .studio-main { gap: 1.1rem; }
+  .studio-overview .studio-shortcuts a { min-height: 4.25rem; }
+  .admin-page-title { padding-top: .6rem; padding-bottom: 1rem; }
+}

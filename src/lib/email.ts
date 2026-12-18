@@ -145,15 +145,15 @@ const MAIL = {
   muted: "#6a584e",
   line: "#ded4c4",
   panel: "#f3ecdf",
-  brand: "#de1f38",
-  brandInk: "#231b17",
+  brand: "#d97757",
+  brandInk: "#1a0e0a",
   danger: "#a8162e",
   dangerSoft: "#f8e6e4",
 } as const;
 
 const SHELL_ACCENT = {
-  default: { bar: MAIL.brand, link: "#96320a" },
-  notice: { bar: MAIL.danger, link: MAIL.danger },
+  default: { heading: MAIL.ink, link: "#96320a" },
+  notice: { heading: MAIL.danger, link: MAIL.danger },
 } as const;
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
@@ -227,12 +227,12 @@ function emailShell(title: string, bodyHtml: string, options: EmailShellOptions 
         <tr>
           <td align="center" style="padding:0 0 18px;">
             <img src="${getAppUrl("/logo-mark.png")}" width="44" height="44" alt="" style="display:inline-block;vertical-align:middle;width:44px;height:44px;border:0;border-radius:10px;" />
-            <span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${MAIL.ink};font-weight:700;">Bass Note Piano</span>
+            <span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:18px;letter-spacing:-0.5px;color:${MAIL.ink};font-weight:700;">Bass Note Piano</span>
           </td>
         </tr>
         <tr>
-          <td style="background:${MAIL.card};border:1px solid ${MAIL.line};border-top:4px solid ${accent.bar};border-radius:14px;padding:32px 32px 30px;">
-            <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;font-family:${SANS};color:${MAIL.ink};">${escapeHtml(title)}</h1>
+          <td style="background:${MAIL.card};border:1px solid ${MAIL.line};border-radius:14px;padding:32px 32px 30px;">
+            <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;font-family:${SANS};color:${accent.heading};">${escapeHtml(title)}</h1>
             <div style="font-size:15px;line-height:1.65;color:${MAIL.body};">
               ${bodyHtml}
             </div>
@@ -475,7 +475,7 @@ export async function sendPersonalEmail(
     .map((p) => p.trim())
     .filter(Boolean);
   const linkHtml = options.link ? `<p style="margin:0 0 14px;"><a href="${options.link.url}">${escapeHtml(options.link.label)}</a></p>` : "";
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#241c18;">
+  const html = `<div style="font-family:${SANS};font-size:15px;line-height:1.55;color:#241c18;">
 <p style="margin:0 0 14px;">${escapeHtml(greeting)}</p>
 ${paragraphs.map((p) => `<p style="margin:0 0 14px;">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
 ${linkHtml}<p style="margin:0;">Bass Note Piano</p>
@@ -842,7 +842,7 @@ export async function sendTodoListEmail(to: string, title: string, intro: string
   const rows = items
     .map(
       (item, i) =>
-        `<tr><td style="padding:13px 16px;${i > 0 ? `border-top:1px solid ${MAIL.line};` : ""}"><a href="${item.url}" style="display:block;color:${MAIL.ink};font-size:14px;line-height:1.5;text-decoration:none;"><span style="color:${SHELL_ACCENT.default.bar};font-weight:700;">&#8250;</span>&nbsp;&nbsp;${escapeHtml(item.text)}</a></td></tr>`,
+        `<tr><td style="padding:13px 16px;${i > 0 ? `border-top:1px solid ${MAIL.line};` : ""}"><a href="${item.url}" style="display:block;color:${MAIL.ink};font-size:14px;line-height:1.5;text-decoration:none;"><span style="color:${MAIL.brand};font-weight:700;">&#8250;</span>&nbsp;&nbsp;${escapeHtml(item.text)}</a></td></tr>`,
     )
     .join("");
   const summary = intro

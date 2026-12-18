@@ -65,6 +65,7 @@ export function HoverHints() {
     document.addEventListener("focusout", clear, true);
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("scroll", clear, true);
+    window.addEventListener("resize", clear);
     return () => {
       clear();
       document.removeEventListener("pointerover", onOver, true);
@@ -73,18 +74,25 @@ export function HoverHints() {
       document.removeEventListener("focusout", clear, true);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("scroll", clear, true);
+      window.removeEventListener("resize", clear);
     };
   }, []);
 
   if (!hint) return null;
   // Below the control, or above it when it sits low on the screen (the dock) or there is no room.
-  const above = hint.bottom + 44 > window.innerHeight;
-  const x = Math.min(Math.max(hint.x, 60), window.innerWidth - 60);
+  // The trigger already exposes this exact name to screen readers.
   return (
     <div
-      role="tooltip"
-      className="pointer-events-none fixed z-[95] w-max max-w-[240px] -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-2.5 py-1 text-caption font-medium text-white shadow-lg"
-      style={{ left: x, top: above ? undefined : hint.bottom + 8, bottom: above ? window.innerHeight - hint.top + 8 : undefined }}
+      aria-hidden="true"
+      ref={(node) => {
+        if (!node) return;
+        const half = node.offsetWidth / 2 + 8;
+        const above = hint.bottom + node.offsetHeight + 12 > window.innerHeight;
+        node.style.left = Math.min(Math.max(hint.x, half), window.innerWidth - half) + "px";
+        node.style.top = Math.max(4, above ? hint.top - node.offsetHeight - 8 : hint.bottom + 8) + "px";
+      }}
+      className="pointer-events-none fixed z-[95] w-max -translate-x-1/2 rounded-lg border border-white/10 bg-black/90 px-2.5 py-1 text-caption font-medium text-white shadow-lg"
+      style={{ maxWidth: "min(240px, 100vw - 16px)", overflowWrap: "anywhere" }}
     >
       {hint.text}
     </div>

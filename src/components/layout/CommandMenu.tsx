@@ -210,6 +210,9 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               <CommandItem value="message students write announcement" onSelect={() => go(messageComposeHref([]), "Message students")}>
                 Message students
               </CommandItem>
+              <CommandItem value="assignments practice exercise review feedback homework" onSelect={() => go("/admin/lessons?section=assignments", "Assignments")}>
+                Assign and review practice
+              </CommandItem>
               <CommandItem value="add person contact student new" onSelect={() => go("/admin/users", "Add a person")}>
                 Add a person
               </CommandItem>
@@ -221,6 +224,12 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
             <>
               <CommandItem value="start practice today finger exercises streak timer" onSelect={() => go("/practice")}>
                 Start today&apos;s practice
+              </CommandItem>
+              <CommandItem value="assignments teacher feedback review homework practice" onSelect={() => go("/practice/assignments")}>
+                Assignments and feedback
+              </CommandItem>
+              <CommandItem value="guided virtual piano tizita score practice memory" onSelect={() => go("/practice/piano")}>
+                Play the virtual piano
               </CommandItem>
               <CommandItem value="book extra class session" onSelect={() => go("/lessons?tab=extra")}>
                 Book an extra class

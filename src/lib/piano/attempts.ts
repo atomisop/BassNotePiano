@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { EXERCISES } from "@/lib/piano/exercises";
+import { pianoExercise } from "@/lib/piano/exercises";
 
 export class PianoAttemptError extends Error {}
 
@@ -28,7 +28,7 @@ export const accuracyOf = (a: { attempts: number; correct: number }) => Math.rou
  * retry or a double tap cannot add a second run, and a person can save at most MAX_SAVES_PER_HOUR runs an hour.
  */
 export async function recordPianoAttempt(userId: string, input: PianoAttemptInput) {
-  const exercise = EXERCISES[input.exerciseId];
+  const exercise = pianoExercise(input.exerciseId);
   if (!exercise) throw new PianoAttemptError("Unknown exercise.");
   if (input.mode !== "guided" && input.mode !== "memory") throw new PianoAttemptError("Unknown mode.");
   const { attempts, correct } = input;
@@ -52,8 +52,33 @@ export async function recordPianoAttempt(userId: string, input: PianoAttemptInpu
   return { saved: true as const, accuracy: accuracyOf({ attempts, correct }) };
 }
 
+export type PianoBests = Record<"guided" | "memory", PianoBest>;
+
+export async function getPianoBests(userId: string, exerciseId: string): Promise<PianoBests> {
+  // Each finished run has a fixed number of correct pitches. Keep that count
+  // in the grouping so a study with an older length can still be compared.
+  const groups = await prisma.pianoPracticeAttempt.groupBy({
+    by: ["mode", "correct"],
+    where: { userId, exerciseId },
+    _count: { _all: true },
+    _min: { attempts: true },
+  });
+  const results: PianoBests = {
+    guided: { runs: 0, bestAccuracy: null },
+    memory: { runs: 0, bestAccuracy: null },
+  };
+  for (const row of groups) {
+    if ((row.mode !== "guided" && row.mode !== "memory") || !row._min.attempts) continue;
+    const result = results[row.mode];
+    result.runs += row._count._all;
+    const accuracy = accuracyOf({ attempts: row._min.attempts, correct: row.correct });
+    result.bestAccuracy = Math.max(result.bestAccuracy ?? 0, accuracy);
+  }
+  return results;
+}
+
 export async function getPianoBest(userId: string, exerciseId: string): Promise<PianoBest> {
-  const rows = await prisma.pianoPracticeAttempt.findMany({ where: { userId, exerciseId }, select: { attempts: true, correct: true } });
-  if (rows.length === 0) return { bestAccuracy: null, runs: 0 };
-  return { bestAccuracy: Math.max(...rows.map(accuracyOf)), runs: rows.length };
+  const { guided, memory } = await getPianoBests(userId, exerciseId);
+  const runs = guided.runs + memory.runs;
+  return { runs, bestAccuracy: runs ? Math.max(guided.bestAccuracy ?? 0, memory.bestAccuracy ?? 0) : null };
 }

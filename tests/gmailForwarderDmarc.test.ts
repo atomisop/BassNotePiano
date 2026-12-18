@@ -3,7 +3,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 // The Gmail backup script (scripts/gmail-payment-forwarder.gs) is plain Apps Script, so its sender check is pulled out of the file and run here.
-const source = readFileSync(join(__dirname, "..", "scripts", "gmail-payment-forwarder.gs"), "utf8");
+const source = readFileSync(join(__dirname, "..", "scripts", "gmail-payment-forwarder.gs"), "utf8").replace(/\r\n/g, "\n");
 const start = source.indexOf("function gmailDmarcPassed(");
 const end = source.indexOf("\n}\n", start) + 2;
 const gmailDmarcPassed = new Function(`${source.slice(start, end)}; return gmailDmarcPassed;`)() as (header: string, from: string) => boolean;

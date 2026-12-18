@@ -72,37 +72,13 @@ function Bar({ value }: { value: number }) {
 
 function DiscordCard() {
   return (
-    <a
-      href="/api/discord/connect"
-      className="press-soft block overflow-hidden rounded-card bg-neu-lift shadow-raised-low hover:shadow-raised-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <span aria-hidden className="link-scene relative flex h-24 items-center justify-center gap-1.5 bg-slate-950">
-        <span className="link-star left-[14%] top-[22%]" />
-        <span className="link-star left-[82%] top-[30%] [animation-delay:0.7s]" />
-        <span className="link-star left-[26%] top-[78%] [animation-delay:1.3s]" />
-        <span className="link-star left-[70%] top-[80%] [animation-delay:0.3s]" />
-        <span className="link-tile link-tile-a flex h-11 w-11 items-center justify-center rounded-xl bg-discord text-white shadow-raised-mid">
-          <DiscordIcon size={24} />
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="link-dot" />
-          <span className="link-dot [animation-delay:0.15s]" />
-          <span className="link-dot [animation-delay:0.3s]" />
-          <span className="link-dot [animation-delay:0.45s]" />
-        </span>
-        <span className="link-tile link-tile-b flex h-11 w-11 items-center justify-center rounded-xl bg-neu-lift shadow-raised-mid">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
-        </span>
+    <a className="class-connection" href="/api/discord/connect">
+      <DiscordIcon size={20} aria-hidden />
+      <span>
+        <strong>Connect Discord</strong>
+        <span>For your live lessons</span>
       </span>
-      <span className="block p-3">
-        <span className="block text-small font-semibold text-slate-50">Link your Discord</span>
-        <span className="mt-0.5 block text-small text-slate-400">Your private class call opens there before each lesson.</span>
-        <span className="mt-2 inline-flex items-center gap-1 text-small font-semibold text-signal-fg">
-          Connect Discord
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-        </span>
-      </span>
+      <ArrowRight size={15} aria-hidden />
     </a>
   );
 }

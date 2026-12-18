@@ -23,7 +23,7 @@ import { claimScholarshipAction } from "./scholarship-actions";
 import { changePaymentPlanTermAction } from "./actions";
 import Link from "next/link";
 import { announceChange } from "@/lib/liveEvents";
-import { normalizeScholarshipCode } from "@/lib/scholarshipRules";
+import { SCHOLARSHIP_CODE_LENGTH, formatScholarshipCode, normalizeScholarshipCode } from "@/lib/scholarshipCode";
 
 // Matches actions.ts's own constant of the same name (and the auth pages').
 
@@ -200,8 +200,8 @@ export function ScholarshipCard() {
   // What is left after claiming: start the 6 Month plan, or switch a running plan of another length to it, right here.
   const [next, setNext] = useState<"start" | "switch" | null>(null);
   const [switching, setSwitching] = useState<"ask" | "busy" | null>(null);
-  const digits = raw.replace(/\D/g, "").slice(0, 16);
-  const shown = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+  const digits = raw.replace(/\D/g, "").slice(0, SCHOLARSHIP_CODE_LENGTH);
+  const shown = formatScholarshipCode(digits);
 
   async function claim(e: React.FormEvent) {
     e.preventDefault();
@@ -275,7 +275,7 @@ export function ScholarshipCard() {
             </div>
           ))}
         {!next && (
-          <button type="submit" disabled={busy || digits.length !== 16} className={buttonVariants({ variant: "primary", className: "flex w-full md:w-auto" })}>
+          <button type="submit" disabled={busy || digits.length !== SCHOLARSHIP_CODE_LENGTH} className={buttonVariants({ variant: "primary", className: "flex w-full md:w-auto" })}>
             {busy && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
             {busy ? "Checking…" : "Claim scholarship"}
           </button>

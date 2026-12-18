@@ -18,6 +18,7 @@
 
 import type { PrimaryInstrument } from "@prisma/client";
 import { pitchClassOf } from "@/lib/music-theory";
+import type { DuetTone } from "./tizitaDuet";
 
 // ---------------------------------------------------------------------------
 // Context lifecycle
@@ -27,7 +28,7 @@ let sharedContext: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 
 /** Every currently-scheduled source, so a new playback can cut off the last. */
-let activeSources: AudioScheduledSourceNode[] = [];
+const activeSources = new Set<AudioScheduledSourceNode>();
 /** Timers driving the per-note UI callback, cancelled alongside the audio. */
 let activeTimers: ReturnType<typeof setTimeout>[] = [];
 
@@ -226,7 +227,7 @@ const VOICE_PROFILES: Record<InstrumentVoice, VoiceProfile> = {
  * caller tracks cancellation through the module-level source list.
  */
 function scheduleVoice(
-  ctx: AudioContext,
+  ctx: BaseAudioContext,
   destination: AudioNode,
   frequency: number,
   startTime: number,
@@ -275,7 +276,10 @@ function scheduleVoice(
     osc.connect(partialGain).connect(filter);
     osc.start(startTime);
     osc.stop(startTime + duration + 0.05);
-    activeSources.push(osc);
+    if (ctx === sharedContext) {
+      activeSources.add(osc);
+      osc.addEventListener("ended", () => activeSources.delete(osc), { once: true });
+    }
   }
 }
 
@@ -292,7 +296,7 @@ export function stopPlayback() {
       // Already stopped, or never started, nothing to do.
     }
   }
-  activeSources = [];
+  activeSources.clear();
   for (const timer of activeTimers) clearTimeout(timer);
   activeTimers = [];
 }
@@ -385,4 +389,50 @@ export function playChord(midis: number[], options: { duration?: number; voice?:
       voice,
     );
   });
+}
+
+function scheduleDuet(ctx: BaseAudioContext, out: AudioNode, tones: DuetTone[], interval: number, countIn: number) {
+  const first = ctx.currentTime + .09 + countIn * interval;
+  for (let i = countIn; i > 0; i--) {
+    scheduleVoice(ctx, out, i === countIn ? 1174 : 880, first - i * interval, .09, .15, "PIANO");
+  }
+  for (const tone of tones) {
+    scheduleVoice(ctx, out, midiToFrequency(tone.midi), first + tone.beat * interval,
+      tone.length * interval, tone.level, tone.voice);
+  }
+  return first;
+}
+
+// Render into an isolated clock. Exporting never plays through the speakers,
+// interrupts practice, or registers offline oscillators in the live player.
+export function renderDuet(ctx: OfflineAudioContext, tones: DuetTone[], tempo: number, countIn: number) {
+  const out = ctx.createGain();
+  out.gain.value = .5;
+  out.connect(ctx.destination);
+  scheduleDuet(ctx, out, tones, 60 / tempo, countIn);
+}
+
+// The count-in and both parts share the Web Audio clock. A slow render can
+// skip a visual beat, but it cannot shift the accompaniment under the player.
+export function playDuet(tones: DuetTone[], tempo: number, countIn: number, beats: number,
+  onBeat: (beat: number) => void, onEnd: () => void) {
+  const ctx = getContext();
+  const out = masterGain;
+  if (!ctx || !out || ctx.state !== "running") return false;
+  stopPlayback();
+  const interval = 60 / tempo;
+  const first = scheduleDuet(ctx, out, tones, interval, countIn);
+  const tick = () => {
+    const beat = Math.floor((ctx.currentTime - first) / interval);
+    if (beat >= beats) {
+      activeTimers = [];
+      onEnd();
+      return;
+    }
+    if (beat >= -countIn) onBeat(beat);
+    const delay = first + (beat + 1) * interval - ctx.currentTime;
+    activeTimers = [setTimeout(tick, Math.max(8, delay * 1000))];
+  };
+  tick();
+  return true;
 }

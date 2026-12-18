@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
  */
 export function ActionMenu({
   label,
+  ariaLabel,
   icon,
   children,
   align = "left",
@@ -28,6 +29,7 @@ export function ActionMenu({
   sheetOnPhone = false,
 }: {
   label: string;
+  ariaLabel?: string;
   icon?: ReactNode;
   children: ReactNode;
   align?: "left" | "right";
@@ -128,6 +130,7 @@ export function ActionMenu({
         ref={button}
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-label={ariaLabel}
         aria-expanded={open}
         aria-controls={panelId}
         className={buttonVariants({ variant: "secondary", size: "sm" })}
@@ -157,7 +160,7 @@ export function ActionMenu({
             }}
             className={cn(
               "menu-panel glass-menu stage-glass fixed z-50 flex min-w-[15rem] max-w-[calc(100vw-2rem)] flex-col rounded-2xl",
-              pos?.sheet && "max-w-none rounded-b-none pb-[env(safe-area-inset-bottom)]",
+              pos?.sheet && "z-[51] max-w-none rounded-b-none pb-[env(safe-area-inset-bottom)]",
               pos?.sheet ? "origin-bottom" : pos?.up ? (align === "right" ? "origin-bottom-right" : "origin-bottom-left") : align === "right" ? "origin-top-right" : "origin-top-left",
             )}
           >

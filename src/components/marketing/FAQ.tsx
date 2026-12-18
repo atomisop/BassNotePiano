@@ -1,19 +1,17 @@
 import Link from "next/link";
 import { CLASS_MINUTES } from "@/lib/classCreditPricing";
 import { DEFAULT_PUBLIC_POLICY, formatPolicyPrice, hoursPhrase, trialLengthAdjective, type PublicPolicy } from "@/lib/publicPolicyRules";
-import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { WordsPullUp } from "@/components/ui/words-pull-up";
 
 // The owner's numbers (extra class price, cancel cutoff, trial) come from the settings through `policy`; never write them here.
 const faqs = (policy: PublicPolicy) => [
   {
-    q: "Do I need to already know music theory?",
-    a: "No. The curriculum starts with a real Foundation stage, the diatonic scale, the chromatic scale, and the seven modes, before any scale-specific material.",
+    q: "Can I start as a beginner?",
+    a: "Yes. Start with the notes on your instrument, learn the major and minor scales, then put those patterns to work in Ethiopian music.",
   },
   {
-    q: "What instruments does this work for?",
-    a: "Piano, guitar, and bass. It's the same curriculum for all three, correctly voiced for whichever one you're playing, and you can switch any time.",
+    q: "Which instruments can I learn?",
+    a: "Piano, guitar, and bass share the same curriculum. Switch between the keyboard and fretboard in any lesson.",
   },
   {
     q: "Can I buy the curriculum without live classes?",
@@ -23,35 +21,30 @@ const faqs = (policy: PublicPolicy) => [
   },
   {
     q: "How do live lessons work?",
-    a: `Every class is ${CLASS_MINUTES} minutes, one-on-one with your teacher, live on Discord. Start a Payment Plan (1 Month, 3 Months, or 6 Months, paid one Zelle installment every 28 days) and you pick your weekly day and time on a calendar of open spots. It is yours every week, booked for you automatically. Want more time? Book an extra class for ${formatPolicyPrice(policy.extraClassCents)} whenever there is an open spot. Family and friends learning together can start a group plan.`,
+    a: `You meet your teacher on Discord for ${CLASS_MINUTES} minutes each week. Choose an open time and we’ll reserve it for you every week. Extra classes cost ${formatPolicyPrice(policy.extraClassCents)} each, subject to availability.`,
   },
   {
     q: "How often am I billed?",
-    a: "Every 28 days, from one payment to the next. Each bill covers exactly 28 days and exactly 4 classes (your weekly class, four times), whatever the month. The price of each payment is the same every time.",
+    a: "You pay by Zelle every 28 days. Each payment covers four weekly classes.",
   },
   {
     q: "Can I cancel a booked lesson?",
-    a: `Yes, you can cancel or change a class up to ${hoursPhrase(policy.cancelCutoffHours)} before it starts, and it stays on your account for you to rebook. Inside that window it can't be changed in the app since that time was held for you: please attend, or message us directly for a case-by-case call.`,
+    a: `Cancel or reschedule at least ${hoursPhrase(policy.cancelCutoffHours)} before class to keep your credit. After that, message your teacher to discuss your options.`,
   },
   {
     q: "Can I try the community before paying for anything?",
-    a: "Yes. The Discord server is open to join for free, ask questions, and see what practicing with other students actually looks like before you commit.",
+    a: "Yes. Join our Discord for free to ask questions and meet other students.",
   },
 ];
 
 export function FAQ({ policy = DEFAULT_PUBLIC_POLICY }: { policy?: PublicPolicy }) {
   const FAQS = faqs(policy);
   return (
-    <section className="px-2 sm:px-3">
-      <div className="mx-auto max-w-[96rem] rounded-2xl bg-black px-6 py-16 md:rounded-3xl md:px-14 md:py-28">
-        <ScrollReveal className="grid grid-cols-1 gap-12 md:grid-cols-12">
+    <section id="faq" className="site-frame public-section" aria-labelledby="faq-title">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           <div className="min-w-0 md:col-span-5">
-            <WordsPullUp
-              text="Before you commit to anything."
-              className="max-w-[12ch] text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-display text-cream"
-            />
+            <h2 id="faq-title" className="site-heading">Common questions</h2>
           </div>
-
           <div className="min-w-0 md:col-span-7">
             <Accordion type="single" collapsible>
               {FAQS.map((item, i) => (
@@ -71,7 +64,6 @@ export function FAQ({ policy = DEFAULT_PUBLIC_POLICY }: { policy?: PublicPolicy 
               </Link>
             </div>
           </div>
-        </ScrollReveal>
       </div>
     </section>
   );

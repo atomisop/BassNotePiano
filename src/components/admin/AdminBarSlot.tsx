@@ -22,10 +22,5 @@ export function AdminBarSlot({ children }: { children: ReactNode }) {
     return () => phone.removeEventListener("change", sync);
   }, []);
 
-  if (slot) return createPortal(children, slot);
-  return (
-    <div data-deck-header className="deck-header -mt-4 pt-4 max-md:-mt-2">
-      {children}
-    </div>
-  );
+  return slot ? createPortal(children, slot) : null;
 }

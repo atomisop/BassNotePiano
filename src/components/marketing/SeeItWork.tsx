@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { ChevronRight } from "@/components/ui/appIcons";
+
 import { AtomHandoff } from "@/components/stageshow/scenes/AtomHandoff";
 import { BookingHero } from "@/components/stageshow/scenes/BookingHero";
 import { ParentPair } from "@/components/stageshow/scenes/ParentPair";
@@ -9,28 +12,35 @@ import { ScaleUnlock } from "@/components/stageshow/scenes/ScaleUnlock";
 
 // Small illustrated demos (Stageshow scenes) of how the app works. Pure pictures: nothing here reads or writes real data.
 const SCENES = [
-  { id: "booking", title: "Book a class in one tap", Scene: BookingHero },
-  { id: "scale", title: "Your teacher opens the next scale", Scene: ScaleUnlock },
-  { id: "streak", title: "Ten minutes a day builds a streak", Scene: PracticeStreak },
-  { id: "reminders", title: "Reminders on your phone", Scene: PhoneReminders },
-  { id: "parent", title: "Parents can manage a child's classes", Scene: ParentPair },
-  { id: "atom", title: "A real person is one tap away", Scene: AtomHandoff },
+  { id: "booking", title: "Booking a class", Scene: BookingHero },
+  { id: "scale", title: "Scale progress", Scene: ScaleUnlock },
+  { id: "streak", title: "Practice streaks", Scene: PracticeStreak },
+  { id: "reminders", title: "Class reminders", Scene: PhoneReminders },
+  { id: "parent", title: "Parent accounts", Scene: ParentPair },
+  { id: "atom", title: "Contacting support", Scene: AtomHandoff },
 ] as const;
 
 export function SeeItWork() {
+  const [current, setCurrent] = useState(0);
+  const { Scene, id, title } = SCENES[current];
   return (
-    <section aria-labelledby="see-it-work" className="relative mx-auto max-w-5xl px-6 py-20 md:py-28">
-      <h2 id="see-it-work" className="text-center font-serif text-headline text-slate-50">
-        See it work
-      </h2>
-      <div className="mt-10 grid gap-10 md:grid-cols-2">
-        {SCENES.map(({ id, title, Scene }) => (
-          <figure key={id} className="m-0">
-            <Scene />
-            <figcaption className="mt-3 text-center text-small text-slate-300">{title}</figcaption>
-          </figure>
-        ))}
+    <section aria-labelledby="see-it-work" className="site-frame public-section studio-preview">
+      <div>
+        <h2 id="see-it-work" className="site-heading">Inside the app</h2>
+        <div className="preview-options" role="group" aria-label="Choose an example">
+          {SCENES.map((scene, index) => (
+            <button type="button" key={scene.id} aria-pressed={index === current} aria-controls="scene-preview"
+              onClick={() => setCurrent(index)}>
+              {scene.title}
+              <ChevronRight size={17} aria-hidden />
+            </button>
+          ))}
+        </div>
       </div>
+      <figure id="scene-preview" aria-label={title}>
+        <Scene key={id} />
+        <figcaption className="sr-only" aria-live="polite">{title}</figcaption>
+      </figure>
     </section>
   );
 }

@@ -1,263 +1,245 @@
 "use client";
 
-import { GlassSlider } from "@/components/ui/GlassSlider";
-import { GlassBubbles } from "@/components/ui/GlassBubbles";
 import { useEffect, useRef, useState } from "react";
 import { Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "@/components/ui/appIcons";
+import { ChapterList } from "./ChapterList";
+import { usePosition, type LessonMedia } from "./usePosition";
 
-function formatTime(seconds: number): string {
-  if (!Number.isFinite(seconds)) return "0:00";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+function formatTime(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + Math.floor(seconds % 60).toString().padStart(2, "0");
 }
 
-/**
- * Native <video> + a custom control bar built to the reference LMS's
- * layout: play/pause, volume, ±15s seek, running title/subtitle, elapsed/
- * total time, fullscreen. No captions/settings buttons, this build has no
- * way to attach real caption tracks, and a button with no function behind
- * it is worse than no button (per the brief).
- */
-export function LessonVideoPlayer({
-  src,
-  title,
-  subtitle,
-}: {
-  src: string;
-  title: string;
-  subtitle: string;
-}) {
+function loopTime(seconds: number) {
+  return formatTime(seconds) + "." + Math.floor(seconds * 10) % 10;
+}
+
+type InlineVideo = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void;
+  webkitExitFullscreen?: () => void;
+  webkitDisplayingFullscreen?: boolean;
+};
+
+const SPEEDS = [.5, .75, 1, 1.25, 1.5];
+const MIN_LOOP = .5;
+
+export function LessonVideoPlayer({ src, title, position, save, chapters, onLocation }: LessonMedia) {
+  const frame = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const initial = useRef(position ?? 0);
+  const lastSaved = useRef(position ?? 0);
+  const bookmark = usePosition(save);
   const [playing, setPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
+  const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  // The file could not be played (missing, moved or not a video): say so instead of a black box reading 0:00 / 0:00.
+  const [volume, setVolume] = useState(1);
+  const [speed, setSpeed] = useState(1);
+  const [full, setFull] = useState(false);
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-
+  const [warning, setWarning] = useState("");
+  const [from, setFrom] = useState<number | null>(null);
+  const [to, setTo] = useState<number | null>(null);
+  const second = Math.floor(time);
   useEffect(() => {
-    function handleFullscreenChange() {
-      setFullscreen(Boolean(document.fullscreenElement));
-    }
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, []);
+    onLocation?.(!duration || failed || second >= duration ? null : second);
+  }, [second, duration, failed, onLocation]);
 
-  // iOS Safari's native-video fullscreen path (see toggleFullscreen below)
-  // fires its own pair of events on the <video> element instead of the
-  // standard `fullscreenchange` on `document` handled above, without this,
-  // the button's icon would get stuck on whatever it last showed once an
-  // iPhone/iPad visitor actually uses that path.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-    const handleBegin = () => setFullscreen(true);
-    const handleEnd = () => setFullscreen(false);
-    video.addEventListener("webkitbeginfullscreen", handleBegin);
-    video.addEventListener("webkitendfullscreen", handleEnd);
+    // The browser can load cached metadata before React attaches its listeners.
+    const metadata = () => {
+      if (!video) return;
+      const length = Number.isFinite(video.duration) ? video.duration : 0;
+      setDuration(length);
+      if (initial.current > 0 && initial.current < length - .5) {
+        video.currentTime = initial.current;
+        setTime(initial.current);
+      }
+    };
+    video?.addEventListener("loadedmetadata", metadata);
+    if (video?.error) setFailed(true);
+    if (video && video.readyState >= 1) metadata();
+    const check = () => setFull(document.fullscreenElement === frame.current);
+    const startNative = () => setFull(true);
+    const endNative = () => setFull(false);
+    const visibility = () => { if (document.hidden) video?.pause(); };
+    document.addEventListener("fullscreenchange", check);
+    document.addEventListener("visibilitychange", visibility);
+    video?.addEventListener("webkitbeginfullscreen", startNative);
+    video?.addEventListener("webkitendfullscreen", endNative);
     return () => {
-      video.removeEventListener("webkitbeginfullscreen", handleBegin);
-      video.removeEventListener("webkitendfullscreen", handleEnd);
+      document.removeEventListener("fullscreenchange", check);
+      video?.removeEventListener("loadedmetadata", metadata);
+      document.removeEventListener("visibilitychange", visibility);
+      video?.removeEventListener("webkitbeginfullscreen", startNative);
+      video?.removeEventListener("webkitendfullscreen", endNative);
     };
   }, []);
+
+  // Native timeupdate can arrive a quarter of a second late. Watch the
+  // media clock only during active loops, including at half speed.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !playing || from === null || to === null) return;
+    let request = 0;
+    const tick = () => {
+      if (!video.seeking && video.currentTime >= to) video.currentTime = from;
+      request = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(request);
+  }, [playing, from, to]);
+
+  function saveTime(seconds: number, now = false) {
+    const whole = Math.max(0, Math.floor(seconds));
+    if (!Number.isFinite(whole) || whole === lastSaved.current) return;
+    if (!now && Math.abs(lastSaved.current - whole) < 15) return;
+    lastSaved.current = whole;
+    void bookmark.record(whole);
+  }
+
+  async function play() {
+    try {
+      setWarning("");
+      await videoRef.current?.play();
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") setWarning("Couldn’t start playback. Try again.");
+    }
+  }
 
   function togglePlay() {
     const video = videoRef.current;
     if (!video) return;
-    if (video.paused) {
-      video.play();
-      setPlaying(true);
-    } else {
-      video.pause();
-      setPlaying(false);
+    if (video.paused) void play();
+    else video.pause();
+  }
+
+  function resetLoop() {
+    setFrom(null);
+    setTo(null);
+  }
+
+  function seek(requested: number) {
+    const video = videoRef.current;
+    if (!video || !duration) return;
+    const target = Math.max(0, Math.min(requested, duration));
+    if (from !== null && to !== null && (target < from || target >= to)) resetLoop();
+    video.currentTime = target;
+    setTime(target);
+  }
+
+  function markLoop() {
+    const video = videoRef.current;
+    if (!video || !duration) return;
+    if (from === null) return setFrom(video.currentTime);
+    if (to !== null) return resetLoop();
+    if (video.currentTime - from < MIN_LOOP) return;
+    setTo(video.currentTime);
+    video.currentTime = from;
+    setTime(from);
+    void play();
+  }
+
+  async function toggleFullscreen() {
+    const video = videoRef.current as InlineVideo | null;
+    if (!video || !frame.current) return;
+    try {
+      if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
+      else if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.fullscreenEnabled && frame.current.requestFullscreen) await frame.current.requestFullscreen();
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      else setWarning("Fullscreen is unavailable on this device.");
+    } catch {
+      setWarning("This browser couldn’t switch to fullscreen.");
     }
   }
 
-  function seek(deltaSeconds: number) {
-    const video = videoRef.current;
-    if (!video) return;
-    video.currentTime = Math.min(Math.max(video.currentTime + deltaSeconds, 0), video.duration || 0);
-  }
-
-  function handleScrub(e: React.ChangeEvent<HTMLInputElement>) {
-    const video = videoRef.current;
-    if (!video) return;
-    const time = Number(e.target.value);
-    video.currentTime = time;
-    setCurrentTime(time);
-  }
-
-  function handleVolumeChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const video = videoRef.current;
-    if (!video) return;
-    const value = Number(e.target.value);
-    video.volume = value;
-    video.muted = value === 0;
-    setVolume(value);
-    setMuted(value === 0);
-  }
-
-  function toggleMute() {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = !video.muted;
-    setMuted(video.muted);
-  }
-
-  /**
-   * iOS Safari only ever reliably supports fullscreen for actual video
-   * playback through the <video> element's own native chrome
-   * (`webkitEnterFullscreen`), a WebKit extension that exists on iPhone/
-   * iPad specifically and not on desktop Safari, so feature-detecting it is
-   * a safe way to single out iOS without a user-agent sniff (the same check
-   * video.js/Plyr/hls.js use for this exact case).
-   *
-   * The standard `Element.requestFullscreen()` on this wrapping container,
-   * what used to run unconditionally here, is what iOS was actually
-   * getting, and iOS has a long-standing WebKit bug where the page's zoom/
-   * scroll state doesn't reliably restore once that kind of fullscreen
-   * exits: reported live as the dock and top bar going missing after
-   * finishing a lesson video, recoverable only by manually pinching to zoom
-   * back out. Native video fullscreen hands the screen to iOS's own player
-   * chrome instead (so the custom ±15s/volume bar is swapped for Apple's
-   * own controls while fullscreen, same as every other iOS video app), but
-   * it's the one path iOS actually restores the page correctly from on exit.
-   */
-  function toggleFullscreen() {
-    const video = videoRef.current;
-    const container = containerRef.current;
-    if (!video || !container) return;
-
-    const iosVideo = video as HTMLVideoElement & {
-      webkitEnterFullscreen?: () => void;
-      webkitExitFullscreen?: () => void;
-      webkitDisplayingFullscreen?: boolean;
-    };
-    if (typeof iosVideo.webkitEnterFullscreen === "function") {
-      if (iosVideo.webkitDisplayingFullscreen) {
-        iosVideo.webkitExitFullscreen?.();
-      } else {
-        iosVideo.webkitEnterFullscreen();
-      }
-      return;
-    }
-
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-    } else {
-      container.requestFullscreen();
-    }
-  }
-
+  const marking = from !== null && to === null;
   return (
-    <div ref={containerRef} className="overflow-hidden rounded-2xl bg-black">
-      <div className="relative">
-        <video
-          ref={videoRef}
-          src={src}
-          // Without this, iOS Safari's default behavior is to hijack `play()`
-          // into its own native fullscreen player regardless of which control
-          // triggered it, so a lesson would jump to full-screen the instant
-          // playback started, on every phone, never showing this custom
-          // control bar (±15s, volume, the reference-LMS layout) at all.
-          // `playsInline` (React's prop, renders the `playsinline` attribute)
-          // is what keeps playback inline like every other browser already
-          // does, leaving fullscreen an explicit choice via the button below.
-          playsInline
-          className="aspect-video w-full bg-black"
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+    <div className="lesson-film" ref={frame} role="region" aria-label={title}>
+      <div className="film-screen">
+        <video ref={videoRef} src={src} playsInline preload="metadata" aria-label={title}
+          onDurationChange={(e) => {
+            if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration);
+          }}
+          onTimeUpdate={(e) => {
+            const video = e.currentTarget;
+            setTime(video.currentTime);
+            if (!video.paused && !video.seeking && !video.ended) saveTime(video.currentTime);
+          }}
           onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          // Reaching the end of playback no longer auto-completes the
-          // lesson, only the explicit "Mark as complete" button in
-          // ScaleWorkspace does that now. A student rewatching, scrubbing
-          // past the end, or leaving it playing in the background
-          // shouldn't silently advance their progress; finishing the
-          // video is a cue to check it off, not the checkoff itself.
-          onEnded={() => setPlaying(false)}
-          onError={() => setFailed(true)}
+          onPause={(e) => {
+            setPlaying(false);
+            if (!e.currentTarget.ended) saveTime(e.currentTarget.currentTime, true);
+          }}
+          onEnded={(e) => {
+            if (from !== null && to !== null) {
+              e.currentTarget.currentTime = from;
+              void play();
+            } else {
+              setPlaying(false);
+              saveTime(0, true);
+            }
+          }}
+          onError={() => { setFailed(true); setPlaying(false); }}
+          onVolumeChange={(e) => { setMuted(e.currentTarget.muted); setVolume(e.currentTarget.volume); }}
           onClick={togglePlay}
         />
-
         {failed && (
-          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black p-6 text-center">
-            <p className="text-body font-semibold text-white">This video is not available right now</p>
-            <p className="max-w-sm text-small text-white/70">Try again in a moment. If it still does not play, ask Atom or your teacher.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setFailed(false);
-                videoRef.current?.load();
-              }}
-              className="tap mt-2 inline-flex min-h-9 items-center rounded-full bg-white/15 px-4 text-small font-semibold text-white hover:bg-white/25"
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {/* Title/subtitle overlay, top-left, fades with the rest of the chrome, cursor-not-allowed guards nothing here since it's decorative text, not a control. */}
-        {!failed && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/50 p-4">
-            {/* Always white: the caption sits on the black video in both themes (slate-* flips to dark in the light theme). */}
-            <p className="text-small text-white">{title}</p>
-            <p className="text-small text-white/75">{subtitle}</p>
+          <div role="status" className="film-error">
+            <p>This video is unavailable.</p>
+            <button type="button" onClick={() => { setFailed(false); videoRef.current?.load(); }}>Try again</button>
           </div>
         )}
       </div>
-
-      {/* Control bar */}
-      {/* The controls stay dark in both themes, so the player reads as one dark object (as on iOS). */}
-      <div data-mode="dark" className="space-y-2 bg-black px-4 py-3">
-        <GlassSlider min={0} max={duration || 0} step={0.1} value={currentTime} onChange={handleScrub} aria-label="Seek" />
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <GlassBubbles size={40}>
-              <button type="button" onClick={() => seek(-15)} aria-label="Back 15 seconds" className="tap flex items-center justify-center text-slate-100">
-                <RotateCcw size={16} />
-              </button>
-              <button type="button" onClick={togglePlay} aria-label={playing ? "Pause" : "Play"} className="tap flex items-center justify-center text-slate-50">
-                {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
-              </button>
-              <button type="button" onClick={() => seek(15)} aria-label="Forward 15 seconds" className="tap flex items-center justify-center text-slate-100">
-                <RotateCw size={16} />
-              </button>
-            </GlassBubbles>
-            <span className="ml-1 text-small text-slate-400">
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={muted ? "Unmute" : "Mute"}
-                className="tap flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-ink/5 hover:text-slate-100"
-              >
-                {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
-              </button>
-              {/* The slider is hidden on phones: with it the control bar ran 40px past a 375px screen (2026-11-02); the mute button and the phone's own volume keys remain. */}
-              <GlassSlider min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={handleVolumeChange} aria-label="Volume" className="hidden w-24 sm:block" />
-            </div>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
-              className="tap flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-ink/5 hover:text-slate-100"
-            >
-              {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
-            </button>
-          </div>
+      <div className="film-controls">
+        <input data-bare aria-label="Seek" type="range" min={0} max={duration} step=".05" value={time} disabled={!duration}
+          aria-valuetext={formatTime(time) + " of " + formatTime(duration)} onChange={(e) => seek(Number(e.target.value))}
+          onPointerUp={() => saveTime(videoRef.current?.currentTime ?? time, true)}
+          onKeyUp={() => saveTime(videoRef.current?.currentTime ?? time, true)} />
+        <div className="film-buttons">
+          <button type="button" disabled={failed} aria-label={playing ? "Pause" : "Play"} onClick={togglePlay}>{playing ? <Pause /> : <Play />}</button>
+          <button type="button" disabled={!duration} aria-label="Back 15 seconds" title="Back 15 seconds" onClick={() => { seek(time - 15); saveTime(Math.max(0, time - 15), true); }}><RotateCcw /></button>
+          <button type="button" disabled={!duration} aria-label="Forward 15 seconds" title="Forward 15 seconds" onClick={() => { seek(time + 15); saveTime(Math.min(duration, time + 15), true); }}><RotateCw /></button>
+          <span>{formatTime(time)} <span className="film-length">/ {formatTime(duration)}</span></span>
+          <button type="button" aria-label={muted || !volume ? "Unmute" : "Mute"} onClick={() => {
+            const video = videoRef.current;
+            if (!video) return;
+            if (video.volume === 0) { video.volume = 1; video.muted = false; }
+            else video.muted = !video.muted;
+          }}>{muted || !volume ? <VolumeX /> : <Volume2 />}</button>
+          <input data-bare type="range" aria-label="Volume" min={0} max={1} step=".05" value={muted ? 0 : volume} onChange={(e) => {
+            const video = videoRef.current;
+            if (video) { video.volume = Number(e.target.value); video.muted = !video.volume; }
+          }} />
+          <button type="button" aria-label={full ? "Exit fullscreen" : "Fullscreen"} onClick={toggleFullscreen}>
+            {full ? <Minimize /> : <Maximize />}
+          </button>
+        </div>
+        <div className="film-study">
+          <select data-bare value={speed} aria-label="Playback speed" onChange={(e) => {
+            const rate = Number(e.target.value);
+            setSpeed(rate);
+            if (videoRef.current) {
+              videoRef.current.defaultPlaybackRate = rate;
+              videoRef.current.playbackRate = rate;
+            }
+          }}>
+            {SPEEDS.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
+          </select>
+          <button type="button" disabled={failed || !duration || (from === null ? duration - time < MIN_LOOP : marking && time - from < MIN_LOOP)} onClick={markLoop}>
+            {from === null ? "Loop from here" : to === null ? "Set end" : "Clear loop"}
+          </button>
+          {marking && <button type="button" onClick={resetLoop}>Cancel</button>}
+          {from !== null && (
+            <span role="status">{to === null ? `Start at ${loopTime(from)}. Play or seek to the end of the passage.` : `Repeating ${loopTime(from)} to ${loopTime(to)}`}</span>
+          )}
         </div>
       </div>
+      {!failed && <ChapterList type="VIDEO" chapters={chapters} current={time} limit={duration > 0 ? Math.ceil(duration) - 1 : -1}
+        jump={(value) => { resetLoop(); seek(value); saveTime(value, true); }} />}
+      {warning && <p role="alert" className="score-warning">{warning}</p>}
+      {bookmark.error && <p role="alert" className="score-warning">{bookmark.error} <button type="button" onClick={bookmark.retry}>Retry</button></p>}
     </div>
   );
 }

@@ -96,6 +96,7 @@ interface PaymentPlanEnrollmentFlowProps {
   initialCadence?: PaymentPlanCadence;
   initialTerm?: PaymentPlanTerm;
   initialAudience?: Audience;
+  initialGroupSize?: number;
   /** The owner's current prices (Admin > Pricing). */
   pricing: PricingConfig;
   /** This account's personal percent off a solo plan (set by the owner), 0 when none. */
@@ -278,6 +279,7 @@ export function PaymentPlanEnrollmentFlow({
   pendingSwitch: initialSwitch = null,
   initialTerm,
   initialAudience,
+  initialGroupSize,
   pricing,
   personalDiscountPercent = 0,
   scholarshipPercent = 0,
@@ -535,6 +537,7 @@ export function PaymentPlanEnrollmentFlow({
       scholarshipPercent={scholarshipPercent}
       initialTerm={initialTerm}
       initialAudience={initialAudience}
+      initialMembers={initialGroupSize ? Array.from({ length: initialGroupSize - 1 }, () => "") : undefined}
       initialSlotKey={initialSlotKey}
       onClaimScholarship={claimScholarshipAction}
       onClaimMemberScholarship={claimMemberScholarshipAction}

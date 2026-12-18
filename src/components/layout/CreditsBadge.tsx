@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Coins } from "@/components/ui/appIcons";
-import { UsageBadge } from "@/components/ui/bubble-button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMeStatus } from "@/components/layout/MeStatusProvider";
 import { MINUTES_PER_CREDIT, formatCredits } from "@/lib/classCreditPricing";
 
@@ -17,27 +17,24 @@ export function CreditsBadge() {
   const { credits, heldCredits } = status;
   const label = `${formatCredits(credits)} credit${credits === 1 ? "" : "s"}`;
   return (
-    <Link href="/lessons" aria-label={`${label} available. Open lessons.`} className="tap press inline-flex items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal">
-      <UsageBadge
-        icon={<Coins className="h-4 w-4 text-signal-fg" aria-hidden />}
-        planName="Credits"
-        usage={credits}
-        limit={0}
-        display={<span className="tabular-nums">{formatCredits(credits)}</span>}
-        className="h-9 gap-1.5 bg-neu-base px-3 py-0 text-small font-semibold text-slate-100 shadow-raised-low"
-        tooltipContent={
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link href="/lessons" aria-label={`${label} available. Open lessons.`} className="tap inline-flex h-9 items-center gap-1.5 rounded-full bg-neu-base px-3 text-small font-semibold text-slate-100 hover:bg-neu-lift">
+            <Coins className="h-4 w-4 text-signal-fg" aria-hidden />
+            <span className="tabular-nums">{formatCredits(credits)}</span>
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs text-center">
           <p>
             {label} available.
-            <br />1 credit = 1 class ({MINUTES_PER_CREDIT} minutes).
+            <br />1 credit covers a {MINUTES_PER_CREDIT}-minute class.
             {heldCredits > 0 && (
-              <>
-                <br />
-                {formatCredits(heldCredits)} held for classes you booked.
-              </>
+              <><br />{formatCredits(heldCredits)} held for classes you booked.</>
             )}
           </p>
-        }
-      />
-    </Link>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { QuickMessageButton } from "@/components/admin/QuickMessageButton";
 import { buttonVariants } from "@/components/ui/button";
-import { CalendarPlus, Coins, CreditCard } from "@/components/ui/appIcons";
+import { CalendarPlus, Coins, CreditCard, ListChecks } from "@/components/ui/appIcons";
 import { requestProfileJob } from "@/lib/profileJobs";
 
 /**
@@ -12,11 +13,17 @@ import { requestProfileJob } from "@/lib/profileJobs";
  * Add credits, Book a class and Money open their section (CustomerProfile takes the job, or keeps it until it has loaded); the Notify
  * switch is the page's one switch, shared with every action below through `useNotifyStudent("student-changes")`.
  */
-export function StudentQuickActions({ userId, name, firstName, planMenu }: { userId: string; name: string; firstName: string; planMenu?: ReactNode }) {
+export function StudentQuickActions({ userId, name, firstName, planMenu, assignmentHref }: { userId: string; name: string; firstName: string; planMenu?: ReactNode; assignmentHref?: string }) {
   const [notify, setNotify] = useNotifyStudent("student-changes");
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Quick actions">
+    <div className="student-actions flex flex-wrap items-center gap-2" role="group" aria-label="Quick actions">
       <QuickMessageButton userId={userId} name={name} />
+      {assignmentHref && (
+        <Link href={assignmentHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          <ListChecks aria-hidden className="h-4 w-4" />
+          Assign work
+        </Link>
+      )}
       <button type="button" onClick={() => requestProfileJob("credits")} className={buttonVariants({ variant: "secondary", size: "sm" })}>
         <Coins aria-hidden className="h-4 w-4" />
         Add credits
@@ -30,7 +37,7 @@ export function StudentQuickActions({ userId, name, firstName, planMenu }: { use
         <CreditCard aria-hidden className="h-4 w-4" />
         Money
       </button>
-      <NotifyToggle on={notify} onChange={setNotify} label={`Notify ${firstName} when I change something`} className="px-1 pt-1 max-sm:basis-full sm:ml-auto sm:p-0" />
+      <NotifyToggle on={notify} onChange={setNotify} label={`Notify ${firstName} about changes`} className="student-notify px-1 pt-1 sm:ml-auto sm:p-0" />
     </div>
   );
 }

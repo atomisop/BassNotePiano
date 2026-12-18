@@ -7,12 +7,10 @@ import { LAUNCH_SPLASH_SCRIPT } from "@/lib/launchSplash";
 import { LaunchLogo } from "@/components/pwa/LaunchLogo";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/space-grotesk/wght.css";
 import "./globals.css";
+import "./identity.css";
 
-// Type (2026-12-12, the owner: "Full app UI language = higgsfield ... with my red black and white and gray"): Inter for text and
-// Space Grotesk for page titles, both self-hosted from @fontsource (served from this site, so the font-src 'self' CSP holds).
-// The stacks live in globals.css (`.type-system`, last block "Higgsfield").
+// Self-hosted Inter keeps the type consistent without a remote font request.
 
 // Tints iOS/Android browser chrome (the strip around the address bar, and
 // the strip around the bottom toolbar) to match the app instead of the

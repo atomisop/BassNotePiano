@@ -13,7 +13,9 @@
 // without dragging the server-only module graph into the browser bundle.
 // ============================================================================
 
+import type { PrimaryInstrument } from "@prisma/client";
 import type { ScaleAccessState } from "@/lib/access";
+import { keyPracticeLink, keyProgress, practiceInstrument, type PlayedKey } from "@/lib/keyPracticeRules";
 import { practiceHref, safePracticeNext } from "@/lib/fingerPracticeConstants";
 
 export type NextStepKind =
@@ -55,7 +57,7 @@ export function resolveNextStep(roadmap: ScaleAccessState[]): NextStep {
       kind: "buy-curriculum",
       scale: roadmap[0] ?? null,
       action: "Start with live classes",
-      detail: "The curriculum comes with your live classes, opened one scale at a time as you and your teacher move through it.",
+      detail: "Your first class opens the course. Your teacher unlocks each new scale.",
       href: "/billing/plans",
       cta: "See class plans",
     };
@@ -71,7 +73,7 @@ export function resolveNextStep(roadmap: ScaleAccessState[]): NextStep {
       kind: "curriculum-complete",
       scale: last,
       action: "Revisit a scale",
-      detail: "You've finished every scale open to you. Revise while your teacher releases the next one.",
+      detail: "You’ve finished all your open scales. Try one from memory before your next class.",
       href: `/scales/${last.scaleGroup.slug}`,
       cta: "Review",
     };
@@ -80,15 +82,26 @@ export function resolveNextStep(roadmap: ScaleAccessState[]): NextStep {
   const name = current.scaleGroup.kinitName ?? current.scaleGroup.title;
   const href = `/scales/${current.scaleGroup.slug}`;
 
+  if (current.reason === "trial") {
+    return {
+      kind: "read-module",
+      scale: current,
+      action: name,
+      detail: "Open the lessons included in your trial.",
+      href,
+      cta: "View lessons",
+    };
+  }
+
   if (!current.moduleRead) {
     return {
       kind: "read-module",
       scale: current,
-      action: "Work through the module",
+      action: name,
       detail:
         current.status === "AVAILABLE"
-          ? `${name} is open and waiting. Start with the lessons.`
-          : `Pick up ${name} where you left off.`,
+          ? "Start with the first lesson, then try the practice exercises."
+          : "Continue from where you left off.",
       href,
       cta: current.status === "AVAILABLE" ? "Start this scale" : "Continue",
     };
@@ -98,25 +111,42 @@ export function resolveNextStep(roadmap: ScaleAccessState[]): NextStep {
     return {
       kind: "log-practice",
       scale: current,
-      action: "Put in the practice",
-      detail: `You've read through ${name}. Next is playing it in every key.`,
-      href,
+      action: "Play in every key",
+      detail: name,
+      href: keyPracticeLink(current.scaleGroup.slug),
       cta: "Go to practice",
     };
   }
 
-  // Only the quiz is left. If a previous attempt scored, say so, that's a
-  // real recorded number, not a synthesised "mastery" figure.
   return {
     kind: "take-quiz",
     scale: current,
     action: "Take the quiz",
     detail:
       current.quizScore !== null
-        ? `One item left on ${name}. Your last attempt scored ${current.quizScore}.`
-        : `Read and practiced. ${name} just needs its quiz to close out.`,
+        ? `Try the questions again on ${name}.`
+        : `Check what you remember about ${name}.`,
     href,
-    cta: "Start the quiz",
+    cta: current.quizScore === null ? "Start the quiz" : "Retake the quiz",
+  };
+}
+
+/** Home and the warm-up should land on the same instrument and key as the student's next practice step. */
+export function resumeScalePractice(step: NextStep, primary: PrimaryInstrument | null, rows: PlayedKey[]): NextStep {
+  const current = step.scale;
+  if (step.kind !== "log-practice" || !current?.canAccess || current.reason === "trial") return step;
+  const instrument = rows.at(-1)?.instrument ?? practiceInstrument(primary);
+  const { played, next, resume: key } = keyProgress(rows, instrument);
+  const voice = { PIANO_KEYBOARD: "Piano", BASS: "Bass", GUITAR: "Guitar" }[instrument];
+  const name = current.scaleGroup.kinitName ?? current.scaleGroup.title;
+  const note = key.replace("#", "♯").replace("b", "♭");
+  const detail = played.size ? `${name} · ${voice} · ${played.size} of 12 keys played` : `${name} · ${voice}`;
+  return {
+    ...step,
+    action: next ? `${played.size ? "Continue" : "Play"} in ${note}` : "All 12 keys played",
+    detail: next ? detail : `${name} · ${voice}. Mark practice done when you’re ready.`,
+    href: keyPracticeLink(current.scaleGroup.slug, { instrument, key }),
+    cta: next ? "Go to practice" : "Review practice",
   };
 }
 
@@ -158,8 +188,8 @@ export function putFingerPracticeFirst(step: NextStep, practice: { required: boo
   return {
     kind: "log-practice",
     scale: step.scale,
-    action: "Do today's finger exercises first",
-    detail: `Lessons open after 10 minutes of finger exercises each day. ${practice.minutesLeft} minute${practice.minutesLeft === 1 ? "" : "s"} left, then you go straight to ${name}.`,
+    action: "Warm up your fingers",
+    detail: `${practice.minutesLeft} minute${practice.minutesLeft === 1 ? "" : "s"} left before you can continue to ${name}.`,
     href: practiceHref(step.href),
     cta: "Start finger exercises",
   };

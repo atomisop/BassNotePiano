@@ -1,8 +1,8 @@
 // Shows push reminders and opens the app when one is tapped, and shows our own "You're offline" page when a page is opened with no
 // internet (2026-10-31), and our own "Under maintenance" page instead of Netlify's "Site not available" when the host has paused the
-// site for usage limits. Registered on every visit (ServiceWorkerSetup.tsx). Only those two pages and the logo are kept on the device:
-// nothing else is cached, so the app is never served stale.
-const OFFLINE_CACHE = "bnp-offline-v5";
+// site for usage limits. Only these fallback pages and the logo are cached automatically. A student may opt to keep one
+// public duet in a separate store. The worker never caches classroom pages, private lesson files or API responses.
+const OFFLINE_CACHE = "bnp-offline-v9";
 const OFFLINE_URL = "/offline.html";
 const MAINTENANCE_URL = "/maintenance.html";
 const OFFLINE_FILES = [OFFLINE_URL, MAINTENANCE_URL, "/logo-mark.png"];

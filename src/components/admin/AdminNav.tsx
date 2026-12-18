@@ -6,13 +6,9 @@ import Link from "next/link";
 import { CalendarDays, ChevronDown, CreditCard, Inbox, LayoutDashboard, Settings, Users, type AppIcon } from "@/components/ui/appIcons";
 import { SharedLayout, SharedLayoutGroup } from "@/components/ui/SharedLayout";
 import { WaitingDot } from "@/components/ui/CountBadge";
-import { ADMIN_HUBS, adminPlaceLabel, hubWaiting, locateAdminPage, splitHubPages, type AdminHub, type AdminHubId, type AdminNavBadges } from "@/lib/adminNav";
+import { locateAdminPage, splitHubPages, type AdminHubId, type AdminNavBadges } from "@/lib/adminNav";
 
-/**
- * The admin menu: six choices (Overview, Billing, People, Classes, Inbox, Setup). Each one holds its related pages as tabs
- * (`AdminSectionTabs`, drawn under the menu on every admin page), so seventeen pages are one tap away without seventeen choices
- * on screen. From md up the app's sidebar lists the six; on phones they are the dock on an admin page, and one line names where you are. The shape of the menu lives in `lib/adminNav.ts`.
- */
+// The phone dock and desktop sidebar use the same sections and icons.
 export type { AdminNavBadges };
 
 export const HUB_ICON: Record<AdminHubId, AppIcon> = {
@@ -24,87 +20,6 @@ export const HUB_ICON: Record<AdminHubId, AppIcon> = {
   setup: Settings,
 };
 
-// Something is waiting in a section: a dot, not a number. The one number is Needs you on the Overview (audit A2, 2026-11-28).
-function Count({ count, className = "" }: { count: number; className?: string }) {
-  if (count <= 0) return null;
-  return <WaitingDot label={`${count} waiting`} className={className} />;
-}
-
-/** Where you are: the hub of the current address, or the Overview for an address that is in none. */
-function useCurrentHub(): AdminHub {
-  const pathname = usePathname();
-  return locateAdminPage(pathname)?.hub ?? ADMIN_HUBS[0];
-}
-
-/**
- * Retired (kept hidden): the six choices as a list on the left, for tablets. From md the app's own sidebar lists them under "Admin", so this one
- * steps aside and there is one menu, not two. Each one opens its first page; the section's other pages are the tabs drawn under
- * the menu on every admin page (`AdminSectionTabs`), so nothing pops out when the pointer rests on a row.
- */
-export function AdminSideRail({ badges }: { badges: AdminNavBadges }) {
-  const current = useCurrentHub();
-  return (
-    <nav aria-label="Admin sections" className="hidden w-48 shrink-0 flex-col gap-1">
-      {ADMIN_HUBS.map((hub) => {
-        const active = hub.id === current.id;
-        const Icon = HUB_ICON[hub.id];
-        return (
-          <Link
-            key={hub.id}
-            href={hub.pages[0].href}
-            prefetch
-            aria-current={active ? "page" : undefined}
-            className={`press-soft flex h-10 items-center gap-2.5 rounded-control px-3 text-small font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              active ? "liquid text-slate-50" : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100"
-            }`}
-          >
-            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-slate-50" : ""}`} strokeWidth={active ? 2.1 : 1.75} aria-hidden />
-            <span className="truncate">{hub.label}</span>
-            <Count count={hubWaiting(hub, badges)} className="ml-auto" />
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-/**
- * Phones: one quiet line that says where you are, section and page ("Classes · Schedule"), since no admin page shows a title. The six
- * sections themselves are the phone dock on an admin page (`AppDock`), so this is not a second menu; the page's tabs sit under it.
- */
-export function AdminPhoneWhere({ badges }: { badges: AdminNavBadges }) {
-  const pathname = usePathname();
-  const current = useCurrentHub();
-  const CurrentIcon = HUB_ICON[current.id];
-  // Something waiting in ANOTHER section: the dock has no dots, so it is said here.
-  const elsewhere = ADMIN_HUBS.filter((hub) => hub.id !== current.id).reduce((sum, hub) => sum + hubWaiting(hub, badges), 0);
-  return (
-    <p className="flex h-9 items-center gap-2 px-1 text-small font-medium text-slate-200 md:hidden">
-      <CurrentIcon className="h-4 w-4 shrink-0 text-signal-fg" strokeWidth={2.1} aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{adminPlaceLabel(pathname)}</span>
-      {elsewhere > 0 && (
-        <span className="flex items-center gap-1.5 text-caption text-slate-400">
-          <Count count={elsewhere} />
-          Waiting elsewhere
-        </span>
-      )}
-    </p>
-  );
-}
-
-export function AdminNav({ badges = {} }: { badges?: AdminNavBadges }) {
-  return (
-    <>
-      <AdminPhoneWhere badges={badges} />
-      <AdminSideRail badges={badges} />
-    </>
-  );
-}
-
-/**
- * The pages inside the current section, as one row of tabs above the page (nothing for a section with a single page). Evenly
- * spaced across a phone so none of it scrolls sideways; underlined, so it never reads as the page's own filter pills below it.
- */
 export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
   const pathname = usePathname();
   const located = locateAdminPage(pathname);
@@ -122,7 +37,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
     }`;
 
   // The underline is one element that travels to the chosen tab (revamp rule 20, same layoutId), not a bar that appears on each one.
-  const underline = <SharedLayout id="admin-tab-underline" aria-hidden className="absolute inset-x-1 bottom-[-1px] h-0.5 rounded-full bg-slate-50 md:inset-x-3" />;
+  const underline = <SharedLayout id="admin-tab-underline" aria-hidden className="absolute inset-x-1 bottom-[-1px] h-0.5 rounded-full bg-signal md:inset-x-3" />;
 
   return (
     <SharedLayoutGroup id="admin-section-tabs">

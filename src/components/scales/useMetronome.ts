@@ -24,6 +24,8 @@ export interface Metronome {
   beat: number;
   setBpm: (bpm: number) => void;
   setBeatsPerBar: (beats: number) => void;
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
   start: () => void;
   stop: () => void;
 }
@@ -34,10 +36,18 @@ export interface Metronome {
  * closed and the student is playing along with the lesson. The first beat
  * of each bar is accented with a higher click.
  */
-export function useMetronome(): Metronome {
+export function useMetronome(onPulse?: () => void, initialBpm = 80): Metronome {
   const [supported, setSupported] = useState(false);
   const [running, setRunning] = useState(false);
-  const [bpm, setBpmState] = useState(80);
+  const [bpm, setBpmState] = useState(initialBpm);
+  const [muted, setMutedState] = useState(false);
+  const output = useRef<GainNode | null>(null);
+  const pulse = useRef(onPulse);
+  useEffect(() => { pulse.current = onPulse; }, [onPulse]);
+  const setMuted = useCallback((value: boolean) => {
+    if (output.current) output.current.gain.value = value ? 0 : 1;
+    setMutedState(value);
+  }, []);
   const [beatsPerBar, setBeatsState] = useState(4);
   const [beat, setBeat] = useState(-1);
 
@@ -55,13 +65,14 @@ export function useMetronome(): Metronome {
   }, []);
 
   const click = useCallback((ctx: AudioContext, time: number, accent: boolean) => {
+    if (!output.current || output.current.gain.value === 0) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.frequency.value = accent ? 1600 : 1000;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(accent ? 0.7 : 0.45, time + 0.002);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(output.current);
     osc.start(time);
     osc.stop(time + 0.06);
   }, []);
@@ -69,13 +80,20 @@ export function useMetronome(): Metronome {
   const schedule = useCallback(() => {
     const ctx = ctxRef.current;
     if (!ctx) return;
+    // Do not replay a backlog of clicks after sleep or browser throttling.
+    if (nextTimeRef.current < ctx.currentTime - LOOKAHEAD_S) {
+      nextTimeRef.current = ctx.currentTime + 0.04;
+    }
     while (nextTimeRef.current < ctx.currentTime + LOOKAHEAD_S) {
       const beatIndex = nextBeatRef.current;
       const at = nextTimeRef.current;
       click(ctx, at, beatIndex === 0);
       // The visual beat follows the sound, not the scheduler.
       const delay = Math.max(0, (at - ctx.currentTime) * 1000);
-      visualTimeouts.current.push(setTimeout(() => setBeat(beatIndex), delay));
+      visualTimeouts.current.push(setTimeout(() => {
+        setBeat(beatIndex);
+        pulse.current?.();
+      }, delay));
       nextTimeRef.current += 60 / bpmRef.current;
       nextBeatRef.current = (beatIndex + 1) % beatsRef.current;
     }
@@ -86,6 +104,8 @@ export function useMetronome(): Metronome {
   const stop = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
+    output.current?.disconnect();
+    output.current = null;
     visualTimeouts.current.forEach(clearTimeout);
     visualTimeouts.current = [];
     setRunning(false);
@@ -99,14 +119,29 @@ export function useMetronome(): Metronome {
     if (!Ctor) return;
     // Created (or resumed) inside the tap that starts it: browsers only
     // allow audio to begin from a user gesture.
-    if (!ctxRef.current) ctxRef.current = new Ctor();
-    void ctxRef.current.resume();
+    try {
+      if (!ctxRef.current) ctxRef.current = new Ctor();
+      const ctx = ctxRef.current;
+      output.current = ctx.createGain();
+      output.current.gain.value = muted ? 0 : 1;
+      output.current.connect(ctx.destination);
+      void ctx.resume().catch(() => {
+        if (ctxRef.current === ctx) {
+          stop();
+          setSupported(false);
+        }
+      });
+    } catch {
+      stop();
+      setSupported(false);
+      return;
+    }
     nextTimeRef.current = ctxRef.current.currentTime + 0.06;
     nextBeatRef.current = 0;
     timerRef.current = setInterval(schedule, TICK_MS);
     schedule();
     setRunning(true);
-  }, [schedule]);
+  }, [muted, schedule, stop]);
 
   const setBpm = useCallback((next: number) => {
     const clamped = Math.round(Math.min(METRONOME_MAX_BPM, Math.max(METRONOME_MIN_BPM, next)));
@@ -130,5 +165,5 @@ export function useMetronome(): Metronome {
     [stop],
   );
 
-  return { supported, running, bpm, beatsPerBar, beat, setBpm, setBeatsPerBar, start, stop };
+  return { supported, running, bpm, beatsPerBar, beat, muted, setMuted, setBpm, setBeatsPerBar, start, stop };
 }

@@ -54,7 +54,7 @@ export function StepSection({
         {aside && <span className="shrink-0 text-small tabular-nums text-slate-400">{aside}</span>}
         <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-slate-500 transition group-open/step:rotate-180" />
       </summary>
-      <div className="mt-3 grid min-w-0 gap-4">{children}</div>
+      <div className="mt-3 grid min-w-0 grid-cols-1 gap-4">{children}</div>
     </details>
   );
 }

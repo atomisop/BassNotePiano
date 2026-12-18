@@ -85,9 +85,9 @@ export async function MyPlanSummary({
         className="group flex w-full items-center justify-between gap-3 rounded-card bg-neu-base px-4 py-3 shadow-raised-low transition hover:shadow-raised-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="min-w-0">
-          <span className="block truncate text-small font-medium text-slate-100">{describePaymentPlan(plan.cadence, plan.term)}</span>
+          <span className="block text-small font-medium text-slate-100">{describePaymentPlan(plan.cadence, plan.term)}</span>
           <Meta
-            className="truncate"
+            className="mt-0.5 flex-wrap"
             items={[
               paused ? (
                 <span className="text-yellow-300">Paused</span>

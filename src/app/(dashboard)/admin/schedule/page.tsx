@@ -65,6 +65,7 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
     <div className="md:mt-3">
       <AdminFilterTabs
         label="Schedule views"
+        mobile="select"
         items={VIEWS.map((view) => ({
           label: view.label,
           icon: VIEW_ICONS[view.value],
@@ -89,7 +90,7 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
     const [groups, requestMode, session] = await Promise.all([getAdminBookingRequests(), getBoolSetting("booking.requestMode"), getServerAuthSession()]);
     return (
       <div>
-        <h1 className="sr-only">Weekly schedule</h1>
+        <h1 className="admin-page-title text-hero">Class schedule</h1>
 
         {viewSwitcher}
 
@@ -116,7 +117,7 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
     const [hours, reservations] = await Promise.all([getReservableHours(), listOwnerReservations()]);
     return (
       <div>
-        <h1 className="sr-only">Weekly schedule</h1>
+        <h1 className="admin-page-title text-hero">Class schedule</h1>
 
         {viewSwitcher}
 
@@ -143,7 +144,7 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
 
     return (
       <div>
-        <h1 className="sr-only">Weekly schedule</h1>
+        <h1 className="admin-page-title text-hero">Class schedule</h1>
 
         {viewSwitcher}
 
@@ -179,7 +180,7 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
 
   return (
     <div>
-      <h1 className="sr-only">Weekly schedule</h1>
+      <h1 className="admin-page-title text-hero">Class schedule</h1>
 
       {viewSwitcher}
 

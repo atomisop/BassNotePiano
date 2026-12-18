@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { HoverWin } from "@/components/ui/HoverWin";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -26,6 +25,8 @@ import { InstrumentStage, ScaleChart } from "@/components/scales/InstrumentStage
 import { ScaleChordsPanel } from "@/components/scales/ScaleChordsPanel";
 import { useScalePlayer, useStopOnChange } from "@/components/scales/useScalePlayer";
 import { useMetronome } from "@/components/scales/useMetronome";
+import { keyProgress, practiceInstrument, type PlayedKey } from "@/lib/keyPracticeRules";
+import { ScalePractice } from "./ScalePractice";
 import { LessonVideoPlayer } from "./LessonVideoPlayer";
 import { SectionCompleteCelebration } from "./SectionCompleteCelebration";
 import { FilesPanel, MetronomePanel, NotesPanel } from "./LessonTools";
@@ -77,7 +78,12 @@ export interface ScaleWorkspaceProps {
   /** Per-lesson variants (by lesson title) that override `variant` while that lesson is open. */
   lessonVariants: Record<string, ScaleVariant>;
   instrument: PrimaryInstrument | null;
+  startInPractice: boolean;
+  practiceSelection?: PlayedKey | null;
+  initialKeys: PlayedKey[];
   initialNote: string;
+  onSaveKey: (item: PlayedKey, played: boolean) => Promise<{ ok: true; rows: PlayedKey[] } | { ok: false; error: string }>;
+  onSavePosition: (lessonId: string, position: number) => Promise<{ ok: true } | { ok: false; error: string }>;
   onMarkLessonComplete: (lessonId: string) => Promise<void>;
   onSubmitQuiz: (seed: number, answers: QuizAnswerSubmission[]) => Promise<{ passed: boolean; score: number; total: number }>;
   onMarkPracticeCompleted: () => Promise<void>;
@@ -142,7 +148,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
     variant: groupVariant,
     lessonVariants,
     instrument,
-    initialNote,
+    initialNote, initialKeys, startInPractice, onSaveKey, onSavePosition,
     onMarkLessonComplete,
     onSubmitQuiz,
     onMarkPracticeCompleted,
@@ -161,7 +167,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   // Opens where the student left off, in the order Home's next step uses: the first unfinished lesson, else the practice if it
   // is not logged (Home's "Go to practice" lands here, never on the assessment), else the assessment, else the first lesson.
   const [selection, setSelection] = useState<Selection>(() =>
-    firstStep({ lessonsDone, practiceCompleted, quizPassed, scaleCompleted, trial: Boolean(freeTrial) }),
+    startInPractice && !freeTrial ? { kind: "practice" } : firstStep({ lessonsDone, practiceCompleted, quizPassed, scaleCompleted, trial: Boolean(freeTrial) }),
   );
   // The instrument follows the lesson that is open: Dorian's lesson shows
   // Dorian's formula, not the group's first (major) scale.
@@ -179,14 +185,37 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   // One player and one key for the whole page: there is a single pair of
   // speakers, so a chord and a scale run must be able to interrupt each
   // other, and the piano, chart, and chords must always agree on the key.
-  const [root, setRoot] = useState<RootKey>("C");
-  const [instrumentView, setInstrumentView] = useState(instrument);
+  const [keys, setKeys] = useState(initialKeys);
+  const [instrumentView, setInstrumentView] = useState(() =>
+    selection.kind === "practice" ? props.practiceSelection?.instrument ?? initialKeys.at(-1)?.instrument ?? instrument : instrument,
+  );
+  const { played: savedKeys, resume: resumeKey } = keyProgress(keys, practiceInstrument(instrumentView));
+  const [root, setRoot] = useState<RootKey>(selection.kind === "practice" ? props.practiceSelection?.key ?? resumeKey : "C");
+  const [places, setPlaces] = useState<Record<string, number>>({});
+  const centerRef = useRef<HTMLDivElement>(null);
+  const showOutline = outlineOpen && !tool;
+  async function remember(lessonId: string, position: number) {
+    setPlaces((current) => ({ ...current, [lessonId]: position }));
+    return onSavePosition(lessonId, position);
+  }
   const player = useScalePlayer(instrumentView);
   useStopOnChange(player.stop, `${root}-${instrumentView}`);
   const metronome = useMetronome();
 
   function select(next: Selection) {
+    player.stop();
+    if (next.kind === "practice") setRoot(resumeKey);
+    const address = new URL(window.location.href);
+    address.searchParams.delete("instrument");
+    address.searchParams.delete("key");
+    if (next.kind === "practice") address.searchParams.set("step", "practice");
+    else address.searchParams.delete("step");
+    window.history.replaceState(null, "", address.pathname + address.search);
     setSelection(next);
+    window.requestAnimationFrame(() => {
+      const scroller = centerRef.current?.closest("#app-scroll");
+      scroller?.scrollTo({ top: 0, behavior: "instant" });
+    });
     setCelebrating(null);
     setActionError(null);
     setOutlineSheet(false);
@@ -243,7 +272,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   // One lesson count everywhere ("Lesson 1 of 5", "1 of 5 lessons done", "Outline · 1/5"): the practice and the assessment are
   // steps of their own in the outline, never folded into the lesson number.
   const lessonCountLabel = `${completedCount} of ${lessons.length} lesson${lessons.length === 1 ? "" : "s"} done`;
-  const heroText = lesson ? lesson.title : selection.kind === "assessment" ? "Final assessment" : selection.kind === "practice" ? "Practice" : scaleGroup.title;
+  const heroText = lesson ? lesson.title : selection.kind === "assessment" ? "Final assessment" : selection.kind === "practice" ? scaleGroup.kinitName ?? scaleGroup.title : scaleGroup.title;
   const stepLabel = lesson
     ? `${scaleGroup.code} · Lesson ${selection.kind === "lesson" ? selection.index + 1 : 1} of ${lessons.length}`
     : selection.kind === "assessment"
@@ -251,7 +280,6 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
       : selection.kind === "practice"
         ? `${scaleGroup.code} · Practice`
         : scaleGroup.code;
-  const scaleName = scaleGroup.kinitName ?? scaleGroup.title;
   // Next is off until this lesson is done: say so beside it instead of a grey button with no reason.
   const nextBlocked = lesson !== null && selection.kind === "lesson" && selection.index + 1 < lessons.length && !isLessonUnlocked(selection.index + 1);
 
@@ -333,15 +361,9 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
               )}
             >
               <span className="block text-small font-semibold text-slate-200">Practice</span>
-              <span className="block text-caption text-slate-500">{practiceCompleted ? "Logged" : "Not logged yet"}</span>
+              <span className="block text-caption text-slate-500">{practiceCompleted ? "Logged" : `${savedKeys.size} of 12 keys`}</span>
             </button>
-            {practiceCompleted ? (
-              <StatusDot tone="success">Done</StatusDot>
-            ) : (
-              <Button variant="secondary" size="sm" loading={markingPractice} onClick={handlePractice}>
-                Mark done
-              </Button>
-            )}
+            {practiceCompleted && <Check aria-hidden className="h-4 w-4 text-slate-300" />}
           </div>
         </div>
       )}
@@ -407,15 +429,15 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
 
   /* ---------------------------------------------------------------- center */
   const center = (
-    <div className="min-w-0">
+    <div key="lesson" ref={centerRef} className="min-w-0 lesson-center">
       <div className="flex items-center justify-between gap-3">
         <BackLink href="/roadmap" className="inline-flex min-h-9 items-center gap-1.5 text-small text-slate-400 transition-colors hover:text-slate-50">
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          Back
+          Roadmap
         </BackLink>
         <div className="flex items-center gap-2">
-          {isDesktop && !outlineOpen && (
-            <Button variant="ghost" size="sm" onClick={() => setOutlineOpen(true)}>
+          {isDesktop && !showOutline && (
+            <Button variant="ghost" size="sm" onClick={() => { setTool(null); setOutlineOpen(true); }}>
               <PanelLeftOpen className="h-4 w-4" aria-hidden /> Outline
             </Button>
           )}
@@ -453,27 +475,17 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
             )}
           >
             {lesson.type === "VIDEO" ? (
-              <LessonVideoPlayer src={lesson.fileUrl} title={lesson.title} subtitle={`${scaleGroup.code}: ${scaleGroup.title}`} />
+              <LessonVideoPlayer key={lesson.id} src={lesson.fileUrl} title={lesson.title} chapters={lesson.chapters}
+                position={places[lesson.id] ?? lesson.position} save={(position) => remember(lesson.id, position)} />
             ) : (
-              <LessonPdfPlayer src={lesson.fileUrl} title={lesson.title} />
+              <LessonPdfPlayer key={lesson.id} src={lesson.fileUrl} title={lesson.title} chapters={lesson.chapters}
+                position={places[lesson.id] ?? lesson.position} save={(position) => remember(lesson.id, position)} />
             )}
           </Card>
         ) : selection.kind === "practice" ? (
-          <Card>
-            <p className="max-w-[60ch] text-body text-slate-200">
-              Play {scaleName} in every key on the instrument below. Use the Key tool to change key and Tempo to keep time.
-            </p>
-            <div className="mt-5">
-              {practiceCompleted ? (
-                <StatusDot tone="success">Practice logged</StatusDot>
-              ) : (
-                <Button loading={markingPractice} onClick={handlePractice}>
-                  Mark practice done
-                  <Check className="h-4 w-4" aria-hidden />
-                </Button>
-              )}
-            </div>
-          </Card>
+          <ScalePractice variant={variant} player={player} instrument={instrumentView} changeInstrument={setInstrumentView}
+            root={root} changeRoot={setRoot} keys={keys} changeKeys={setKeys} save={onSaveKey}
+            completed={practiceCompleted} marking={markingPractice} finish={handlePractice} />
         ) : selection.kind === "assessment" ? (
           <Card>
             <p className="max-w-[60ch] text-body text-slate-200">
@@ -550,11 +562,8 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
                 <Button onClick={() => select({ kind: "assessment" })}>Go to the final assessment</Button>
               ) : null
             ) : (
-              <Button loading={completing} onClick={() => handleLessonComplete(selection.index)} className={completing ? undefined : "win-host"}>
-                {completing ? "Saving…" : (
-                  // Elevate pass 3: finishing a lesson opens the next one (lessons open in order).
-                  <HoverWin win={selection.index + 1 < lessons.length ? "Unlock the next lesson" : "Finish the lessons"}>Mark as complete</HoverWin>
-                )}
+              <Button loading={completing} onClick={() => handleLessonComplete(selection.index)}>
+                {completing ? "Saving…" : "Mark as complete"}
                 {!completing && <Check className="h-4 w-4" aria-hidden />}
               </Button>
             )}
@@ -563,7 +572,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
       )}
 
       {/* The instrument, right under the lesson */}
-      {variant && (
+      {variant && selection.kind !== "practice" && (
         <Card className="mt-6">
           <InstrumentStage
             variant={variant}
@@ -577,7 +586,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
 
       {/* Tools as a row of icons on phones and tablets */}
       {!isDesktop && (
-        <div className="mt-4 flex gap-0.5 rounded-card bg-neu-base p-1 shadow-raised-low" role="toolbar" aria-label="Lesson tools">
+        <div className="lesson-mobile-tools mt-4 flex gap-0.5 rounded-card bg-neu-base p-1 shadow-raised-low" role="toolbar" aria-label="Lesson tools">
           {TOOLS.map((t) => toolButton(t, "row"))}
         </div>
       )}
@@ -587,23 +596,20 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   /* ---------------------------------------------------------------- layout */
   return (
     <WideLayout className="pb-(--space-section)">
-      {isDesktop ? (
-        <div
+      <div
           className="grid items-start transition-[grid-template-columns] duration-(--dur-slow) ease-(--ease-ios) motion-reduce:transition-none"
           style={{
-            gridTemplateColumns: `${outlineOpen ? "17.5rem" : "0rem"} minmax(0,1fr) ${tool ? "23rem" : "0rem"} 4.5rem`,
+            gridTemplateColumns: isDesktop ? `${showOutline ? "17.5rem" : "0rem"} minmax(0,1fr) ${tool ? "23rem" : "0rem"} 4.5rem` : "minmax(0,1fr)",
           }}
         >
-          <aside className="sticky top-0 overflow-hidden" aria-label="Lesson outline" aria-hidden={!outlineOpen} {...inertWhen(!outlineOpen)}>
+          {isDesktop && <aside className="sticky top-0 overflow-hidden" aria-label="Lesson outline" aria-hidden={!showOutline} {...inertWhen(!showOutline)}>
             {/* The outline is a quiet panel, a step below the lesson card beside it. */}
             <div className="max-h-[calc(100svh-9rem)] w-[17.5rem] overflow-y-auto pr-6">
               <div className="rounded-card bg-neu-base p-4 shadow-raised-low">{outline}</div>
             </div>
-          </aside>
-
+          </aside>}
           {center}
-
-          <aside className="sticky top-0 overflow-hidden" aria-label={tool ? `${toolTitle} tool` : undefined} {...inertWhen(!tool)}>
+          {isDesktop && <aside className="sticky top-0 overflow-hidden" aria-label={tool ? `${toolTitle} tool` : undefined} {...inertWhen(!tool)}>
             <div className="max-h-[calc(100svh-9rem)] w-[23rem] overflow-y-auto pl-6">
               <Card>
                 <div className="flex items-center justify-between gap-3">
@@ -620,18 +626,13 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
                 <div className="mt-4">{toolBody}</div>
               </Card>
             </div>
-          </aside>
-
-          <div className="sticky top-0 pl-4" role="toolbar" aria-label="Lesson tools" aria-orientation="vertical">
+          </aside>}
+          {isDesktop && <div className="sticky top-0 pl-4" role="toolbar" aria-label="Lesson tools" aria-orientation="vertical">
             <div className="flex flex-col items-center gap-1 rounded-card bg-neu-base p-1 shadow-raised-low">
               {TOOLS.map((t) => toolButton(t, "rail"))}
             </div>
-          </div>
-        </div>
-      ) : (
-        center
-      )}
-
+          </div>}
+      </div>
       {!isDesktop && (
         <>
           {/* The count is printed once, inside the outline, not again as the sheet's description. */}
@@ -657,7 +658,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
 }
 
 function NoScaleContent() {
-  return <p className="text-small text-slate-400">Interactive content for this scale is coming soon.</p>;
+  return <p className="text-small text-slate-400">There’s no interactive chart for this scale.</p>;
 }
 
 function OutlineItem({

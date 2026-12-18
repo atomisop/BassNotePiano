@@ -33,14 +33,14 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".next-revamp/types/**/*.ts",
-    ".next-stageshow/types/**/*.ts",
     ".next/types/**/*.ts",
-    "next-env.d.ts",
-    ".next-rework/types/**/*.ts"
+    ".next-dev/types/**/*.ts",
+    "next-env.d.ts"
   ],
   "exclude": [
     "node_modules",
+    "_archive",
+    ".local",
     "reference",
     "**/* 2.ts",
     "**/* 2.tsx"

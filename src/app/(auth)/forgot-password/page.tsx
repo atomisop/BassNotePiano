@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
     >
       <AuthHeading title="Forgot your password?">Enter your email and we will send you a 6-digit code.</AuthHeading>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+      <form method="post" onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
           <Label htmlFor="email" className={fieldLabel}>
             Email

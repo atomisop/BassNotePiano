@@ -82,10 +82,12 @@ describe("an unpaid plan cannot sit on a weekly time", () => {
 
 describe("lesson files cannot be found by guessing their address", () => {
   it("puts a random token in every new upload's key", async () => {
-    Object.assign(process.env, { R2_ACCOUNT_ID: "acct", R2_ACCESS_KEY_ID: "k", R2_SECRET_ACCESS_KEY: "s", R2_BUCKET_NAME: "b", R2_PUBLIC_URL: "https://files.example.test" });
+    Object.assign(process.env, { R2_ACCOUNT_ID: "acct", R2_ACCESS_KEY_ID: "k", R2_SECRET_ACCESS_KEY: "s", R2_BUCKET_NAME: "b", R2_PRIVATE_BUCKET_NAME: "lessons-private", R2_PUBLIC_URL: "https://files.example.test" });
     const a = await createPresignedLessonUpload("scale-1", "lesson.pdf", "application/pdf", 1000);
     const b = await createPresignedLessonUpload("scale-1", "lesson.pdf", "application/pdf", 1000);
     expect(a.key).toMatch(/^lessons\/scale-1\/[0-9a-f]{32}-lesson\.pdf$/);
     expect(a.key).not.toEqual(b.key);
+    expect(a.publicUrl).toBe("private:" + a.key);
+    expect(new URL(a.uploadUrl).hostname).toContain("lessons-private.");
   });
 });

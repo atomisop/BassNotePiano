@@ -50,7 +50,7 @@ async function SystemView() {
 
   return (
     <div>
-      <h1 className="sr-only">System</h1>
+      <h1 className="admin-page-title text-hero">System</h1>
       {/* The system's one fact, figure first: whether every automatic task is running. */}
       <FigureLead
         className="mt-4"

@@ -95,3 +95,11 @@ describe("Home for a plan waiting for its first payment (U-pay1)", () => {
     expect(gettingStartedStep({ kind: "PAID", firstPayment: first })).toBeNull();
   });
 });
+
+describe("Home with an existing plan", () => {
+  it("keeps an active plan visible when lesson access lapses", () => {
+    const next = gettingStartedStep({ kind: "NONE", hasActivePlan: true, trialEnded: true });
+    expect(next).toMatchObject({ href: "/billing/plans", cta: "View my plan" });
+    expect(gettingStartedStep({ kind: "NONE", hasActivePlan: true, children: 1 })?.secondary?.href).toBe("/parent");
+  });
+});

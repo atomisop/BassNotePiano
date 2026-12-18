@@ -1,9 +1,14 @@
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Lets a second dev server in the same folder keep its own build cache (NEXT_DIST_DIR=.next-alt); two servers sharing .next corrupt each other.
-  distDir: process.env.NEXT_DIST_DIR || ".next",
+  // The floating dev button sits directly over the first tab in the phone dock.
+  devIndicators: false,
+  // Editing the app must leave the last production build available for next start.
+  distDir: process.env.NEXT_DIST_DIR || (process.env.NODE_ENV === "development" ? ".next-dev" : ".next"),
+  outputFileTracingExcludes: {
+    "/**": ["./.env", "./.env.local", "./.env.production", "./.env.production.local", "./_archive/**/*", "./.local/**/*", "./.auth/**/*", "./.codex/**/*"],
+  },
   // resend declares @react-email/render as an *optional* peer dependency
   // (used only for rendering JSX email templates): this app never passes
   // resend a `react:` template, only plain html/text strings (see
@@ -17,6 +22,8 @@ const nextConfig = {
   // unused optional dependency is simply never touched.
   serverExternalPackages: ["resend"],
   experimental: {
+    // Keep the local static generator within memory on the Windows workstation.
+    ...(process.platform === "win32" ? { cpus: 2 } : {}),
     // `static` is how long a page fetched ahead of the tap (PreloadPages) stays usable, so it must outlive the gap between preloads.
     // A visited page is reused for 30 seconds, so going back to a screen you just left is instant instead of waiting on the
     // server and database again (a zero here made every click a full round trip, and the loading skeleton flashed on
@@ -86,6 +93,14 @@ const nextConfig = {
     // development only rather than weakening the real production policy for
     // a problem production doesn't actually have.
     const isDev = process.env.NODE_ENV !== "production";
+    // WebKit upgrades even HTTP loopback assets to HTTPS. Only a local build
+    // with matching loopback origins can omit the upgrade directive. Never
+    // infer this exception from a request header or enable it on the host.
+    const authOrigin = process.env.NEXTAUTH_URL || "";
+    const localHttpPreview =
+      !process.env.NETLIFY && !process.env.VERCEL &&
+      process.env.NEXT_PUBLIC_SITE_URL === authOrigin &&
+      /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?\/?$/.test(authOrigin);
 
     // Every real external origin this app's own client-side code actually
     // loads or connects to, confirmed by grepping the whole app rather than
@@ -135,7 +150,7 @@ const nextConfig = {
       `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob: https://images.unsplash.com${r2Origin ? ` ${r2Origin}` : ""}`,
-      `media-src 'self'${r2Origin ? ` ${r2Origin}` : ""}`,
+      `media-src 'self' blob:${r2Origin ? ` ${r2Origin}` : ""}`,
       `frame-src 'self' https://challenges.cloudflare.com${r2Origin ? ` ${r2Origin}` : ""}`,
       "font-src 'self' data:",
       // r2Origin: react-pdf/pdfjs-dist fetches the PDF binary itself (via
@@ -152,8 +167,7 @@ const nextConfig = {
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'none'",
-      // Safari (unlike Chrome) also upgrades http://localhost, which leaves a local dev page with no styles or scripts.
-      ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
+      ...(!isDev && !localHttpPreview ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
 
     return [

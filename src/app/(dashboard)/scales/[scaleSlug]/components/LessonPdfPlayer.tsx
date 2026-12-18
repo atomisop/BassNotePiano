@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChapterList } from "./ChapterList";
+import { usePosition, type LessonMedia } from "./usePosition";
 import { PageLoader } from "@/components/ui/PageLoader";
 import { Document, Page, pdfjs } from "react-pdf";
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "@/components/ui/appIcons";
+import { ChevronLeft, ChevronRight, Maximize, Minimize, ZoomIn, ZoomOut } from "@/components/ui/appIcons";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,132 +28,117 @@ import { buttonVariants } from "@/components/ui/button";
 // this file from node_modules if that version ever changes.
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
-const MIN_SCALE = 0.6;
-const MAX_SCALE = 2.4;
-const SCALE_STEP = 0.2;
-
-/**
- * A real in-app PDF viewer (react-pdf/pdf.js), replacing the old bare
- * <object data=... type="application/pdf"> embed, which relied entirely on
- * the browser's own PDF plugin for chrome (no page nav, no zoom, and no
- * guarantee any given browser even has one), and would have been silently
- * blocked outright by this app's CSP once its `object-src 'none'` directive
- * ships (see next.config.mjs), since that directive exists specifically to
- * block <object>/<embed>/<applet>.
- *
- * Loading/rendering the PDF does NOT mark the lesson complete, only the
- * explicit "Mark as complete" button in ScaleWorkspace does that. This used
- * to fire completion itself as soon as the PDF successfully rendered
- * (onLoadSuccess), which meant just opening a PDF, without reading a word
- * of it, silently checked it off. Rendering is now purely presentational;
- * ScaleWorkspace owns the completion decision entirely.
- */
-export function LessonPdfPlayer({ src, title }: { src: string; title: string }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const [numPages, setNumPages] = useState<number | null>(null);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1);
-  const [loadError, setLoadError] = useState(false);
-  const [containerWidth, setContainerWidth] = useState(0);
+/** Selection is explicit. A saved page has no effect on class credit or completion. */
+export function LessonPdfPlayer({ src, title, position, save, chapters, onLocation }: LessonMedia) {
+  const surface = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [count, setCount] = useState<number | null>(null);
+  const [page, setPage] = useState(Math.max(1, position ?? 1));
+  const [zoom, setZoom] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const [width, setWidth] = useState(0);
+  const bookmark = usePosition(save);
+  useEffect(() => {
+    onLocation?.(count && !failed ? page : null);
+  }, [count, page, failed, onLocation]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width;
-      if (width) setContainerWidth(width);
+    if (expanded) {
+      if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    } else if (dialog.current?.open) {
+      dialog.current.close();
+      opener.current?.focus({ preventScroll: true });
+    }
+    const node = surface.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry?.contentRect.width > 0) setWidth(Math.floor(entry.contentRect.width));
     });
-    observer.observe(el);
+    observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [expanded, failed]);
 
-  function handleLoadSuccess({ numPages: total }: { numPages: number }) {
-    setNumPages(total);
-    setPageNumber(1);
+  function changePage(value: number) {
+    if (!count || value < 1 || value > count) return;
+    if (page === value) {
+      surface.current?.scrollTo({ left: 0, top: 0, behavior: "instant" });
+      return;
+    }
+    setPage(value);
+    surface.current?.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    void bookmark.record(value);
   }
 
-  if (loadError) {
-    return (
-      <div className="flex h-[75vh] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-neu-base shadow-pressed-low p-8 text-center">
-        <p className="text-small text-slate-400">Your browser can&apos;t preview this PDF inline.</p>
-        <a href={src} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "primary", size: "sm" })}>
-          Open the PDF
-        </a>
-      </div>
-    );
-  }
-
-  return (
-    <div className="overflow-hidden rounded-2xl bg-slate-900">
-      <div ref={containerRef} className="flex max-h-[70dvh] justify-center overflow-auto bg-slate-950 p-4">
-        <Document
-          file={src}
-          onLoadSuccess={handleLoadSuccess}
-          onLoadError={() => setLoadError(true)}
-          loading={<PageLoader label="Loading PDF" className="h-[60vh] w-full" />}
-        >
-          {containerWidth > 0 && (
-            <Page
-              pageNumber={pageNumber}
-              width={containerWidth * scale}
-              renderTextLayer
-              renderAnnotationLayer
-              loading={<PageLoader label="Loading page" className="h-[60vh] w-full" />}
-            />
-          )}
-        </Document>
-      </div>
-
-      {/* Toolbar, styled to match LessonVideoPlayer's control bar for a
-          consistent look between the two lesson players. */}
-      <div className="flex items-center justify-between gap-3 bg-slate-950 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
-            disabled={pageNumber <= 1}
-            aria-label="Previous page"
-            className="tap flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-ink/5 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeft size={16} />
+  const base = Math.min(width, expanded ? 1024 : 900);
+  const pixels = Math.floor(base * zoom);
+  const reader = (
+    <div className="score-reader" data-expanded={expanded} aria-label={title} role="region">
+      {expanded && <div className="score-reader-title">{title}</div>}
+      <div className="score-controls">
+        <div>
+          <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => changePage(page - 1)}>
+            <ChevronLeft size={17} aria-hidden />
           </button>
-          <button
-            type="button"
-            onClick={() => setPageNumber((p) => Math.min(numPages ?? p, p + 1))}
-            disabled={!numPages || pageNumber >= numPages}
-            aria-label="Next page"
-            className="tap flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-ink/5 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronRight size={16} />
-          </button>
-          <span className="ml-1 text-small text-slate-400">
-            {title} · Page {pageNumber} of {numPages ?? "…"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setScale((s) => Math.max(MIN_SCALE, +(s - SCALE_STEP).toFixed(2)))}
-            disabled={scale <= MIN_SCALE}
-            aria-label="Zoom out"
-            className="tap flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-ink/5 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ZoomOut size={16} />
-          </button>
-          <span className="w-10 text-center text-small tabular-nums text-slate-400">{Math.round(scale * 100)}%</span>
-          <button
-            type="button"
-            onClick={() => setScale((s) => Math.min(MAX_SCALE, +(s + SCALE_STEP).toFixed(2)))}
-            disabled={scale >= MAX_SCALE}
-            aria-label="Zoom in"
-            className="tap flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-ink/5 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ZoomIn size={16} />
+          <label className="score-page">
+            <span aria-live="polite">{page} / {count ?? "…"}</span>
+            <select data-bare aria-label="Go to page" disabled={!count || count < 2} value={page} onChange={(e) => changePage(Number(e.target.value))}>
+              {Array.from({ length: count ?? 0 }, (_, i) => <option key={i} value={i + 1}>Page {i + 1}</option>)}
+            </select>
+          </label>
+          <button type="button" aria-label="Next page" disabled={!count || page >= count} onClick={() => changePage(page + 1)}>
+            <ChevronRight size={17} aria-hidden />
           </button>
         </div>
+        <div>
+          <button type="button" aria-label="Zoom out" disabled={zoom <= .5} onClick={() => setZoom(Math.max(.5, zoom - .25))}>
+            <ZoomOut size={17} aria-hidden />
+          </button>
+          <button type="button" className="score-percent" aria-label={`${Math.round(zoom * 100)}%, fit page width`} title="Fit page width" onClick={() => setZoom(1)}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button type="button" aria-label="Zoom in" disabled={zoom >= 4} onClick={() => setZoom(Math.min(4, zoom + .25))}>
+            <ZoomIn size={17} aria-hidden />
+          </button>
+        </div>
+        <button ref={expanded ? undefined : opener} type="button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? "Close reader" : "Expand worksheet"}>
+          {expanded ? <Minimize size={18} aria-hidden /> : <Maximize size={18} aria-hidden />}
+        </button>
       </div>
+      {!failed && <ChapterList type="PDF" chapters={chapters} current={page} limit={count ?? 0} jump={changePage} />}
+      {failed ? (
+        <div className="score-error">
+          <p>We couldn’t load this worksheet.</p>
+          <button type="button" className={buttonVariants({ variant: "secondary", size: "sm" })} onClick={() => setFailed(false)}>Try again</button>
+          <a className="underline" href={src} target="_blank" rel="noreferrer">Open the PDF</a>
+        </div>
+      ) : (
+        <div className="score-paper" tabIndex={0} aria-label="Worksheet" role="region" ref={surface}>
+          <Document file={src} onLoadError={() => setFailed(true)}
+            onLoadSuccess={({ numPages }) => { setCount(numPages); setPage((current) => Math.max(1, Math.min(numPages, current))); }}
+            loading={<PageLoader label="Loading PDF" className="h-[48vh] w-full" />}>
+            {pixels > 0 && count && (
+              <Page pageNumber={page} width={pixels}
+                devicePixelRatio={Math.min(window.devicePixelRatio || 1, 2.5, 3072 / pixels)}
+                onRenderError={() => setFailed(true)} onLoadError={() => setFailed(true)}
+                renderTextLayer renderAnnotationLayer
+                loading={<PageLoader label="Loading page" className="h-[48vh] w-full" />} />
+            )}
+          </Document>
+        </div>
+      )}
+      {bookmark.error && <p role="alert" className="score-warning">{bookmark.error} <button type="button" onClick={bookmark.retry}>Retry</button></p>}
+      <span className="sr-only" role="status">{bookmark.saving ? "Saving page" : ""}</span>
     </div>
+  );
+  return (
+    <>
+      {!expanded && reader}
+      <dialog ref={dialog} aria-label={title} className="score-dialog"
+        onCancel={(e) => { e.preventDefault(); setExpanded(false); }}>
+        {expanded && reader}
+      </dialog>
+    </>
   );
 }

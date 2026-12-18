@@ -1,0 +1,25 @@
+.practice-history {
+  background: rgb(var(--neu-base)); border: 1px solid var(--neu-edge); border-radius: var(--radius-card);
+  padding: 1.25rem 1.35rem .35rem; min-width: 0;
+}
+.practice-history h2 { font-size: 1.25rem; font-weight: 620; margin-bottom: .25rem; }
+.practice-history li + li { border-top: 1px solid var(--neu-edge); }
+.practice-history a {
+  display: flex; align-items: center; gap: .9rem; min-height: 3rem; padding: .96rem 0; letter-spacing: -.012em;
+}
+.practice-history a > span:first-child { flex: 1; overflow-wrap: anywhere; }
+.practice-history a strong { display: block; line-height: 1.4; font-weight: 590; color: rgb(var(--c-s-50)); }
+.practice-history small { display: block; margin-top: .18rem; line-height: 1.5; font-size: .875rem; color: rgb(var(--c-s-400)); }
+.practice-history time { white-space: nowrap; }
+.practice-history .history-score { text-align: right; font-variant-numeric: tabular-nums; }
+.practice-history a svg { flex: none; color: rgb(var(--c-s-400)); }
+.practice-history a:hover :is(strong,svg) { color: rgb(var(--signal-fg)); }
+@media (max-width: 35rem) {
+  .practice-history { padding-inline: 1rem; }
+  .practice-history a { gap: .62rem; font-size: .97rem; }
+  .practice-history small { font-size: .84rem; }
+  .practice-history .history-score { max-width: 4.65rem; }
+}
+@media (max-width: 22rem) {
+  .practice-history a svg { display: none; }
+}

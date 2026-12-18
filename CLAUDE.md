@@ -1,5 +1,7 @@
 # Engineering memory, Bass Note Piano
 
+For the current 17 December 2026 design, use [DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md) and [the teacher guide](docs/TEACHING.md). They supersede the earlier red palette, uppercase headings and UI experiments recorded below. The active project is the repository root. Keep the Mac import, previous PC work and private media in their existing archive and local directories. See [README.md](README.md) for Windows startup and verification.
+
 Technical/engineering context for working in this repo. For product
 positioning, brand voice, and business rules, see `PRODUCT.md`, this file
 doesn't repeat that, it covers architecture, conventions, and how to

@@ -5,6 +5,8 @@ import { canAccessScale } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getNumberSetting } from "@/lib/siteSettings";
 import { getLessonObject } from "@/lib/storage";
+import { localMediaPdf, localMediaVideo } from "@/lib/localLessonUploads";
+import { readLocalLessonPdf } from "@/lib/localLessonPdfs";
 import { watermarkPdf } from "@/lib/lessonWatermark";
 import { RateLimitError, consumeRateLimit } from "@/lib/rateLimit";
 
@@ -44,9 +46,11 @@ export async function GET(request: Request, props: { params: Promise<{ lessonId:
   };
 
   if (lesson.type === "PDF") {
-    const object = await getLessonObject(lesson.fileUrl).catch(() => null);
-    if (!object?.Body) return new NextResponse("File not found.", { status: 404 });
-    const original = await object.Body.transformToByteArray();
+    const original = lesson.fileUrl.startsWith("local-pdf:")
+      ? await readLocalLessonPdf(lesson.fileUrl, lesson.fileName)
+      : lesson.fileUrl.startsWith("local-media:") ? await localMediaPdf(lesson.fileUrl)
+      : await getLessonObject(lesson.fileUrl).then((object) => object?.Body?.transformToByteArray()).catch(() => null);
+    if (!original) return new NextResponse("File not found.", { status: 404 });
     const label = `${session.user.name ?? "Student"} (${session.user.email ?? session.user.id})`;
     // If a file cannot be stamped (damaged or locked), the student is not shown it unstamped.
     const stamped = await watermarkPdf(original, label).catch((err) => {
@@ -58,6 +62,9 @@ export async function GET(request: Request, props: { params: Promise<{ lessonId:
   }
 
   // Video: pass byte ranges through so seeking works.
+  if (lesson.fileUrl.startsWith("local-media:")) {
+    return localMediaVideo(lesson.fileUrl, request.headers.get("range"), baseHeaders);
+  }
   const range = request.headers.get("range") ?? undefined;
   const object = await getLessonObject(lesson.fileUrl, range).catch(() => null);
   if (!object?.Body) return new NextResponse("File not found.", { status: 404 });

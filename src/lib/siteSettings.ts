@@ -53,11 +53,12 @@ export async function getTextSetting(key: string): Promise<string> {
   return (await getAllSettings()).get(key) as string;
 }
 
-export async function saveSetting(key: string, value: unknown): Promise<void> {
+export async function saveSetting(key: string, value: unknown): Promise<SettingValue> {
   const d = def(key);
   const stored = serializeSetting(d, value);
   await prisma.appSetting.upsert({ where: { key: storageKeyOf(d) }, update: { value: stored }, create: { key: storageKeyOf(d), value: stored } });
   clearSettingsCache();
+  return parseSetting(d, stored);
 }
 
 export async function resetSetting(key: string): Promise<void> {

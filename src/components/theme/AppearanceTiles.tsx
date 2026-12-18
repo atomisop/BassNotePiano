@@ -13,26 +13,26 @@ const CHOICES: { id: ThemeChoice; label: string }[] = [
 /** A little picture of a screen in that look: a card with two lines of text and the red dot. */
 function Preview({ choice }: { choice: ThemeChoice }) {
   const light = (
-    <span className="absolute inset-1.5 rounded-md border border-black/10 bg-[#F2F2F7]">
+    <span className="absolute inset-1.5 rounded-md border border-black/10 bg-[#F7F6F3]">
       <span className="absolute left-2 top-2 h-0.5 w-7 rounded-full bg-black/35" />
       <span className="absolute left-2 top-3.5 h-0.5 w-5 rounded-full bg-black/35" />
-      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#de1f38]" />
+      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-signal" />
     </span>
   );
   const dark = (
-    <span className="absolute inset-1.5 rounded-md border border-white/10 bg-[#1C1C1E]">
+    <span className="absolute inset-1.5 rounded-md border border-white/10 bg-[#181817]">
       <span className="absolute left-2 top-2 h-0.5 w-7 rounded-full bg-white/45" />
       <span className="absolute left-2 top-3.5 h-0.5 w-5 rounded-full bg-white/45" />
-      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#de1f38]" />
+      <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-signal" />
     </span>
   );
   if (choice === "paper") return <span className="absolute inset-0 bg-[#FFFFFF]">{light}</span>;
-  if (choice === "ink") return <span className="absolute inset-0 bg-[#000000]">{dark}</span>;
+  if (choice === "ink") return <span className="absolute inset-0 bg-[#0A0A0A]">{dark}</span>;
   // System: light on the top left, dark on the bottom right, split on the diagonal.
   return (
     <>
       <span className="absolute inset-0 bg-[#FFFFFF]">{light}</span>
-      <span className="absolute inset-0 bg-[#000000] [clip-path:polygon(100%_0,100%_100%,0_100%)]">{dark}</span>
+      <span className="absolute inset-0 bg-[#0A0A0A] [clip-path:polygon(100%_0,100%_100%,0_100%)]">{dark}</span>
     </>
   );
 }

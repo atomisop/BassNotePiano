@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.fn();
 vi.mock("resend", () => ({ Resend: class { emails = { send }; } }));
+vi.mock("@/lib/emailLog", () => ({ recordEmail: vi.fn() }));
 // Imported once, at the top: inside each test the import took longer than the 5s test timeout when the whole suite ran at once.
 const email = await import("@/lib/email");
 

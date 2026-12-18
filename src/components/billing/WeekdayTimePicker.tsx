@@ -84,7 +84,7 @@ export function WeekdayTimePicker({
               key={d}
               type="button"
               aria-pressed={active}
-              aria-label={`${DAY_NAMES[d]}, ${open} ${open === 1 ? "time" : "times"} open`}
+              title={DAY_NAMES[d]}
               onClick={() => {
                 if (day === d) return;
                 setPickedDay(d);

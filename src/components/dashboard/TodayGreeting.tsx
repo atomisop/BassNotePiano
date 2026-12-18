@@ -41,9 +41,9 @@ export function TodayGreeting({ name, className }: { name: string | null; classN
     <div data-bar-source="" className={className}>
       {/* Today's date over the greeting, by the student's own clock (so it is filled in the browser too; the line keeps its space). */}
       <p data-bar-eyebrow="" className={`text-small font-medium text-slate-400 ${fade}`}>{date ?? "\u00a0"}</p>
-      <Hero className={`mt-1.5 text-headline ${fade}`}>
+      <Hero className={`mt-1.5 ${fade}`}>
         {greeting ?? "Welcome back"}
-        {name ? <>, {name.split(" ")[0]}</> : null}.
+        {name ? <>, {name.split(" ")[0]}</> : null}
       </Hero>
     </div>
   );

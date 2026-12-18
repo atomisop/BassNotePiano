@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { assignmentInbox } from "@/lib/assignmentCatalog";
 import { useEffect, useState } from "react";
 import { PulsatingDots } from "@/components/ui/pulsating-loader";
 import { EyeOff, Eye, Pencil, Trash2 } from "@/components/ui/appIcons";
@@ -86,12 +88,15 @@ export function StudentNotesEditor({ studentId }: { studentId: string }) {
 
   return (
     <div>
+      <Link className="tap inline-flex items-center font-semibold text-small text-signal" href={assignmentInbox + "&student=" + encodeURIComponent(studentId) + "&new=1"}>
+        Assign an exercise
+      </Link>
       <div className="rounded-xl bg-neu-base p-2.5 shadow-pressed-low">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={4}
-          placeholder={editingId ? "Update this note" : "Write a note: progress, what to work on next"}
+          placeholder={editingId ? "Update this note" : "What changed during the lesson?"}
           aria-label="Note"
           className="w-full resize-y rounded-lg bg-transparent p-1.5 text-body text-slate-100 outline-none placeholder:text-slate-500"
         />

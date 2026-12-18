@@ -231,11 +231,14 @@ export function Fretboard({
                     return (
                       <button
                         key={fret}
+                        data-pitch={midi}
+                        data-string={stringIndex + 1}
+                        data-fret={fret}
                         type="button"
                         disabled={disabled}
                         onClick={() => handlePress(midi, degreeIndex, stringIndex, fret)}
-                        aria-label={labelFor(degreeIndex, openStringName[stringIndex], fret)}
-                        aria-pressed={inScale}
+                        aria-label={`String ${stringIndex + 1}, ${labelFor(degreeIndex, openStringName[stringIndex], fret)}`}
+                        aria-pressed={isActive}
                         style={{ width }}
                         className="group relative flex shrink-0 cursor-pointer items-center justify-center focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal disabled:cursor-default"
                       >

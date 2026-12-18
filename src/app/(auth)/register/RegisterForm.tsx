@@ -1,7 +1,6 @@
 "use client";
 
 import { MIN_PASSWORD_LENGTH, passwordRequirementError } from "@/lib/passwordRules";
-import { HoverWin } from "@/components/ui/HoverWin";
 import { EmailTypoHint } from "@/components/auth/EmailTypoHint";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { TurnstileWidget, type CaptchaState } from "@/components/security/TurnstileWidget";
@@ -166,7 +165,9 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
       <AuthGlassCard>
       {/* The same title as every other sign-in screen, so moving between Log in and Create account changes the fields and nothing else. */}
       {/* Just the title (owner, 2026-11-15): the rules show up by the fields as they are typed (the password checklist, the name check). */}
-      <AuthHeading title="Create your account" />
+      <AuthHeading title="Create your account">
+        {trialDays ? `Start your ${trialDays}-day free trial.` : "Get your roadmap and schedule your first class."}
+      </AuthHeading>
       {/^[A-Za-z0-9]{8}$/.test(searchParams.get("ref") ?? "") && (
         <p className="mt-3 text-small text-slate-300">A friend invited you. Start a 3 Month or 6 Month plan and you both get 10% off for 3 months.</p>
       )}
@@ -175,7 +176,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
         <GoogleSignInButton callbackUrl="/dashboard" label="Sign up with Google" />
       </div>
 
-      <motion.form noValidate onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">
+      <motion.form method="post" noValidate onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label htmlFor="reg-hp">Leave this empty</label>
         <input id="reg-hp" name="bn_trap_x7" type="text" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" value={website} onChange={(e) => setWebsite(e.target.value)} />
@@ -283,10 +284,8 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
         )}
 
         <div ref={submitRow} className="scroll-mb-6">
-          <Button type="submit" loading={submitting} disabled={captchaState === "blocked"} className="cta-sheen win-host w-full">
-            {submitting ? "Creating account…" : (
-              <HoverWin win={trialDays ? `Start your ${trialDays}-day free trial` : "Start learning"}>Create account</HoverWin>
-            )}
+          <Button type="submit" loading={submitting} disabled={captchaState === "blocked"} className="w-full">
+            {submitting ? "Creating account…" : "Create account"}
           </Button>
         </div>
         {/* One quiet line instead of a checkbox: creating the account is agreeing to the terms. */}

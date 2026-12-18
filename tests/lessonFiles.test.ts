@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { watermarkPdf } from "@/lib/lessonWatermark";
-import { lessonFileRef, resolveLessonFile } from "@/lib/storage";
+import { createPresignedLessonUpload, lessonFileRef, resolveLessonFile } from "@/lib/storage";
 
 const KEYS = ["R2_BUCKET_NAME", "R2_PRIVATE_BUCKET_NAME", "R2_PUBLIC_URL"] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -13,7 +13,15 @@ afterEach(() => {
 });
 
 describe("lesson file addresses", () => {
-  it("points at the public bucket until a private one is set", () => {
+  it("blocks new uploads and private references without a separate private bucket", async () => {
+    process.env.R2_BUCKET_NAME = "pub";
+    for (const same of ["", "pub", " pub "]) {
+      process.env.R2_PRIVATE_BUCKET_NAME = same;
+      await expect(createPresignedLessonUpload("major", "major.pdf", "application/pdf", 256)).rejects.toThrow("private lesson storage");
+      expect(resolveLessonFile("private:lessons/major/file.pdf")).toBeNull();
+    }
+  });
+  it("continues to read legacy public links when a private bucket is absent", () => {
     process.env.R2_BUCKET_NAME = "pub";
     process.env.R2_PUBLIC_URL = "https://files.example.com/";
     delete process.env.R2_PRIVATE_BUCKET_NAME;

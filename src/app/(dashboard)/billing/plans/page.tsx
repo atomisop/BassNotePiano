@@ -1,6 +1,6 @@
 import { InviteFriendTile } from "@/components/social/InviteFriendTile";
 import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
-import { parseAudience, parseParentMode } from "@/lib/planCheckout";
+import { parseAudience, parseGroupSize, parseParentMode } from "@/lib/planCheckout";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { PaymentPlanCadence, PaymentPlanTerm, type ZellePaymentStatus } from "@prisma/client";
@@ -30,16 +30,19 @@ export const metadata = { title: "Payment plans" };
 
 export default async function BillingPlansPage(
   props: {
-    searchParams: Promise<{ cadence?: string; term?: string; who?: string; slot?: string; child?: string }>;
+    searchParams: Promise<{ cadence?: string; term?: string; who?: string; people?: string; slot?: string; child?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
+  const groupSize = parseAudience(searchParams.who) === "FAMILY" && !parseParentMode(searchParams.who)
+    ? parseGroupSize(searchParams.people) : undefined;
   const session = await getServerAuthSession();
   if (!session?.user) {
     // Keep what the pricing page chose (length and who it is for) through sign-in and registration.
     const keep = new URLSearchParams();
     if (searchParams.term) keep.set("term", searchParams.term);
-    if (searchParams.who) keep.set("who", searchParams.who);
+    if (typeof searchParams.who === "string") keep.set("who", searchParams.who);
+    if (groupSize) keep.set("people", String(groupSize));
     if (parseSlotKey(searchParams.slot)) keep.set("slot", searchParams.slot!);
     if (typeof searchParams.child === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(searchParams.child)) keep.set("child", searchParams.child);
     const back = keep.size > 0 ? `/billing/plans?${keep}` : "/billing/plans";
@@ -223,12 +226,12 @@ export default async function BillingPlansPage(
           }))}
         />
       </div>
-      <div data-deck-header className={`deck-header -mt-4 pt-4 ${showBand ? "" : "text-center md:text-left"}`}>
-        <p className="text-small font-medium uppercase tracking-caps text-slate-50/80">Weekly classes</p>
+      <div data-deck-header className="deck-header -mt-4 pt-4">
         <h1 className="font-hero text-hero font-bold text-balance mt-1.5 text-slate-50">Payment plan</h1>
+        {!activePlan && !billPlan && <p className="mt-2 text-small text-slate-400">Choose a weekly class time and review the cost before you start.</p>}
       </div>
 
-      <div className="mt-8">
+      <div className="mt-5">
         <div className="mx-auto max-w-2xl md:max-w-none">
           <FamilyInvitesPanel invites={(await listInvitesForPerson(session.user.id)).map((i) => ({ id: i.id, payerName: i.payerName }))} />
           {activePlan && billPlan && showBand && (
@@ -289,6 +292,7 @@ export default async function BillingPlansPage(
           initialCadence={initialCadence}
           initialTerm={initialTerm}
           initialAudience={initialAudience}
+          initialGroupSize={groupSize}
           initialParentMode={initialParentMode}
           initialSlotKey={initialSlotKey}
           initialChildEmail={initialChildEmail}

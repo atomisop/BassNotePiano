@@ -93,6 +93,8 @@ export interface GettingStartedInput {
   children?: number;
   /** The free trial ran out (rather than never started): say so, and what is kept. */
   trialEnded?: boolean;
+  /** An existing plan can outlast the most recent period of paid access. */
+  hasActivePlan?: boolean;
   /**
    * A plan made but waiting for its first payment (U-pay1). `payerName` is set when someone else pays it (a group payer or a
    * parent); `sent` when the first payment was sent in and is being checked; `heldUntil` is when the weekly time is let go.
@@ -117,10 +119,19 @@ export function gettingStartedStep(input: GettingStartedInput): GettingStartedSt
   const first = input.firstPayment;
   if (first && (input.kind === "NONE" || input.kind === "TRIAL")) return firstPaymentStep(first);
   if (input.kind !== "NONE") return null;
+  if (input.hasActivePlan) {
+    return {
+      action: "Review your class plan",
+      detail: "Check your next payment and weekly class time. Your progress is saved.",
+      href: "/billing/plans",
+      cta: "View my plan",
+      ...(input.children ? { secondary: { href: "/parent", cta: "Parent mode" } } : {}),
+    };
+  }
   if ((input.children ?? 0) > 0) {
     return {
       action: input.children === 1 ? "Your child's classes" : "Your children's classes",
-      detail: "See their next class and practice, move a class, or pay for their plan. Want lessons for yourself too? Pick a plan any time.",
+      detail: "Check practice progress, manage class times or pay for a plan.",
       href: "/parent",
       cta: "Open Parent mode",
       secondary: { href: "/billing/plans", cta: "Lessons for me" },
@@ -130,7 +141,7 @@ export function gettingStartedStep(input: GettingStartedInput): GettingStartedSt
     return {
       action: "Your free trial ended",
       detail:
-        "Your account, your progress and your friends stay. A class plan opens every lesson and scale, and a live class with your teacher every week.",
+        "Your progress is saved. Pick a weekly class to continue with your teacher.",
       href: "/billing/plans",
       cta: "See class plans",
       secondary: { href: "/classes", cta: "Talk to an instructor" },
@@ -138,7 +149,7 @@ export function gettingStartedStep(input: GettingStartedInput): GettingStartedSt
   }
   return {
     action: "Choose a class plan",
-    detail: "Your lessons open as soon as your first payment is approved. Want to talk first? Send your details and an instructor will reach out.",
+    detail: "Pick a weekly time. Your lessons open when your first payment is approved.",
     href: "/billing/plans",
     cta: "See class plans",
     secondary: { href: "/classes", cta: "Talk to an instructor" },
