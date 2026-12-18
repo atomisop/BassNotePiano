@@ -1,13 +1,12 @@
 "use client";
 
 import { SwitchLook } from "@/components/ui/switch";
-import { HoverWin } from "@/components/ui/HoverWin";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { X } from "@/components/ui/appIcons";
 import type { PaymentPlanTerm } from "@prisma/client";
 import { CLASS_MINUTES, discountPercentForTerm, MAX_FAMILY_MEMBERS, OFFERED_PLAN_CADENCE, SCHOLARSHIP_TERM, describePaymentPlan, type PricingConfig } from "@/lib/classCreditPricing";
 import type { ReservableSlot } from "@/lib/classSchedule";
-import { checkoutTotals, headcount, missingForCheckout, parentHeadcount, parentTimeHolders, showScholarshipClaim, type Audience } from "@/lib/planCheckout";
+import { PLAN_CHOICES, checkoutTotals, headcount, missingForCheckout, parentHeadcount, parentTimeHolders, showScholarshipClaim, type Audience } from "@/lib/planCheckout";
 import { DAY_NAMES, formatTimeRange } from "@/lib/weeklyTimeLabels";
 import { useFamilyInvites, type FamilyInviteApi } from "@/components/billing/useFamilyInvites";
 import { AccountCheckLine, type CheckState } from "@/components/billing/AccountCheckLine";
@@ -18,16 +17,12 @@ import { Dialog } from "@/components/ui/Dialog";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { Tabs } from "@/components/ui/Tabs";
-import { tierLook, tierVars } from "@/components/marketing/PaymentPlanTierGrid";
+import Link from "next/link";
+import "@/components/marketing/planComparison.css";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/utils";
 
-const TERM_OPTIONS: { value: PaymentPlanTerm; label: string }[] = [
-  { value: "MONTHLY", label: "1 Month" },
-  { value: "TERM_3", label: "3 Months" },
-  { value: "TERM_6", label: "6 Months" },
-];
 
 function usd(cents: number) {
   return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -136,6 +131,8 @@ export function NewPlanForm({
   const percentAsked = useRef(new Set<string>());
   const [slots, setSlots] = useState<ReservableSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(true);
+  const [slotsFailed, setSlotsFailed] = useState(false);
+  const [request, setRequest] = useState(0);
   const [slot, setSlot] = useState<ReservableSlot | null>(null);
   // Parent mode: every person on the plan picks their own weekly time.
   const [personTimes, setPersonTimes] = useState<Record<string, ReservableSlot>>({});
@@ -154,6 +151,8 @@ export function NewPlanForm({
 
   useEffect(() => {
     let cancelled = false;
+    setSlotsFailed(false);
+    setSlotsLoading(true);
     loadSlots()
       .then((result) => {
         if (cancelled) return;
@@ -166,16 +165,16 @@ export function NewPlanForm({
         if (parent?.only && firstChild) setPersonTimes({ [firstChild]: picked });
         else setSlot(picked);
       })
-      .catch(() => undefined)
+      .catch(() => { if (!cancelled) setSlotsFailed(true); })
       .finally(() => {
         if (!cancelled) setSlotsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-    // Loaded once, on arrival.
+    // The caller re-creates the loader on each render. Retry only on request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [request]);
 
   useEffect(() => {
     if (!loadWaitlist) return;
@@ -343,7 +342,7 @@ export function NewPlanForm({
   const classesNote = `${totals.classesPerPayment} classes of ${CLASS_MINUTES} min`;
   const barNote = free ? "by your scholarship" : freeGroup ? "by scholarships" : isFamily ? "first payment" : totals.payments === 1 ? `for 28 days, ${classesNote}` : `every 28 days, ${classesNote}`;
   // The whole plan, so a 3 or 6 month plan shows what it adds up to before anyone starts.
-  const barTotal = free || freeGroup ? "Nothing to pay." : totals.payments > 1 ? `Whole plan: ${usd(totals.allPeopleTermCents)} over ${totals.payments} payments (${totals.payments * 28} days)` : null;
+  const barTotal = free || freeGroup ? "Nothing to pay." : totals.payments > 1 ? `${usd(totals.allPeopleTermCents)} total over ${totals.payments} payments (${totals.payments * 28} days)` : null;
 
   async function start() {
     if (hint !== null || (!isParent && !slot)) return;
@@ -360,7 +359,7 @@ export function NewPlanForm({
   return (
     <div className="space-y-6 md:space-y-8">
       {!parent?.only && (
-      <div className="flex justify-center md:justify-start">
+      <div className="flex justify-start">
       <Tabs
         label="Who is this plan for?"
         items={[
@@ -380,45 +379,25 @@ export function NewPlanForm({
       )}
 
       {/* The plan length: three plain cards with just the price, in the plan colours (they fade to the group colours with the switch). */}
-      <div aria-hidden className="tier-wash" style={{ opacity: audience === "FAMILY" ? 1 : 0 }} />
       <div>
-        <p className="mb-3 px-1 text-caption font-medium uppercase tracking-caps text-slate-500">Plan length</p>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {TERM_OPTIONS.map((option) => {
-            const active = term === option.value;
-            const t = checkoutTotals({ cadence, term: option.value, pricing, audience, memberRows, personalDiscountPercent, scholarshipPercent: scholarship, parent: parentTotals });
-            const off = Math.round((1 - t.perPaymentCents / checkoutTotals({ cadence, term: "MONTHLY", pricing, audience, memberRows, personalDiscountPercent, scholarshipPercent: scholarship, parent: parentTotals }).perPaymentCents) * 100);
-            const look = tierLook(option.value);
-            const who = audience === "FAMILY" ? look.family : look.solo;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setTerm(option.value)}
-                aria-pressed={active}
-                style={tierVars(who)}
-                className={`tap relative isolate overflow-hidden rounded-control border border-ink/10 bg-neu-base px-2 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  active ? "ring-2 ring-[var(--tier-accent)]" : "opacity-90 hover:opacity-100"
-                }`}
-              >
-                {(["solo", "family"] as const).map((k) => (
-                  <span
-                    key={k}
-                    aria-hidden
-                    style={tierVars(look[k])}
-                    className={`tier-layer tier-card pointer-events-none absolute inset-0 -z-10 ${(k === "family") === (audience === "FAMILY") ? "opacity-100" : "opacity-0"}`}
-                  />
-                ))}
-                <span className="tier-accent block text-caption font-bold uppercase tracking-wide">{look.tag}</span>
-                <span className="mt-0.5 block text-small font-semibold text-slate-100">{option.label}</span>
-                <span className="tier-price mt-0.5 block text-body font-semibold tabular-nums">{!isFamily && t.perPaymentCents === 0 ? "Covered" : usd(t.perPaymentCents)}</span>
-                <span className="block text-small text-slate-400">{!isFamily && t.perPaymentCents === 0 ? "by your scholarship" : off > 0 ? `every 28 days, −${off}%` : "every 28 days"}</span>
-              </button>
-            );
-          })}
+        <div className="plan-picker" role="group" aria-label="Plan length">
+          <div className="plan-picker-label">
+            <h2>Plan length</h2>
+            <p>{isFamily ? "Per student, every 28 days" : "Every 28 days"}</p>
+          </div>
+          <div className="plan-terms">
+            {PLAN_CHOICES.map((option) => {
+              const t = checkoutTotals({ cadence, term: option.value, pricing, audience, memberRows, personalDiscountPercent, scholarshipPercent: scholarship, parent: parentTotals });
+              return (
+                <button key={option.value} type="button" onClick={() => setTerm(option.value)} aria-pressed={term === option.value}>
+                  <span>{option.label}</span>
+                  <strong>{!isFamily && t.perPaymentCents === 0 ? "Covered" : usd(t.perPaymentCents)}</strong>
+                  <small>{t.payments === 1 ? "1 payment" : t.payments + " payments"}</small>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        {/* A scholarship only prices the 6 Month plan, so its code is asked for only while that length is chosen (showScholarshipClaim),
-            right under the lengths, and the price changes here. On any other length there is no link at all. */}
         {onClaimScholarship && showScholarshipClaim({ canClaim: true, audience, term, scholarshipPercent: scholarship }) && (
           <ScholarshipClaim onClaim={onClaimScholarship} onClaimed={(percent) => setScholarship(percent)} />
         )}
@@ -627,8 +606,16 @@ export function NewPlanForm({
           <div className="flex items-center justify-center rounded-lg bg-neu-base py-6 shadow-raised-low">
             <MorphingSquare size={16} />
           </div>
+        ) : slotsFailed ? (
+          <div className="plan-no-times" role="alert">
+            <p>Class times didn’t load.</p>
+            <button type="button" onClick={() => setRequest((r) => r + 1)}>Try again</button>
+          </div>
         ) : slots.length === 0 && wait.taken.length === 0 ? (
-          <p className="rounded-lg bg-neu-base px-3.5 py-3 text-small text-slate-500 shadow-raised-low">No open weekly times right now.</p>
+          <div className="plan-no-times">
+            <p>No weekly times are open right now.</p>
+            <Link href="/classes">Ask about a time</Link>
+          </div>
         ) : (
           <>
             {isParent && current && <p className="mb-2 text-small text-slate-400">Time for <span className="font-medium text-slate-100">{current.label}</span></p>}
@@ -665,15 +652,10 @@ export function NewPlanForm({
               if (!acknowledged) return void toast.warning("Tick the box to agree");
               void start();
             }}
-            className={buttonVariants({ variant: "primary", className: cn("w-full sm:w-auto", !busy && acknowledged && "win-host", (busy || !acknowledged) && "opacity-45 saturate-50", !acknowledged && "cursor-not-allowed") })}
+            className={buttonVariants({ variant: "primary", className: cn("w-full sm:w-auto", (busy || !acknowledged) && "opacity-45 saturate-50", !acknowledged && "cursor-not-allowed") })}
           >
             {busy && <MorphingSquare size={14} className="mr-2 shrink-0" />}
-            {busy ? "Starting…" : (
-              // Elevate pass 3: starting a plan is what keeps the weekly time.
-              <HoverWin win={isParent || isFamily ? "Lock in everyone's weekly class" : "Lock in your weekly class"}>
-                {isFamily && !isParent ? "Start group plan" : "Start plan"}
-              </HoverWin>
-            )}
+            {busy ? "Starting…" : isFamily && !isParent ? "Start group plan" : "Start plan"}
           </button>
         }
       >

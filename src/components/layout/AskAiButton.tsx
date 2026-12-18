@@ -17,11 +17,11 @@ export function AskAiButton({ compactOnPhones = false, surface }: { compactOnPho
       {compactOnPhones ? (
         // Icon only below md, to leave room for Log in / Get started: the label
         // is still there for screen readers and returns at md and up.
-        <GenerateAIButton calm surface={surface} ariaLabel="Ask AI" onClick={openAi} className="tap h-9 px-3 md:px-4">
-          <span className="hidden md:inline">Ask AI</span>
+        <GenerateAIButton calm surface={surface} ariaLabel="Ask Atom" onClick={openAi} className="tap h-9 px-3 md:px-4">
+          <span className="hidden md:inline">Ask Atom</span>
         </GenerateAIButton>
       ) : (
-        <GenerateAIButton calm surface={surface} label="Ask AI" onClick={openAi} className="tap h-9 px-4" />
+        <GenerateAIButton calm surface={surface} label="Ask Atom" onClick={openAi} className="tap h-9 px-4" />
       )}
     </span>
   );

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ getServerAuthSession: async () => null, authOptions: {} }));
-import { getPianoBest, MAX_SAVES_PER_HOUR, PianoAttemptError, recordPianoAttempt } from "@/lib/piano/attempts";
+import { getPianoBest, getPianoBests, MAX_SAVES_PER_HOUR, PianoAttemptError, recordPianoAttempt } from "@/lib/piano/attempts";
 import { makeUser, newTag, prisma } from "./helpers";
 
 const tag = newTag("pa");
@@ -21,6 +21,25 @@ describe("saving a piano run (P1-MUS-06)", () => {
     const u = await person("save");
     expect(await recordPianoAttempt(u.id, good("key-0001-abc"))).toEqual({ saved: true, accuracy: 86 });
     expect(await getPianoBest(u.id, "pentatonic-warm-up")).toEqual({ bestAccuracy: 86, runs: 1 });
+  });
+
+  it("keeps best scores and counts separate by mode, exercise and key", async () => {
+    const u = await person("modes");
+    await recordPianoAttempt(u.id, good("best-guide1"));
+    await recordPianoAttempt(u.id, good("best-guide2", { attempts: 8 }));
+    await recordPianoAttempt(u.id, good("best-memory", { attempts: 6, mode: "memory" }));
+    await recordPianoAttempt(u.id, good("best-d-flat", { exerciseId: "pentatonic-warm-up-Db", attempts: 6 }));
+    expect(await getPianoBests(u.id, "pentatonic-warm-up")).toEqual({
+      guided: { bestAccuracy: 86, runs: 2 },
+      memory: { bestAccuracy: 100, runs: 1 },
+    });
+    expect((await getPianoBests(u.id, "pentatonic-warm-up-Db")).memory).toEqual({ bestAccuracy: null, runs: 0 });
+    expect(await getPianoBest(u.id, "pentatonic-warm-up")).toEqual({ bestAccuracy: 100, runs: 3 });
+    await recordPianoAttempt(u.id, good("best-flat-m", { exerciseId: "pentatonic-warm-up-Db", attempts: 8, mode: "memory" }));
+    expect(await getPianoBests(u.id, "pentatonic-warm-up-Db")).toEqual({
+      guided: { bestAccuracy: 100, runs: 1 },
+      memory: { bestAccuracy: 75, runs: 1 },
+    });
   });
 
   it("the same clientKey counts once, so a retry or double tap cannot add a run", async () => {

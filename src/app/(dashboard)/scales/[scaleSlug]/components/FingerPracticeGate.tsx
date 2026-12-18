@@ -29,14 +29,19 @@ export function FingerPracticeGate({
       <p className="mt-2 text-small font-medium text-slate-400">{scaleLabel}</p>
       <Card className="mt-4">
         <Eyebrow>Daily finger exercises</Eyebrow>
-        <h1 className="mt-2 text-title font-semibold text-slate-50">Finish today&apos;s 10 minutes first</h1>
-        <p className="mt-3 text-small font-medium text-slate-200">{started ? `${left} minute${left === 1 ? "" : "s"} left today` : "10 minutes to go"}</p>
-        {streak > 0 && <p className="mt-1 text-small text-slate-500">{streak} day streak. Don&apos;t break it.</p>}
+        <h1 className="mt-2 text-title font-semibold text-slate-50">
+          {started ? `${left} minute${left === 1 ? "" : "s"} left` : "Warm up before your lesson"}
+        </h1>
+        <p className="mt-3 text-small text-slate-300">
+          {started ? "Finish your warm-up to open this lesson." : `Practice for ${left} minutes to open today’s lessons.`}
+        </p>
+        <progress className="mt-4 block h-1.5 w-full accent-signal" value={todaySeconds} max={goalSeconds} aria-label="Today's finger practice" />
+        {streak > 0 && <p className="mt-1 text-small text-slate-500">{streak}-day streak</p>}
         <Link href={practiceHref(returnTo)} className={cn(buttonVariants(), "mt-5")}>
           {started ? "Continue practice" : "Start practice"}
         </Link>
         <p className="mt-3 flex items-center gap-1 text-small text-slate-500">
-          Screen on while you practice
+          The timer pauses when you leave the practice screen.
         </p>
       </Card>
     </div>

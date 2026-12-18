@@ -14,6 +14,7 @@ export type NeedsYouKind =
   | "support"
   | "requests"
   | "unmarked"
+  | "assignments"
   | "scales";
 
 export interface NeedsYouRow {
@@ -56,6 +57,7 @@ const SPECS: [NeedsYouKind, Spec][] = [
   ["support", { href: "/admin/support", words: (n) => `${plural(n, "chat", "chats")} waiting for a reply`, expandable: true }],
   ["requests", { href: "/admin/schedule?view=REQUESTS", words: (n) => `${plural(n, "booking request", "booking requests")} to answer`, expandable: true }],
   ["unmarked", { href: "/admin/schedule?view=TODAY", words: (n) => `${plural(n, "class", "classes")} to mark present or no-show`, expandable: true }],
+  ["assignments", { href: "/admin/lessons?section=assignments&state=submitted", words: (n) => `${plural(n, "assignment", "assignments")} to review`, expandable: false }],
   ["scales", { href: "/admin/users?filter=approval", words: (n) => `${plural(n, "student", "students")} ready for the next scale`, expandable: true }],
 ];
 const BY_KIND = new Map(SPECS);

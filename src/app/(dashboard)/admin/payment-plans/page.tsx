@@ -51,7 +51,7 @@ async function PlansView(props: { searchParams: Promise<{ status?: string }> }) 
 
   return (
     <div>
-      <h1 className="sr-only">Payment Plans</h1>
+      <h1 className="admin-page-title text-hero">Payment plans</h1>
 
       <div className="mt-3">
         <AdminFilterTabs

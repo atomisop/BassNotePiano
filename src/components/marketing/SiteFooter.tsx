@@ -40,7 +40,7 @@ export function SiteFooter() {
     // bottom of every page regardless. GradientFooter.tsx had no other
     // caller, so it's deleted rather than kept as dead code.
     <footer className="relative border-t border-ink/5">
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pt-16">
+      <div className="relative z-10 site-frame pt-16">
         <div className="grid grid-cols-1 gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
             {/* Same wordmark treatment as MarketingNav's own (bold, lowercase).
@@ -49,8 +49,8 @@ export function SiteFooter() {
                 nav's was updated. Fully accent-colored at the time; neutral
                 again now under the "premium black and white" pass. */}
             <Link href="/" className="flex min-h-6 items-center gap-2">
-              <BrandLogo height={22} className="text-slate-50" />
-              <span className="font-serif text-small font-bold lowercase tracking-tight text-slate-50">
+              <BrandLogo height={24} className="text-signal-fg" />
+              <span className="text-body font-semibold tracking-tight text-slate-50">
                 Bass Note Piano
               </span>
             </Link>

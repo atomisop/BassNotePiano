@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site";
 import { LandingPage } from "@/components/marketing/LandingPage";
+import { getPublicTeacher } from "@/lib/publicTeacher";
 import { getPublicPolicy } from "@/lib/publicPolicy";
 
 // The homepage is a client component (session-aware CTAs), and a client
@@ -21,6 +22,7 @@ export const metadata: Metadata = pageMetadata({ path: "/" });
 // untouched, it's not deleted, since removing it is a separate, verified
 // decision, not a side effect of this page no longer needing it.
 //
-export default async function Page() {
-  return <LandingPage policy={await getPublicPolicy()} />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ lesson?: string }> }) {
+  const [policy, teacher, params] = await Promise.all([getPublicPolicy(), getPublicTeacher(), searchParams]);
+  return <LandingPage policy={policy} teacher={teacher} duet={params.lesson === "duet"} />;
 }

@@ -11,6 +11,7 @@ import { BackLink, PageBack } from "@/components/ui/BackLink";
 import { prisma } from "@/lib/prisma";
 import { accountAuditWhere } from "@/lib/accountAudit";
 import { Suspense, type ReactNode } from "react";
+import { assignmentInbox } from "@/lib/assignmentCatalog";
 import { StudentQuickActions } from "@/components/admin/StudentQuickActions";
 import { Skeleton, SkeletonAvatar, SkeletonCard, SkeletonPill, SkeletonScreen } from "@/components/ui/Skeleton";
 import { latestActivity } from "@/lib/lastActivity";
@@ -74,7 +75,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
   const [account, viewer, plan, lastCanceled, discountRow, scholarship, openBill, paidGroups, scheduled, overdue] = await Promise.all([
     prisma.user.findUnique({
       where: { id: params.userId },
-      select: { name: true, email: true, classCredits: true, discordId: true, discordUsername: true, lastActivityDate: true, knownDevices: { select: { lastSeenAt: true }, orderBy: { lastSeenAt: "desc" }, take: 1 } },
+      select: { name: true, email: true, role: true, classCredits: true, discordId: true, discordUsername: true, lastActivityDate: true, knownDevices: { select: { lastSeenAt: true }, orderBy: { lastSeenAt: "desc" }, take: 1 } },
     }),
     getServerAuthSession(),
     prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, familyGroupId: true, pausedAt: true, pauseUntil: true, reservedScheduleId: true, installmentAmountCents: true, installmentsPaid: true, termMonths: true, startsAt: true } }),
@@ -234,7 +235,13 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
       </Facts>
 
       <div className="mt-6 space-y-5">
-        <StudentQuickActions userId={params.userId} name={account.name ?? account.email} firstName={firstName} planMenu={planMenu} />
+        <StudentQuickActions
+          userId={params.userId}
+          name={account.name ?? account.email}
+          firstName={firstName}
+          planMenu={planMenu}
+          assignmentHref={account.role === "STUDENT" ? assignmentInbox + "&new=1&from=profile&student=" + encodeURIComponent(params.userId) : undefined}
+        />
         <Suspense fallback={<ProfileSectionsSkeleton />}>
           <ProfileSections userId={params.userId} isOwner={isOwner} />
         </Suspense>

@@ -95,25 +95,18 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
 
   // Active is what the student can open now. A closed scale is not active: it sits in its own group below, under one heading that
   // says what it waits for, instead of the same words on every card (U30, G15).
-  const inProgress = roadmap.filter((s) => s.status !== "COMPLETED" && s.canAccess);
-  const waiting = roadmap.filter((s) => s.status !== "COMPLETED" && !s.canAccess);
   const completed = roadmap.filter((s) => s.status === "COMPLETED");
-  const shown = tab === "completed" ? completed : inProgress;
-  const closed = tab === "completed" ? [] : waiting;
-  const total = shown.length + closed.length;
+  const shown = tab === "completed" ? completed : roadmap;
+  const total = shown.length;
   const hiddenOnPhone = Math.max(0, total - PHONE_VISIBLE);
   const phoneHiddenFrom = showAllOnPhone || hiddenOnPhone === 0 ? undefined : PHONE_VISIBLE;
-  const closedHiddenFrom = phoneHiddenFrom === undefined ? undefined : Math.max(0, phoneHiddenFrom - shown.length);
-  // One word for the closed state: "Waiting for teacher" when the teacher opens them, "Locked" without a plan.
-  const closedHeading = closed.some((s) => s.lockedBecause !== "not-yet-approved") ? "Locked" : "Waiting for teacher";
-
   function handleCardClick(scale: ScaleAccessState) {
     // A locked scale opens a page that says why it is locked and what to do about it.
     router.push(`/scales/${scale.scaleGroup.slug}`);
   }
 
   return (
-    <section ref={sectionRef} aria-label="Your learning">
+    <section ref={sectionRef} className="scale-library" aria-label="Your learning">
       {/* Stays put with the page heading above it on phones (a second deck header); the scales below are the deck. */}
       <div data-deck-header className="deck-header flex flex-nowrap items-center justify-between gap-2 py-2">
         <Tabs<HomeTab>
@@ -122,8 +115,8 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
           value={tab}
           onChange={setTab}
           items={[
-            { id: "progress", label: "Active", count: inProgress.length },
-            { id: "completed", label: "Done", count: completed.length },
+            { id: "progress", label: "All", count: roadmap.length },
+            { id: "completed", label: "Finished", count: completed.length },
           ]}
         />
         {total > 0 && (
@@ -136,24 +129,12 @@ export function ScaleRoadmap({ roadmap, initialView = "grid", artBase = null }: 
       <div className="mt-2">
         {total === 0 ? (
           <EmptyState
-            title={tab === "completed" ? "No finished scales yet" : "Every scale is finished"}
+            title={tab === "completed" ? "No finished scales yet" : "No scales available yet"}
           />
-        ) : shown.length === 0 ? null : view === "grid" ? (
+        ) : view === "grid" ? (
           <ScaleCardGrid roadmap={shown} currentSlug={currentSlug} onCardClick={handleCardClick} phoneHiddenFrom={phoneHiddenFrom} artBase={artBase} />
         ) : (
           <ScaleListRows roadmap={shown} currentSlug={currentSlug} onRowClick={handleCardClick} phoneHiddenFrom={phoneHiddenFrom} />
-        )}
-        {closed.length > 0 && (
-          <section aria-label={closedHeading} className={shown.length > 0 ? "mt-8" : undefined}>
-            <h3 className={closedHiddenFrom === 0 ? "mb-3 px-1 text-caption font-medium uppercase tracking-caps text-slate-500 max-md:hidden" : "mb-3 px-1 text-caption font-medium uppercase tracking-caps text-slate-500"}>
-              {closedHeading} · {closed.length}
-            </h3>
-            {view === "grid" ? (
-              <ScaleCardGrid roadmap={closed} currentSlug={null} onCardClick={handleCardClick} phoneHiddenFrom={closedHiddenFrom} artBase={artBase} groupState />
-            ) : (
-              <ScaleListRows roadmap={closed} currentSlug={null} onRowClick={handleCardClick} phoneHiddenFrom={closedHiddenFrom} groupState />
-            )}
-          </section>
         )}
         {hiddenOnPhone > 0 && (
           <button

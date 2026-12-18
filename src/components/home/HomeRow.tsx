@@ -5,11 +5,11 @@ import { cn } from "@/lib/utils";
 
 /** The look every Home row shares (also used by the client rows that open a sheet instead of a page). */
 export const HOME_ROW_CLASS =
-  "group flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "home-link group flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** The icon tile at the start of a row: a small rounded square with a soft orange tint, the same as on the action tiles. */
 export const HOME_ROW_ICON_CLASS =
-  "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-slate-50/8 text-slate-200 [&_svg]:h-[18px] [&_svg]:w-[18px]";
+  "home-icon relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-slate-50/8 text-slate-200 [&_svg]:h-[18px] [&_svg]:w-[18px]";
 
 /** A row's inside: a small warm icon, the line, a quieter detail, and whatever sits at the right (a figure, a ring) before the chevron. */
 export function HomeRowInner({ icon, title, detail, trailing }: { icon: ReactNode; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {
@@ -54,11 +54,11 @@ export function HomeRows({ title, label, aside, children, className }: { title?:
     <section aria-label={title ?? label} className={cn("min-w-0", className)}>
       {(title || aside) && (
         <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-          {title && <h2 className="text-caption font-medium uppercase tracking-caps text-slate-500">{title}</h2>}
+          {title && <h2 className="text-title font-semibold text-slate-50">{title}</h2>}
           {aside && <span className="text-small text-slate-400">{aside}</span>}
         </div>
       )}
-      <ul data-stagger="" className="flex flex-col gap-2 [&>li]:overflow-hidden [&>li]:rounded-control [&>li]:bg-neu-base">{children}</ul>
+      <ul data-stagger="" className="home-rows">{children}</ul>
     </section>
   );
 }

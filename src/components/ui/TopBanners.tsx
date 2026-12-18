@@ -139,7 +139,7 @@ export function TopBanners({ phone, discord, practice }: TopBannersProps) {
       <IosBanner
         key="phone"
         title="Add your phone number"
-        body={phone.verifying ? "Confirm it with a 6-digit text. It takes under a minute." : "It helps us match your payments and reach you. It takes a few seconds."}
+        body={phone.verifying ? "Confirm it with a 6-digit text. It takes under a minute." : "Help us match your payments and reach you."}
         href="/account?tab=account#phone"
         seconds={phone.seconds}
         onClose={closed}
@@ -151,7 +151,7 @@ export function TopBanners({ phone, discord, practice }: TopBannersProps) {
       <IosBanner
         key="discord"
         title="Connect your Discord"
-        body="Your private class call opens there before each lesson. Tap to connect, it takes a few seconds."
+        body="Connect to join your live lessons."
         href="/api/discord/connect"
         seconds={discord.seconds}
         onClose={closed}

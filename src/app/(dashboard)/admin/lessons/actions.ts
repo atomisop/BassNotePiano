@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { LessonMediaType } from "@prisma/client";
 import { getServerAuthSession } from "@/lib/auth";
-import { createPresignedLessonUpload, isAcceptableLessonFileRef } from "@/lib/storage";
-import { createLesson, deleteLesson, reorderLessons, updateLessonText, LessonEditError, type CreateLessonInput } from "@/lib/courseContent";
+import { localUploadDirectory } from "@/lib/localLessonUploads";
+import { createPresignedLessonUpload, isAcceptableLessonFileRef, isPrivateBucketConfigured } from "@/lib/storage";
+import { ChapterError, type LessonChapter } from "@/lib/lessonChapters";
+import { createLesson, updateChapters, deleteLesson, reorderLessons, updateLessonText, LessonEditError, type CreateLessonInput } from "@/lib/courseContent";
 import { logAudit } from "@/lib/audit";
 
 // The admin layout's redirect only protects rendering, Server Actions are
@@ -20,6 +22,10 @@ async function requireAdmin() {
   return session.user;
 }
 
+function requirePrivateUploads() {
+  if (localUploadDirectory() || !isPrivateBucketConfigured()) throw new Error("Connect private lesson storage before uploading.");
+}
+
 export async function requestLessonUploadUrlAction(
   scaleGroupSlug: string,
   fileName: string,
@@ -27,6 +33,7 @@ export async function requestLessonUploadUrlAction(
   fileSize: number,
 ) {
   await requireAdmin();
+  requirePrivateUploads();
   return createPresignedLessonUpload(scaleGroupSlug, fileName, contentType, fileSize);
 }
 
@@ -43,7 +50,8 @@ export interface CreateLessonActionInput {
 
 export async function createLessonAction(input: CreateLessonActionInput) {
   const admin = await requireAdmin();
-  if (!isAcceptableLessonFileRef(input.fileUrl)) throw new Error("That file address is not an uploaded lesson file.");
+  requirePrivateUploads();
+  if (!input.fileUrl.startsWith("private:lessons/" + input.scaleGroupSlug + "/") || !isAcceptableLessonFileRef(input.fileUrl)) throw new Error("That file address is not an uploaded lesson file.");
   const payload: CreateLessonInput = { ...input, uploadedById: admin.id };
   const lesson = await createLesson(payload);
   revalidatePath("/admin/lessons");
@@ -76,4 +84,20 @@ export async function updateLessonTextAction(lessonId: string, scaleGroupSlug: s
   revalidatePath("/admin/lessons");
   revalidatePath(`/scales/${scaleGroupSlug}`);
   return { ok: true };
+}
+
+export async function saveChaptersAction(lessonId: string, slug: string, input: LessonChapter[], previous: LessonChapter[]) {
+  const admin = await requireAdmin();
+  try {
+    const chapters = await updateChapters(lessonId, slug, input, previous);
+    await logAudit({
+      actorId: admin.id, action: "lesson.edit", targetType: "Lesson", targetId: lessonId,
+      detail: `Lesson outline saved, ${chapters.length} chapters`,
+    }).catch(() => undefined);
+    revalidatePath("/admin/lessons");
+    revalidatePath("/scales/" + slug);
+    return { ok: true as const, chapters };
+  } catch (err) {
+    return { ok: false as const, error: err instanceof LessonEditError || err instanceof ChapterError ? err.message : "Couldn’t save the chapters. Try again." };
+  }
 }

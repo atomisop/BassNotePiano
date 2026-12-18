@@ -1,6 +1,10 @@
 # dependencies
 /node_modules
 
+# Local imports, recovery copies and private lesson material
+/_archive/
+/.local/
+
 # next.js
 /.next/
 /.next-*/

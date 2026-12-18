@@ -36,9 +36,9 @@ export const PIANO_EXERCISES: PianoExercise[] = [
   {
     id: "five-finger",
     title: "Five-finger position",
-    summary: "Thumb on C, little finger on G. The base of everything.",
+    summary: "Play from C to G and back, one note per beat.",
     how: [
-      "Rest each finger on its own key: right hand 1 on C up to 5 on G, left hand 5 on C up to 1 on G.",
+      "Put your right thumb on middle C and your left little finger on the C an octave below.",
       "Play up and down slowly, one finger per key, with a relaxed, curved hand.",
       "Keep the wrist level. Each finger drops from the knuckle, the others stay still.",
     ],
@@ -51,7 +51,7 @@ export const PIANO_EXERCISES: PianoExercise[] = [
   {
     id: "skips",
     title: "Skipping fingers",
-    summary: "Thirds inside the five-finger position: 1-3, 2-4, 3-5.",
+    summary: "Skip a key on the way up. Keep each pair even.",
     how: [
       "Play the two notes of each pair one after the other, never together.",
       "Land each finger cleanly before the next one moves. No rushing the second note.",
@@ -66,10 +66,10 @@ export const PIANO_EXERCISES: PianoExercise[] = [
   {
     id: "c-scale",
     title: "C major scale, one octave",
-    summary: "Thumb under, third finger over. The fingering for every major scale.",
+    summary: "Play from C to the next C. Keep the beat as you cross your thumb.",
     how: [
-      "Right hand going up: 1 2 3, tuck the thumb under the 3rd finger, then 1 2 3 4 5.",
-      "Left hand going up: 5 4 3 2 1, cross the 3rd finger over the thumb, then 3 2 1.",
+      "Tuck your right thumb under your middle finger to play F.",
+      "Cross your left middle finger over your thumb to play A.",
       "Come back down the same way. Keep the hand quiet while the thumb tucks.",
     ],
     bpm: 72,
@@ -81,11 +81,11 @@ export const PIANO_EXERCISES: PianoExercise[] = [
   {
     id: "hanon-1",
     title: "Hanon No. 1 (C major)",
-    summary: "The classic finger-strength pattern. Hands two octaves apart.",
+    summary: "Start two octaves apart. Play eight notes from C, then eight from D.",
     how: [
       "Right hand starts on middle C with finger 1, left hand two octaves lower with finger 5.",
       "Each group climbs with the stretch between the first two notes, then comes back down.",
-      "Play it evenly and quietly. The same fingering is used in every key.",
+      "Use the same touch for each note, even when your hand shifts.",
     ],
     bpm: 60,
     sections: [
@@ -104,9 +104,9 @@ export const PIANO_EXERCISES: PianoExercise[] = [
   {
     id: "arpeggio",
     title: "C major arpeggio",
-    summary: "Broken chord: C E G C. Teaches the hand to open and close.",
+    summary: "Play C, E, G and the higher C, then come back down.",
     how: [
-      "Right hand: 1 2 3 5 going up, 5 3 2 1 coming down. Left hand: 5 3 2 1 going up, 1 2 3 5 down.",
+      "Use fingers 1, 2, 3 and 5 with your right hand. Use 5, 3, 2 and 1 with your left.",
       "Let the arm follow the hand across the keys. Do not twist the fingers to reach.",
       "Keep the notes even in length and volume.",
     ],
@@ -120,7 +120,7 @@ export const PIANO_EXERCISES: PianoExercise[] = [
 
 
 export interface GuitarStep {
-  /** 1 = thinnest string, 6 = thickest. */
+  /** 1 is the highest string. Low E is 4 on bass and 6 on guitar. */
   string: number;
   fret: number;
   /** Fretting finger 1-4, 0 for an open string. */
@@ -138,7 +138,7 @@ export interface GuitarExercise {
   how: string[];
   bpm: number;
   steps: GuitarStep[];
-  strings: 6;
+  strings: 4 | 6;
 }
 
 const g = (string: number, fret: number, finger: GuitarStep["finger"], extra: Partial<GuitarStep> = {}): GuitarStep => ({ string, fret, finger, ...extra });
@@ -151,7 +151,7 @@ export const GUITAR_EXERCISES: GuitarExercise[] = [
     summary: "One finger per fret across four frets. Repeat on every string.",
     how: [
       "Index on fret 5, middle on 6, ring on 7, pinky on 8, played one after another.",
-      "Alternate pick: down, up, down, up. Then move to the next string and repeat the same shape.",
+      "Pick down, up, down, up. Move to the next string and repeat.",
       "Keep each finger close to the fret wire and the wrist straight. Use a steady tempo.",
     ],
     bpm: 60,
@@ -161,7 +161,7 @@ export const GUITAR_EXERCISES: GuitarExercise[] = [
   {
     id: "permutation",
     title: "Finger order 1-3-2-4",
-    summary: "Same four frets, scrambled order, for finger independence.",
+    summary: "Use frets 5, 7, 6 and 8 in that order.",
     how: [
       "Play fret 5 with 1, fret 7 with 3, fret 6 with 2, fret 8 with 4.",
       "Then try 1-2-4-3 and 4-2-3-1. The picking stays strictly down, up, down, up.",
@@ -191,11 +191,11 @@ export const GUITAR_EXERCISES: GuitarExercise[] = [
   },
   {
     id: "open-strings",
-    title: "Alternate picking on open strings",
-    summary: "Right-hand control: down, up, down, up on every string.",
+    title: "Open strings",
+    summary: "Pick down and up once on each open string.",
     how: [
-      "Pick each open string twice, down then up, from the 6th string to the 1st and back.",
-      "Move from the wrist, not the whole arm. Keep the pick angle small.",
+      "Pick each string twice from low E to high E. Keep your fingers off the frets.",
+      "Move your wrist a little and keep the pick close to the strings.",
       "Count out loud with the metronome so the up-strokes are as even as the down-strokes.",
     ],
     bpm: 72,
@@ -209,7 +209,7 @@ export const GUITAR_EXERCISES: GuitarExercise[] = [
     how: [
       "Thumb (T) plays the 5th string, index (I) the 3rd, middle (M) the 2nd, ring (R) the 1st.",
       "Rest the fingers on their strings first, then pluck and let each finger come back to rest.",
-      "Go up T-I-M-R, then back down R-M-I-T. Keep the hand still and the notes even.",
+      "After the ring finger, play middle and index before starting again.",
     ],
     bpm: 60,
     strings: 6,
@@ -221,5 +221,64 @@ export const GUITAR_EXERCISES: GuitarExercise[] = [
       g(2, 0, 0, { pickFinger: "M" }),
       g(3, 0, 0, { pickFinger: "I" }),
     ],
+  },
+];
+
+// Bass tab reads high to low. Plucking letters and fretting numbers
+// are independent, even when both alternate on the same string.
+const pluck = (i: number): "I" | "M" => i % 2 === 0 ? "I" : "M";
+
+export const BASS_EXERCISES: GuitarExercise[] = [
+  {
+    id: "bass-open",
+    title: "Open strings",
+    summary: "Alternate index and middle fingers. Play each open string twice.",
+    how: [
+      "Start on low E, the thickest string. Leave your fingers off the frets.",
+      "Pluck once with your index finger and once with your middle finger.",
+      "Move to A, then D and G. Mute each string when you leave it.",
+    ],
+    bpm: 60,
+    strings: 4,
+    steps: [4, 3, 2, 1].flatMap((str) => [g(str, 0, 0, { pickFinger: "I" }), g(str, 0, 0, { pickFinger: "M" })]),
+  },
+  {
+    id: "bass-spider",
+    title: "Four fingers on E",
+    summary: "Play frets 5 through 8 on low E, one finger per fret.",
+    how: [
+      "Place your index finger just behind fret 5 on the E string.",
+      "Use your middle, ring and little fingers for frets 6, 7 and 8.",
+      "Alternate your plucking fingers. Let your hand shift if the reach feels wide.",
+    ],
+    bpm: 56,
+    strings: 4,
+    steps: ([1, 2, 3, 4] as const).map((finger, i) => g(4, 4 + finger, finger, { pickFinger: pluck(i) })),
+  },
+  {
+    id: "bass-crossing",
+    title: "String crossings",
+    summary: "Stay on fret 5 as you cross from E to G and back.",
+    how: [
+      "Play fret 5 on the E string with your index finger.",
+      "Lift just enough to stop the note as you move across A, D and G.",
+      "Play G twice before returning. Keep alternating your plucking fingers.",
+    ],
+    bpm: 64,
+    strings: 4,
+    steps: [4, 3, 2, 1, 1, 2, 3, 4].map((str, i) => g(str, 5, 1, { pickFinger: pluck(i) })),
+  },
+  {
+    id: "bass-permutation",
+    title: "Finger order 1-3-2-4",
+    summary: "Play frets 5, 7, 6 and 8 on the A string.",
+    how: [
+      "Start with your index finger on fret 5, then play fret 7 with your ring finger.",
+      "Step back to fret 6 with your middle finger and finish on fret 8 with your little finger.",
+      "Keep the E string quiet and play each note for a full beat.",
+    ],
+    bpm: 52,
+    strings: 4,
+    steps: ([1, 3, 2, 4] as const).map((finger, i) => g(3, 4 + finger, finger, { pickFinger: pluck(i) })),
   },
 ];

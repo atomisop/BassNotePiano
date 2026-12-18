@@ -109,7 +109,7 @@ export function ChildClasses({
     <section className="mt-6" aria-label="Classes">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-small text-slate-500">
-          Credits <span className="font-medium tabular-nums text-slate-100">{creditsLabel}</span>
+          <span className="font-medium tabular-nums text-slate-100">{creditsLabel}</span>
         </p>
         <button type="button" onClick={() => void openPicker("book")} className={buttonVariants({ variant: "primary", size: "sm" })}>
           <CalendarPlus aria-hidden className="mr-1.5 h-4 w-4" />
@@ -151,7 +151,7 @@ export function ChildClasses({
 
       {recent.length > 0 && (
         <div className="mt-6">
-          <h3 className="px-1 text-small font-semibold uppercase tracking-caps text-slate-400">Recent</h3>
+          <h2 className="px-1 text-small font-semibold uppercase tracking-caps text-slate-400">Recent classes</h2>
           <ul className="mt-2 divide-y divide-slate-50/8 px-1" aria-label="Recent classes">
             {recent.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-3 py-2.5 text-small">

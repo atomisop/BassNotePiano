@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
+import { localUploadDirectory } from "@/lib/localLessonUploads";
 import { getLessonsForScale } from "@/lib/courseContent";
 import { listScalesForLessons } from "@/lib/roadmaps";
 import { lessonScaleLabel, pickLessonScale } from "@/lib/lessonScales";
-import { isObjectStorageConfigured } from "@/lib/storage";
+import { isObjectStorageConfigured, isPrivateBucketConfigured } from "@/lib/storage";
 import { AdminLessonManager } from "@/components/admin/AdminLessonManager";
-import { Callout } from "@/components/ui/CardKit";
-import { requestLessonUploadUrlAction, createLessonAction, deleteLessonAction, reorderLessonsAction, updateLessonTextAction } from "./actions";
+import "./library.css";
+import { saveChaptersAction, requestLessonUploadUrlAction, createLessonAction, deleteLessonAction, reorderLessonsAction, updateLessonTextAction } from "./actions";
 
-import { SectionPills } from "@/components/admin/SectionPills";
+import { AssignmentsView, type WorkFilters } from "./AssignmentsView";
 import { RoadmapsView } from "../roadmaps/_view";
 import { DiscordView } from "../discord/_view";
 
@@ -20,21 +21,14 @@ async function LessonsView(props: { searchParams: Promise<{ scale?: string }> })
   const scales = await listScalesForLessons();
   const activeScale = pickLessonScale(scales, searchParams.scale);
   const manyRoadmaps = new Set(scales.map((s) => s.roadmapName)).size > 1;
-  const [lessons, storageConfigured] = await Promise.all([
-    activeScale ? getLessonsForScale(activeScale.slug) : Promise.resolve([]),
-    Promise.resolve(isObjectStorageConfigured()),
-  ]);
+  const lessons = activeScale ? await getLessonsForScale(activeScale.slug) : [];
+  const local = Boolean(localUploadDirectory());
+  const storageConfigured = local || (isObjectStorageConfigured() && isPrivateBucketConfigured());
 
   return (
     <div>
-      <h1 className="sr-only">Lessons</h1>
+      <h1 className="admin-page-title text-hero">Lesson library</h1>
 
-      {!storageConfigured && (
-        <Callout tone="warning" className="mt-3">
-          Object storage isn&apos;t configured. Set the <code className="font-mono text-small">R2_*</code> env vars
-          before uploading.
-        </Callout>
-      )}
 
       {!activeScale ? (
         <p className="mt-4 text-small text-slate-400">
@@ -46,19 +40,6 @@ async function LessonsView(props: { searchParams: Promise<{ scale?: string }> })
         </p>
       ) : (
         <>
-          <div className="mt-3">
-            <AdminFilterTabs
-              label="Scale"
-              mobile="select"
-              desktop="select"
-              items={scales.map((scale) => ({
-                label: scale.code,
-                selectLabel: lessonScaleLabel(scale, manyRoadmaps),
-                href: `/admin/lessons?scale=${scale.slug}`,
-                active: activeScale.slug === scale.slug,
-              }))}
-            />
-          </div>
 
           <div className="mt-4">
             <AdminLessonManager
@@ -66,6 +47,9 @@ async function LessonsView(props: { searchParams: Promise<{ scale?: string }> })
               scaleGroupSlug={activeScale.slug}
               scaleGroupLabel={`${activeScale.code} · ${activeScale.title}`}
               lessons={lessons}
+              choices={scales.map(scale => ({ slug: scale.slug, label: lessonScaleLabel(scale, manyRoadmaps) }))}
+              onSaveChapters={saveChaptersAction}
+              local={local}
               storageConfigured={storageConfigured}
               onRequestUploadUrl={requestLessonUploadUrlAction}
               onCreateLesson={createLessonAction}
@@ -81,13 +65,24 @@ async function LessonsView(props: { searchParams: Promise<{ scale?: string }> })
 }
 
 /** Lessons, Roadmaps and Discord are one page (2026-11-10): the roadmaps hold the scales the lessons belong to, and class calls are in Discord. */
-export default async function AdminLessonsPage(props: { searchParams: Promise<{ scale?: string; section?: string }> }) {
+export default async function AdminLessonsPage(props: { searchParams: Promise<{ scale?: string; section?: string } & WorkFilters> }) {
   const sp = await props.searchParams;
-  const section = sp.section === "roadmaps" ? "roadmaps" : sp.section === "discord" ? "discord" : null;
+  const views = [
+    { value: null, label: "Lesson files" },
+    { value: "assignments", label: "Assignments" },
+    { value: "roadmaps", label: "Roadmaps" },
+    { value: "discord", label: "Discord" },
+  ];
+  const section = views.find((view) => view.value === sp.section)?.value ?? null;
   return (
     <div>
-      <SectionPills base="/admin/lessons" label="Lesson views" active={section} items={[{ label: "Lesson files", value: null }, { label: "Roadmaps", value: "roadmaps" }, { label: "Discord", value: "discord" }]} />
-      {section === "roadmaps" ? <RoadmapsView /> : section === "discord" ? <DiscordView /> : <LessonsView searchParams={Promise.resolve(sp)} />}
+      <AdminFilterTabs label="Lesson views" prefix="View" mobile="select" items={views.map(({ value, label }) => ({
+        label, active: section === value, href: "/admin/lessons" + (value ? "?section=" + value : ""),
+      }))} />
+      {section === "assignments" ? <AssignmentsView params={sp} />
+        : section === "roadmaps" ? <RoadmapsView />
+        : section === "discord" ? <DiscordView />
+        : <LessonsView searchParams={Promise.resolve(sp)} />}
     </div>
   );
 }

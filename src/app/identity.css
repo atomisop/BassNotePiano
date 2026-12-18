@@ -1,0 +1,96 @@
+/* Shared reading and interaction patterns across the public site, student pages
+   and teacher tools. The palettes themselves live in themes.css. */
+.type-system {
+  --font-body: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+}
+body {
+  font-family: var(--font-body);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgb(var(--clay) / .32); }
+h1, h2, h3 { text-wrap: balance; }
+[data-surface="app"] :is(h1, h2, h3, .font-hero, .text-title, .text-headline),
+.font-hero {
+  font-family: var(--font-display);
+  letter-spacing: -.032em;
+  line-height: 1.2;
+  font-weight: 640;
+}
+[data-surface="app"] h1:not(.sr-only), .font-hero {
+  font-weight: 680;
+  letter-spacing: -.043em;
+  line-height: 1.11;
+  text-transform: none;
+}
+[data-surface="app"] .text-small { letter-spacing: -.009em; }
+[data-surface="app"] .tabular-nums { font-variant-numeric: tabular-nums; }
+:where(a, button, [role="button"], summary) { touch-action: manipulation; }
+:where(a, button, [role="button"], summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}
+:where(button, a, summary, input, select, textarea) {
+  scroll-margin-block: calc(var(--bar-h, 4rem) + 1.5rem) 7rem;
+}
+.bnp-primary, .bnp-secondary, .hf-primary, .hf-secondary {
+  letter-spacing: -.016em;
+  transition: color 150ms, background-color 150ms, transform 150ms, box-shadow 150ms, filter 150ms;
+}
+.bnp-primary, .hf-primary {
+  background-color: rgb(var(--signal));
+  color: rgb(var(--signal-ink));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14);
+}
+.bnp-secondary, .hf-secondary { box-shadow: inset 0 0 0 1px var(--neu-edge); }
+:is(.bnp-primary, .bnp-secondary, .hf-primary, .hf-secondary):active:not(:disabled) {
+  transform: scale(.98);
+}
+@media (hover: hover) {
+  :is(.bnp-secondary, .hf-secondary):hover:not(:disabled) { background-color: rgb(var(--c-ink) / .1); }
+}
+.seg-track {
+  padding: .25rem;
+  background: rgb(var(--c-ink) / .055);
+  box-shadow: inset 0 0 0 1px var(--neu-edge);
+  border-radius: .875rem;
+}
+.seg-on {
+  background-color: rgb(var(--neu-lift));
+  color: rgb(var(--c-s-50));
+  box-shadow: inset 0 0 0 1px var(--neu-edge), 0 2px 6px rgb(0 0 0 / .09);
+}
+[data-mode="light"] .seg-on { background-color: white; }
+.clean-highlight {
+  background: linear-gradient(104deg, rgb(var(--clay) / .10), transparent 76%), rgb(var(--neu-base));
+  box-shadow: inset 0 0 0 1px rgb(var(--clay) / .16);
+}
+.band-art.clean-highlight + .band-sheet { border-top: 0; }
+:where([data-surface="app"]) :is(.rounded-card, .glass-surface):is(ul,ol,div)[class*="divide-y"] {
+  overflow: clip;
+  border-radius: var(--radius-card);
+  background-color: rgb(var(--neu-base));
+  box-shadow: inset 0 0 0 1px var(--neu-edge);
+}
+[data-surface="app"] [class*="divide-y"] > :not(:last-child) { border-bottom-color: var(--neu-edge); }
+:is([data-surface="app"], [data-surface="auth"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select):not([data-bare]) {
+  border-radius: var(--radius-control);
+  transition: box-shadow 150ms, background-color 150ms, border-color 150ms;
+}
+:is([data-surface="app"], [data-surface="auth"]) :is(input,select,textarea):focus-visible:not(.cmd-input):not([data-bare]) {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+:is(input,textarea)::placeholder { color: rgb(var(--c-s-600)); opacity: 1; }
+[data-surface="app"] table { font-variant-numeric: tabular-nums; }
+[data-surface="app"] th { font-weight: 560; letter-spacing: 0; }
+@media (hover: hover) {
+  [data-surface="app"] tbody tr:has(a,button):hover { background-color: rgb(var(--c-ink) / .035); }
+}
+.tier-wash { display: none !important; }
+.scroll-progress { background: rgb(var(--signal)) !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.bnp-primary,.bnp-secondary,.hf-primary,.hf-secondary) { transition: none; transform: none !important; }
+}

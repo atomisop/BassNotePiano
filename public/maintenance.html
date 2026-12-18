@@ -3,106 +3,80 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#0A0A0A" />
     <title>Under maintenance | Bass Note Piano</title>
     <!-- Shown by the service worker (sw.js) when our host answers with its own "Site not available" page (the site paused for
          usage limits), instead of that page. Everything is inline: the site cannot serve anything else while it is paused.
          Follows the person's light or dark choice. -->
     <style>
       :root {
-        --ground: #000000;
-        --text: #FEFFFA;
+        --ground: #0A0A0A;
+        --text: #F7F6F3;
         --muted: #A0A19C;
-        --accent: rgb(210 58 0);
-        --tile: rgb(250 246 238 / 0.06);
-        --line: rgb(250 246 238 / 0.1);
+        --accent: #D97757;
         color-scheme: dark;
       }
       :root[data-mode="light"] {
-        --ground: #FEFFFA;
-        --text: #000000;
+        --ground: #F7F6F3;
+        --text: #0A0A0A;
         --muted: #4E4E4B;
-        --accent: rgb(210 58 0);
-        --tile: rgb(36 28 24 / 0.05);
-        --line: rgb(36 28 24 / 0.1);
+        --detail: #993B1C;
+        --accent: #D97757;
         color-scheme: light;
       }
-      * {
-        box-sizing: border-box;
-      }
-      html,
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
         margin: 0;
-        min-height: 100%;
         background: var(--ground);
         color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+        font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       main {
+        min-height: 100vh;
         min-height: 100dvh;
         display: flex;
         flex-direction: column;
+        padding: calc(env(safe-area-inset-top) + 16px) max(env(safe-area-inset-right), 20px)
+                 calc(env(safe-area-inset-bottom) + 24px) max(env(safe-area-inset-left), 20px);
+      }
+      .brand { display: flex; align-items: center; gap: .55rem; font-weight: 650; letter-spacing: -.025em; }
+      .brand img { height: 36px; width: 36px; border-radius: 9px; }
+      .notice { margin: auto; text-align: center; padding: 2rem 0 4rem; max-width: 23rem; }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.64rem, 5.5vw, 2.05rem);
+        letter-spacing: -.04em;
+        line-height: 1.15;
+        font-weight: 660;
+        text-wrap: balance;
+      }
+      p { margin: .75rem 0 0; color: var(--muted); text-wrap: pretty; }
+      .notice p { text-wrap: balance; }
+      button, a {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0;
-        padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
-        text-align: center;
-      }
-      .logo {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        position: fixed;
-        top: calc(env(safe-area-inset-top) + 16px);
-        left: 16px;
-      }
-      .icon {
-        width: 88px;
-        height: 88px;
-        border-radius: 28px;
-        display: grid;
-        place-items: center;
-        background: var(--tile);
-        box-shadow: inset 0 0 0 1px var(--line);
-        color: var(--accent);
-      }
-      h1 {
-        margin: 24px 0 0;
-        font-size: 28px;
-        line-height: 1.15;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-      p {
-        margin: 10px 0 0;
-        max-width: 22rem;
-        font-size: 16px;
-        line-height: 1.5;
-        color: var(--muted);
-        text-wrap: pretty;
-      }
-      button {
-        margin-top: 28px;
-        min-height: 48px;
-        padding: 0 28px;
+        margin: 0;
+        min-height: 46px;
         border: 0;
-        border-radius: 999px;
+        border-radius: 10px;
+        padding: 0 1.1rem;
         background: var(--accent);
-        color: #FEFFFA;
+        color: #160E0B;
         font: inherit;
-        font-size: 16px;
-        font-weight: 600;
+        font-weight: 630;
+        font-size: .95rem;
         cursor: pointer;
       }
-      button:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 3px;
-      }
-      .hint {
-        margin-top: 16px;
-        font-size: 13px;
-      }
+      button:hover { filter: brightness(1.06); }
+      button:active { filter: brightness(.92); }
+      :focus-visible { outline: 2px solid var(--detail, var(--accent)); outline-offset: 3px; }
+      h1:focus { outline: none; }
+      #retry { margin-top: 1.55rem; min-width: 9rem; }
+      .hint { font-size: .88rem; }
+      .hint:empty { margin: 0; }
     </style>
     <script>
       // The same light or dark choice as the app (Settings > Appearance), read before anything paints.
@@ -111,23 +85,23 @@
         if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "ink" : "paper";
         if (t === "paper") {
           document.documentElement.setAttribute("data-mode", "light");
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FEFFFA");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F7F6F3");
         }
       } catch (e) {}
     </script>
   </head>
   <body>
-    <img class="logo" src="/logo-mark.png" alt="Bass Note Piano" width="44" height="44" />
     <main>
-      <div class="icon" aria-hidden="true">
-        <svg width="44" height="44" viewBox="0 0 256 256" fill="currentColor">
-          <path d="M226.76,69a8,8,0,0,0-12.84-2.88l-40.3,37.19-17.23-3.7-3.7-17.23,37.19-40.3A8,8,0,0,0,187,29.24,72,72,0,0,0,88,96,72.34,72.34,0,0,0,94,124.94L33.79,177c-.15.12-.29.26-.43.39a32,32,0,0,0,45.26,45.26c.13-.13.27-.28.39-.42L131.06,162A72,72,0,0,0,232,96,71.56,71.56,0,0,0,226.76,69ZM160,152a56.14,56.14,0,0,1-27.07-7,8,8,0,0,0-9.92,1.77L67.11,211.51a16,16,0,0,1-22.62-22.62L109.18,133a8,8,0,0,0,1.77-9.93,56,56,0,0,1,58.36-82.31l-31.2,33.81a8,8,0,0,0-1.94,7.1L141.83,108a8,8,0,0,0,6.14,6.14l26.35,5.66a8,8,0,0,0,7.1-1.94l33.81-31.2A56.06,56.06,0,0,1,160,152Z" />
-        </svg>
+      <div class="brand">
+        <img src="/logo-mark.png" width="36" height="36" alt="" />
+        Bass Note Piano
       </div>
-      <h1>Under maintenance</h1>
-      <p>Sorry, the app is under maintenance. Please come back a little later.</p>
-      <button type="button" id="retry">Try again</button>
-      <p class="hint" id="hint" role="status" aria-live="polite"></p>
+      <section class="notice">
+        <h1>Under maintenance</h1>
+        <p>Bass Note Piano is temporarily unavailable. This page checks again every two minutes.</p>
+        <button type="button" id="retry">Try again</button>
+        <p class="hint" id="hint" role="status"></p>
+      </section>
     </main>
     <script>
       (function () {

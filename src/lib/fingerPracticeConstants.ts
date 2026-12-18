@@ -1,3 +1,4 @@
+import { keyPracticeLink, parsePracticeSelection } from "./keyPracticeRules";
 import type { BadgeCode } from "@prisma/client";
 
 // Client-safe: no database imports here, so the practice screen can use these.
@@ -19,6 +20,8 @@ export const FINGER_LEVELS: { level: number; days: number; label: string; code: 
   { level: 7, days: 730, label: "Virtuoso", code: "FINGER_LEVEL_7" },
 ];
 
+export type PracticePhase = "start" | "tick" | "pause";
+
 export interface FingerPracticeStatus {
   todaySeconds: number;
   completedToday: boolean;
@@ -33,7 +36,13 @@ export interface FingerPracticeStatus {
  * accepted, so the practice link can never be used to bounce someone elsewhere.
  */
 export function safePracticeNext(raw: string | null | undefined): string | null {
-  return raw && /^\/scales\/[a-z0-9][a-z0-9-]{0,80}$/i.test(raw) ? raw : null;
+  if (typeof raw !== "string" || !raw || raw.length > 180) return null;
+  const parts = /^\/scales\/([a-z0-9][a-z0-9-]{0,80})(?:\?([^#]+))?$/i.exec(raw);
+  if (!parts) return null;
+  if (!parts[2]) return raw;
+  const params = new URLSearchParams(parts[2]);
+  const entry = parsePracticeSelection(params.get("instrument"), params.get("key"));
+  return keyPracticeLink(parts[1], entry) === raw ? raw : null;
 }
 
 /** The link to the practice screen that returns to a lesson page once the 10 minutes are done. */

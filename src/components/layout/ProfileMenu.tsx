@@ -197,7 +197,7 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
             <div className="md:hidden">
               {/* Elevate pass 6: every group of the menu is labelled, every item has an icon. */}
               <MenuGroupLabel>{isOwner ? "Studio" : "Updates"}</MenuGroupLabel>
-              <MenuAction icon={<Bell className="h-4 w-4" strokeWidth={1.5} />} label="Inbox" count={unread} onClick={() => { setOpen(false); announce(OPEN_NOTIFICATIONS); }} />
+              <MenuAction icon={<Bell className="h-4 w-4" strokeWidth={1.5} />} label="Notifications" count={unread} onClick={() => { setOpen(false); announce(OPEN_NOTIFICATIONS); }} />
               {isOwner && (
                 <>
                   <MenuAction icon={<ClipboardCheck className="h-4 w-4" strokeWidth={1.5} />} label="Today's classes" count={activeBookings} onClick={() => { setOpen(false); announce(OPEN_ATTENDANCE); }} />
@@ -213,7 +213,7 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
               admin page (where a phone's dock is the admin menu). */}
           {(!appExtras || onAdmin) && <MenuLink href="/dashboard" icon={<Home className="h-4 w-4" strokeWidth={1.5} />} label="Home" onNavigate={() => setOpen(false)} />}
           <MenuLink href="/profile" icon={<User className="h-4 w-4" strokeWidth={1.5} />} label="Profile" onNavigate={() => setOpen(false)} />
-          {(!appExtras || onAdmin) && <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label="Settings" onNavigate={() => setOpen(false)} />}
+          <MenuLink href="/account" icon={<Settings className="h-4 w-4" strokeWidth={1.5} />} label={onAdmin ? "Account settings" : "Settings"} onNavigate={() => setOpen(false)} />
 
           <div className="my-1.5 border-t border-ink/10" />
 

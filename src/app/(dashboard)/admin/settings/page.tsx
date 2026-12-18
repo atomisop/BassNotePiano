@@ -1,41 +1,34 @@
+import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { getAllSettings } from "@/lib/siteSettings";
-import { CLIENT_SETTING_DEFS, SETTING_CATEGORIES, SETTING_DEFS } from "@/lib/siteSettingsDefs";
+import { CLIENT_SETTING_DEFS, SETTING_CATEGORIES } from "@/lib/siteSettingsDefs";
 import { SettingsPanel } from "@/components/admin/SettingsPanel";
 import { saveSettingAction, resetSettingAction } from "./actions";
+import "./settings.css";
 
-export const metadata = { title: "Admin: Settings" };
+export const metadata = { title: "Studio settings" };
 
 export default async function AdminSettingsPage() {
   const session = await getServerAuthSession();
-  const isOwner = isOwnerEmail(session?.user.email);
-  const values = await getAllSettings();
-
-  if (!isOwner) {
+  if (session?.user.role !== "ADMIN" || !isOwnerEmail(session.user.email)) {
     return (
       <div>
-        <h1 data-page-title="" className="font-hero text-hero font-bold text-balance mt-1.5 text-slate-50">Settings</h1>
-        <p className="mt-3 max-w-[60ch] text-body text-slate-400">The studio&apos;s settings (prices, booking rules, reminders, Discord) can only be changed by the owner. If something needs changing, message the owner from Inbox.</p>
+        <h1 className="admin-page-title text-hero">Studio settings</h1>
+        <p className="text-body text-slate-400">Only the studio owner can change these settings.</p>
+        <Link className="mt-4 inline-flex py-2 text-signal-fg" href="/admin/support">Open Inbox</Link>
       </div>
     );
   }
 
+  const values = await getAllSettings();
   return (
-    <div>
-      <h1 className="sr-only">Settings</h1>
-      <p className="mt-2 text-small text-slate-500">
-        {SETTING_DEFS.length} controls across {SETTING_CATEGORIES.length} areas. Switches save the moment you flip them. Every change is recorded in the audit log.
-      </p>
-      <div className="mt-6">
-        <SettingsPanel
-          defs={CLIENT_SETTING_DEFS}
-          categories={SETTING_CATEGORIES.map((c) => ({ id: c.id, label: c.label, blurb: c.blurb }))}
-          initial={Object.fromEntries(values)}
-          onSave={saveSettingAction}
-          onReset={resetSettingAction}
-        />
-      </div>
-    </div>
+    <SettingsPanel
+      defs={CLIENT_SETTING_DEFS}
+      categories={[...SETTING_CATEGORIES]}
+      initial={Object.fromEntries(values)}
+      onSave={saveSettingAction}
+      onReset={resetSettingAction}
+    />
   );
 }

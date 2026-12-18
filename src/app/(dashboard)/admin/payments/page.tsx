@@ -77,7 +77,7 @@ export default async function AdminPaymentsPage(
 
   return (
     <div>
-      <h1 className="sr-only">Payments</h1>
+      <h1 className="admin-page-title text-hero">Payments</h1>
       <TopTabs active="payments" unmatched={unmatched} owner={isOwner} />
       <PaymentPipelineBanner health={health} />
       {(person || view.q) && (
@@ -227,7 +227,7 @@ async function EmailsTab() {
   const isOwner = isOwnerEmail(session?.user?.email);
   return (
     <div>
-      <h1 className="sr-only">Payments</h1>
+      <h1 className="admin-page-title text-hero">Payments</h1>
       <TopTabs active="emails" unmatched={rows.length} owner={isOwner} />
       <PaymentPipelineBanner health={health} />
       <FigureLead
@@ -277,7 +277,7 @@ async function CreditsTab() {
 
   return (
     <div>
-      <h1 className="sr-only">Payments</h1>
+      <h1 className="admin-page-title text-hero">Payments</h1>
       <TopTabs active="credits" unmatched={await countUnmatchedReceipts()} owner={isOwnerEmail((await getServerAuthSession())?.user?.email)} />
 
       <div className="mt-6">
@@ -308,7 +308,7 @@ async function CheckTab() {
   const owner = isOwnerEmail(session?.user?.email);
   return (
     <div>
-      <h1 className="sr-only">Payments</h1>
+      <h1 className="admin-page-title text-hero">Payments</h1>
       <TopTabs active="check" unmatched={await countUnmatchedReceipts()} owner={owner} />
       <div className="mt-6">
         <MoneyCheckView />

@@ -1,5 +1,41 @@
 # UI and UX audit ledger
 
+## 17 December 2026 · School redesign on Windows
+
+This entry covers the local branch `codex/bass-note-redesign`. The tables below it describe earlier versions. The [design guide](../DESIGN.md) reflects the current colors, typography and navigation. The [teacher guide](TEACHING.md) and [school comparison](MUSIC-SCHOOLS.md) describe the main journeys. The test school contains fictional records. No changes were sent to a live site.
+
+### What changed after review
+
+| Area | Finding | Change | Evidence |
+| --- | --- | --- | --- |
+| Public home | Competing actions obscured what a visitor could play. Background video kept decoding under the header. | Studio video with pause control, one lesson button, first exercise available before sign-up. Playback stops below the header. | Chromium at 320, 390 and 1440. Motion, pause, reduced motion, play and navigation to the lesson. |
+| Public plans and class requests | A group could lose its quote at sign-in. | Carry group size and billing term to the plan chooser. | Four-person quote followed through sign-in. No invitations, charges or real requests. |
+| Sign-in | The prior local experiment had changed the original login. | Restore the school's original background, form and card. Protect form submission during startup. | Both local roles, keyboard, mobile, narrow and desktop onboarding. |
+| Home and course | Students had to find their place again and connect their next task to an instrument. | Resume the current task, open the right key and use separate entry points for lessons and exercises. | Returning student, trial and full-access accounts. Worksheet navigation and a local film with chapter markers. |
+| Practice | Guided and memory scores could obscure each other. Narrow keys overlapped on keyboard focus. | Separate scores by exercise, key and mode. Size the piano to the lesson panel and leave black keys accessible. | Keyboard and simulated MIDI runs, retry, playback-only, reload and pitch checks. |
+| Teaching | A teacher could give instructions without a clear return path. | Assign from a student profile or the lesson library. Read an optional score or note and send feedback inside the app. | Guided piano and a written bass check-in, withdrawal, export and student-only access. |
+| Admin | Empty data hid clipping. The list of controls made it hard to find or review a change. | Allow longer revenue and contact rows. Group settings under Classes, Students and Studio with search and review. | Test school with pending payments, contacts, bookings, two staff roles and all 77 controls in 11 sections. |
+| Parent and booking | The child page skipped a heading level. The spoken weekday choice omitted the visible availability. | Label recent classes and expose the same day and availability to sighted and screen reader users. | Parent account, child with a class history, trial student and weekly plan selection. |
+| Roadmap | The count measured complete scales and the percentage measured individual steps. | Use the same completed steps and total for the visible count, value and spoken progress. Count completed scales on the filter. | A sample with three finished scales plus one step reads 10 of 45 steps and 22%. |
+| Duet | A student needs to hear a second part and then try the melody alone. | Offer a count-in, guide, accompaniment, adjustable tempo and transposed score with tabs. Changing key stops the current audio and preserves the chosen tempo. | Playback and exported files checked on three instruments. The test compares the recorded notes and count-in between modes. |
+| Connection loss | A student lost access to the public exercise. Closing a saved duet offline could cause an unexpected navigation. | A student can keep one public duet on this browser. Close stops the music in place while offline. Reconnecting during playback waits for the student. | Test both themes, a failed replacement, score download, reconnecting during a note, returning to Lessons and removing the saved copy. |
+| Browsers without Web Audio | Windows WebKit could play a studio film but could not synthesize notes. A recording inside the signed-in practice route sent visitors to login. | Serve the public exercise from `/audio/tizita`. Play only on request. Explain silent keys and offer recorded MP3s if WAV export is unavailable. | Verified byte ranges for 60 public tracks. Tested the four phrase selections, the right backing track, tempo, transposition, cancellation and recovery. [Guest regression tests](../e2e/rework/free-lesson.spec.ts) also require the practice workspace to stay private. |
+| Feedback | A score alone cannot explain which change of position took practice. | Students can add a note and choose whether to share that attempt. Teachers can respond to the specific question. | With two fictional sign-ins, a student missed F once, sent a note and shared five correct notes in six attempts. The teacher’s exercise for D-flat to F was present in her inbox and private export. |
+
+### Tools and boundaries
+
+| Review tools | Status |
+| --- | --- |
+| Golden, frontend-design, Impeccable, web-design-guidelines and writing-guidelines | Applied to real examples, navigation, density, copy, visual hierarchy and motion. The local skill index lists sources. |
+| Accessibility, Core Web Vitals, React best practices and composition patterns | Applied during implementation. Playwright, keyboard use, axe-core and explicit overflow checks supplied browser evidence. No field performance data was collected. |
+| Mac-specific skill catalog in the [previous review rule](UI-AUDIT-RULE.md) | These named plugins were unavailable as installed Codex skills in this session. This includes UXKin, Behaves, VectorLab, Charles, intuitive software design, design, design skills, dashboard design, website design, copywriting kit, UI design review, UX UI audit and Superdesign. The checks above describe the tools actually used. |
+| Interviews, live-account handoffs, email and phone delivery, real payments and physical printing | Outside this local review. No user research or legal certification is claimed. |
+
+The Windows review exercised 100 account and route combinations across 87 distinct routes. It captured 502 views with sample records, including 306 owner views. Two guest routes, `/wrong-account` and `/verify-phone`, redirected to login in both widths and theme preferences. Separate tests covered 47 open menus, settings, teaching and billing states. The tests checked navigation, overflow, browser errors and automated accessibility rules.
+
+The wider review used 390 and 1280 pixel views in both theme preferences, plus 768 for owner pages. The marketing pages deliberately retain Ink. Additional views used 320 and 1440. Guest attempts to access protected routes sometimes show the sign-in screen. A check of a redirect is not a review of the protected form. The previous checklist includes more combinations of transient states, delivery providers, browsers, assistive technologies and account permissions than were exercised here.
+
+
 Filled in during each full audit, as `docs/UI-AUDIT-RULE.md` requires. One table per area. An audit is finished only when every skill in
 the rule has a row (run or N/A with a reason) and every screen in its coverage list has been checked at the required widths and themes.
 

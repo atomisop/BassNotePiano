@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { ActionMenu } from "@/components/ui/ActionMenu";
+import type { ChapterSave } from "./LessonPreview";
 import { useRouter } from "next/navigation";
 import { Reorder, useDragControls } from "framer-motion";
 import { ChevronDown, ChevronUp, Pencil, Trash2 } from "@/components/ui/appIcons";
@@ -14,6 +17,8 @@ import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
 import { AdminEmptyState as EmptyState } from "@/components/admin/AdminEmptyState";
 import { FileText } from "@/components/ui/appIcons";
+
+const LessonPreview = dynamic(() => import("./LessonPreview").then(mod => mod.LessonPreview), { ssr: false });
 
 const editField = "h-11 w-full rounded-control border border-(--field-edge) bg-neu-base px-4 text-body text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -38,6 +43,9 @@ export interface AdminLessonManagerProps {
   scaleGroupSlug: string;
   scaleGroupLabel: string;
   lessons: CourseLesson[];
+  choices: { slug: string; label: string }[];
+  onSaveChapters: ChapterSave;
+  local: boolean;
   storageConfigured: boolean;
   onRequestUploadUrl: (
     scaleGroupSlug: string,
@@ -72,7 +80,7 @@ function readVideoDuration(file: File): Promise<number | null> {
     video.preload = "metadata";
     video.onloadedmetadata = () => {
       URL.revokeObjectURL(url);
-      resolve(Number.isFinite(video.duration) ? Math.round(video.duration) : null);
+      resolve(Number.isFinite(video.duration) ? Math.ceil(video.duration) : null);
     };
     video.onerror = () => {
       URL.revokeObjectURL(url);
@@ -82,12 +90,14 @@ function readVideoDuration(file: File): Promise<number | null> {
   });
 }
 
-/** PUT directly to the presigned URL with upload-progress reporting, fetch() has no upload-progress event, so this needs XHR. */
-function uploadWithProgress(url: string, file: File, contentType: string, onProgress: (pct: number) => void): Promise<void> {
+// Stream uploads with progress. Only the guarded local endpoint receives metadata.
+function uploadWithProgress(url: string, file: File, contentType: string, onProgress: (pct: number) => void,
+  details?: Omit<CreateLessonPayload, "fileUrl">): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url, true);
     xhr.setRequestHeader("Content-Type", contentType);
+    if (details) xhr.setRequestHeader("X-Lesson-Details", encodeURIComponent(JSON.stringify(details)));
     // Lesson videos can be large and slow, so a total timeout would kill a
     // healthy upload. Instead, give up only when nothing has moved for a
     // while (a stalled connection), and say so.
@@ -107,6 +117,7 @@ function uploadWithProgress(url: string, file: File, contentType: string, onProg
     xhr.onload = () => {
       clearTimeout(stallTimer);
       if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else if (details && xhr.status === 400 && xhr.responseText?.length < 160) reject(new Error(xhr.responseText));
       else reject(new Error(`Upload failed (${xhr.status}).`));
     };
     xhr.onerror = () => {
@@ -132,9 +143,9 @@ function DragRow({ lesson, index, onDrop, children }: { lesson: CourseLesson; in
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      whileDrag={{ scale: 1.05, zIndex: 20, boxShadow: "0 18px 40px rgba(0,0,0,0.35)" }}
+      whileDrag={{ scale: 1.01, zIndex: 20, boxShadow: "0 18px 40px rgba(0,0,0,0.35)" }}
       transition={{ type: "spring", bounce: 0.1, duration: 0.3 }}
-      className="relative flex items-center gap-3 rounded-card bg-transparent py-3.5"
+      className="library-row relative flex items-center"
     >
       <span
         onPointerDown={(e) => controls.start(e)}
@@ -142,7 +153,7 @@ function DragRow({ lesson, index, onDrop, children }: { lesson: CourseLesson; in
         aria-label={`Drag to move lesson ${index + 1}`}
         title="Drag to reorder"
         style={{ touchAction: "none" }}
-        className="hit-slop flex w-5 shrink-0 cursor-grab select-none items-center justify-center self-stretch text-small font-semibold text-slate-500 active:cursor-grabbing"
+        className="library-drag flex w-5 shrink-0 cursor-grab select-none items-center justify-center self-stretch text-small font-semibold text-slate-500 active:cursor-grabbing"
       >
         {index + 1}
       </span>
@@ -154,8 +165,11 @@ function DragRow({ lesson, index, onDrop, children }: { lesson: CourseLesson; in
 export function AdminLessonManager({
   scaleGroupSlug,
   scaleGroupLabel,
+  choices,
+  onSaveChapters,
   lessons,
   storageConfigured,
+  local,
   onRequestUploadUrl,
   onCreateLesson,
   onDeleteLesson,
@@ -173,13 +187,16 @@ export function AdminLessonManager({
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<CourseLesson | null>(null);
   const [editing, setEditing] = useState<CourseLesson | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   // The order on screen while a row is being dragged; the server's order wins again whenever the page data changes.
+  const removing = deletingId && lessons.find(lesson => lesson.id === deletingId);
   const [items, setItems] = useState(lessons);
   useEffect(() => setItems(lessons), [lessons]);
 
+  const menuAction = buttonVariants({ variant: "ghost", size: "sm" });
   async function handleDrop() {
     const same = items.length === lessons.length && items.every((l, i) => l.id === lessons[i]?.id);
     if (same) return;
@@ -226,18 +243,23 @@ export function AdminLessonManager({
     setProgress(0);
     try {
       const durationSeconds = type === "VIDEO" ? await readVideoDuration(file) : null;
-      const { uploadUrl, publicUrl } = await onRequestUploadUrl(scaleGroupSlug, file.name, file.type, file.size);
-      await uploadWithProgress(uploadUrl, file, file.type, setProgress);
-      await onCreateLesson({
+      const details = {
         scaleGroupSlug,
         title: title.trim(),
         description: description.trim() || undefined,
         type,
-        fileUrl: publicUrl,
         fileName: file.name,
         fileSizeBytes: file.size,
         durationSeconds: durationSeconds ?? undefined,
-      });
+      };
+      if (local) {
+        await uploadWithProgress("/api/lessons/local-upload", file, file.type, setProgress, details);
+      } else {
+        const { uploadUrl, publicUrl } = await onRequestUploadUrl(scaleGroupSlug, file.name, file.type, file.size);
+        await uploadWithProgress(uploadUrl, file, file.type, setProgress);
+        await onCreateLesson({ ...details, fileUrl: publicUrl });
+      }
+      toast.success("Lesson added");
       resetForm();
       setShowForm(false);
       router.refresh();
@@ -250,14 +272,12 @@ export function AdminLessonManager({
 
   async function handleDelete(lessonId: string) {
     setBusy(true);
+    setDeletingId(null);
     try {
       const hold = await toast.held("Deleting the lesson", () => onDeleteLesson(lessonId, scaleGroupSlug));
-      if (hold.undone) {
-        setDeletingId(null);
-        return;
-      }
-      setDeletingId(null);
-      router.refresh();
+      if (!hold.undone) router.refresh();
+    } catch {
+      toast.warning("Couldn’t delete this lesson. Try again.");
     } finally {
       setBusy(false);
     }
@@ -292,33 +312,38 @@ export function AdminLessonManager({
         reordered.map((l) => l.id),
       );
       router.refresh();
+    } catch {
+      toast.warning("Couldn’t change the order. Try again.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-baseline gap-1.5">
-          <span className="text-title font-semibold tabular-nums text-slate-50">{lessons.length}</span>
-          <span className="text-small text-slate-500">{lessons.length === 1 ? "lesson" : "lessons"}</span>
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          disabled={!storageConfigured}
-          className={buttonVariants({ variant: "primary" })}
-        >
-          {showForm ? "Cancel" : "Upload a lesson"}
-        </button>
+    <div className="library-manager">
+      <div className="library-toolbar">
+        <label className="library-choice">
+          <span>{scaleGroupLabel}</span>
+          <ChevronDown size={17} aria-hidden />
+          <select data-bare aria-label="Scale" value={scaleGroupSlug} disabled={busy || uploading}
+            onChange={(event) => router.push("/admin/lessons?scale=" + encodeURIComponent(event.target.value))}>
+            {choices.map(option => <option key={option.slug} value={option.slug}>{option.label}</option>)}
+          </select>
+        </label>
+        {storageConfigured && (
+          <button type="button" onClick={() => setShowForm(v => !v)} disabled={uploading}
+            aria-expanded={showForm} className={buttonVariants({ variant: showForm ? "secondary" : "primary" })}>
+            {showForm ? "Cancel" : "Upload lesson"}
+          </button>
+        )}
       </div>
-
+      {!storageConfigured && <p className="library-storage">Uploads are off until private file storage is connected.</p>}
       <Collapse open={showForm}>
-        <form onSubmit={handleUpload} className="glass-surface space-y-3.5 p-5">
+        <form method="post" onSubmit={handleUpload} className="glass-surface space-y-3.5 p-5">
+          {local && <p className="text-small text-slate-300">This preview saves lessons on this computer only.</p>}
           <div>
-            <label className="mb-1 block text-small font-medium text-slate-400">Title</label>
-            <input
+            <label className="mb-1 block text-small font-medium text-slate-400" htmlFor="upload-title">Title</label>
+            <input id="upload-title" maxLength={120} required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Reading the Bati formula"
@@ -327,8 +352,8 @@ export function AdminLessonManager({
             />
           </div>
           <div>
-            <label className="mb-1 block text-small font-medium text-slate-400">Description (optional)</label>
-            <textarea
+            <label className="mb-1 block text-small font-medium text-slate-400" htmlFor="upload-description">Description (optional)</label>
+            <textarea id="upload-description" maxLength={1000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
@@ -342,16 +367,16 @@ export function AdminLessonManager({
                 separate `{uploading && …}` block below it is gone, one place
                 shows what file is queued and how far along it is. */}
             <FileDropzone
-              accept="video/*,application/pdf"
+              accept="video/mp4,video/webm,video/quicktime,video/x-m4v,application/pdf"
               file={file}
               onFileSelected={setFile}
               progress={uploading ? progress : null}
               disabled={uploading}
-              hint="MP4 or PDF · drag it in, or click to browse"
+              hint="Choose a video or PDF"
             />
           </div>
 
-          {error && <p className="text-small text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-small text-red-400">{error}</p>}
 
           <button
             type="submit"
@@ -365,88 +390,59 @@ export function AdminLessonManager({
       </Collapse>
 
       {lessons.length === 0 ? (
-        <EmptyState icon={<FileText />} title="No lessons for this scale yet" description="Upload a PDF or video and it appears in the scale's lesson list." />
+        <EmptyState icon={<FileText />} title="No lessons yet" description={storageConfigured ? "Add a worksheet or video to this scale." : "Select another scale to see its files."} />
       ) : (
-        <Reorder.Group as="div" axis="y" values={items} onReorder={setItems} className="glass-surface divide-y divide-slate-50/8 px-4">
-          {items.map((lesson, index) => (
-            <DragRow key={lesson.id} lesson={lesson} index={index} onDrop={handleDrop}>
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-body font-semibold text-slate-50">{lesson.title}</h2>
-                <p className="truncate text-small text-slate-500">
-                  {lesson.type === "VIDEO" ? "Video" : "PDF"}
-                  {lesson.fileSizeBytes != null && ` · ${formatBytes(lesson.fileSizeBytes)}`}
-                  {lesson.type === "VIDEO" && lesson.durationSeconds != null && ` · ${formatDuration(lesson.durationSeconds)}`}
-                </p>
-              </div>
-
-              {deletingId === lesson.id ? (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setDeletingId(null)}
-                    disabled={busy}
-                    className={buttonVariants({ variant: "secondary", size: "sm" })}
-                  >
-                    Keep
+        <>
+          <p className="library-count">{items.length} {items.length === 1 ? "lesson" : "lessons"}</p>
+          <Reorder.Group as="div" axis="y" values={items} onReorder={setItems} className="library-list">
+            {items.map((lesson, index) => (
+              <DragRow key={lesson.id} lesson={lesson} index={index} onDrop={handleDrop}>
+                <button type="button" className="library-open" disabled={busy}
+                  onClick={() => setPreview(lesson)}>
+                  <strong><span className="sr-only">Preview </span>{lesson.title}</strong>
+                  <span>
+                    {lesson.type === "VIDEO" ? "Video" : "PDF"}
+                    {lesson.fileSizeBytes != null && " · " + formatBytes(lesson.fileSizeBytes)}
+                    {lesson.type === "VIDEO" && lesson.durationSeconds != null && " · " + formatDuration(lesson.durationSeconds)}
+                    {!!lesson.chapters?.length && " · " + lesson.chapters.length + (lesson.chapters.length === 1 ? " chapter" : " chapters")}
+                  </span>
+                </button>
+                <ActionMenu label="More" ariaLabel={"More for " + lesson.title} align="right" sheetOnPhone>
+                  <button type="button" className={menuAction} onClick={() => startEdit(lesson)} disabled={busy}>
+                    <Pencil size={16} aria-hidden />Edit details
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(lesson.id)}
-                    disabled={busy}
-                    className={buttonVariants({ variant: "danger", size: "sm", className: "bg-red-500/95" })}
-                  >
-                    {busy && <MorphingSquare size={13} className="mr-1.5 shrink-0" />}
-                    {busy ? "Deleting…" : "Delete"}
+                  <button type="button" className={menuAction} onClick={() => setPreview(lesson)} disabled={busy}>
+                    <FileText size={16} aria-hidden />Preview & chapters
                   </button>
-                </div>
-              ) : (
-                // Quiet, flat tools so the lesson's name is what you read; Delete is last and red, behind Keep / Delete.
-                <div className="flex shrink-0 items-center">
-                  <button
-                    type="button"
-                    onClick={() => handleMove(index, -1)}
-                    disabled={busy || index === 0}
-                    aria-label="Move up"
-                    className={buttonVariants({ variant: "ghost", size: "iconSm", className: "text-slate-400" })}
-                  >
-                    <ChevronUp className="h-4 w-4" />
+                  <button type="button" className={menuAction} onClick={() => handleMove(index, -1)} disabled={busy || index === 0}>
+                    <ChevronUp size={16} aria-hidden />Move up
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleMove(index, 1)}
-                    disabled={busy || index === lessons.length - 1}
-                    aria-label="Move down"
-                    className={buttonVariants({ variant: "ghost", size: "iconSm", className: "text-slate-400" })}
-                  >
-                    <ChevronDown className="h-4 w-4" />
+                  <button type="button" className={menuAction} onClick={() => handleMove(index, 1)} disabled={busy || index === items.length - 1}>
+                    <ChevronDown size={16} aria-hidden />Move down
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => startEdit(lesson)}
-                    aria-label={`Rename ${lesson.title}`}
-                    className={buttonVariants({ variant: "ghost", size: "iconSm", className: "text-slate-400" })}
-                  >
-                    <Pencil className="h-4 w-4" />
+                  <button type="button" onClick={() => setDeletingId(lesson.id)} disabled={busy}
+                    className={buttonVariants({ variant: "destructive", size: "sm" })}>
+                    <Trash2 size={16} aria-hidden />Delete lesson
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeletingId(lesson.id)}
-                    aria-label={`Delete ${lesson.title}`}
-                    // Quiet until pointed at (audit G16, DESIGN.md "destructive quiet"): five red bins down the list drew the eye first.
-                    className={buttonVariants({ variant: "ghost", size: "iconSm", className: "text-slate-500 hover:text-red-300 focus-visible:text-red-300" })}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
-            </DragRow>
-          ))}
-        </Reorder.Group>
+                </ActionMenu>
+              </DragRow>
+            ))}
+          </Reorder.Group>
+        </>
       )}
-
-      <Dialog open={editing !== null} onOpenChange={(next) => !busy && !next && setEditing(null)} title="Rename the lesson">
+      {preview && <LessonPreview key={preview.id} lesson={preview} slug={scaleGroupSlug} save={onSaveChapters}
+        close={(saved) => { setPreview(null); if (saved) router.refresh(); }} />}
+      {removing && <Dialog open title="Delete lesson?" description={"This removes “" + removing.title + "” and its progress for all students."}
+        onOpenChange={(next) => { if (!next && !busy) setDeletingId(null); }}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={() => setDeletingId(null)} disabled={busy} className={buttonVariants({ variant: "secondary" })}>Keep lesson</button>
+          <button type="button" onClick={() => handleDelete(removing.id)} disabled={busy} className={buttonVariants({ variant: "danger" })}>
+            {busy ? "Deleting…" : "Delete lesson"}
+          </button>
+        </div>
+      </Dialog>}
+      <Dialog open={editing !== null} onOpenChange={(next) => !busy && !next && setEditing(null)} title="Edit lesson details">
         <div className="grid gap-4">
-          <p className="text-small text-slate-400">The file, its place in the list and everyone&apos;s progress stay as they are.</p>
           <label className="grid gap-1.5">
             <span className="text-small font-medium text-slate-200">Title</span>
             <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} className={editField} />

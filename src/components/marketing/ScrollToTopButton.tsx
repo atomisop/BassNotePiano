@@ -14,12 +14,22 @@ export function ScrollToTopButton() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    const player = document.querySelector("#try-it");
     function onScroll() {
-      setVisible(window.scrollY > window.innerHeight * 0.6);
+      const bounds = player?.getBoundingClientRect();
+      const overLesson = bounds && bounds.top < window.innerHeight && bounds.bottom > 0;
+      setVisible(!overLesson && window.scrollY > window.innerHeight * 0.6);
     }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    const observer = player && new IntersectionObserver(onScroll);
+    if (observer && player) observer.observe(player);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      observer?.disconnect();
+    };
   }, []);
 
   function handleClick() {

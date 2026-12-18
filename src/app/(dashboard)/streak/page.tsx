@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { recentPractice } from "@/lib/practiceHistory";
+import { RecentWork } from "./RecentWork";
+import "./history.css";
 import { redirect } from "next/navigation";
-import { HoverWin } from "@/components/ui/HoverWin";
 import { Check } from "@/components/ui/appIcons";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PageBack } from "@/components/ui/BackLink";
 
-export const metadata = { title: "Your streak" };
+export const metadata = { title: "Practice history" };
 
 const WEEKS_PHONE = 12;
 const WEEKS_WIDE = 26;
@@ -32,8 +34,9 @@ export default async function StreakPage() {
   if (!session?.user) redirect("/login?callbackUrl=/streak");
   const userId = session.user.id;
 
-  const [status, rows] = await Promise.all([
+  const [status, history, rows] = await Promise.all([
     getFingerPracticeStatus(userId),
+    recentPractice(userId),
     prisma.fingerPracticeDay.findMany({ where: { userId, completedAt: { not: null } }, select: { day: true }, orderBy: { day: "desc" }, take: 2000 }),
   ]);
   const today = etDayKey();
@@ -46,7 +49,7 @@ export default async function StreakPage() {
   const goalMinutes = DAILY_GOAL_SECONDS / 60;
 
   const headline = status.completedToday
-    ? "Done for today. Come back tomorrow to keep it going."
+    ? "You’ve finished today’s finger exercises."
     : status.streak > 0
       ? `Practice today to keep your ${status.streak} day streak.`
       : `Practice ${goalMinutes} minutes today to start a streak.`;
@@ -54,15 +57,15 @@ export default async function StreakPage() {
   return (
     <WideLayout deckDesktop>
       <div data-deck-header className="deck-header pt-4 md:pt-6">
-        <PageBack href="/dashboard" />
-        <h1 className="mt-1 text-hero font-semibold text-slate-50">Your streak</h1>
+        <PageBack href="/practice" />
+        <h1 className="mt-1 text-hero font-semibold text-slate-50">Practice history</h1>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-3">
           {/* The one fact here: the days in a row, on the band. Today's 10 minutes and its button sit on the sheet under it. */}
           <HeroBand
-            eyebrow="Right now"
+            eyebrow="Current streak"
             title={status.streak === 1 ? "Day in a row" : "Days in a row"}
             figure={status.streak}
             figureSize="figure"
@@ -86,18 +89,15 @@ export default async function StreakPage() {
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={DAILY_GOAL_SECONDS}
-                aria-valuenow={status.todaySeconds}
+                aria-valuenow={Math.min(DAILY_GOAL_SECONDS, status.todaySeconds)}
                 aria-label="Practice today"
               >
                 <div className="h-full rounded-full bg-signal" style={{ width: `${Math.min(100, Math.round((status.todaySeconds / DAILY_GOAL_SECONDS) * 100))}%` }} />
               </div>
               {!status.completedToday && (
                 <div className="mt-4 flex justify-end">
-                  <Link href="/practice" className={buttonVariants({ className: "win-host w-full sm:w-auto" })}>
-                    {/* Elevate pass 3: today's practice keeps the streak alive. */}
-                    <HoverWin win={status.streak > 0 ? `Keep your ${status.streak}-day streak` : "Start your streak"}>
-                      {status.todaySeconds > 0 ? "Continue practice" : "Practice now"}
-                    </HoverWin>
+                  <Link href="/practice" className={buttonVariants({ className: "w-full sm:w-auto" })}>
+                    {status.todaySeconds > 0 ? "Continue practice" : "Practice now"}
                   </Link>
                 </div>
               )}
@@ -106,6 +106,7 @@ export default async function StreakPage() {
 
 
           {/* Every practiced day: a column per week, Sunday at the top, today ringed. */}
+          <RecentWork items={history} />
           <section aria-label="Practice days" className={cn(QUIET_CARD, "p-5 md:p-6")}>
             <div className="flex items-center justify-between">
               <h2 className={CARD_LABEL}>Practice days</h2>

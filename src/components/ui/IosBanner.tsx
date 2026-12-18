@@ -13,7 +13,7 @@ import { DiscordConnectLink } from "@/components/ui/DiscordLink";
  */
 export type BannerCloseReason = "timeout" | "dismissed" | "tapped";
 
-const TAP_CLASS = "block rounded-3xl px-4 pb-5 pt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
+const TAP_CLASS = "block rounded-3xl pl-4 pr-12 pb-5 pt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
 
 /** A normal link inside the app, a plain one for the /api routes (they redirect off the site, so they must not be prefetched). */
 function Tap({ href, onClick, children }: { href: string; onClick: () => void; children: React.ReactNode }) {
@@ -93,8 +93,8 @@ export function IosBanner({
   return (
     <div
       data-top-banner
-      className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center px-2 lg:top-16 lg:justify-end lg:px-6"
-      style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.5rem)" }}
+      className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-2 md:justify-end md:px-6"
+      style={{ top: "calc(var(--bar-h, var(--bar-h-guess)) + 0.5rem)" }}
     >
       <div
         role="status"
@@ -115,7 +115,7 @@ export function IosBanner({
           startY.current = null;
           setDrag(0);
         }}
-        className="pointer-events-auto relative w-[min(26rem,calc(100vw-1rem))] touch-pan-x select-none rounded-3xl bg-neu-base/80 shadow-[0_12px_40px_rgb(0_0_0/0.28)] backdrop-blur-2xl backdrop-saturate-150 motion-reduce:transition-none"
+        className="pointer-events-auto relative w-[min(26rem,calc(100vw-1rem))] touch-pan-x select-none rounded-card border border-(--neu-edge) bg-neu-base shadow-[0_12px_40px_rgb(0_0_0/0.28)] backdrop-blur-2xl backdrop-saturate-150 motion-reduce:transition-none"
         style={{
           transform: shown ? `translateY(${drag}px)` : "translateY(-140%)",
           opacity: shown ? 1 : 0,
@@ -123,13 +123,7 @@ export function IosBanner({
         }}
       >
         <Tap href={href} onClick={() => close("tapped")}>
-          <div className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-mark.png" alt="" width={20} height={20} className="h-5 w-5 rounded-md object-cover" />
-            <span className="text-caption font-semibold uppercase tracking-wide text-slate-400">Bass Note Piano</span>
-            <span className="ml-auto text-caption text-slate-500 [@media(hover:hover)]:mr-7">now</span>
-          </div>
-          <p className="mt-1.5 text-body font-semibold leading-snug text-slate-100">{title}</p>
+          <p className="text-body font-semibold leading-snug text-slate-100">{title}</p>
           <p className="text-small text-slate-300">{body}</p>
         </Tap>
         {/* The grab bar, like the one under a banner on an iPhone. */}
@@ -138,7 +132,7 @@ export function IosBanner({
           type="button"
           onClick={() => close("dismissed")}
           aria-label="Dismiss"
-          className="hit-slop absolute right-2 top-2 hidden h-7 w-7 items-center justify-center rounded-full text-slate-500 hover:bg-slate-500/20 hover:text-slate-200 [@media(hover:hover)]:flex"
+          className="hit-slop absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-500/20 hover:text-slate-200"
         >
           <X className="h-4 w-4" />
         </button>

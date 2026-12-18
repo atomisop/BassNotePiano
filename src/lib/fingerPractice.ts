@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { awardBadge } from "@/lib/gamification";
-import { DAILY_GOAL_SECONDS, FINGER_LEVELS, type FingerPracticeStatus } from "@/lib/fingerPracticeConstants";
+import { DAILY_GOAL_SECONDS, FINGER_LEVELS, type FingerPracticeStatus, type PracticePhase } from "@/lib/fingerPracticeConstants";
 
 export { DAILY_GOAL_SECONDS, FINGER_LEVELS };
 export type { FingerPracticeStatus };
@@ -81,16 +81,26 @@ export async function hasCompletedFingerPracticeToday(userId: string): Promise<b
 // A heartbeat counts the time the server saw pass since the last one, up to
 // this much, so a browser cannot claim minutes it did not practice.
 const MAX_BEAT_SECONDS = 20;
-const FIRST_BEAT_SECONDS = 5;
+
+/** A new session anchors server time. A pause flushes the last fraction of
+ * the session and drops the anchor, so a quick resume cannot count a break. */
+export function practiceInterval(previous: Date | null, now: Date, phase: PracticePhase) {
+  const elapsed = previous && phase !== "start" ? Math.max(0, now.getTime() - previous.getTime()) : 0;
+  // A stale session has no reliable interval. Preserve fractions between
+  // healthy heartbeats so 14.98 seconds at a time do not lose a minute.
+  const seconds = elapsed > 45_000 ? 0 : Math.min(MAX_BEAT_SECONDS, Math.floor(elapsed / 1000));
+  const remainder = elapsed > MAX_BEAT_SECONDS * 1000 ? 0 : elapsed % 1000;
+  return { seconds, lastBeatAt: phase === "pause" ? null : new Date(now.getTime() - remainder) };
+}
 
 /**
  * Called about every 15 seconds while the practice timer runs. Adds the real
  * elapsed time (capped), and when the day reaches the goal marks it complete
  * and awards any finger level the new streak has reached.
  */
-export async function recordPracticeBeat(userId: string): Promise<FingerPracticeStatus & { justCompleted: boolean }> {
-  const day = etDayKey();
+export async function recordPracticeBeat(userId: string, phase: PracticePhase): Promise<FingerPracticeStatus & { justCompleted: boolean }> {
   const now = new Date();
+  const day = etDayKey(now);
   const row = await prisma.fingerPracticeDay.upsert({
     where: { userId_day: { userId, day } },
     update: {},
@@ -99,13 +109,12 @@ export async function recordPracticeBeat(userId: string): Promise<FingerPractice
 
   let justCompleted = false;
   if (!row.completedAt) {
-    const sinceLast = row.lastBeatAt ? (now.getTime() - row.lastBeatAt.getTime()) / 1000 : null;
-    const add = sinceLast === null || sinceLast > 45 ? FIRST_BEAT_SECONDS : Math.min(MAX_BEAT_SECONDS, Math.max(0, Math.floor(sinceLast)));
-    const seconds = Math.min(DAILY_GOAL_SECONDS, row.seconds + add);
+    const interval = practiceInterval(row.lastBeatAt, now, phase);
+    const seconds = Math.min(DAILY_GOAL_SECONDS, row.seconds + interval.seconds);
     const done = seconds >= DAILY_GOAL_SECONDS;
     const claimed = await prisma.fingerPracticeDay.updateMany({
-      where: { id: row.id, completedAt: null },
-      data: { seconds, lastBeatAt: now, ...(done ? { completedAt: now } : {}) },
+      where: { id: row.id, completedAt: null, seconds: row.seconds, lastBeatAt: row.lastBeatAt },
+      data: { seconds, lastBeatAt: interval.lastBeatAt, ...(done ? { completedAt: now } : {}) },
     });
     justCompleted = done && claimed.count === 1;
   }

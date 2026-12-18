@@ -1,12 +1,17 @@
 import { execFileSync } from "node:child_process";
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import type { BrowserContext } from "@playwright/test";
 
 /** Throwaway database only: test-session.mjs refuses anything else. */
-export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://yisehakberhanu@127.0.0.1:5433/bnp_rework_verify?schema=public";
+export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "";
+const target = URL.parse(E2E_DATABASE_URL);
+if (!target || !["localhost", "127.0.0.1", "[::1]"].includes(target.hostname) || !/verify|test/i.test(target.pathname) || target.searchParams.has("host")) {
+  throw new Error("Set E2E_DATABASE_URL to a local test or verify database.");
+}
 
 export function makeSessionToken(email: string, opts: { onboarded?: boolean } = {}) {
-  return execFileSync("node", ["--env-file=.env", "scripts/rework/test-session.mjs", email, ...(opts.onboarded ? ["--onboarded"] : [])], {
+  return execFileSync(process.execPath, ["scripts/rework/test-session.mjs", email, ...(opts.onboarded ? ["--onboarded"] : [])], {
     env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL },
     encoding: "utf8",
   }).trim();

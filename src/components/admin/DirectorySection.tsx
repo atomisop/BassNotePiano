@@ -33,7 +33,7 @@ function runs(people: Person[]): { form: boolean; people: Person[] }[] {
  */
 export function DirectorySection({ people, showKind = true }: { people: Person[]; showKind?: boolean }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 grid-cols-1 gap-2">
       {runs(people).map((run) =>
         run.form ? (
           <ClassFormEntry
@@ -58,16 +58,18 @@ export function DirectorySection({ people, showKind = true }: { people: Person[]
                   <Link href={person.href} className="group flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body font-semibold text-slate-50">{person.name}</p>
-                      <Meta className="truncate" items={[showKind ? KIND_LABEL[person.kind] : null, person.reserved, instrument, person.phone, person.email]} />
+                      <Meta className="line-clamp-2 [overflow-wrap:anywhere]" items={[showKind ? KIND_LABEL[person.kind] : null, person.reserved, instrument, person.phone, person.email]} />
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className={`text-body font-semibold tabular-nums ${person.nextClass || person.classesTaken > 0 ? "text-slate-50" : "text-slate-500"}`}>
-                        {person.nextClass ? day(person.nextClass) : person.classesTaken > 0 ? person.classesTaken : "None"}
-                      </p>
-                      <p className="text-caption text-slate-500">
-                        {person.nextClass ? "Next class" : person.classesTaken > 0 ? (person.classesTaken === 1 ? "class" : "classes") : "Classes"}
-                      </p>
-                    </div>
+                    {(person.nextClass || person.classesTaken > 0) && (
+                      <div className="shrink-0 text-right">
+                        <p className="text-body font-semibold tabular-nums text-slate-50">
+                          {person.nextClass ? day(person.nextClass) : person.classesTaken}
+                        </p>
+                        <p className="text-caption text-slate-500">
+                          {person.nextClass ? "Next class" : person.classesTaken === 1 ? "class" : "classes"}
+                        </p>
+                      </div>
+                    )}
                     <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
                   </Link>
                 </li>

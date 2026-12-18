@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MorphingSquare } from "@/components/ui/morphing-square";
+import { MarkPaidConfirmation, useMarkPaidFocus } from "./MarkPaidConfirmation";
 import { toast } from "@/components/ui/Toaster";
 import { RemindButton } from "@/components/admin/RemindButton";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
@@ -33,7 +33,8 @@ export function OverdueBillLine({
   className?: string;
 }) {
   const router = useRouter();
-  const [notify] = useNotifyStudent("payments", true);
+  const [notify, setNotify] = useNotifyStudent("payments", true);
+  const focus = useMarkPaidFocus();
   const [state, setState] = useState<"idle" | "asking" | "working" | "done">("idle");
   const key = useRef(newIdempotencyKey());
 
@@ -62,23 +63,18 @@ export function OverdueBillLine({
         <p className="text-small text-slate-400">Marked paid</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <RemindButton kind="overdue" userId={userId} name={bill.payerName ?? name} />
+          {state === "idle" && <RemindButton kind="overdue" userId={userId} name={bill.payerName ?? name} />}
           {canMarkPaid && bill.markableBillId && (
             state === "idle" ? (
-              <button type="button" onClick={() => setState("asking")} className="tap rounded-full bg-neu-base px-2.5 py-0.5 text-small font-medium text-slate-300 shadow-raised-low hover:text-slate-50">
+              <button ref={focus.trigger(userId)} type="button" onClick={() => setState("asking")} className="tap rounded-full bg-neu-base px-2.5 py-0.5 text-small font-medium text-slate-300 shadow-raised-low hover:text-slate-50">
                 Mark paid
               </button>
             ) : (
-              <span className="inline-flex flex-wrap items-center gap-2">
-                <span className="text-small text-slate-300">Money arrived another way?</span>
-                <button type="button" disabled={state === "working"} onClick={() => setState("idle")} className="tap text-small text-slate-400 hover:text-slate-200">
-                  Not yet
-                </button>
-                <button type="button" disabled={state === "working"} onClick={() => void markPaid()} className="tap inline-flex items-center gap-1 text-small font-semibold text-signal-fg">
-                  {state === "working" && <MorphingSquare size={11} />}
-                  {state === "working" ? "Marking…" : "Yes, mark paid"}
-                </button>
-              </span>
+              <MarkPaidConfirmation
+                cents={bill.amountCents} payer={bill.payerName ?? name} notify={notify} setNotify={setNotify}
+                busy={state === "working"} onConfirm={markPaid}
+                onBack={() => { focus.restore(userId); setState("idle"); }}
+              />
             )
           )}
         </div>

@@ -1,8 +1,6 @@
 "use client";
 
 import { AskAiButton } from "@/components/layout/AskAiButton";
-import { HoverWin } from "@/components/ui/HoverWin";
-import { GlassBacking } from "@/components/ui/Glass";
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useSwr } from "@/lib/useSwr";
@@ -20,45 +18,8 @@ import { useSessionHint } from "@/components/marketing/SessionHint";
 import { X } from "@/components/ui/appIcons";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 
-/**
- * The homepage header.
- *
- * ── Why this replaces the capsule ───────────────────────────────────────
- * The previous header was shadcnblocks' Navbar1 hung inside a floating
- * `glass-pill`: a rounded, bordered, blurred lozenge with a mega-menu
- * dropdown. Three things were wrong with it here.
- *
- * It competes. A capsule is an object, it has an edge, a fill and a shadow,
- * so it reads as a *thing sitting on* the photograph rather than as chrome.
- * On a page whose entire premise is one uninterrupted cinematic frame, the
- * header should be the least present element on screen, not the most defined.
- *
- * It mis-signals. A mega-menu with descriptions implies a large product with
- * many destinations. This site has four public routes. The dropdown made two
- * of them look like a category.
- *
- * It leaks. Radix's NavigationMenu portals its viewport to document.body,
- * which is outside `[data-surface="marketing"]`, so the dropdown rendered
- * with the app's luxury ramp, the white accent, no matter what the page
- * around it did. (It also emitted a forwardRef warning on every render.)
- * Everything here is inline, so the scope holds.
- *
- * ── Behaviour ───────────────────────────────────────────────────────────
- * Transparent and borderless over the hero, because the hero's own shade
- * already carries it. Past the first viewport it earns a hairline and a
- * wash, which is the point at which content starts passing underneath and
- * the bar needs to separate from it.
- *
- * ── Active state ────────────────────────────────────────────────────────
- * Classes/Pricing/Shop used to render identically regardless of which page
- * you were actually on, by omission rather than intent: reported directly
- * ("switching tabs, there is no visual indicator... they all look the
- * same"). Fixed with `usePathname()` plus the same solid-accent-fill
- * treatment the admin filter pills already use for "this one is selected"
- * elsewhere in the app, not a new one-off effect.
- */
-
 const LINKS = [
+  { label: "Home", href: "/" },
   { label: "Classes", href: "/classes" },
   { label: "Pricing", href: "/pricing" },
   { label: "Shop", href: "/shop" },
@@ -66,10 +27,7 @@ const LINKS = [
 
 export function MarketingNav() {
   const { data: session, status } = useSession();
-  // The server already knew whether this visitor is signed in (SessionHint.tsx, set by the marketing layout), so the right
-  // buttons render on the first paint; once the browser's own session answer arrives it takes over. Only a page rendered outside
-  // that layout has no hint, and there a quiet placeholder of the same size holds the place until the session answers, so the
-  // bar is never blank and nothing jumps.
+
   const hint = useSessionHint();
   const isLoggedIn = status === "loading" && hint !== null ? hint : Boolean(session?.user);
   const loadingSession = status === "loading" && hint === null;
@@ -77,43 +35,21 @@ export function MarketingNav() {
   const pathname = usePathname();
 
   const [lifted, setLifted] = useState(false);
-  // On the home page the hero carries its own solid "Get started", so while that hero is on screen the bar's copy is a plain
-  // word: one loud button per screen. Past the hero (and on every other page) it is the solid button again.
-  const [pastHero, setPastHero] = useState(false);
-  const ctaClass = pathname === "/" && !pastHero
-    ? "text-slate-200 hover:text-slate-50"
-    : "bg-signal text-signal-ink shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low";
+
   const [menuOpen, setMenuOpen] = useState(false);
-  // `image` isn't on the session (see the avatar route's own comment), so
-  // this is the client-side equivalent of TopBar's server-side DB fetch:
-  // one small authenticated GET, only once actually signed in, cached in
-  // local state for the rest of this mount. Was hardcoded null before,
-  // which is why the homepage's own profile icon always showed the
-  // name-initial fallback even for an account with a real photo.
-  // Cached for the tab (useSwr): the picture shows at once on every later visit to a public page and refreshes behind it.
+
   const avatar = useSwr<{ image: string | null }>(status === "authenticated" ? "/api/account/avatar" : null, { staleMs: 60_000 });
   const image = avatar.data?.image ?? null;
 
-  // Passive read of the existing window scroll. Deliberately not a second
-  // scroll *engine*, Lenis still drives the position, this only observes it.
-  //
-  // The threshold is 8px, not "past the hero". The hero's headline sits low
-  // in the frame with empty space above it, so at rest there is nothing for
-  // the bar to separate from, but that headline starts climbing into the bar
-  // on the very first scroll, and a transparent bar over 8rem serif is
-  // illegible for both. So: bare while the page is at rest, backed the moment
-  // anything moves.
   useEffect(() => {
     const onScroll = () => {
       setLifted(window.scrollY > 8);
-      setPastHero(window.scrollY > window.innerHeight * 0.6);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // A full-screen panel must not leave the page scrollable behind it.
   useEffect(() => {
     if (!menuOpen) return;
     const previous = document.body.style.overflow;
@@ -123,209 +59,71 @@ export function MarketingNav() {
     };
   }, [menuOpen]);
 
-  // Tells Atom (portaled separately, straight to document.body) to hide
-  // its launcher while this is open, see lib/overlayNav.ts.
   useEffect(() => {
     setFullscreenNavOpen(menuOpen);
     return () => setFullscreenNavOpen(false);
   }, [menuOpen]);
 
-  // The phone menu covers the whole screen, so it is a modal dialog: focus moves into it, Tab stays inside, Escape closes it and
-  // focus goes back to the menu button (audit, 2026-11-29: Tab used to walk the hidden page behind it).
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const close = () => { if (wide.matches) setMenuOpen(false); };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
+
   const menuRef = useDialogFocus<HTMLDivElement>(menuOpen, () => setMenuOpen(false));
 
   const primary = isLoggedIn
-    ? { label: "Dashboard", href: "/dashboard" }
-    : { label: "Get started", href: "/register" };
-  // Logged in: no separate "Account" pill any more, ProfileMenu's own
-  // Settings item goes to the same /account, so it'd be a second link
-  // pointing at the same place. Logged out: unchanged, "Log in".
-  // "Log in" is the real /login page (there is no slide-over panel), and it brings the visitor back to the page they were on.
+    ? { label: "Go to Home", href: "/dashboard" }
+    : { label: "Sign up", href: "/register" };
+
   const loginTarget = pathname && pathname !== "/" && pathname !== "/login" ? `/login?${new URLSearchParams({ callbackUrl: pathname })}` : "/login";
   const secondary = isLoggedIn ? null : { label: "Log in", href: loginTarget };
 
   return (
     <>
-      <header
-        className={[
-          "fixed inset-x-0 top-0 z-40 isolate transition-colors duration-500",
-          lifted ? "border-b border-slate-50/10" : "border-b border-transparent",
-        ].join(" ")}
-        // Once the page scrolls under it the bar is frosted glass ("Stage": glass only on what floats over content); the veil keeps the
-        // links readable over the photos. The public pages are always dark. The veil is dense (85%) so large headings scrolling under
-        // the bar no longer read through it (G5); the glass still shows at its edge.
-        style={{ ["--stage-panel-veil" as string]: "rgb(0 0 0 / 0.85)" }}
-      >
-        {lifted && <GlassBacking forceAppearance="dark" />}
-        {/* HOMEPAGE REPLACEMENT: header-2's own "compact state on scroll" is
-            a real height/padding reduction, not just a background fade,
-            adapted here as h-20/md:h-24 easing down to h-16/md:h-20 once
-            `lifted`, on the same 500ms transition the background already
-            used. */}
-        <nav
-          className={[
-            "mx-auto flex w-full max-w-[90rem] items-center justify-between px-6 transition-[height,padding] duration-500 md:px-8 lg:px-16",
-            lifted ? "h-16 md:h-20" : "h-20 md:h-24",
-          ].join(" ")}
-        >
-          <Link href="/" className="flex items-center gap-3" aria-label="Bass Note Piano, home">
-            <BrandLogo height={30} className="text-slate-50" />
-            {/* The wordmark is set in the display face (font-serif resolves
-                to --font-display, Baloo 2 as of this pass) so the brand and
-                the composition are visibly one system rather than a logo
-                dropped onto it. Bold, lowercase (via text-transform, not
-                the underlying text, so "Bass Note Piano" stays correct for
-                screen readers/SEO), matching pianote.com's own actual
-                wordmark treatment (studied directly), not the small label
-                this replaces. Colored in the accent at the time; neutral
-                again now under the "premium black and white" pass. */}
-            <span className="hidden whitespace-nowrap font-serif text-body font-bold lowercase tracking-tight text-slate-50 xl:inline">
-              Bass Note Piano
-            </span>
-            {/* Phones and tablets show the logo alone (the link keeps its aria-label);
-                the wordmark returns at xl, where the row has room for it. It used
-                to show from md and wrapped onto two lines beside the links. */}
+      <header className="public-bar" data-scrolled={lifted} data-front={pathname === "/"}>
+        <nav className="site-frame public-nav" aria-label="Main">
+          <Link href="/" className="public-brand" aria-label="Bass Note Piano, home">
+            <BrandLogo height={26} />
+            <span>Bass Note Piano</span>
           </Link>
-
-          {/* Classes/Pricing/Shop/Log in are plain words, the page you are on
-              gets a soft fill, so the one solid orange "Get started" at the end
-              is the only thing in the bar that looks like a button. Raised
-              pills on all of them made five equal buttons. */}
-          <div className="hidden items-center gap-2 md:flex lg:gap-3">
-            {LINKS.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={
-                    isActive
-                      ? "tap flex h-9 items-center rounded-full bg-slate-50/10 px-4 text-small font-medium text-slate-50 transition-colors duration-200"
-                      : "tap flex h-9 items-center rounded-full px-4 text-small font-medium text-slate-300 transition-colors duration-200 hover:text-slate-50"
-                  }
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            {loadingSession && <span aria-hidden className="h-9 w-20 animate-pulse !rounded-full bg-neu-base shadow-pressed-low" />}
-            {secondary && !loadingSession && (
-              <Link
-                href={secondary.href}
-                className="tap flex h-9 items-center rounded-full px-4 text-small font-medium text-slate-300 transition-colors duration-200 hover:text-slate-50"
-              >
-                {secondary.label}
+          <div className="public-links">
+            {LINKS.map((link) => (
+              <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+                {link.label}
               </Link>
-            )}
-            {/* Icon-only, same Level 1 glass as the pills above rather than
-                a labeled pill, this is a single external link, not another
-                in-app destination, so it reads as secondary chrome next to
-                Classes/Pricing/Log in without competing with them. */}
-            <a
-              href={DISCORD_INVITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Join our Discord"
-              className="tap flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-200 hover:bg-slate-50/8"
-            >
-              <DiscordIcon size={16} className="text-discord" />
+            ))}
+            <a href={DISCORD_INVITE_URL} rel="noopener noreferrer" target="_blank" aria-label="Join Discord in a new tab" title="Join Discord">
+              <DiscordIcon size={18} />
             </a>
-            {/* Sits immediately next to the Dashboard button, by direct
-                instruction, replaces the old plain "Account" text pill
-                (ProfileMenu's own Settings item already goes to /account). */}
-            {isLoggedIn && (
-              <ProfileMenu
-                name={session?.user?.name ?? null}
-                username={null}
-                email={session?.user?.email ?? null}
-                image={image}
-                triggerClassName="!h-9 !w-9"
-              />
-            )}
-            {/* Real liquid glass here specifically, `glass-surface-elevated`
-                (translucent, blurred, accent-tinted border, Instagram's
-                purple/pink/orange now, signal green originally) instead of
-                `.btn-primary`'s solid gradient fill. Scoped to just this one
-                nav button; `.btn-primary` itself is untouched, so the Hero/
-                FinalCTA/etc. CTAs elsewhere keep their existing solid look. */}
-            {/* Signed in, the Dashboard button is gone from the bar: the page already
-                has its own, and the profile menu has a Dashboard link. */}
-            {loadingSession && <span aria-hidden className="h-10 w-32 animate-pulse rounded-full bg-neu-base shadow-pressed-low" />}
-            {!isLoggedIn && !loadingSession && (
-              <Link
-                href={primary.href}
-                className={`win-host tap inline-flex h-10 items-center justify-center rounded-full px-5 text-small font-semibold transition ${ctaClass}`}
-              >
-                {/* Elevate pass 3. No trial is promised here: the bar does not know whether the trial is switched on. */}
-                {primary.label === "Get started" ? <HoverWin win="Start learning today">{primary.label}</HoverWin> : primary.label}
-              </Link>
-            )}
           </div>
-
-          {/* Ask AI lives in the bar itself, never in the mobile menu list, so it is
-              reachable at every width without opening anything. */}
-          <div className="ml-auto flex items-center gap-2 md:ml-3">
-            {/* Phones (md and up has these in the row above). Signed out: Log in
-                and Get started, so how to get in is visible without opening the
-                menu. Signed in: the profile button (Dashboard and Sign out live
-                inside it). Get started appears from 360px up; on the narrowest
-                phones the menu still has it. */}
-            <div className="flex items-center gap-2 md:hidden">
-              {loadingSession ? <span aria-hidden className="h-9 w-28 animate-pulse rounded-full bg-neu-base shadow-pressed-low" /> : isLoggedIn ? (
-                <>
-                  <ProfileMenu
-                    name={session?.user?.name ?? null}
-                    username={null}
-                    email={session?.user?.email ?? null}
-                    image={image}
-                    triggerClassName="!h-9 !w-9"
-                  />
-                </>
-              ) : (
-                <>
-                  {secondary && (
-                    <Link
-                      href={secondary.href}
-                      className="tap flex h-9 items-center rounded-full px-3 text-small font-medium text-slate-200 transition-colors hover:text-slate-50"
-                    >
-                      {secondary.label}
-                    </Link>
-                  )}
-                  <Link
-                    href={primary.href}
-                    className={`tap hidden h-9 items-center rounded-full px-4 text-small font-semibold transition min-[360px]:flex ${ctaClass}`}
-                  >
-                    {primary.label}
-                  </Link>
-                </>
-              )}
-            </div>
+          <div className="public-actions">
             <AskAiButton compactOnPhones surface="bg-neu-base" />
-          {/* 44px minimum target, which the previous icon button did not meet. */}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            className="neu-btn flex h-11 w-11 items-center justify-center !rounded-full md:hidden"
-          >
-            <span className="flex flex-col gap-[5px]">
-              <span className="block h-px w-5 bg-slate-50" />
-              <span className="block h-px w-5 bg-slate-50" />
-            </span>
-          </button>
+            {loadingSession ? <span aria-hidden className="w-20" /> : (
+              <>
+                {secondary && <Link href={secondary.href} className="public-login">{secondary.label}</Link>}
+                {isLoggedIn && (
+                  <ProfileMenu name={session?.user?.name ?? null} username={null} email={session?.user?.email ?? null}
+                    image={image} triggerClassName="!h-9 !w-9" />
+                )}
+                <Link className="public-start" href={primary.href}>{primary.label}</Link>
+              </>
+            )}
+            <button className="public-toggle" type="button" onClick={() => setMenuOpen(true)}
+              aria-controls={menuOpen ? "public-menu" : undefined} aria-expanded={menuOpen} aria-label="Open menu">
+              <span /><span />
+            </button>
           </div>
         </nav>
       </header>
-
       <AnimatePresence>
         {menuOpen && (
           <motion.div
             ref={menuRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Menu"
+            id="public-menu" aria-label="Menu"
             tabIndex={-1}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -343,10 +141,10 @@ export function MarketingNav() {
             // it. Same `overscroll-contain` convention `<main>` already uses
             // in `(dashboard)/layout.tsx`, so this panel's own scroll can't
             // rubber-band chain up into the (already non-scrolling) body.
-            className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-950/97 backdrop-blur-2xl md:hidden"
+            className="site-drawer fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-950/97 backdrop-blur-2xl lg:hidden"
           >
             <div className="flex h-20 items-center justify-between px-6">
-              <span className="font-serif text-body font-bold lowercase text-slate-50">
+              <span className="text-body font-semibold tracking-tight text-slate-50">
                 Bass Note Piano
               </span>
               <button
@@ -373,7 +171,7 @@ export function MarketingNav() {
                     href={link.href}
                     onClick={() => setMenuOpen(false)}
                     aria-current={isActive ? "page" : undefined}
-                    className={`display-3 border-b border-slate-50/8 py-6 ${
+                    className={`display-3 border-b border-slate-50/8 py-4 ${
                       isActive ? "text-slate-50" : ""
                     }`}
                   >
@@ -419,13 +217,13 @@ export function MarketingNav() {
                 onClick={() => setMenuOpen(false)}
                 className="display-3 flex items-center gap-3 border-b border-slate-50/8 py-6"
               >
-                <DiscordIcon size={28} className="text-discord" />
+                <DiscordIcon size={28} className="text-slate-300" />
                 Discord
               </a>
               <Link
                 href={primary.href}
                 onClick={() => setMenuOpen(false)}
-                className="btn btn-primary mt-10 w-full"
+                className="site-action mt-8 w-full"
               >
                 {primary.label}
               </Link>

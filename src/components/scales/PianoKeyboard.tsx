@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { notesToAscendingMidi } from "@/lib/audio-engine";
 
@@ -57,6 +57,7 @@ export interface PianoKeyboardProps {
    */
   onPlayKey: (midi: number, degreeIndex: number | null) => void;
   disabled?: boolean;
+  compact?: boolean;
 }
 
 export function PianoKeyboard({
@@ -66,6 +67,7 @@ export function PianoKeyboard({
   activeMidi,
   onPlayKey,
   disabled,
+  compact,
 }: PianoKeyboardProps) {
   const { startMidi, octaveCount, degreeByMidi } = useMemo(() => {
     const scaleMidis = notesToAscendingMidi(notes);
@@ -93,10 +95,29 @@ export function PianoKeyboard({
     return { startMidi: start, octaveCount: octaves, degreeByMidi: map };
   }, [notes]);
 
+  const lowest = Math.min(...degreeByMidi.keys());
+  const highest = Math.max(...degreeByMidi.keys());
+  // Leave room for the whole keyboard on a wide desk. A narrow lesson
+  // panel needs the root and its octave in view, even in B or D flat.
+  const frame = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState(true);
+  useEffect(() => {
+    const node = frame.current;
+    if (!node || compact || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const keyWidth = matchMedia("(pointer: fine)").matches ? 32 : 42;
+      setFitScale(entry.contentRect.width < octaveCount * 7 * keyWidth + 12);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [compact, octaveCount]);
+  const trim = (compact || fitScale) && Number.isFinite(lowest);
   const whiteKeys: { midi: number; degreeIndex: number | undefined }[] = [];
   for (let o = 0; o < octaveCount; o++) {
     for (const offset of WHITE_OFFSETS) {
       const midi = startMidi + o * 12 + offset;
+      if (trim && (midi < lowest - (WHITE_OFFSETS.includes(lowest % 12) ? 0 : 1) ||
+        midi > highest + (WHITE_OFFSETS.includes(highest % 12) ? 0 : 1))) continue;
       whiteKeys.push({ midi, degreeIndex: degreeByMidi.get(midi) });
     }
   }
@@ -122,7 +143,7 @@ export function PianoKeyboard({
     (e: KeyboardEvent<HTMLButtonElement>, midi: number, degreeIndex: number | undefined) => {
       if (disabled || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault();
-      onPlayKey(midi, degreeIndex ?? null);
+      if (!e.repeat) onPlayKey(midi, degreeIndex ?? null);
     },
     [disabled, onPlayKey],
   );
@@ -130,7 +151,7 @@ export function PianoKeyboard({
   function labelFor(midi: number, degreeIndex: number | undefined) {
     const pitch = PITCH_NAMES[((midi % 12) + 12) % 12];
     if (degreeIndex === undefined) return `${pitch}, not in this scale`;
-    return `${notes[degreeIndex]}, scale degree ${degrees[degreeIndex]}`;
+    return `${notes[degreeIndex]}, scale degree ${degrees[degreeIndex]}${degreeIndex === 0 && midi === highest ? ", upper octave" : ""}`;
   }
 
   function isSounding(midi: number) {
@@ -142,30 +163,22 @@ export function PianoKeyboard({
     onPointerUp: release,
     onPointerLeave: release,
     onPointerCancel: release,
+    // An assistive click may arrive without a pointer or key event.
+    onClick: (e: MouseEvent<HTMLButtonElement>) => {
+      if (!disabled && e.detail === 0) onPlayKey(midi, degreeIndex ?? null);
+    },
     onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => keyPress(e, midi, degreeIndex),
   });
 
-  /*
-   * STEP 5 look: the keyboard is the lesson page's middle-plane star, drawn
-   * as a real instrument (ivory white keys, glossy black keys, soft depth)
-   * in every theme. Color follows STEP 2C: scale notes are marked in ink and
-   * paper (information), and green appears only on the key that is sounding
-   * or under a finger right now.
-   */
   return (
-    <div>
-      {/* Horizontal scroll rather than shrinking the keys: below roughly
-          320px a two-octave keyboard gives each white key under 20px, which
-          is narrower than a fingertip. Scrolling keeps them playable. 42px a white key
-          makes a black key (60% of that) 25px, the minimum a finger can hit (2026-11-02). */}
+    <div ref={frame}>
       <div className="-mx-1 overflow-x-auto px-1 pb-2">
         <div
+          data-compact={trim}
           className="piano-fit relative mx-auto touch-manipulation select-none piano-case rounded-b-control rounded-t-sm p-1.5 pt-2 shadow-plane-mid"
-          // 42px a white key for a finger; with a mouse (globals.css .piano-fit) the keys may narrow to fit the card instead of
-          // running past it at 1280px.
           style={{ "--piano-whites": whiteCount, height: 176 } as CSSProperties}
           role="group"
-          aria-label="Piano keyboard. Scale notes are marked; tap a key to hear it."
+          aria-label="Piano keyboard. Scale notes are marked. Tap a key to hear it."
         >
           <div className="relative h-full">
             {/* ---- White keys ---- */}
@@ -176,12 +189,13 @@ export function PianoKeyboard({
                 return (
                   <button
                     key={midi}
+                    data-pitch={midi}
                     type="button"
                     disabled={disabled}
                     {...keyHandlers(midi, degreeIndex)}
                     aria-label={labelFor(midi, degreeIndex)}
                     className={cn(
-                      "relative flex flex-1 cursor-pointer flex-col items-center justify-end rounded-b-sm pb-3 outline-none transition-[background,box-shadow,transform] duration-75 ease-out focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-signal disabled:cursor-default motion-reduce:transition-none",
+                      "relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-end rounded-b-sm pb-3 outline-none transition-[background,box-shadow,transform] duration-75 ease-out focus-visible:z-[2] focus-visible:ring-2 focus-visible:ring-signal disabled:cursor-default motion-reduce:transition-none",
                       lit
                         ? "translate-y-[2px] bg-signal shadow-[inset_0_-2px_0_rgb(0_0_0/0.25),0_0_18px_rgb(var(--signal)/0.45)]"
                         : "piano-white",
@@ -213,19 +227,21 @@ export function PianoKeyboard({
                 const lit = isSounding(midi) || pressedMidi === midi;
 
                 // Centre of the seam between this white key and the next.
-                const whiteIndex = o * 7 + afterWhite;
+                const whiteIndex = trim ? whiteKeys.findIndex((key) => key.midi === midi - 1) : o * 7 + afterWhite;
+                if (whiteIndex < 0 || whiteIndex + 1 >= whiteCount) return null;
                 const leftPct = ((whiteIndex + 1) / whiteCount) * 100;
 
                 return (
                   <button
                     key={midi}
+                    data-pitch={midi}
                     type="button"
                     disabled={disabled}
                     {...keyHandlers(midi, degreeIndex)}
                     aria-label={labelFor(midi, degreeIndex)}
                     style={{
                       left: `${leftPct}%`,
-                      width: `${(100 / whiteCount) * 0.6}%`,
+                      width: `max(24px, ${(100 / whiteCount) * 0.6}%)`,
                       transform: `translateX(-50%) translateY(${lit ? 2 : 0}px)`,
                     }}
                     className={cn(

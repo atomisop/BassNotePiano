@@ -1,5 +1,8 @@
 "use server";
 
+import { knownOrReported } from "@/lib/actionErrors";
+import { bookmarkLesson, LessonPracticeError, updatePlayedKey } from "@/lib/lessonPractice";
+import type { PlayedKey } from "@/lib/keyPracticeRules";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
@@ -40,12 +43,7 @@ export async function markPracticeCompletedAction(scaleSlug: string) {
   const session = await getServerAuthSession();
   if (!session?.user) redirect(`/login?callbackUrl=/scales/${scaleSlug}`);
 
-  try {
-    await markPracticeCompleted(session.user.id, scaleSlug);
-  } catch (err) {
-    if (err instanceof AccessDeniedError) return;
-    throw err;
-  }
+  await markPracticeCompleted(session.user.id, scaleSlug);
 
   revalidatePath(`/scales/${scaleSlug}`);
   revalidatePath("/dashboard");
@@ -55,9 +53,7 @@ export async function markPracticeCompletedAction(scaleSlug: string) {
 /**
  * Marks one course-content Lesson complete for the current student, then
  * syncs the scale's moduleRead checklist item if every lesson is now done.
- * This is what the course player calls on video-ended / PDF-opened /
- * manual "Mark as complete", replaces the old manual "Mark module as
- * read" button entirely, since real content now drives that flag.
+ * Only an explicit completion in the player calls this.
  */
 export async function markLessonCompleteAction(scaleSlug: string, lessonId: string) {
   const session = await getServerAuthSession();
@@ -109,4 +105,26 @@ export async function saveScaleNoteAction(scaleSlug: string, body: string): Prom
     select: { updatedAt: true },
   });
   return { ok: true, savedAt: note.updatedAt.toISOString() };
+}
+
+export async function savePlayedKeyAction(slug: string, entry: PlayedKey, played: boolean) {
+  const session = await getServerAuthSession();
+  if (!session?.user?.id) return { ok: false as const, error: "Sign in to save your practice." };
+  try {
+    const rows = await updatePlayedKey(session.user.id, slug, entry, played);
+    return { ok: true as const, rows };
+  } catch (error) {
+    return { ok: false as const, error: knownOrReported(error, error instanceof LessonPracticeError, "practice.key") };
+  }
+}
+
+export async function savePositionAction(slug: string, lessonId: string, position: number) {
+  const session = await getServerAuthSession();
+  if (!session?.user?.id) return { ok: false as const, error: "Sign in to save your place." };
+  try {
+    await bookmarkLesson(session.user.id, slug, lessonId, position);
+    return { ok: true as const };
+  } catch (error) {
+    return { ok: false as const, error: knownOrReported(error, error instanceof LessonPracticeError, "lesson.position") };
+  }
 }

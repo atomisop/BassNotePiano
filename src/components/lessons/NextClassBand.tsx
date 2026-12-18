@@ -1,13 +1,30 @@
 import type { ReactNode } from "react";
-import { HeroBand } from "@/components/ui/HeroBand";
-import { classCountdownKeys } from "@/lib/keysProgressRules";
 
-/** Lessons' hero: the next class on the app's band (the day small, the time the biggest thing), its controls on the sheet. */
-export function NextClassBand({ eyebrow = "Next class", day, time, meta, children, artwork, className, startsAt }: { eyebrow?: string; day: string; time?: string; meta?: ReactNode; children?: ReactNode; artwork?: string; className?: string; startsAt?: Date | string }) {
-  return (
-    <HeroBand eyebrow={eyebrow} title={day} figure={time} meta={meta} artwork={artwork} className={className} progress={startsAt ? classCountdownKeys(startsAt) : undefined}>
-      {children}
-    </HeroBand>
-  );
+interface Props {
+  startsAt?: string;
+  day: string;
+  time?: string;
+  endTime?: string;
+  live?: boolean;
+  meta?: ReactNode;
+  className?: string;
+  children?: ReactNode;
 }
 
+export function NextClassBand({ day, time, endTime, live, meta, children, className = "", startsAt }: Props) {
+  return (
+    <section className={`lesson-next ${className}`} aria-label={live ? "Current class" : "Next class"}>
+      <div className="min-w-0">
+        {startsAt && <p className="session-kicker">{live ? "In progress" : "Next class"}</p>}
+        <h2>{day}</h2>
+        {time && (
+          <time dateTime={startsAt}>
+            {time.replace(/ ET$/, "")}{endTime && ` – ${endTime.replace(/ ET$/, "")}`} ET
+          </time>
+        )}
+        {meta}
+      </div>
+      {children && <div className="lesson-next-actions">{children}</div>}
+    </section>
+  );
+}

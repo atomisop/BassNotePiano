@@ -38,17 +38,17 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
   test("guided: outlines the next key, scores a wrong note honestly, finishes with a summary", async ({ page, context }) => {
     await open(page, context, "guided");
     await expect(page.getByRole("status").filter({ hasText: "Play C4 to begin." })).toBeVisible();
-    await expect(key(page, "C4")).toContainText("next note", { useInnerText: false }).catch(() => undefined);
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "0");
+    await expect(key(page, "C4")).toHaveAttribute("data-target", "true");
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "0");
 
     await key(page, "E4").click(); // wrong: the target is C4
-    await expect(page.getByRole("status").filter({ hasText: /Not quite: you played E4/ })).toBeVisible();
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "0");
+    await expect(page.getByRole("status").filter({ hasText: /You played E4\. Try C4\./ })).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "0");
 
     for (const [i, n] of PHRASE.entries()) {
       await key(page, n).click();
       await page.waitForTimeout(90); // stay clear of the double-tap guard
-      await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", String(Math.round(((i + 1) / PHRASE.length) * 100)));
+      await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", String(Math.round(((i + 1) / PHRASE.length) * 100)));
     }
     const result = page.getByRole("region", { name: "Your result" });
     await expect(result).toBeVisible();
@@ -56,15 +56,16 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
     await expect(result).toContainText("7"); // notes played
     await expect(result).toContainText("C4"); // the note that needed a retry
     await result.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "0");
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "0");
   });
 
   test("from memory: nothing is outlined and wrong notes do not reveal the answer", async ({ page, context }) => {
     await open(page, context, "memory");
     await page.getByRole("button", { name: "From memory", exact: true }).click();
-    await expect(page.getByText("(next note)")).toHaveCount(0);
+    await expect(page.locator('[data-midi][data-target="true"]')).toHaveCount(0);
+    await expect(page.locator(".phrase-notes")).not.toContainText("C");
     await key(page, "D4").click();
-    const msg = page.getByRole("status").filter({ hasText: /Not quite: you played D4\. Try again\./ });
+    const msg = page.getByRole("status").filter({ hasText: /You played D4\. Try again\./ });
     await expect(msg).toBeVisible();
     await expect(msg).not.toContainText("C4.");
   });
@@ -73,7 +74,7 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
     await countOscillators(page);
     await open(page, context, "kbd");
     await page.keyboard.press("a"); // C4
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "17");
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "17");
     expect(await oscillators(page)).toBeGreaterThan(0);
   });
 
@@ -85,10 +86,11 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
       (navigator as unknown as { requestMIDIAccess: () => Promise<typeof access> }).requestMIDIAccess = () => Promise.resolve(access);
     });
     await open(page, context, "midi");
+    await page.getByText("Keyboard, MIDI and sound", { exact: true }).click();
     await page.getByRole("button", { name: "Connect a MIDI keyboard" }).click();
     await expect(page.getByText("Test Keys")).toBeVisible();
     await page.evaluate(() => (window as unknown as { __midi: { onmidimessage: (e: { data: Uint8Array }) => void } }).__midi.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) }));
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "17");
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "17");
   });
 
   test("denied MIDI permission leaves the on-screen keys working", async ({ page, context }) => {
@@ -96,17 +98,18 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
       (navigator as unknown as { requestMIDIAccess: () => Promise<never> }).requestMIDIAccess = () => Promise.reject(new DOMException("no", "SecurityError"));
     });
     await open(page, context, "midideny");
+    await page.getByText("Keyboard, MIDI and sound", { exact: true }).click();
     await page.getByRole("button", { name: "Connect a MIDI keyboard" }).click();
     await expect(page.getByText(/Access to MIDI was not allowed/)).toBeVisible();
     await key(page, "C4").click();
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "17");
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "17");
   });
 
   test("keys are reachable with Tab and play with Space", async ({ page, context }) => {
     await open(page, context, "tab");
     await key(page, "C4").focus();
     await page.keyboard.press("Space");
-    await expect(page.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "17");
+    await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "17");
   });
 
 
@@ -114,7 +117,7 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
     const email = uniqueEmail("persist");
     await signInAs(context, base, email, { onboarded: true });
     await page.goto("/practice/piano");
-    await expect(page.getByText("Finish a run and your result is saved.")).toBeVisible();
+    await expect(page.getByText("Finish the phrase to save your score.")).toBeVisible();
     await key(page, "E4").click(); // one wrong note first
     for (const n of PHRASE) {
       await key(page, n).click();
@@ -129,7 +132,12 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
     expect(rows[0]).toMatchObject({ exerciseId: "pentatonic-warm-up", mode: "guided", attempts: 7, correct: 6 });
 
     await page.reload();
-    await expect(page.getByText("Your best so far: 86% over 1 run.")).toBeVisible();
+    await expect(page.getByText("Best 86% · 1 run with guidance")).toBeVisible();
+    await page.getByRole("button", { name: "From memory", exact: true }).click();
+    await expect(page.getByText("Finish the phrase to save your score.")).toBeVisible();
+    await expect(page.locator(".practice-best")).not.toContainText("86%");
+    await page.getByRole("button", { name: "Guided", exact: true }).click();
+    await expect(page.getByText("Best 86% · 1 run with guidance")).toBeVisible();
   });
 
   test("an unfinished run is never saved", async ({ page, context }) => {

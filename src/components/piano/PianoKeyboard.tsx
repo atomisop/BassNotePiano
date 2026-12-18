@@ -1,9 +1,10 @@
 "use client";
+import "./keyboard.css";
 
 import { useMemo } from "react";
 import { buildKeys, countWhiteKeys } from "@/lib/piano/notes";
 
-// A black key is 70% of a white key wide (a real one is nearer 58%): at 320px that is still 24px or more, the WCAG 2.2 minimum touch target.
+// Keep narrow black keys centered over the gap between their white neighbors.
 const BLACK_RATIO = 0.7;
 
 /**
@@ -17,6 +18,7 @@ export function PianoKeyboard({
   pressed,
   target,
   showLabels,
+  names,
   onNoteOn,
   onNoteOff,
 }: {
@@ -25,6 +27,7 @@ export function PianoKeyboard({
   pressed: ReadonlySet<number>;
   target: number | null;
   showLabels: boolean;
+  names?: Record<number, string>;
   onNoteOn: (midi: number) => void;
   onNoteOff: (midi: number) => void;
 }) {
@@ -43,20 +46,30 @@ export function PianoKeyboard({
             <button
               key={k.midi}
               type="button"
-              aria-label={k.name}
+              aria-label={names?.[k.midi] ?? k.name}
               aria-pressed={down}
               data-midi={k.midi}
+              data-black={k.isBlack}
+              data-target={isTarget}
               onPointerDown={(e) => {
                 e.preventDefault();
                 (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                 onNoteOn(k.midi);
               }}
               onPointerUp={() => onNoteOff(k.midi)}
-              onPointerCancel={() => onNoteOff(k.midi)}
-              onKeyDown={(e) => {
-                if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-                  e.preventDefault();
+              onClick={(e) => {
+                // Assistive technology can activate a key without pointer or key events.
+                if (e.detail === 0) {
                   onNoteOn(k.midi);
+                  window.setTimeout(() => onNoteOff(k.midi), 250);
+                }
+              }}
+              onPointerCancel={() => onNoteOff(k.midi)}
+              onBlur={() => { if (down) onNoteOff(k.midi); }}
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") {
+                  e.preventDefault();
+                  if (!e.repeat) onNoteOn(k.midi);
                 }
               }}
               onKeyUp={(e) => {
@@ -67,7 +80,7 @@ export function PianoKeyboard({
                 down ? "bg-slate-300" : "bg-white"
               } ${isTarget ? "z-[5] ring-4 ring-signal" : ""}`}
             >
-              {showLabels && k.name.replace(/\d/, "")}
+              {showLabels && (names?.[k.midi] ?? k.name).replace(/\d/, "")}
               {isTarget && <span className="sr-only"> (next note)</span>}
             </button>
           );
@@ -81,31 +94,41 @@ export function PianoKeyboard({
             <button
               key={k.midi}
               type="button"
-              aria-label={k.name}
+              aria-label={names?.[k.midi] ?? k.name}
               aria-pressed={down}
               data-midi={k.midi}
+              data-black={k.isBlack}
+              data-target={isTarget}
               onPointerDown={(e) => {
                 e.preventDefault();
                 (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                 onNoteOn(k.midi);
               }}
               onPointerUp={() => onNoteOff(k.midi)}
-              onPointerCancel={() => onNoteOff(k.midi)}
-              onKeyDown={(e) => {
-                if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-                  e.preventDefault();
+              onClick={(e) => {
+                // Assistive technology can activate a key without pointer or key events.
+                if (e.detail === 0) {
                   onNoteOn(k.midi);
+                  window.setTimeout(() => onNoteOff(k.midi), 250);
+                }
+              }}
+              onPointerCancel={() => onNoteOff(k.midi)}
+              onBlur={() => { if (down) onNoteOff(k.midi); }}
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") {
+                  e.preventDefault();
+                  if (!e.repeat) onNoteOn(k.midi);
                 }
               }}
               onKeyUp={(e) => {
                 if (e.key === " " || e.key === "Enter") onNoteOff(k.midi);
               }}
-              style={{ left: `${k.whiteIndex * whiteWidth - whiteWidth * BLACK_RATIO / 2}%`, width: `${whiteWidth * BLACK_RATIO}%` }}
+              style={{ left: `${k.whiteIndex * whiteWidth}%`, translate: "-50% 0", width: `max(24px, ${whiteWidth * BLACK_RATIO}%)` }}
               className={`absolute top-0 z-10 h-[62%] rounded-b-md border border-black text-caption font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-signal ${
                 down ? "bg-slate-600" : "bg-black"
               } ${isTarget ? "ring-4 ring-signal" : ""}`}
             >
-              {showLabels && <span className="absolute inset-x-0 bottom-1">{k.name.replace(/\d/, "")}</span>}
+              {showLabels && <span className="absolute inset-x-0 bottom-1">{(names?.[k.midi] ?? k.name).replace(/\d/, "")}</span>}
               {isTarget && <span className="sr-only"> (next note)</span>}
             </button>
           );

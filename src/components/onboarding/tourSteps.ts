@@ -23,7 +23,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: "welcome",
     target: null,
     title: "Welcome to Bass Note Piano",
-    body: "Here's a quick tour of where everything lives. Skip anytime. This only ever shows automatically once.",
+    body: "Home shows your next step, your progress and your upcoming class. Here’s a quick look around.",
   },
   {
     id: "roadmap",
@@ -32,10 +32,22 @@ export const TOUR_STEPS: TourStep[] = [
     body: "Your course, one scale at a time. Read each module, practice, take the quiz, and your teacher opens the next scale.",
   },
   {
+    id: "practice",
+    target: "nav-practice",
+    title: "Practice at your pace",
+    body: "Warm up with finger exercises or play on the virtual piano. Come back each day to build your streak.",
+  },
+  {
     id: "lessons",
     target: "nav-lessons",
     title: "Online lessons",
-    body: "Book a live weekly class on Discord using class credits, whenever you want real-time coaching alongside the self-paced curriculum.",
+    body: "Book a class with your teacher, check the time and join on Discord from Lessons.",
+  },
+  {
+    id: "more",
+    target: "nav-more",
+    title: "More places to explore",
+    body: "Find friends, check the leaderboard or read your mail. You can also manage your plan and settings here.",
   },
   {
     id: "friends",

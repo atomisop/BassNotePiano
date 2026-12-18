@@ -1,6 +1,8 @@
 "use client";
 
 import { useViewerClockReady, viewerLocale } from "@/lib/viewerClock";
+import { isCurrentOrUpcoming, joinReadiness } from "@/lib/homeRules";
+import { useLessonClock } from "@/components/lessons/useLessonClock";
 import { scrollWithin } from "@/lib/scrollWithin";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
@@ -11,7 +13,7 @@ import { BookingAgenda, type AgendaRow } from "./BookingAgenda";
 import { BookingCalendar, dayKey } from "./BookingCalendar";
 import { formatDateTime, formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { CheckIcon } from "@/components/ui/icons";
-import { CREDITS_PER_CLASS, EXTRA_CLASS_PRICE_CENTS, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
+import { CLASS_MINUTES, CREDITS_PER_CLASS, EXTRA_CLASS_PRICE_CENTS, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
 import { errorNeedsTeam } from "@/lib/bookingRules";
 import { ZelleUnlockGate } from "@/components/billing/ZelleUnlockGate";
 import { cancelOwnUnpaidBillAction, createExtraClassPaymentAction, createFifthClassPaymentAction, submitClassCreditsPaymentAction } from "../billing/lessons/actions";
@@ -19,7 +21,8 @@ import { toast } from "@/components/ui/Toaster";
 import { ZellePaymentStatus } from "@prisma/client";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { WideLayout } from "@/components/layout/PageLayouts";
-import { Ticket } from "@/components/ui/appIcons";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Ticket, CalendarCheck } from "@/components/ui/appIcons";
 import { NextClassBand } from "@/components/lessons/NextClassBand";
 import { Tabs } from "@/components/ui/Tabs";
 import { MessageSupportButton } from "@/components/lessons/MessageSupportButton";
@@ -52,6 +55,9 @@ export interface RequestHintRow {
 }
 
 export function ClassBookingClient({
+  initialMs,
+  allowFamily,
+  pauseMessage,
   requestMode = false,
   myRequests = [],
   requestHints = [],
@@ -77,6 +83,9 @@ export function ClassBookingClient({
   /** No plan yet: short on credits offers starting a plan with the time just picked, instead of a bare plans page. */
   startPlanWithTime?: boolean;
   /** Settings > Booking > "Students request times": picking times sends a request the teacher confirms. */
+  initialMs: number;
+  allowFamily: boolean;
+  pauseMessage: string | null;
   requestMode?: boolean;
   myRequests?: MyRequestRow[];
   requestHints?: RequestHintRow[];
@@ -107,6 +116,7 @@ export function ClassBookingClient({
   const [cancelingExtra, setCancelingExtra] = useState(false);
   const [payBusyKey, setPayBusyKey] = useState<string | null>(null);
   const [bookings, setBookings] = useState(initialBookings);
+  const now = useLessonClock(initialMs, bookings);
   const [rows, setRows] = useState(occurrences);
 
   // The page re-fetches its data in the background (AutoRefresh), so a class
@@ -135,10 +145,10 @@ export function ClassBookingClient({
     const first = occurrences.filter((o) => !o.isBooked).sort((a, b) => a.occurrenceDateMs - b.occurrenceDateMs)[0];
     return first ? dayKey(first.occurrenceDateMs) : null;
   });
-  const firstDayRef = useRef(true);
   // Every time the student has tapped, across days. Keyed `scheduleId:occurrenceDateMs:chunkIndex`.
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const timesRef = useRef<HTMLDivElement>(null);
+  const selectionRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<TabId>("book");
   const [bundleSubmitting, setBundleSubmitting] = useState(false);
 
@@ -162,7 +172,7 @@ export function ClassBookingClient({
       startedMoveRef.current = null;
       return;
     }
-    if (startedMoveRef.current === moveId) return;
+    if (!canReschedule || startedMoveRef.current === moveId) return;
     const target = initialBookings.find((b) => b.id === moveId && b.status === "SCHEDULED");
     if (!target) return;
     startedMoveRef.current = moveId;
@@ -188,18 +198,20 @@ export function ClassBookingClient({
     [rows, selectedDateKey],
   );
 
-  // Tapping a day jumps straight to that day's times.
-  useEffect(() => {
-    // Not on the first paint: the page should open at the top, not jump down to the times.
-    if (firstDayRef.current) {
-      firstDayRef.current = false;
-      return;
-    }
-    if (!selectedDateKey) return;
-    scrollWithin(timesRef.current, "start");
-  }, [selectedDateKey]);
+  function selectDate(day: string | null) {
+    setSelectedDateKey(day);
+    setConfirmExtraKey(null);
+    window.requestAnimationFrame(() => {
+      const times = timesRef.current;
+      if (!times || window.innerWidth >= 1024) return;
+      if (times.getBoundingClientRect().top > window.innerHeight - 245) {
+        scrollWithin(times, "start");
+      }
+    });
+  }
 
-  const selectedRows = useMemo(() => rows.filter((r) => selectedKeys.has(rowKey(r))), [rows, selectedKeys]);
+  const selectedRows = useMemo(() => rows.filter((r) => !r.isBooked && selectedKeys.has(rowKey(r)))
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)), [rows, selectedKeys]);
   const selectedCreditTotal = useMemo(() => selectedRows.reduce((sum, r) => sum + Math.min(r.creditCost, soloMaxCredits), 0), [selectedRows, soloMaxCredits]);
   const missingCredits = Math.max(0, selectedCreditTotal - credits);
 
@@ -218,7 +230,35 @@ export function ClassBookingClient({
   }, [bookings, weeklyLimited, reschedulingBooking]);
   const pickedWeeks = useMemo(() => new Set(selectedRows.map((r) => weekStartMs(r.occurrenceDateMs))), [selectedRows]);
 
-  function toggleSelected(row: OccurrenceRow) {
+  const lastSelection = useRef<HTMLButtonElement | null>(null);
+
+  function keepSelectedTimeVisible(source: HTMLButtonElement) {
+    const bar = selectionRef.current;
+    const scroller = source.closest("#app-scroll");
+    if (!bar || !scroller || source.getAttribute("aria-pressed") !== "true") return;
+    const button = source.getBoundingClientRect();
+    const tray = bar.getBoundingClientRect();
+    const overlap = button.bottom + 24 - tray.top;
+    if (overlap > 0 && button.top < tray.bottom) scroller.scrollBy({ top: overlap, behavior: "instant" });
+  }
+
+  useEffect(() => {
+    let frame = 0;
+    const resize = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        if (lastSelection.current) keepSelectedTimeVisible(lastSelection.current);
+      });
+    };
+    window.addEventListener("resize", resize);
+    return () => { window.removeEventListener("resize", resize); window.cancelAnimationFrame(frame); };
+  }, []);
+
+  function toggleSelected(row: OccurrenceRow, source?: HTMLButtonElement) {
+    if (source) {
+      lastSelection.current = source;
+      window.requestAnimationFrame(() => keepSelectedTimeVisible(source));
+    }
     const key = rowKey(row);
     setError(null);
     setSuccess(null);
@@ -230,26 +270,32 @@ export function ClassBookingClient({
     });
   }
 
-  // The month agenda (wide screens): a tap picks the day, and in the plain just-me case also picks that time. In every other case
-  // (family, moving a class, a weekly limit) it only opens the day, where the cards with their own buttons are.
-  const agendaRows = useMemo<AgendaRow[]>(
-    () => rows.map((r) => ({ key: rowKey(r), occurrenceDateMs: r.occurrenceDateMs, scheduledAt: r.scheduledAt, durationMin: r.durationMin, isBooked: r.isBooked, seats: r.seats, seatsLeft: r.seatsLeft, reservedForYou: r.reservedForYou })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows],
+  const pendingSlots = useMemo(
+    () => new Set(requestMode ? requestHints.filter((h) => h.mine).map((h) => `${h.scheduleId}:${h.scheduledAtMs}`) : []),
+    [requestMode, requestHints],
   );
-  function pickFromAgenda(key: string, day: string) {
-    setSelectedDateKey(day);
+  const agendaRows = useMemo<AgendaRow[]>(
+    () => rows.map((r) => ({
+      key: rowKey(r),
+      occurrenceDateMs: r.occurrenceDateMs,
+      scheduledAt: r.scheduledAt,
+      isBooked: r.isBooked || pendingSlots.has(`${r.scheduleId}:${Date.parse(r.scheduledAt)}`),
+      reservedForYou: r.reservedForYou,
+    })),
+    [rows, pendingSlots],
+  );
+
+  function pickFromAgenda(key: string, day: string, button: HTMLButtonElement) {
     const row = rows.find((r) => rowKey(r) === key);
-    if (row && !row.isBooked && mode === "SOLO" && !reschedulingBooking && !weeklyLimited) toggleSelected(row);
+    if (!row || row.isBooked || pendingSlots.has(`${row.scheduleId}:${Date.parse(row.scheduledAt)}`)) return;
+    if (mode === "SOLO" && !reschedulingBooking && !weeklyLimited) toggleSelected(row, button);
+    else selectDate(day);
   }
 
   const occurrenceGroups = useMemo(() => groupOccurrencesByWeek(displayRows), [displayRows]);
-  // A class still marked scheduled after it ended (nobody marked it yet) is not upcoming (audit G18: last week's classes were listed and
-  // counted). One in progress stays for its hour.
-  const upcoming = useMemo(() => {
-    const since = Date.now() - 60 * 60 * 1000;
-    return bookings.filter((b) => b.status === "SCHEDULED" && new Date(b.scheduledAt).getTime() > since).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
-  }, [bookings]);
+  const upcoming = useMemo(() =>
+    bookings.filter((b) => b.status === "SCHEDULED" && isCurrentOrUpcoming(new Date(b.scheduledAt), now))
+      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)), [bookings, now]);
   const history = useMemo(() => bookings.filter((b) => b.status !== "SCHEDULED"), [bookings]);
   const historyGroups = useMemo(() => groupByMonth(history), [history]);
 
@@ -581,17 +627,19 @@ export function ClassBookingClient({
   }
 
   const nextClass = upcoming[0] ?? null;
-  const nextHours = nextClass ? (new Date(nextClass.scheduledAt).getTime() - Date.now()) / 3_600_000 : null;
-  const nextClassJoinable = nextClass !== null && nextHours !== null && nextHours <= 0.5 && nextHours > -1 && !nextClass.inPerson;
+  const nextClassJoinable = nextClass && joinReadiness({ scheduledAt: new Date(nextClass.scheduledAt), inPerson: Boolean(nextClass.inPerson), now: new Date(now) }).ready;
+  const calendarHref = nextClass && Date.parse(nextClass.scheduledAt) > now
+    ? `/api/calendar/class?s=${encodeURIComponent(nextClass.scheduledAt)}&m=${Math.round(nextClass.creditsSpent / CREDITS_PER_CLASS * CLASS_MINUTES)}`
+    : null;
 
   const actionClass =
     "tap flex min-h-9 shrink-0 items-center justify-center rounded-full px-4 py-2 text-small font-semibold transition disabled:cursor-not-allowed disabled:text-slate-500 bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low text-slate-50";
-  const bookingBarVisible = tab === "book" && mode === "SOLO" && !reschedulingBooking && selectedKeys.size > 0 && !extraPayment;
+  const bookingBarVisible = tab === "book" && mode === "SOLO" && !reschedulingBooking && selectedRows.length > 0 && !extraPayment;
 
   return (
     <WideLayout>
       {/* One column on phones and tablets. From lg up the Book tab uses the width: times on the left, the calendar on the right. */}
-      <div className="mx-auto w-full max-w-2xl lg:max-w-6xl">
+      <div className="booking-panel mx-auto w-full">
       {/* The page's own title ("Lessons") sits above this on the page; this names the section. */}
       {/* The Book tab already says it; only the extra-class mode needs its own heading. */}
       {extraMode && <h2 className="text-title font-semibold text-balance text-slate-50">{heading}</h2>}
@@ -603,21 +651,23 @@ export function ClassBookingClient({
           day={formatOccurrenceDay(nextClass.scheduledAt)}
           time={formatOccurrenceTime(nextClass.scheduledAt)}
           startsAt={nextClass.scheduledAt}
+          live={Date.parse(nextClass.scheduledAt) <= now}
+          endTime={formatEndTime(nextClass.scheduledAt, nextClass.creditsSpent)}
           meta={
-            <Meta
-              items={[
-                labelForDay(nextClass.label, nextClass.scheduledAt) ?? "Class",
-                `to ${formatEndTime(nextClass.scheduledAt, nextClass.creditsSpent)}`,
-                nextClass.inPerson && "In person",
-                upcoming.length > 1 && `${upcoming.length - 1} more booked`,
-              ]}
-            />
+            <Meta items={[
+              labelForDay(nextClass.label, nextClass.scheduledAt),
+              nextClass.inPerson ? "In person" : "Discord",
+              upcoming.length > 1 && `${upcoming.length - 1} more booked`,
+            ]} />
           }
         >
-          <div className="flex items-center justify-end gap-2 pt-3">
-            <button type="button" onClick={() => setTab("upcoming")} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-              See all
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {upcoming.length > 1 && tab !== "upcoming" && (
+              <button type="button" onClick={() => setTab("upcoming")} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                See all
+              </button>
+            )}
+            {calendarHref && <a href={calendarHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>Add to calendar</a>}
             {nextClassJoinable && (
               <JoinClassButton href={nextClass.discordUrl ?? DISCORD_INVITE_URL} bookingId={nextClass.id} className={buttonVariants({ variant: "primary", size: "sm" })} />
             )}
@@ -676,8 +726,8 @@ export function ClassBookingClient({
 
             {/* One row: the credits there are to spend, and who the class is for. Who it is for is a quiet switch, not a third
                 row of pills under two rows of tabs (U-cl2): most classes are for the student alone. */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-              {!requestMode && (
+            <div className="booking-options mt-5 flex flex-wrap items-center justify-between gap-3">
+              {allowFamily && rows.some((row) => !row.isBooked) && !requestMode && !reschedulingBooking && (
                 <button
                   type="button"
                   onClick={() => {
@@ -685,7 +735,8 @@ export function ClassBookingClient({
                     setSelectedKeys(new Set());
                     setFamilyRowKey(null);
                   }}
-                  className="tap inline-flex items-center text-small font-medium text-slate-300 underline-offset-2 hover:text-slate-50 hover:underline"
+                  aria-pressed={mode === "FAMILY"}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {mode === "FAMILY" ? "Back to just me" : "Book with family"}
                 </button>
@@ -715,49 +766,34 @@ export function ClassBookingClient({
             )}
 
             {/* The calendar and the day's times side by side from lg up, so picking a time needs no scrolling on a computer. */}
-            <div className="mt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
-            <div className="space-y-4 lg:order-2 lg:sticky lg:top-0">
-            {rows.length > 0 ? (
-              <div id="booking-calendar" className="scroll-mt-20">
-                <BookingCalendar occurrences={rows} selectedDateKey={selectedDateKey} onSelectDate={setSelectedDateKey} />
-              </div>
-            ) : (
-              <p className="text-small text-slate-500">Nothing open</p>
-            )}
-            {rows.length > 0 && (
-              <p className="hidden items-center gap-4 px-1 text-small text-slate-400 lg:flex">
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-signal" aria-hidden />Open {rows.filter((r) => !r.isBooked).length}</span>
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-500" aria-hidden />Taken {rows.filter((r) => r.isBooked).length}</span>
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[rgb(var(--tint-green-fg))]" aria-hidden />Picked {selectedKeys.size}</span>
-              </p>
-            )}
-            {/* The next few booked classes, beside the calendar on a computer (the Upcoming tab still has them all). */}
-            {upcoming.length > 0 && (
-              <div className="hidden rounded-card bg-neu-base p-4 shadow-raised-low lg:block">
-                <div className="flex items-center justify-between">
-                  <p className="text-small font-semibold uppercase tracking-caps text-slate-400">Upcoming</p>
-                  <button type="button" onClick={() => setTab("upcoming")} className="tap inline-flex items-center text-small font-medium text-slate-400 hover:text-slate-100">
-                    See all
-                  </button>
+            {rows.length === 0 && !extraPayment && (
+              <section aria-label="Booking availability" className="booking-availability">
+                <span className="availability-icon"><CalendarCheck aria-hidden /></span>
+                <h2>{pauseMessage !== null ? "Booking is paused" : "No open class times"}</h2>
+                <p>
+                  {pauseMessage || (reschedulingBooking ? "Your original booking is still in place." : "Ask the studio to help you find a time.")}
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  <MessageSupportButton
+                    problem="There are no open class times. Could you help me find a time?"
+                    label="Ask about availability"
+                    className={buttonVariants({ variant: "secondary" })}
+                  />
+                  {upcoming.length > 0 ? (
+                    <button type="button" className={buttonVariants({ variant: "ghost" })} onClick={() => setTab("upcoming")}>View upcoming lessons</button>
+                  ) : (
+                    <Link className={buttonVariants({ variant: "ghost" })} href="/practice">Go to practice</Link>
+                  )}
                 </div>
-                <ul className="mt-1 divide-y divide-slate-50/8">
-                  {upcoming.slice(0, 3).map((b) => (
-                    <li key={b.id} className="py-2.5">
-                      <p className="text-small font-semibold tabular-nums text-slate-50">{formatDateTime(b.scheduledAt)}</p>
-                      {labelForDay(b.label, b.scheduledAt) && <p className="text-caption text-slate-500">{b.label}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              </section>
             )}
-            </div>
-
-              <div className="min-w-0 lg:order-1">
-            {rows.length > 0 && (
-              <div className="mb-6 hidden lg:block">
-                <BookingAgenda rows={agendaRows} selectedDateKey={selectedDateKey} pickedKeys={selectedKeys} onPick={pickFromAgenda} />
-              </div>
-            )}
+            <div className={rows.length ? "lesson-times" : ""}>
+              {rows.length > 0 && (
+                <div id="booking-calendar" className="scroll-mt-20">
+                  <BookingCalendar occurrences={rows} selectedDateKey={selectedDateKey} onSelectDate={selectDate} showList />
+                </div>
+              )}
+              <div className="min-w-0">
             {extraPayment && (
               <div className="glass-surface-elevated mt-6 p-5">
                 <p className="mb-3 text-small text-slate-400">
@@ -849,9 +885,9 @@ export function ClassBookingClient({
             )}
 
             {/* The day's times show as soon as a day is tapped: two to a row for plain pick-a-time cards, one per row for cards that carry their own button (family, moving a class, a second class in a week). */}
-            <div ref={timesRef} className="mt-6 scroll-mt-20">
+            <div ref={timesRef} className="lesson-times-for-day scroll-mt-20" hidden={!rows.length}>
               {selectedDateKey && (
-                <p className="mb-3 text-title font-semibold text-slate-50">
+                <p aria-live="polite" className="mb-3 text-title font-semibold text-slate-50">
                   {new Date(selectedDateKey).toLocaleDateString(viewerLocale(), { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}
                 </p>
               )}
@@ -861,10 +897,12 @@ export function ClassBookingClient({
                   Your credits cover your weekly class. Another class that week is an extra class, ${(extraClassCents / 100).toFixed(0)}.
                 </p>
               )}
-              {!selectedDateKey ? null : displayRows.length === 0 ? (
-                <p className="text-small text-slate-500">No times</p>
+              {!selectedDateKey ? (
+                <BookingAgenda rows={agendaRows} pickedKeys={selectedKeys} onPick={pickFromAgenda} />
+              ) : displayRows.length === 0 ? (
+                <p className="text-small text-slate-500">No times on this date. Choose another day on the calendar.</p>
               ) : (
-                <div className={`grid gap-2 sm:gap-3 ${mode === "SOLO" && !reschedulingBooking && !weeklyLimited ? "grid-cols-2" : "grid-cols-1"}`}>
+                <div className={`lesson-slots ${mode === "SOLO" && !reschedulingBooking && !weeklyLimited ? "lesson-slots-compact" : ""}`}>
                   {occurrenceGroups.flatMap((group) => group.rows).map((row) => {
                     const key = rowKey(row);
                     const cost = creditsFor(row);
@@ -874,7 +912,7 @@ export function ClassBookingClient({
                     // The credits the class being moved holds are freed by the same move.
                     const effectiveCredits = reschedulingBooking ? credits + reschedulingBooking.creditsSpent : credits;
 
-                    const card = (children: React.ReactNode, onClick?: () => void, extra = "") => (
+                    const card = (children: React.ReactNode, onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void, extra = "") => (
                       <button
                         key={key}
                         type="button"
@@ -896,7 +934,7 @@ export function ClassBookingClient({
                           {cost !== CREDITS_PER_CLASS && ` · ${creditsLabel(cost)}`}
                         </span>
                         {row.reservedForYou && !row.isBooked && (
-                          <span className="mt-0.5 block whitespace-nowrap text-caption font-medium text-signal-fg">Reserved for you</span>
+                          <span className="mt-0.5 block text-caption font-medium text-signal-fg">Reserved for you</span>
                         )}
                         {!row.isBooked && seatsLeftNote(row.seats ?? 1, row.seatsLeft) && (
                           <span className="block text-caption text-slate-500">{seatsLeftNote(row.seats ?? 1, row.seatsLeft)}</span>
@@ -1015,13 +1053,13 @@ export function ClassBookingClient({
                       <>
                         {time}
                         <span className="flex shrink-0 items-center gap-2">
-                          {!isSelected && (hint && hint.count > 0 ? <span className="text-small font-medium text-yellow-300">Requested</span> : <span className="hidden text-small text-slate-500 sm:inline">Open</span>)}
+                          {!isSelected && (hint && hint.count > 0 ? <span className="text-small font-medium text-yellow-300">Requested</span> : null)}
                           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${isSelected ? "bg-signal text-black" : "bg-ink/10 text-transparent"}`}>
                             <CheckIcon size={12} />
                           </span>
                         </span>
                       </>,
-                      () => toggleSelected(row),
+                      (event) => toggleSelected(row, event.currentTarget),
                     );
                   })}
                 </div>
@@ -1034,20 +1072,33 @@ export function ClassBookingClient({
             {/* The total, once anything is picked. Sticks to the bottom so it is always in reach. */}
             {bookingBarVisible && (
               <div
-                className="glass-surface-elevated sticky bottom-2 z-20 mt-6 flex flex-wrap items-center justify-between gap-4 p-4 lg:bottom-4"
+                className="lesson-selection"
+                ref={selectionRef}
                 role="region"
                 aria-label="Your selection"
               >
                 <div>
-                  <p className="text-body font-semibold text-slate-50">
-                    {selectedRows.length} class{selectedRows.length === 1 ? "" : "es"} <span className="text-small font-normal tabular-nums text-slate-400">· {creditsLabel(selectedCreditTotal)}</span>
-                  </p>
+                  {selectedRows.length === 1 ? (
+                    <p className="text-small font-semibold">{formatDateTime(selectedRows[0].scheduledAt)}</p>
+                  ) : (
+                    <details>
+                      <summary>{selectedRows.length} classes · {creditsLabel(selectedCreditTotal)}</summary>
+                      <ul>
+                        {selectedRows.map((row) => (
+                          <li key={rowKey(row)}>
+                            <span>{formatDateTime(row.scheduledAt)}</span>
+                            <button type="button" disabled={bundleSubmitting} onClick={() => toggleSelected(row)} aria-label={`Remove ${formatDateTime(row.scheduledAt)}`}>Remove</button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                   <p className={`mt-0.5 text-small ${missingCredits > 0 ? "text-red-400" : "text-slate-500"}`}>
                     {missingCredits > 0
                       ? `You have ${creditsLabel(credits)}, so you need ${creditsLabel(missingCredits)} more.`
                       : requestMode
-                        ? `You have ${creditsLabel(credits)}. Nothing is booked or charged until we confirm.`
-                        : `You have ${creditsLabel(credits)}. ${creditsLabel(credits - selectedCreditTotal)} left after this.`}
+                        ? `No charge until the studio confirms.`
+                        : `${creditsLabel(selectedCreditTotal)} · ${creditsLabel(credits - selectedCreditTotal)} left after booking`}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -1061,7 +1112,7 @@ export function ClassBookingClient({
                         href={startPlanWithTimePath(slotKey(selectedRows[0].scheduleId, selectedRows[0].chunkIndex))}
                         className={buttonVariants({ variant: "primary", size: "sm", className: "flex shrink-0" })}
                       >
-                        Start a plan with this time
+                        Start a plan
                       </Link>
                     ) : (
                       <Link href="/billing/plans" className={buttonVariants({ variant: "primary", size: "sm", className: "flex shrink-0" })}>
@@ -1116,7 +1167,13 @@ export function ClassBookingClient({
               </div>
             )}
             {upcoming.length === 0 ? (
-              <p className="text-small text-slate-500">Nothing booked</p>
+              <EmptyState
+                icon={<CalendarCheck aria-hidden />}
+                title={pendingRequests.length ? "No confirmed classes yet" : "No upcoming classes"}
+                description={pendingRequests.length ? "Your class time will appear here once the studio confirms your request." : "Choose a time to book your next lesson."}
+                actionLabel="View class times"
+                onAction={() => setTab("book")}
+              />
             ) : (
               <div className="divide-y divide-slate-50/8 rounded-card bg-neu-base px-4 shadow-raised-low sm:px-5">
                 {upcoming.map((b) => (
@@ -1140,7 +1197,13 @@ export function ClassBookingClient({
         {tab === "past" && (
           <div className="tab-in max-w-3xl">
             {historyGroups.length === 0 ? (
-              <p className="text-small text-slate-500">None yet</p>
+              <EmptyState
+                icon={<CalendarCheck aria-hidden />}
+                title="No past classes"
+                description="Your lesson history will appear here after your first class."
+                actionLabel="View class times"
+                onAction={() => setTab("book")}
+              />
             ) : (
               <div className="space-y-2">
                 {historyGroups.map((group, i) => (
@@ -1166,4 +1229,3 @@ export function ClassBookingClient({
     </WideLayout>
   );
 }
-

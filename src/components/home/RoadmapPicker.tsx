@@ -48,7 +48,7 @@ export function RoadmapPicker({ roadmaps, selectedId }: { roadmaps: PickerRoadma
                       `${s.completed} of ${s.total} scales`
                     ) : (
                       <>
-                        <Lock aria-hidden className="h-3.5 w-3.5" /> {s.total === 0 ? "Coming soon" : "Locked"}
+                        <Lock aria-hidden className="h-3.5 w-3.5" /> {s.total === 0 ? "No scales" : "Locked"}
                       </>
                     )}
                     {!r.visible && <span className="ml-1 text-slate-500">(hidden)</span>}

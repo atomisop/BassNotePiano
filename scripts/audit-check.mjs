@@ -2,7 +2,7 @@
 // few listed in audit-allowlist.json. An entry there names one advisory (its GitHub id), why it cannot reach a visitor, and the day
 // it lapses; after that day it counts again, so every exception is looked at again. Run with `node scripts/audit-check.mjs`.
 // Added 2026-11-18 with the owner's approval, for the picomatch advisory that has no fixed version yet.
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -37,9 +37,11 @@ export function blockingAdvisories(report, allowlist, today) {
 function main() {
   let raw;
   try {
-    raw = execFileSync("npm", ["audit", "--omit=dev", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    // On Windows npm is a .cmd wrapper. Keep the shell command constant.
+    raw = execSync("npm audit --omit=dev --json", { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
     // npm audit exits non-zero whenever it finds anything; the report is still on stdout.
+    if (!e.stdout) throw e;
     raw = e.stdout;
   }
   const report = JSON.parse(raw);

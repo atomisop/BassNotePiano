@@ -1,13 +1,14 @@
-import type { BadgeCode } from "@prisma/client";
+import type { BadgeCode, PrimaryInstrument } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getRoadmap } from "@/lib/access";
 import { getCurriculumEntitlement } from "@/lib/entitlement";
 import { DAILY_GOAL_SECONDS, etDayKey, getFingerPracticeStatusOnce, type FingerPracticeStatus } from "@/lib/fingerPractice";
-import { putFingerPracticeFirst, resolveNextStep, summariseProgress, type NextStep } from "@/lib/next-step";
+import { getPlayedKeys } from "@/lib/lessonPractice";
+import { putFingerPracticeFirst, resolveNextStep, resumeScalePractice, summariseProgress, type NextStep } from "@/lib/next-step";
 import { gettingStartedStep } from "@/lib/lockedScale";
 import { BADGES } from "@/lib/badges";
 import { STREAK_GOALS } from "@/lib/streakRules";
-import { minutesThisWeek, pickCelebration, weekDayMinutes, weekDayIndex, tipOfTheDay, weekStartKey, type Win } from "@/lib/homeRules";
+import { JOIN_CLOSES_AFTER_MINUTES, minutesThisWeek, pickCelebration, weekDayMinutes, weekDayIndex, tipOfTheDay, weekStartKey, type Win } from "@/lib/homeRules";
 import { roadmapsForViewer } from "@/lib/roadmaps";
 import { describePaymentPlan, storedToCredits } from "@/lib/classCreditPricing";
 import { FIRST_ROADMAP_ID, summarizeRoadmaps } from "@/lib/roadmapRules";
@@ -16,16 +17,17 @@ import { claimFriendEmailAsks } from "@/lib/social";
 import { getNumberSetting } from "@/lib/siteSettings";
 
 /**
- * The student's plan when it is still waiting for its first payment (U-pay1): its name, what the first payment is, who pays it,
- * and the day its weekly time is let go (`payments.firstBillLapseDays` after the plan was made, the daily job's own rule).
+ * Keep the active plan visible even when access has lapsed. For an unpaid first bill, include the payer,
+ * amount and the day the weekly time is released (`payments.firstBillLapseDays` after the plan was made).
  */
-async function waitingFirstPayment(userId: string) {
+async function homePlan(userId: string) {
   const plan = await prisma.paymentPlan.findFirst({
-    where: { userId, status: "ACTIVE", installmentsPaid: 0 },
+    where: { userId, status: "ACTIVE" },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
       cadence: true,
+      installmentsPaid: true,
       term: true,
       createdAt: true,
       installmentAmountCents: true,
@@ -34,6 +36,8 @@ async function waitingFirstPayment(userId: string) {
     },
   });
   if (!plan) return null;
+  // Access can lapse while the student still has a plan. Never offer to start a second one.
+  if (plan.installmentsPaid > 0) return { firstPayment: null };
   const open = ["AWAITING_TRANSFER", "PENDING_REVIEW", "REJECTED"] as const;
   const payment = plan.familyGroupId
     ? await prisma.zellePayment.findFirst({
@@ -48,15 +52,17 @@ async function waitingFirstPayment(userId: string) {
       });
   const amountCents = payment?.amountCents ?? plan.installmentAmountCents;
   // A covered first bill settles itself: nothing to pay, so no step.
-  if (amountCents <= 0) return null;
+  if (amountCents <= 0) return { firstPayment: null };
   const days = await getNumberSetting("payments.firstBillLapseDays");
   const someoneElse = plan.familyGroup && plan.familyGroup.payerId !== userId ? plan.familyGroup.payer : null;
   return {
-    planName: describePaymentPlan(plan.cadence, plan.term),
-    amountCents,
-    heldUntil: new Date(plan.createdAt.getTime() + days * 24 * 60 * 60 * 1000),
-    sent: payment?.status === "PENDING_REVIEW",
-    payerName: someoneElse ? (someoneElse.name ?? someoneElse.email) : null,
+    firstPayment: {
+      planName: describePaymentPlan(plan.cadence, plan.term),
+      amountCents,
+      heldUntil: new Date(plan.createdAt.getTime() + days * 24 * 60 * 60 * 1000),
+      sent: payment?.status === "PENDING_REVIEW",
+      payerName: someoneElse ? (someoneElse.name ?? someoneElse.email) : null,
+    },
   };
 }
 
@@ -70,8 +76,10 @@ export interface HomeChild {
 
 export interface HomeData {
   name: string | null;
-  /** No access (no plan, and the free trial over or off) and not the admin: Home shows the getting-started step instead of the student cards. */
+  instrument: PrimaryInstrument | null;
+  /** Without current access, show the next step for this account in place of the student cards. */
   isNew: boolean;
+  hasActivePlan: boolean;
   /** No access because the free trial ran out (not because it never started): Home says so (U6). */
   trialEnded: boolean;
   /** Children this person manages in parent mode (accepted links). A parent who only pays for them is shown them, not a trial pitch. */
@@ -91,7 +99,7 @@ export interface HomeData {
   /** Minutes on each day of this week, Sunday first. */
   weekDays: number[];
   /** The current roadmap's scales in order, for Home's path shelf. */
-  path: { slug: string; code: string; title: string; done: boolean; open: boolean; current: boolean }[];
+  path: { slug: string; formula: string; code: string; title: string; done: boolean; open: boolean; current: boolean }[];
   /** Today's place in `weekDays`. */
   todayIndex: number;
   friendCount: number;
@@ -121,11 +129,11 @@ export async function getHomeData(user: { id: string; role: string; email: strin
   const [roadmap, roadmapList, profile, practice, nextClass, entitlement, heldCredits, weekRows, badges, unlocks, friendRows, linkedChildren, toMe] = await Promise.all([
     getRoadmap(userId),
     roadmapsForViewer(isAdmin),
-    prisma.user.findUnique({ where: { id: userId }, select: { name: true, discordId: true, classCredits: true, trialEndsAt: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, primaryInstrument: true, discordId: true, classCredits: true, trialEndsAt: true } }),
     getFingerPracticeStatusOnce(userId),
     // Still counts for an hour after it starts, so "Join" is there if they are a little late.
     prisma.classBooking.findFirst({
-      where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date(now.getTime() - 60 * 60_000) } },
+      where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date(now.getTime() - JOIN_CLOSES_AFTER_MINUTES * 60_000) } },
       orderBy: { scheduledAt: "asc" },
       select: { scheduledAt: true, creditsSpent: true, discordChannelId: true, inPerson: true },
     }),
@@ -160,9 +168,12 @@ export async function getHomeData(user: { id: string; role: string; email: strin
 
   // A parent who only manages children gets Parent mode as their step, not the plan pitch.
   const trialEnded = entitlement.kind === "NONE" && !!profile?.trialEndsAt && profile.trialEndsAt.getTime() <= now.getTime();
-  const firstPayment = isAdmin ? null : await waitingFirstPayment(userId);
-  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded, firstPayment });
-  const resolved = resolveNextStep(roadmap);
+  const plan = isAdmin ? null : await homePlan(userId);
+  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded, firstPayment: plan?.firstPayment, hasActivePlan: !!plan });
+  const pending = resolveNextStep(roadmap);
+  const resolved = !starting && pending.kind === "log-practice" && pending.scale
+    ? resumeScalePractice(pending, profile?.primaryInstrument ?? null, await getPlayedKeys(userId, pending.scale.scaleGroup.id))
+    : pending;
   const nextStep: NextStep = starting
     ? { ...resolved, ...starting }
     : putFingerPracticeFirst(resolved, {
@@ -208,6 +219,8 @@ export async function getHomeData(user: { id: string; role: string; email: strin
 
   return {
     name: profile?.name ?? null,
+    instrument: profile?.primaryInstrument ?? null,
+    hasActivePlan: !!plan,
     isNew: entitlement.kind === "NONE" && !isAdmin,
     trialEnded,
     children,
@@ -222,6 +235,7 @@ export async function getHomeData(user: { id: string; role: string; email: strin
     weekDays: weekDayMinutes(weekRows, today),
     path: inCurrent.map((s) => ({
       slug: s.scaleGroup.slug,
+      formula: s.scaleGroup.formula,
       code: s.scaleGroup.code,
       title: s.scaleGroup.title,
       done: s.status === "COMPLETED",

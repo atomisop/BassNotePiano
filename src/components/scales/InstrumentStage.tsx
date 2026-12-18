@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,9 @@ export interface InstrumentStageProps {
       Profile (see Fretboard.tsx's header for why the view exists). */
   instrument: PrimaryInstrument | null;
   onInstrumentChange: (instrument: PrimaryInstrument) => void;
+  guide?: ReactNode;
+  onPlayed?: (pitch: number) => void | boolean;
+  listening?: boolean;
 }
 
 const INSTRUMENT_OPTIONS: { value: PrimaryInstrument; label: string }[] = [
@@ -149,10 +152,13 @@ function StopIcon() {
  * supported (the shape of a kiñit is worth seeing even where it can't
  * sound; the keys are just inert then).
  */
-export function InstrumentStage({ variant, root, player, instrument, onInstrumentChange }: InstrumentStageProps) {
+export function InstrumentStage({ variant, root, player, instrument, onInstrumentChange, guide, onPlayed, listening }: InstrumentStageProps) {
   const spelled = useMemo(() => spellScale(root, formulaForRoot(variant, root)), [root, variant]);
   const { supported, isPlaying, activeIndex, activeMidi, playScale, playKey, stop } = player;
-  const fretted = instrument === "GUITAR" || instrument === "BASS";
+  function hearKey(pitch: number, index: number | null) {
+    if (onPlayed?.(pitch) === false) return;
+    void playKey(pitch, index);
+  }
 
   return (
     <div>
@@ -160,12 +166,12 @@ export function InstrumentStage({ variant, root, player, instrument, onInstrumen
         <InstrumentSwitcher value={instrument} onChange={onInstrumentChange} />
         {/* Only where the Web Audio API exists, rather than a control that
             silently does nothing. */}
-        {supported && (
+        {supported && !listening && (
           <Button
             variant="secondary"
             size="sm"
             onClick={() => (isPlaying ? stop() : playScale(spelled.notes))}
-            aria-label={isPlaying ? "Stop playback" : `Play the ${variant.name} scale in ${root}`}
+            aria-label={isPlaying ? "Stop playback" : `Hear it in ${root}, ${variant.name}`}
           >
             {isPlaying ? <StopIcon /> : <PlayIcon />}
             {isPlaying ? "Stop" : `Hear it in ${root}`}
@@ -173,14 +179,15 @@ export function InstrumentStage({ variant, root, player, instrument, onInstrumen
         )}
       </div>
 
-      <div className="mt-4">
+      {guide}
+      <div className={guide ? "mt-2" : "mt-4"}>
         {instrument === "GUITAR" ? (
           <Fretboard
             notes={spelled.notes}
             degrees={spelled.degrees}
             activeIndex={activeIndex}
             activeMidi={activeMidi}
-            onPlayKey={playKey}
+            onPlayKey={hearKey}
             disabled={!supported}
             tuning={GUITAR_STANDARD_TUNING}
             instrumentLabel="Guitar"
@@ -191,18 +198,19 @@ export function InstrumentStage({ variant, root, player, instrument, onInstrumen
             degrees={spelled.degrees}
             activeIndex={activeIndex}
             activeMidi={activeMidi}
-            onPlayKey={playKey}
+            onPlayKey={hearKey}
             disabled={!supported}
             tuning={BASS_STANDARD_TUNING}
             instrumentLabel="Bass"
           />
         ) : (
           <PianoKeyboard
+            compact={!!guide}
             notes={spelled.notes}
             degrees={spelled.degrees}
             activeIndex={activeIndex}
             activeMidi={activeMidi}
-            onPlayKey={playKey}
+            onPlayKey={hearKey}
             disabled={!supported}
           />
         )}

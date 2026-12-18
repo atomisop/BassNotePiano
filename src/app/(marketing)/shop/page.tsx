@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowLeft } from "@/components/ui/appIcons";
 import { pageMetadata } from "@/lib/site";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
@@ -10,8 +9,7 @@ import { BackLink } from "@/components/ui/BackLink";
 
 export const metadata: Metadata = pageMetadata({
   title: "Shop",
-  description:
-    "Don't have a keyboard or guitar yet? Plain links to Amazon listings we think are reasonable for a first instrument. No account needed, nothing bought here.",
+  description: "Compare starter keyboards and guitars by price. Check current prices and availability on Amazon.",
   path: "/shop",
 });
 
@@ -30,27 +28,27 @@ export default async function ShopPage(props: { searchParams: Promise<{ back?: s
     <div className="relative min-h-screen overflow-hidden">
       <MarketingNav />
 
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <section className="relative mx-auto max-w-6xl px-6 pb-24 pt-28 md:pt-36">
+      <main id="main-content" tabIndex={-1} className="site-frame site-page gear-page">
+        <div>
           {back && (
             <BackLink
               href={back}
-              className="tap mb-8 inline-flex items-center gap-2 rounded-full bg-black py-2 pl-3 pr-5 text-small font-medium text-cream transition hover:opacity-80"
+              className="site-link mb-5"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
             </BackLink>
           )}
           {/* One page title; the price caveat is a quiet line under it rather than a boxed notice competing with it. */}
-          <h1 className="text-balance font-serif text-hero leading-tight tracking-tight text-slate-50">Gear that works for beginners</h1>
-          <p role="note" className="mb-8 mt-3 max-w-2xl text-small text-slate-400">
-            Prices shown here are a guide and might be different on Amazon when you look. Some items might not be available.
-          </p>
+          <header className="site-intro">
+            <h1>Starter instruments</h1>
+            <p>Compare keyboards and guitars for your first lessons. Check Amazon for current prices and availability.</p>
+          </header>
 
           <ShopBrowser products={SHOP_PRODUCTS} />
 
-          <p className="mt-12 text-small text-slate-500">We&apos;re not affiliated with Amazon and earn nothing from them.</p>
-        </section>
+          <p className="mt-12 text-small text-slate-400">We&apos;re not affiliated with Amazon and earn nothing from them.</p>
+        </div>
       </main>
 
       <SiteFooter />

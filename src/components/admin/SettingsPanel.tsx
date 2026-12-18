@@ -1,228 +1,221 @@
 "use client";
 
-import { ChevronLeft } from "@/components/ui/appIcons";
-import { useMemo, useState } from "react";
-import { Switch as UiSwitch } from "@/components/ui/switch";
-import type { SettingDef, SettingValue } from "@/lib/siteSettingsDefs";
-import { buttonVariants } from "@/components/ui/button";
-import { StatusDot } from "@/components/ui/StatusDot";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import {
+  Bell, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CreditCard,
+  Headset, Music2, Phone, Search, ShieldCheck, UserPlus, Video, X,
+} from "@/components/ui/appIcons";
+import { teacherProfile } from "@/lib/teacherProfile";
+import type { SettingCategory, SettingDef } from "@/lib/siteSettingsDefs";
+import { matchesSetting, SETTING_NAV, SETTING_SECTIONS } from "@/lib/settingGroups";
+import { useSettings, type SettingActions, type SettingsState } from "./useSettings";
+import { SettingPair, SettingRow } from "./SettingRow";
 
-type SaveResult = { ok: true; value: SettingValue } | { ok: false; error: string };
+interface Area { id: SettingCategory; label: string; blurb: string }
 
-interface Props {
-  defs: SettingDef[];
-  categories: { id: string; label: string; blurb: string }[];
-  initial: Record<string, SettingValue>;
-  onSave: (key: string, value: SettingValue) => Promise<SaveResult>;
-  onReset: (key: string) => Promise<SaveResult>;
+const icons = {
+  teacher: UserPlus, booking: CalendarCheck, cancellation: CalendarClock, discord: Video, trial: Music2,
+  signup: UserPlus, phone: Phone, security: ShieldCheck, reminders: Bell, payments: CreditCard, atom: Headset,
+} satisfies Record<SettingCategory, typeof CalendarCheck>;
+
+function SettingGroup({ area, defs, state, filtering }: {
+  area: Area; defs: SettingDef[]; state: SettingsState; filtering: boolean;
+}) {
+  const blocks = SETTING_SECTIONS[area.id];
+  const byKey = new Map(defs.map((def) => [def.key, def]));
+  const rows = (items: SettingDef[]) => items.map((def) => <SettingRow key={def.key} def={def} state={state} />);
+  if (filtering) return <div className="setting-block">{rows(defs)}</div>;
+
+  return blocks.map((section) => {
+    const items = section.keys.flatMap((key) => byKey.get(key) ?? []);
+    const edited = items.some((item) => state.drafts[item.key] !== undefined);
+    if (!items.length) return null;
+    if (section.folded) return (
+      <details className="setting-block setting-fold" key={section.title}>
+        <summary>
+          {section.title}
+          {edited && <small>Unsaved</small>}
+          <ChevronDown aria-hidden size={17} />
+        </summary>
+        {rows(items)}
+      </details>
+    );
+    return (
+      <section key={section.title} className="setting-section">
+        <h3>{section.title}</h3>
+        <div className="setting-block">
+          {section.pair && <SettingPair defs={items.slice(0, 2)} state={state} />}
+          {rows(items.slice(section.pair ? 2 : 0))}
+        </div>
+      </section>
+    );
+  });
 }
 
-function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  return <UiSwitch checked={checked} onCheckedChange={onChange} aria-label={label} disabled={disabled} />;
+function TeacherPreview({ saved }: { saved: SettingsState["saved"] }) {
+  const profile = teacherProfile(saved, true);
+  const visible = !!profile && saved["teacher.visible"] === true;
+  return (
+    <section className="setting-section teacher-preview">
+      <h3>{visible ? "On the website" : "Private preview"}</h3>
+      {profile ? (
+        <div className="setting-block">
+          <strong>{profile.name}</strong>
+          <p>{profile.introduction}</p>
+          {profile.performance && <a href={profile.performance} target="_blank" rel="noreferrer">Watch on YouTube</a>}
+        </div>
+      ) : <p>Save a display name and introduction to preview your profile.</p>}
+    </section>
+  );
 }
 
-function Row({ def, value, onSave, onReset }: { def: SettingDef; value: SettingValue; onSave: Props["onSave"]; onReset: Props["onReset"] }) {
-  const [current, setCurrent] = useState<SettingValue>(value);
-  const [draft, setDraft] = useState<string>(String(value));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const changed = current !== def.default;
-  const dirty = def.type !== "toggle" && draft !== String(current);
+export function SettingsPanel({ defs, categories, ...actions }: SettingActions & {
+  defs: SettingDef[]; categories: Area[];
+}) {
+  const state = useSettings(actions);
+  const params = useSearchParams();
+  const selected = categories.find((area) => area.id === params.get("area"));
+  const current = selected ?? categories[0];
+  const [query, setQuery] = useState("");
+  const [changed, setChanged] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const term = query.trim();
+  const filtering = changed || Boolean(term);
+  const custom = defs.filter((d) => state.drafts[d.key] !== undefined || (state.saved[d.key] ?? d.default) !== d.default);
+  const matches = (changed ? custom : defs).filter((def) => {
+    if (!filtering) return def.category === current?.id;
+    const label = categories.find((area) => area.id === def.category)?.label ?? "";
+    return !term || matchesSetting(def, label, term);
+  });
 
-  async function run(action: Promise<SaveResult>) {
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    const r = await action;
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    setCurrent(r.value);
-    setDraft(String(r.value));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1800);
+  function clear() {
+    setQuery("");
+    setChanged(false);
   }
 
-  const inputClass =
-    "rounded-lg bg-neu-base px-3 py-2 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring";
+  function navigate(id?: SettingCategory) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("area", id);
+    else url.searchParams.delete("area");
+    if (window.location.href !== url.href) window.history.pushState(null, "", url);
+    clear();
+    state.setNotice(undefined);
+    state.setOpen(undefined);
+    requestAnimationFrame(() => {
+      document.getElementById("app-scroll")?.scrollTo({ top: 0, behavior: "instant" });
+      const title = panel.current?.querySelector<HTMLElement>(".setting-pane-title");
+      const target = id ? (title?.offsetWidth ? title : panel.current?.querySelector<HTMLElement>(".setting-mobile-title, .settings-heading h1:last-child"))
+        : panel.current?.querySelector<HTMLElement>("[data-setting-area]");
+      target?.focus({ preventScroll: true });
+    });
+  }
 
   return (
-    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 sm:max-w-[34rem]">
-        {/* The setting's name is the line to read; "Changed" is a quiet word beside it, not an orange flag on every touched row. */}
-        <p className="text-body font-semibold text-slate-50">
-          {def.label}
-          {changed && <StatusDot tone="neutral" className="ml-2 text-caption text-slate-400">Changed</StatusDot>}
-        </p>
-        <p className="mt-0.5 text-small text-slate-500">{def.help}</p>
-        {error && <p className="mt-1 text-small text-red-400">{error}</p>}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {def.type === "toggle" && <Switch checked={current === true} disabled={busy} label={def.label} onChange={(next) => run(onSave(def.key, next))} />}
-        {def.type === "number" && (
-          <>
+    <div ref={panel} className="studio-settings" data-detail={Boolean(selected || filtering)}>
+      <header className="settings-heading">
+        <div className="setting-title">
+          {(selected || filtering) && (
+            <button type="button" className="settings-back" onClick={() => navigate()} aria-label="All settings">
+              <ChevronLeft aria-hidden size={22} />
+            </button>
+          )}
+          <h1 className="text-hero" tabIndex={-1}>Studio settings</h1>
+          {selected && !filtering && (
+            <h2 className="text-hero setting-mobile-title" tabIndex={-1}>{selected.label}</h2>
+          )}
+        </div>
+        <div className="setting-tools">
+          <div className="setting-find">
+            <Search aria-hidden size={19} />
             <input
-              type="number"
-              inputMode="numeric"
-              min={def.min}
-              max={def.max}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              aria-label={def.label}
-              className={`${inputClass} w-24`}
+              type="search" value={query} ref={search} aria-label="Search settings" placeholder="Search settings"
+              autoComplete="off" spellCheck={false} data-bare
+              onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
+              onChange={(event) => { setQuery(event.target.value); state.setNotice(undefined); }}
             />
-            {def.unit && <span className="text-small text-slate-500">{def.unit}</span>}
-          </>
-        )}
-        {def.type === "text" && (
-          // A sentence gets a full-width box that wraps, so the owner can read all of it (audit A5-18: "Please ch" in a 288px field).
-          (def.maxLength ?? 0) > 60 ? (
-            <textarea value={draft} maxLength={def.maxLength} rows={2} onChange={(e) => setDraft(e.target.value)} aria-label={def.label} className={`${inputClass} h-auto min-h-[4.5rem] w-full py-2`} />
-          ) : (
-            <input type="text" value={draft} maxLength={def.maxLength} onChange={(e) => setDraft(e.target.value)} aria-label={def.label} className={`${inputClass} w-full sm:w-72`} />
-          )
-        )}
-        {dirty && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run(onSave(def.key, def.type === "number" ? Number(draft) : draft))}
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-          >
-            Save
-          </button>
-        )}
-        {saved && <span className="text-small text-emerald-400">Saved</span>}
-        {changed && !dirty && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run(onReset(def.key))}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-            title={`Back to ${String(def.default)}`}
-          >
-            Reset
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function SettingsPanel({ defs, categories, initial, onSave, onReset }: Props) {
-  const [query, setQuery] = useState("");
-  const [onlyChanged, setOnlyChanged] = useState(false);
-  // Phones: one group at a time instead of one very long page. Null = the list of groups.
-  const [active, setActive] = useState<string | null>(null);
-  const q = query.trim().toLowerCase();
-  // Searching or filtering to "what I changed" shows every match at once, on any screen size.
-  const browsing = !q && !onlyChanged;
-
-  // "Changed" means different from the built-in default, so you can see everything you have ever touched in one list.
-  const shown = useMemo(
-    () =>
-      defs.filter(
-        (d) => (!q || `${d.label} ${d.help} ${d.key}`.toLowerCase().includes(q)) && (!onlyChanged || (initial[d.key] ?? d.default) !== d.default),
-      ),
-    [defs, q, onlyChanged, initial],
-  );
-  const changedCount = defs.filter((d) => (initial[d.key] ?? d.default) !== d.default).length;
-  const withRows = categories.filter((c) => defs.some((d) => d.category === c.id));
-  // From md up one area shows at a time beside a list of areas, instead of 73 controls on one 7,000px page (audit A6).
-  const current = active ?? withRows[0]?.id ?? null;
-
-  return (
-    <div className="space-y-6">
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search settings"
-        aria-label="Search settings"
-        className="w-full rounded-xl bg-neu-base px-4 py-2.5 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={onlyChanged}
-          onClick={() => setOnlyChanged((v) => !v)}
-          className={`tap rounded-full px-3 py-1 text-small font-medium ${onlyChanged ? "bg-neu-lift text-signal-fg shadow-pressed-low" : "bg-neu-base text-slate-300 shadow-raised-low"}`}
-        >
-          Only what I changed ({changedCount})
-        </button>
-      </div>
-      {browsing && active === null && (
-        <div className="grid grid-cols-2 gap-3 md:hidden">
-          {categories.map((c) => {
-            const count = defs.filter((d) => d.category === c.id).length;
-            if (count === 0) return null;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setActive(c.id)}
-                className="tap flex min-h-[4.5rem] flex-col items-start justify-between rounded-2xl bg-neu-base p-3.5 text-left shadow-raised-low active:shadow-pressed-low"
-              >
-                <span className="text-small font-semibold text-slate-50">{c.label}</span>
-                <span className="text-small text-slate-500">{count} {count === 1 ? "setting" : "settings"}</span>
+            {query && (
+              <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); search.current?.focus(); }}>
+                <X aria-hidden size={16} />
               </button>
+            )}
+          </div>
+          <button className="changed-filter" type="button" title="Only show edits and settings that differ from the defaults" aria-pressed={changed} onClick={() => setChanged(!changed)}>
+            {changed && <Check aria-hidden size={16} />}
+            Changed{custom.length > 0 && <span>{custom.length}</span>}
+          </button>
+        </div>
+      </header>
+
+      <div className="settings-layout">
+        <nav className="setting-areas" aria-label="Settings areas">
+          {SETTING_NAV.map((group) => (
+            <section key={group.name}>
+              <h2>{group.name}</h2>
+              <div>
+                {group.areas.map((id) => {
+                  const area = categories.find((a) => a.id === id);
+                  if (!area) return null;
+                  const Icon = icons[id];
+                  const unsaved = defs.some((def) => def.category === id && state.drafts[def.key] !== undefined);
+                  return (
+                    <button key={id} type="button" data-setting-area={id}
+                      aria-current={!filtering && current?.id === id ? "page" : undefined}
+                      onClick={() => navigate(id)}
+                    >
+                      <Icon aria-hidden size={20} />
+                      <span>{area.label}</span>
+                      {unsaved && <span className="draft-mark"><span className="sr-only">Unsaved</span></span>}
+                      <ChevronRight size={16} aria-hidden className="area-next" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          <Link className="setting-history" href="/admin/security?section=activity">Activity log <ChevronRight aria-hidden size={15} /></Link>
+        </nav>
+
+        <div className="setting-pane">
+          {filtering && (
+            <div className="setting-pane-head">
+              <h2 className="setting-pane-title" tabIndex={-1} aria-live="polite">
+                {matches.length} {changed ? "changed " : ""}{matches.length === 1 ? "setting" : "settings"}
+              </h2>
+              <button type="button" onClick={clear}>Clear filters</button>
+            </div>
+          )}
+          <div role="status" aria-live="polite" className="setting-notice">
+            {state.notice && !(state.notice.failed && state.open === state.notice.key && matches.some((def) => def.key === state.open)) && (
+              <span data-failed={!!state.notice.failed}>
+                {!state.notice.failed && <Check size={17} aria-hidden />}
+                {state.notice.message}
+                <button type="button" aria-label="Dismiss" onClick={() => state.setNotice(undefined)}><X aria-hidden size={15} /></button>
+              </span>
+            )}
+          </div>
+          {!matches.length && (
+            <p className="setting-empty">
+              {term ? "No matches. Try a shorter search." : "All settings use their defaults."}
+            </p>
+          )}
+          {categories.map((area) => {
+            const items = matches.filter((d) => d.category === area.id);
+            if (!items.length) return null;
+            return (
+              <section key={area.id} className="setting-category" data-results={filtering}>
+                <div className="setting-pane-head">
+                  <h2 className="setting-pane-title" tabIndex={-1}>{area.label}</h2>
+                  {area.id === "payments" && <Link href="/admin/payment-plans?section=prices">Preview prices</Link>}
+                </div>
+                {area.id === "teacher" && !filtering && <TeacherPreview saved={state.saved} />}
+                <SettingGroup area={area} defs={items} state={state} filtering={filtering} />
+              </section>
             );
           })}
         </div>
-      )}
-      {browsing && active !== null && (
-        <button
-          type="button"
-          onClick={() => setActive(null)}
-          className="tap sticky top-0 z-10 -mb-2 inline-flex items-center gap-1.5 rounded-full bg-neu-lift px-3.5 py-1.5 text-small font-medium text-slate-100 shadow-raised-low md:hidden"
-        >
-          <ChevronLeft aria-hidden className="h-4 w-4" />
-          All settings
-        </button>
-      )}
-      <div className={browsing ? "md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-6" : ""}>
-      {browsing && (
-        <nav aria-label="Settings areas" className="sticky top-0 hidden md:block">
-          <ul className="grid gap-0.5">
-            {withRows.map((c) => {
-              const count = defs.filter((d) => d.category === c.id).length;
-              const here = current === c.id;
-              return (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    aria-current={here ? "page" : undefined}
-                    onClick={() => setActive(c.id)}
-                    className={`tap flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-small font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${here ? "bg-slate-50/10 text-slate-50" : "text-slate-400 hover:bg-slate-50/6 hover:text-slate-100"}`}
-                  >
-                    <span className="truncate">{c.label}</span>
-                    <span className="shrink-0 tabular-nums text-slate-500">{count}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
-      <div className="space-y-6">
-      {categories.map((c) => {
-        const rows = shown.filter((d) => d.category === c.id);
-        if (rows.length === 0) return null;
-        const visibility = browsing ? `${active === c.id ? "" : "hidden"} ${current === c.id ? "md:block" : "md:hidden"}` : "";
-        return (
-          <section key={c.id} id={`settings-${c.id}`} className={`glass-surface p-5 ${visibility}`}>
-            <h2 className="text-title font-semibold text-slate-50">{c.label}</h2>
-            <p className="text-small text-slate-500">{c.blurb}</p>
-            <div className="mt-2 divide-y divide-slate-50/8">
-              {rows.map((d) => (
-                <Row key={d.key} def={d} value={initial[d.key] ?? d.default} onSave={onSave} onReset={onReset} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
-      {shown.length === 0 && <p className="text-small text-slate-500">No settings match that search.</p>}
-      </div>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { PageHitBeacon } from "@/components/marketing/PageHitBeacon";
 import { SessionHintProvider } from "@/components/marketing/SessionHint";
 import { getServerAuthSession } from "@/lib/auth";
 import "./marketing.css";
+import "./front.css";
 
 /**
  * Scopes the marketing design system to the public-facing routes.

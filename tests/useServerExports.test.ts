@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -22,10 +22,10 @@ export function badServerExports(source: string): string[] {
 }
 
 function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.(ts|tsx)$/.test(name) ? [path] : [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx)$/.test(entry.name) ? [path] : [];
   });
 }
 
@@ -52,7 +52,8 @@ describe("badServerExports", () => {
 });
 
 describe("every use server file in the app", () => {
-  it("exports only async functions and types", () => {
+  // Reading the entire tree on a synced Windows checkout can exceed five seconds.
+  it("exports only async functions and types", { timeout: 30_000 }, () => {
     const problems: string[] = [];
     for (const file of sourceFiles("src")) {
       const bad = badServerExports(readFileSync(file, "utf8"));

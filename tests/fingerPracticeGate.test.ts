@@ -16,6 +16,16 @@ describe("safePracticeNext", () => {
     expect(safePracticeNext("/scales/the-major-scale")).toBe("/scales/the-major-scale");
     expect(safePracticeNext("/scales/a")).toBe("/scales/a");
   });
+  it("returns to the exact scale, instrument and key from practice history", () => {
+    for (const query of ["step=practice", "step=practice&instrument=BASS&key=F%23", "step=practice&instrument=GUITAR&key=Db"]) {
+      const next = "/scales/tizita-major?" + query;
+      expect(safePracticeNext(next)).toBe(next);
+      expect(new URL(practiceHref(next), "http://localhost").searchParams.get("next")).toBe(next);
+    }
+    for (const query of ["step=practice&href=https://example.org", "step=practice&instrument=DRUMS&key=F", "step=practice&instrument=GUITAR&key=Db&next=/admin"]) {
+      expect(safePracticeNext("/scales/x?" + query)).toBeNull();
+    }
+  });
   it("refuses anything that could bounce the student elsewhere", () => {
     for (const bad of ["https://evil.com", "//evil.com", "/billing/plans", "/scales/", "/scales/x/../../admin", "/scales/x?y=1", "javascript:alert(1)", "", null, undefined]) {
       expect(safePracticeNext(bad as string | null | undefined)).toBeNull();

@@ -127,11 +127,11 @@ const NIMBUS_CSS = `
 .nimbus-item:hover,.nimbus-item[aria-current]:not([aria-current="false"]){color:var(--n-fg)}
 .nimbus-item:focus-visible{outline:2px solid #00A2FF;outline-offset:2px}
 .nv-ico{position:relative;display:inline-flex;flex:none}
-.nv-ico svg{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.nv-ico svg{transition:transform .2s var(--ease-ios, ease-out)}
 .nimbus-item[aria-current]:not([aria-current="false"]) .nv-ico svg{transform:translateY(-1px) scale(1.08)}
 .nv-door{fill:transparent}
-.nv-ico[data-fx="pop"] svg,.nimbus-slot svg[data-nv-fx="pop"]{animation:nvPop .4s cubic-bezier(.3,1.6,.5,1) both}
-@keyframes nvPop{0%{transform:scale(.72)}60%{transform:scale(1.2)}100%{transform:translateY(-1px) scale(1.08)}}
+.nv-ico[data-fx="pop"] svg,.nimbus-slot svg[data-nv-fx="pop"]{animation:nvPop .2s var(--ease-ios, ease-out) both}
+@keyframes nvPop{0%{transform:scale(.94)}100%{transform:translateY(-1px) scale(1.08)}}
 .nv-ico[data-fx="plane"] svg,.nimbus-slot svg[data-nv-fx="plane"]{animation:nvPlane .42s cubic-bezier(.55,0,.3,1) both}
 @keyframes nvPlane{0%{transform:none}12%{transform:translate(-3px,2px) rotate(7deg)}42%{transform:translate(64px,-26px) rotate(-24deg) scale(.9);opacity:0}43%{transform:translate(-60px,16px) rotate(-12deg) scale(.9);opacity:0}58%{opacity:1}80%{transform:translate(3px,-1px) rotate(2deg)}100%{transform:translateY(-1px) scale(1.08)}}
 .nv-ico[data-fx="plane"]::after{content:"";position:absolute;left:55%;top:48%;height:2px;width:46px;border-radius:2px;transform-origin:0 50%;
@@ -146,8 +146,8 @@ const NIMBUS_CSS = `
 @keyframes nvSplashR{0%,44%{opacity:0;transform:none}50%{opacity:.9;transform:translate(5px,-7px)}75%,100%{opacity:0;transform:translate(12px,1px) scale(.4)}}
 .nv-ico[data-fx="spin"] svg,.nimbus-slot svg[data-nv-fx="spin"]{animation:nvSpin .4s cubic-bezier(.2,.75,.25,1) both}
 @keyframes nvSpin{0%{transform:perspective(80px) rotateY(0)}100%{transform:perspective(80px) rotateY(360deg) translateY(-1px) scale(1.08)}}
-.nv-ico[data-fx="glow"] svg,.nimbus-slot svg[data-nv-fx="glow"]{animation:nvHop .4s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 100%}
-@keyframes nvHop{0%{transform:none}30%{transform:translateY(-5px) scale(1.04,.96)}55%{transform:translateY(0) scale(1.12,.88)}75%{transform:translateY(-2px) scale(.98,1.04)}100%{transform:translateY(-1px) scale(1.08)}}
+.nv-ico[data-fx="glow"] svg,.nimbus-slot svg[data-nv-fx="glow"]{animation:nvHop .2s var(--ease-ios, ease-out) both;transform-origin:50% 100%}
+@keyframes nvHop{0%{transform:none}100%{transform:translateY(-1px) scale(1.08)}}
 .nv-ico[data-fx="glow"] .nv-door{animation:nvDoor .4s ease both}
 @keyframes nvDoor{0%{fill:transparent}30%{fill:#FFF3A8}100%{fill:rgba(126,232,255,.6)}}
 .nv-ico[data-fx="wave"] svg,.nimbus-slot svg[data-nv-fx="wave"]{animation:nvWave .4s ease-in-out both;transform-origin:50% 92%}
@@ -169,7 +169,7 @@ const NIMBUS_CSS = `
    bend), lets taps through, and keeps only a faint tint and its rim so the icon under it stays clear */
 .nimbus-nav[data-bend][data-selector] .nimbus-drop{z-index:2;background:rgba(255,255,255,.06)}
 .nimbus-nav[data-bend][data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.035)}
-.nimbus-nav[data-bend][data-selector="signal"][data-tone] .nimbus-drop{background:rgba(250,45,72,.16)}
+.nimbus-nav[data-bend][data-selector="signal"][data-tone] .nimbus-drop{background:rgba(217,119,87,.16)}
 /* app addition: this app draws every rounded box as a squircle (corner-shape in globals.css), which turned the pill and the selector into
    rounded rectangles, while the water drew a perfectly round pill on top: two outlines that did not meet. Every part here is round. */
 .nimbus-nav,.nimbus-glass,.nimbus-drop,.nimbus-item{corner-shape:round}
@@ -178,8 +178,8 @@ const NIMBUS_CSS = `
   -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08)}
 .nimbus-nav[data-selector][data-tone="light"] .nimbus-drop{background:rgba(11,19,43,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(11,19,43,.06)}
-.nimbus-nav[data-selector="signal"] .nimbus-drop,.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-drop{background:rgba(250,45,72,.24);
-  box-shadow:inset 0 1px 0 rgba(255,190,200,.25),inset 0 0 0 1px rgba(250,45,72,.4)}
+.nimbus-nav[data-selector="signal"] .nimbus-drop,.nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-drop{background:rgba(217,119,87,.24);
+  box-shadow:inset 0 1px 0 rgba(255,190,200,.25),inset 0 0 0 1px rgba(217,119,87,.4)}
 .nimbus-nav[data-selector="signal"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#F08A4B}
 .nimbus-nav[data-selector="signal"][data-tone="light"] .nimbus-item[aria-current]:not([aria-current="false"]){color:#B84A12}
 /* app addition: the neumorphic pill (selector="neu", 2026-11-30, the owner: "remove all glass morphism, change the app to neumorphism").

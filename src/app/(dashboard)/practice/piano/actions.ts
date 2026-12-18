@@ -1,10 +1,10 @@
 "use server";
 
 import { getServerAuthSession } from "@/lib/auth";
-import { getPianoBest, PianoAttemptError, recordPianoAttempt, type PianoBest } from "@/lib/piano/attempts";
+import { getPianoBests, PianoAttemptError, recordPianoAttempt, type PianoBests } from "@/lib/piano/attempts";
 import { reportError } from "@/lib/reportError";
 
-export type SaveAttemptResult = { ok: true; saved: boolean; accuracy: number; best: PianoBest } | { ok: false; error: string };
+export type SaveAttemptResult = { ok: true; saved: boolean; accuracy: number; best: PianoBests } | { ok: false; error: string };
 
 export async function savePianoAttemptAction(input: { exerciseId: string; mode: string; attempts: number; correct: number; clientKey: string }): Promise<SaveAttemptResult> {
   const session = await getServerAuthSession();
@@ -17,7 +17,7 @@ export async function savePianoAttemptAction(input: { exerciseId: string; mode: 
       correct: Number(input?.correct),
       clientKey: String(input?.clientKey),
     });
-    return { ok: true, saved: result.saved, accuracy: result.accuracy, best: await getPianoBest(session.user.id, String(input.exerciseId)) };
+    return { ok: true, saved: result.saved, accuracy: result.accuracy, best: await getPianoBests(session.user.id, String(input.exerciseId)) };
   } catch (err) {
     if (err instanceof PianoAttemptError) return { ok: false, error: err.message };
     reportError(err, "Piano attempt save");

@@ -28,7 +28,7 @@ export interface AdminFilterItem {
 export function AdminFilterTabs({
   items,
   label,
-  mobile = "scroll",
+  mobile = items.length > 3 ? "select" : "scroll",
   desktop = "pills",
   prefix = "Show",
   iconOnly = false,
@@ -141,7 +141,7 @@ export function AdminFilterTabs({
         >
           {items.map((item) => (
             <option key={item.href} value={item.href}>
-              {item.selectLabel ?? item.label}
+              {item.selectLabel ?? item.label}{item.badge ? ` (${item.badge})` : ""}
             </option>
           ))}
         </select>

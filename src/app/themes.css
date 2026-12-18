@@ -1,48 +1,38 @@
-/* ==========================================================================
-   Theme definitions
-   --------------------------------------------------------------------------
-   Each theme fills the same contract, so no component ever needs to know
-   which theme is active:
+/* Bass Note Piano. All surfaces, including the public site, share this ramp.
+   Channel triples keep Tailwind opacity utilities and JS theme switching in sync. */
+:root,
+[data-mode] {
+  --clay: 217 119 87;
+  --signal: var(--clay);
+  --signal-ink: 26 14 10;
+  --c-a-400: var(--clay);
+  --c-a-500: 212 110 77;
+  --signal-fg: var(--c-a-300);
+  --c-scrim: 0 0 0;
+  --scrim-rgb: 0 0 0;
+  --page-texture: none;
+  --surface-blur: 0px;
+  --surface-radius: 1rem;
+  --elev-blur: 0px;
+  --subtle-blur: 0px;
+}
 
-     --c-s-50 … --c-s-950   ground↔text ramp. LOW = strongest text,
-                            HIGH = the page ground. Always. In a light theme
-                            low is dark; in a dark theme low is light.
-     --c-a-100 … --c-a-500  the one accent (set separately, by data-mode)
-     --c-em-* / --c-rd-*    success / error (rd-200 … rd-600)
-     --c-ink                hairlines and subtle tints
-     --c-scrim              modal overlays, dark in EVERY theme
-     --surface- and --elev-  the card material
-
-   Channels are space-separated RGB so Tailwind's `/opacity` modifiers work.
-
-   Contrast: every ramp step used for text is checked against that theme's
-   own ground; nothing used for text sits below WCAG AA 4.5:1.
-   ========================================================================== */
-
-/* ── The palette (2026-12-04, the owner: "apple music colors") ─────────────────
-   Apple Music's own colours, in both themes:
-     Dark (ink, the default): page #000000, content #1C1C1E, raised #2C2C2E, white text, grey labels (#98989F / #8E8E93).
-     Light (paper): page #FFFFFF, content #F2F2F7, black text, grey labels (#545458 / #636366).
-     The one accent is Apple Music red. Its fill is #DE1F38, a breath deeper than the app's #FA2D48 so a white label on it reads at
-     4.8:1 (AA); as text it is #FF4F64 on dark and #C4102C on light. Surfaces are flat (no shade, no glass on content),
-     as in the Music app. Every text step below is checked against both the page and the content surface. */
-
-/* ── Paper (light): white page, #F2F2F7 content, black text ─────────────── */
 :root,
 [data-theme="paper"] {
-  /* Apple label colours made opaque. Ratios are against the content surface #F2F2F7 (the page, #FFFFFF, is higher). */
-  --c-s-50: 0 0 0; /* #000000, label: 19.3:1 */
-  --c-s-100: 28 28 30; /* #1C1C1E */
-  --c-s-200: 44 44 46; /* #2C2C2E */
-  --c-s-300: 58 58 60; /* #3A3A3C */
-  --c-s-400: 72 72 74; /* #48484A */
-  --c-s-500: 84 84 88; /* #545458, 7.0:1 */
-  --c-s-600: 99 99 102; /* #636366, the faintest tone that is still text, 5.4:1 */
-  --c-s-700: 198 198 200; /* #C6C6C8, borders and field edges */
-  --c-s-800: 229 229 234; /* #E5E5EA, hairlines */
-  --c-s-900: 242 242 247; /* #F2F2F7, content surfaces */
-  --c-s-950: 255 255 255; /* #FFFFFF, the page */
-
+  --c-s-50: 26 23 21;
+  --c-s-100: 41 37 34;
+  --c-s-200: 55 51 46;
+  --c-s-300: 69 64 60;
+  --c-s-400: 82 77 72;
+  --c-s-500: 94 89 83;
+  --c-s-600: 105 100 94;
+  --c-s-700: 185 181 175;
+  --c-s-800: 232 229 224;
+  --c-s-900: 255 255 255;
+  --c-s-950: 247 246 243;
+  --c-a-100: 91 38 21;
+  --c-a-200: 122 48 24;
+  --c-a-300: 153 59 28;
   --c-em-300: 20 92 51;
   --c-em-400: 31 122 69;
   --c-ye-300: 133 77 14;
@@ -50,62 +40,36 @@
   --c-rd-300: 143 27 18;
   --c-rd-400: 179 35 24;
   --c-rd-500: 194 50 31;
-
-  --c-ink: 0 0 0;
-  --c-scrim: 0 0 0;
-
-  --page-texture:
-    none;
-
+  --c-rd-200: 121 29 21;
+  --c-rd-600: 164 34 25;
+  --c-ink: 25 20 17;
+  --neu-lift: 248 247 245;
   --c-surface-solid: 255 255 255;
-  --surface-bg: rgba(255, 255, 255, 0.94);
-  --surface-border: rgba(26, 21, 15, 0.22);
-  --surface-shadow: 0 1px 2px rgba(26, 21, 15, 0.08), 0 6px 16px -4px rgba(26, 21, 15, 0.14);
-  --surface-blur: 0px;
-  --surface-radius: 1rem;
-
-  --elev-bg: rgba(255, 255, 255, 0.97);
-  /* Neutral now, not accent-tinted, `--c-ink` (this theme's own hairline
-     colour) instead of `--c-a-400`, same "premium black and white, accent
-     only on true CTAs" instruction as the rest of the app. Affects every
-     `glass-surface-elevated` consumer at once: modals not already on
-     `glass-surface-modal`, the marketing nav's primary CTA border, cards,
-     panels. */
-  --elev-border: rgb(var(--c-ink) / 0.4);
-  --elev-shadow: 0 2px 4px rgba(26, 21, 15, 0.08), 0 12px 28px -8px rgba(26, 21, 15, 0.18);
-  --elev-blur: 0px;
-
-  /* Level 1 of the 4-level material system (canvas / subtle / standard /
-     elevated), nav rails, secondary controls, minor surfaces. */
-  --subtle-bg: rgba(255, 255, 255, 0.78);
-  --subtle-border: rgba(26, 21, 15, 0.16);
-  --subtle-blur: 0px;
-
-  /* How strongly marketing photo backdrops read through. Paper keeps them a
-     ghost: ink text over a half-visible photo lands on whatever tone happens
-     to sit behind each glyph. */
-  --scrim-light: 0.78;
-  --scrim-standard: 0.88;
-  --scrim-dense: 0.95;
-  --scrim-rgb: 255 255 255;
+  --surface-shadow: 0 2px 6px rgb(36 23 12 / .04);
+  --elev-shadow: 0 12px 40px rgb(36 23 12 / .12);
+  --scrim-light: .32;
+  --scrim-standard: .48;
+  --scrim-dense: .68;
+  --nav-bg: 251 250 248;
+  --field-edge: rgb(0 0 0 / .44);
+  --focus-color: #a13e20;
 }
 
-/* ── Ink (dark, the default): black page, #1C1C1E content, white text ───── */
 [data-theme="ink"] {
-  /* Apple dark label colours made opaque. Ratios are against the content surface #1C1C1E (the page, #000000, is higher). */
-  --c-s-50: 255 255 255; /* #FFFFFF, label: 17.0:1 */
-  --c-s-100: 242 242 247; /* #F2F2F7 */
-  --c-s-200: 229 229 234; /* #E5E5EA */
-  --c-s-300: 209 209 214; /* #D1D1D6 */
-  --c-s-400: 174 174 178; /* #AEAEB2 */
-  --c-s-500: 161 161 168; /* #A1A1A8, muted-foreground, 6.6:1 (4.6:1 on a grey fill inside a raised panel) */
-  --c-s-600: 152 152 159; /* #98989F, the faintest tone that is still text, 5.9:1 */
-  --c-s-700: 72 72 74; /* #48484A, borders and field edges */
-  --c-s-800: 56 56 58; /* #38383A, Apple's separator */
-  --c-s-900: 28 28 30; /* #1C1C1E, content surfaces */
-  --c-s-950: 0 0 0; /* #000000, the page */
-
-  /* Semantic colours: green good, yellow warning, red bad. */
+  --c-s-50: 250 249 246;
+  --c-s-100: 239 238 235;
+  --c-s-200: 222 220 216;
+  --c-s-300: 202 199 194;
+  --c-s-400: 179 176 171;
+  --c-s-500: 163 160 156;
+  --c-s-600: 151 149 144;
+  --c-s-700: 68 67 64;
+  --c-s-800: 40 40 39;
+  --c-s-900: 24 24 23;
+  --c-s-950: 10 10 10;
+  --c-a-100: 255 234 220;
+  --c-a-200: 255 194 164;
+  --c-a-300: 242 151 118;
   --c-em-300: 134 239 172;
   --c-em-400: 74 222 128;
   --c-ye-300: 253 224 71;
@@ -115,55 +79,32 @@
   --c-rd-400: 248 113 113; /* red text */
   --c-rd-500: 220 38 38; /* a solid red fill */
   --c-rd-600: 185 28 28;
-
-  --c-ink: 255 255 255;
-  --c-scrim: 0 0 0;
-
-  --page-texture: none;
-
-  --c-surface-solid: 28 28 30; /* opaque dialogs and menus: the surface colour */
-  --surface-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.07), rgba(254, 255, 250, 0.02));
-  --surface-border: rgba(254, 255, 250, 0.1);
-  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
-  --surface-blur: 0px;
-  --surface-radius: 1rem;
-
-  --elev-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.1), rgba(254, 255, 250, 0.04));
-  --elev-border: rgb(var(--c-ink) / 0.4);
-  --elev-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), 0 12px 28px -8px rgba(0, 0, 0, 0.7);
-  --elev-blur: 0px;
-
-  --subtle-bg: linear-gradient(160deg, rgba(254, 255, 250, 0.035), rgba(254, 255, 250, 0.012));
-  --subtle-border: rgba(254, 255, 250, 0.06);
-  --subtle-blur: 0px;
-
-  --scrim-light: 0.42;
-  --scrim-standard: 0.62;
-  --scrim-dense: 0.82;
-  --scrim-rgb: 0 0 0;
+  --c-ink: 255 252 246;
+  --neu-lift: 35 35 34;
+  --c-surface-solid: 32 32 31;
+  --surface-shadow: 0 4px 12px rgb(0 0 0 / .12);
+  --elev-shadow: 0 18px 50px rgb(0 0 0 / .40);
+  --scrim-light: .42;
+  --scrim-standard: .62;
+  --scrim-dense: .80;
+  --nav-bg: 16 16 16;
+  --field-edge: rgb(255 255 255 / .37);
+  --focus-color: #ef9b7b;
 }
 
-/* ==========================================================================
-   Accent
-   --------------------------------------------------------------------------
-   Apple Music red (2026-12-04), one accent slot as always. 400 is the fill in
-   BOTH modes (#DE1F38: a white label on it is 4.8:1). The other steps run
-   toward the text end of each mode: deep wine on light, pale pink on dark.
-   500 is the pressed step. Red TEXT goes through --signal-fg (globals.css),
-   never 400 directly.
-   ========================================================================== */
-[data-mode="light"] {
-  --c-a-100: 92 6 20;
-  --c-a-200: 128 10 30;
-  --c-a-300: 176 14 40; /* accent text, 6.9:1 on the page */
-  --c-a-400: 222 31 56; /* #DE1F38 */
-  --c-a-500: 190 22 46;
-}
-
-[data-mode="dark"] {
-  --c-a-100: 255 226 230;
-  --c-a-200: 255 184 194;
-  --c-a-300: 255 120 136; /* accent text, 8.1:1 on the page */
-  --c-a-400: 222 31 56; /* #DE1F38 */
-  --c-a-500: 190 22 46;
+:root,
+[data-theme] {
+  --ground: var(--c-s-950);
+  --neu-base: var(--c-s-900);
+  --neu-edge: rgb(var(--c-ink) / .095);
+  --neu-well: rgb(var(--c-ink) / .065);
+  --card-shade: rgb(var(--c-ink) / .06);
+  --surface-bg: rgb(var(--neu-base));
+  --surface-border: var(--neu-edge);
+  --elev-bg: rgb(var(--c-surface-solid));
+  --elev-border: rgb(var(--c-ink) / .13);
+  --subtle-bg: rgb(var(--c-ink) / .04);
+  --subtle-border: rgb(var(--c-ink) / .08);
+  --signal-fg: var(--c-a-300);
+  --signal-glow: inset 0 0 0 1px rgb(255 255 255 / .08);
 }

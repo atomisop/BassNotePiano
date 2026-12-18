@@ -15,12 +15,10 @@
 //
 // Required setup (one-time, in the Cloudflare dashboard, see
 // .env.example for exactly which values map to which env var):
-//   1. Create an R2 bucket.
-//   2. Create an R2 API token scoped to that bucket (gives you the access
-//      key ID + secret access key).
-//   3. Enable public access on the bucket (either the free r2.dev subdomain,
-//      or a custom domain), lessons are served directly from this URL by
-//      <video>/<iframe>, so it has to be reachable without a signed request.
+//   1. Configure the public media bucket for avatars and covers.
+//   2. Use a separate R2_PRIVATE_BUCKET_NAME without public access for paid lessons.
+//   3. Scope the storage credentials to the buckets the app needs. Configure
+//      browser PUT access for uploads from the studio's own origin.
 
 import { randomBytes } from "crypto";
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
@@ -69,18 +67,19 @@ function getClient(): S3Client {
 // Lesson PDFs and videos are paid content, so they are meant to live in a bucket with NO public access
 // (R2_PRIVATE_BUCKET_NAME) and are only ever handed to a signed-in student by /api/lessons/[lessonId]/file,
 // which checks access and stamps the student's name on every PDF page. A lesson stored there has
-// fileUrl "private:<key>". Until that bucket is set, new files keep going to the public bucket exactly as
-// before, and the same route serves them (the public address still works until the owner turns it off).
+// fileUrl "private:<key>". The admin uploader requires the private bucket.
+// Older public lesson references continue to resolve until migrated.
 
 const PRIVATE_REF = "private:";
 
-/** The bucket lesson files live in: the private one when it is configured, else the public one. */
+/** A private reference must never resolve against the public media bucket. */
 export function lessonBucketName(): string | undefined {
-  return process.env.R2_PRIVATE_BUCKET_NAME || process.env.R2_BUCKET_NAME;
+  return isPrivateBucketConfigured() ? process.env.R2_PRIVATE_BUCKET_NAME!.trim() : undefined;
 }
 
 export function isPrivateBucketConfigured(): boolean {
-  return Boolean(process.env.R2_PRIVATE_BUCKET_NAME);
+  const bucket = process.env.R2_PRIVATE_BUCKET_NAME?.trim();
+  return Boolean(bucket && bucket !== process.env.R2_BUCKET_NAME?.trim());
 }
 
 /**
@@ -213,6 +212,11 @@ function assertValidUpload(
   }
 }
 
+export function assertLessonContent(contentType: string, fileSize: number) {
+  const maxBytes = contentType === "application/pdf" ? MAX_LESSON_PDF_BYTES : MAX_LESSON_VIDEO_BYTES;
+  assertValidUpload(contentType, fileSize, LESSON_CONTENT_TYPES, maxBytes, "lesson file");
+}
+
 /**
  * Issues a short-lived (10 min) presigned PUT URL for a direct browser →
  * R2 upload. `key` is namespaced under lessons/<scaleGroupSlug>/ so files
@@ -224,15 +228,16 @@ export async function createPresignedLessonUpload(
   contentType: string,
   fileSize: number,
 ): Promise<PresignedUpload> {
-  const maxBytes = contentType === "application/pdf" ? MAX_LESSON_PDF_BYTES : MAX_LESSON_VIDEO_BYTES;
-  assertValidUpload(contentType, fileSize, LESSON_CONTENT_TYPES, maxBytes, "lesson file");
+  assertLessonContent(contentType, fileSize);
+  const bucket = lessonBucketName();
+  if (!bucket) throw new Error("Connect private lesson storage before uploading.");
 
   const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
-  // A random token in the key: the file's public address cannot be guessed from the lesson's name and the upload time.
+  // A random token keeps each upload independent, including replacements with the same filename.
   const key = `lessons/${scaleGroupSlug}/${randomBytes(16).toString("hex")}-${safeName}`;
 
   const command = new PutObjectCommand({
-    Bucket: lessonBucketName(),
+    Bucket: bucket,
     Key: key,
     ContentType: contentType,
     ContentLength: fileSize,

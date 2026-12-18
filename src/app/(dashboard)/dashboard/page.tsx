@@ -1,3 +1,4 @@
+import "./home.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -6,24 +7,24 @@ import { getServerAuthSession } from "@/lib/auth";
 import { getHomeData, type HomeChild } from "@/lib/homeData";
 import { getWeeklyLeaderboard } from "@/lib/leaderboard";
 import { DAILY_GOAL_SECONDS } from "@/lib/fingerPractice";
+import { ClassRefresh } from "@/components/lessons/ClassRefresh";
 import { WEEKLY_GOAL_MINUTES, joinReadiness } from "@/lib/homeRules";
 import { formatEtDateTime, formatEtShort } from "@/lib/classScheduleLabels";
 import { formatCredits } from "@/lib/classCreditPricing";
+import { currentAssignment } from "@/lib/assignments";
+import { AssignmentRow } from "../practice/assignments/WorkPieces";
 import { TeacherNotesCard } from "@/components/dashboard/TeacherNotesCard";
 import { DISCORD_INVITE_URL, discordChannelUrl } from "@/lib/discord";
 import { cn } from "@/lib/utils";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { TodayGreeting } from "@/components/dashboard/TodayGreeting";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { JoinClassButton } from "@/components/lessons/JoinClassButton";
 import { CelebrationCard } from "@/components/home/CelebrationCard";
 import { BadgesSheetButton } from "@/components/home/BadgesSheetButton";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeRow, HomeRows } from "@/components/home/HomeRow";
 import { GlanceTiles } from "@/components/home/GlanceTiles";
-import { litFromAmounts } from "@/components/ui/KeysProgress";
-import { streakKeys } from "@/lib/keysProgressRules";
-import { HoverWin } from "@/components/ui/HoverWin";
 import { PathCard } from "@/components/home/ShelfCards";
 import { Shelf, ShelfItem } from "@/components/ui/Shelf";
 import { BADGES } from "@/lib/badges";
@@ -32,6 +33,18 @@ import { ParentRequestCard } from "@/components/home/ParentRequestCard";
 export const metadata = { title: "Home" };
 
 /** "in 3 days", "tomorrow", "in 2 hours", "starting now". */
+async function HomeAssignment({ studentId }: { studentId: string }) {
+  const work = await currentAssignment(studentId);
+  if (!work) return null;
+  const recent = Date.now() - 7 * 86_400_000;
+  if (work.submittedAt && (work.reviewedAt ?? work.submittedAt).getTime() < recent) return null;
+  return (
+    <section className="work-home" aria-label="Practice assignment">
+      <AssignmentRow item={work} />
+    </section>
+  );
+}
+
 function untilLabel(when: Date): string {
   const minutes = Math.round((when.getTime() - Date.now()) / 60_000);
   if (minutes <= 0) return "starting now";
@@ -65,16 +78,16 @@ export default async function HomePage() {
   if (data.isNew) {
     const parentOnly = data.children.length > 0;
     return (
-      <WideLayout>
+      <WideLayout className="learner-home">
         {greeting}
         {/* One column for a new student (the hero, then the three things the studio is, one tap each); a parent who only manages
             children gets them beside it on a computer. */}
-        <div className={cn("grid grid-cols-1 gap-8", parentOnly ? "lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10" : "max-w-4xl")}>
+        <div className={cn("grid grid-cols-1 gap-8", parentOnly ? "home-columns" : "max-w-4xl")}>
           <div className="grid min-w-0 grid-cols-1 gap-6">
             {data.parentRequests.length > 0 && <ParentRequestCard requests={data.parentRequests} />}
             <HomeHero
-              artwork={data.roadmap.artwork}
-              eyebrow={parentOnly ? "Your family" : data.trialEnded ? "Free trial" : "Start here"}
+              instrument={data.instrument}
+              eyebrow={data.hasActivePlan ? "Weekly lessons" : parentOnly ? "Your family" : data.trialEnded ? "Free trial" : "Start here"}
               title={data.nextStep.action}
               detail={data.nextStep.detail}
               actions={
@@ -110,7 +123,8 @@ export default async function HomePage() {
   const board = await getWeeklyLeaderboard(session.user.id);
   const myRow = board.rows.find((r) => r.userId === session.user.id) ?? null;
   const leader = board.rows[0] ?? null;
-  const joinNow = nextClass !== null && !nextClass.inPerson && (nextClass.scheduledAt.getTime() - Date.now()) / 60_000 <= 30;
+  const readiness = nextClass && joinReadiness({ scheduledAt: nextClass.scheduledAt, inPerson: nextClass.inPerson, now: new Date() });
+  const joinNow = !!readiness?.ready;
   const minutesLeft = Math.max(0, Math.ceil((DAILY_GOAL_SECONDS - practice.todaySeconds) / 60));
 
   /**
@@ -118,17 +132,18 @@ export default async function HomePage() {
    * (tiles and hairline rows on quiet cards), so the next step is the only loud thing here. On a computer the hero sits on the left and the rows on the right.
    */
   return (
-    <WideLayout>
+    <WideLayout className="learner-home">
+      {nextClass && <ClassRefresh start={nextClass.scheduledAt.getTime()} ready={joinNow} inPerson={nextClass.inPerson} />}
       {greeting}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10">
+      <div className="grid grid-cols-1 gap-8 home-columns">
         <div className="grid min-w-0 grid-cols-1 gap-6">
           {data.parentRequests.length > 0 && <ParentRequestCard requests={data.parentRequests} />}
           {data.celebration && <CelebrationCard win={data.celebration} nonce={nonce} />}
           <HomeHero
-            artwork={data.roadmap.artwork}
-            eyebrow="Today"
-            title={data.nextStep.action}
-            detail={data.nextStep.detail}
+            instrument={data.instrument}
+            eyebrow={joinNow ? "Live lesson" : data.nextStep.href.startsWith("/practice") ? "Daily practice" : "Up next"}
+            title={joinNow ? "Your class is ready" : data.nextStep.action}
+            detail={joinNow && nextClass ? `${formatEtDateTime(nextClass.scheduledAt)} · Join your teacher on Discord.` : data.nextStep.detail}
             actions={
               joinNow && nextClass ? (
                 <JoinClassButton
@@ -138,33 +153,19 @@ export default async function HomePage() {
                 />
               ) : (
                 // The hero's one main action is the ordinary solid button (the clean "See it work" look: no glass over art).
-                <Button asChild size="lg" className="win-host">
-                  <Link href={data.nextStep.href}>
-                    {/* Elevate pass 3: on hover the button says what today's step wins. */}
-                    <HoverWin
-                      icon={<ArrowRight className="h-4 w-4" />}
-                      win={
-                        data.nextStep.href.startsWith("/practice")
-                          ? practice.streak > 0
-                            ? "Keep your streak going"
-                            : "Start your streak today"
-                          : data.nextStep.href.startsWith("/billing")
-                            ? "Keep your weekly time"
-                            : "Pick up where you left off"
-                      }
-                    >
-                      {data.nextStep.cta}
-                    </HoverWin>
-                  </Link>
-                </Button>
+                <Link href={data.nextStep.href} className={buttonVariants({ size: "lg" })}>
+                  {data.nextStep.cta}
+                  <ArrowRight aria-hidden className="h-4 w-4" />
+                </Link>
               )
             }
             progress={{
-              name: data.roadmap.name,
-              current: data.currentScale ? `${data.currentScale.code} · ${data.currentScale.title}` : null,
+              name: data.roadmap.name === "Scales" ? "Roadmap" : data.roadmap.name,
+              current: data.currentScale ? data.currentScale.code : null,
               percent: data.progress.percent,
             }}
           />
+          {session.user.role === "STUDENT" && <HomeAssignment studentId={session.user.id} />}
           <GlanceTiles
             items={[
               {
@@ -175,41 +176,30 @@ export default async function HomePage() {
                 value: String(practice.streak),
                 unit: practice.streak === 1 ? "day" : "days",
                 hint: practice.completedToday ? "Done today" : `${minutesLeft} min left today`,
-                // The same keys as the Week tile beside it: the last seven days, lit for each day the streak covers (G12).
-                keys: streakKeys(practice.streak, practice.completedToday),
               },
               {
                 href: "/practice",
-                label: "Week",
+                label: "This week",
                 icon: <Clock />,
                 value: String(data.weekMinutes),
                 unit: "min",
                 hint: `Goal ${WEEKLY_GOAL_MINUTES} min`,
-                // One octave is one week: a key lights for every day practiced (the app's progress language, KeysProgress).
-                keys: {
-                  lit: litFromAmounts(data.weekDays),
-                  current: data.todayIndex,
-                  label: `Practiced ${data.weekDays.filter((m) => m > 0).length} of ${data.weekDays.length} days this week`,
-                },
               },
               {
                 href: "/lessons",
                 label: "Credits",
                 icon: <Ticket />,
                 value: formatCredits(data.credits),
-                // The same figure and the same word as the top bar badge: credits free to book with (U12).
-                unit: data.credits === 1 ? "credit" : "credits",
-                // The next class is the This week card's job; this tile is about credits (audit S4).
-                hint: data.credits > 0 ? "Free to book, 1 credit is 1 class" : "None free to book",
+                hint: data.credits > 0 ? "Ready to book" : "View class options",
                 alert: data.credits === 0,
               },
             ]}
           />
           {data.path.length > 0 && (
-            <Shelf title="Your path" aside={`${data.progress.completedScales} of ${data.progress.totalScales} done`}>
-              {data.path.map((p, i) => (
-                <ShelfItem key={p.slug} className="w-36 sm:w-40">
-                  <PathCard step={i + 1} {...p} />
+            <Shelf title="Your roadmap" aside={`${data.progress.completedScales} of ${data.progress.totalScales} done`}>
+              {data.path.map((p) => (
+                <ShelfItem key={p.slug} className="w-44 sm:w-48">
+                  <PathCard {...p} />
                 </ShelfItem>
               ))}
             </Shelf>
@@ -222,13 +212,13 @@ export default async function HomePage() {
         <div className="grid min-w-0 grid-cols-1 gap-8">
           {/* The announcement and the bill notice land here on a computer, above this column (NoticesSlot.tsx). */}
           <div data-notices-slot className="contents" />
-          <HomeRows title="This week">
+          <HomeRows title="Next lesson">
             <li>
               <HomeRow
                 href="/lessons"
                 icon={<CalendarCheck />}
                 title={nextClass ? <DateWithTime label={formatEtDateTime(nextClass.scheduledAt)} /> : "No class booked"}
-                detail={nextClass ? joinReadiness({ scheduledAt: nextClass.scheduledAt, inPerson: nextClass.inPerson, now: new Date() }).text : "Book your weekly class"}
+                detail={readiness?.text ?? "Choose a class time"}
                 // One trailing figure: how soon it is (the row's title already says when).
                 trailing={nextClass ? <span className="text-small font-medium tabular-nums text-slate-400">{untilLabel(nextClass.scheduledAt)}</span> : undefined}
               />
@@ -239,7 +229,7 @@ export default async function HomePage() {
 
           {/* The studio around you as rows, not tiles: Leaderboard and Friends only open pages the sidebar already reaches, and tiles
               are for actions (the owner, 2026-11-28, DESIGN.md "Band, sheet and tiles" 3). The badges open in a sheet. */}
-          <HomeRows title="Studio">
+          <HomeRows title="Community">
             <li>
               <HomeRow
                 href="/leaderboard"

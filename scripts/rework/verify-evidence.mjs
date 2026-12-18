@@ -3,7 +3,7 @@
 // Usage: node scripts/rework/verify-evidence.mjs [--root docs/rework/evidence] [--task ID]
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
@@ -25,7 +25,7 @@ function realImage(dir, rel, t, label) {
 }
 
 function gitHas(sha) {
-  try { execSync(`git cat-file -e ${sha}^{commit}`, { stdio: "ignore" }); return true; } catch { return false; }
+  try { execFileSync("git", ["cat-file", "-e", `${sha}^{commit}`], { stdio: "ignore" }); return true; } catch { return false; }
 }
 
 if (!existsSync(root)) {

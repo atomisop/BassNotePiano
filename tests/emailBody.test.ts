@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { bodyToHtml } from "@/lib/email";
 
+vi.mock("@/lib/emailLog", () => ({ recordEmail: vi.fn() }));
+
 describe("bodyToHtml", () => {
   it("splits paragraphs, keeps single line breaks and escapes", () => {
     const html = bodyToHtml("Hi <b>\nthere\n\nSecond");

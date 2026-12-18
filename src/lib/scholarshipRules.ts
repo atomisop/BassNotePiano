@@ -1,8 +1,7 @@
-import { randomInt } from "crypto";
+import { randomInt } from "node:crypto";
+import { SCHOLARSHIP_CODE_LENGTH } from "@/lib/scholarshipCode";
 
-/** Pure rules for scholarship codes (no database), so they are tested on their own. */
-
-export const SCHOLARSHIP_CODE_LENGTH = 16;
+export { SCHOLARSHIP_CODE_LENGTH, normalizeScholarshipCode, formatScholarshipCode } from "@/lib/scholarshipCode";
 /** A scholarship takes 1 to this percent off the 6 Month plan; 100 makes it free. */
 export { MAX_SCHOLARSHIP_PERCENT } from "@/lib/classCreditPricing";
 
@@ -11,18 +10,6 @@ export function makeScholarshipCode(): string {
   let out = "";
   for (let i = 0; i < SCHOLARSHIP_CODE_LENGTH; i++) out += String(randomInt(0, 10));
   return out;
-}
-
-/** Whatever a person typed or pasted ("1234 5678-9012 3456") down to the digits; null when it is not exactly 16. */
-export function normalizeScholarshipCode(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const digits = raw.replace(/[\s-]/g, "");
-  return /^\d{16}$/.test(digits) ? digits : null;
-}
-
-/** "1234 5678 9012 3456" for display. */
-export function formatScholarshipCode(code: string): string {
-  return code.replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
 export type ScholarshipStatus = "available" | "claimed" | "ended" | "expired" | "revoked";

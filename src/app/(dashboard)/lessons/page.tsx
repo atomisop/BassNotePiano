@@ -13,7 +13,7 @@ import {
   getUserClassBookings,
   getWeeklyCreditUsage,
   chunksForSchedule,
-  CANCELLATION_CUTOFF_HOURS,
+  todayBoundsEt,
   SOLO_MAX_CREDITS,
   FAMILY_MIN_ATTENDEES,
   FAMILY_CREDITS_PER_STUDENT,
@@ -21,7 +21,8 @@ import {
 import { getActivePaymentPlan, getFifthClassOffer } from "@/lib/paymentPlans";
 import { ClassBookingClient } from "./ClassBookingClient";
 import { ScheduleClient } from "./ScheduleClient";
-import { getBoolSetting, getNumberSetting } from "@/lib/siteSettings";
+import { isCurrentOrUpcoming, joinReadiness, JOIN_OPENS_MINUTES, JOIN_CLOSES_AFTER_MINUTES } from "@/lib/homeRules";
+import { getBoolSetting, getNumberSetting, getTextSetting } from "@/lib/siteSettings";
 import { LessonsHub } from "./LessonsHub";
 import { addMinutesToHHmm } from "@/lib/classScheduleLabels";
 import { DISCORD_INVITE_URL, discordChannelUrl } from "@/lib/discord";
@@ -64,10 +65,14 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
   const timeChange: "self" | "team" = groupKind === "FAMILY" ? "team" : "self";
   const booksOwnClasses = Boolean(activePlan && !activePlan.reservedScheduleId && timeChange === "team");
 
-  const [cancelCutoffHours, canCancel, canReschedule] = await Promise.all([
+  const [cancelCutoffHours, canCancel, canReschedule, paused, allowFamily, allowSameDay, noticeHours] = await Promise.all([
     getNumberSetting("cancel.cutoffHours"),
     getBoolSetting("cancel.studentCanCancel"),
     getBoolSetting("cancel.studentCanReschedule"),
+    getBoolSetting("booking.paused"),
+    getBoolSetting("booking.allowFamily"),
+    getBoolSetting("booking.allowSameDay"),
+    getNumberSetting("booking.minNoticeHours"),
   ]);
 
   const [credits, occurrences, bookings, weeklyLimited, pricing, requestMode, myRequests, requestHints] = await Promise.all([
@@ -87,8 +92,17 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
   // A Monthly subscriber whose billing month holds a fifth class day can add it for a set price.
   const fifthOffer = activePlan ? await getFifthClassOffer(session.user.id) : null;
 
+  // Mirror assertBookingAllowed in the picker. The server still checks the
+  // policy at submission in case the clock or the rules have changed.
+  const pauseMessage = paused ? await getTextSetting("booking.pausedMessage") : null;
+  const now = Date.now();
+  const earliest = Math.max(now + noticeHours * 3_600_000, allowSameDay ? now : todayBoundsEt().end.getTime());
+  const offered = paused ? [] : occurrences.filter((o) => o.scheduledAt.getTime() >= earliest);
   const bookingClient = (
     <ClassBookingClient
+      initialMs={now}
+      pauseMessage={pauseMessage}
+      allowFamily={allowFamily}
       extraClassCents={pricing.extraClassCents}
       fifthClassOffer={fifthOffer ? { scheduledAt: fifthOffer.scheduledAt.toISOString(), priceCents: fifthOffer.priceCents } : null}
       requestMode={requestMode}
@@ -102,11 +116,11 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
       zelleHandle={getZelleHandle()}
       cancellationCutoffHours={cancelCutoffHours}
       canCancel={canCancel}
-      canReschedule={canReschedule}
+      canReschedule={canReschedule && !paused}
       soloMaxCredits={SOLO_MAX_CREDITS}
       familyMinAttendees={FAMILY_MIN_ATTENDEES}
       familyCreditsPerStudent={FAMILY_CREDITS_PER_STUDENT}
-      occurrences={occurrences.map((o) => ({
+      occurrences={offered.map((o) => ({
         scheduleId: o.scheduleId,
         label: o.label,
         dayOfWeek: o.dayOfWeek,
@@ -149,25 +163,26 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
             studentId: session.user.id,
             status: "SCHEDULED",
             inPerson: false,
-            scheduledAt: { gt: new Date(Date.now() - 60 * 60_000), lt: new Date(Date.now() + 30 * 60_000) },
+            scheduledAt: { gt: new Date(now - JOIN_CLOSES_AFTER_MINUTES * 60_000), lte: new Date(now + JOIN_OPENS_MINUTES * 60_000) },
             ...(join === "next" ? {} : { id: join }),
           },
           orderBy: { scheduledAt: "asc" },
           select: { discordChannelId: true },
         })
       : null;
+  const canJoinFromClass = !me?.discordId && !searchParams.discord && (!activePlan || !(searchParams.tab === "extra" || booksOwnClasses)) &&
+    bookings.some((b) => b.status === "SCHEDULED" && joinReadiness({ scheduledAt: b.scheduledAt, inPerson: b.inPerson, now: new Date(now) }).ready);
   const card = (
     <>
-      <DiscordConnectCard link={discordLinkState({ discordId: me?.discordId ?? null, discordUsername: me?.discordUsername ?? null })} flag={searchParams.discord} />
+      {!canJoinFromClass && <DiscordConnectCard link={discordLinkState({ discordId: me?.discordId ?? null, discordUsername: me?.discordUsername ?? null })} flag={searchParams.discord} />}
       {searchParams.join && <OpenClassCallOnArrival url={joinClass ? (joinClass.discordChannelId ? discordChannelUrl(joinClass.discordChannelId) : DISCORD_INVITE_URL) : null} />}
     </>
   );
 
-  // One title at the top of Lessons, pinned like every page's heading, above the Discord card and the plan (it used to sit halfway down).
-  // Not wrapped in a layout box: a pinned heading only stays pinned while its parent is the whole page.
   const heading = (
-    <div data-deck-header className="deck-header mx-auto -mt-4 mb-4 w-full max-w-wide pt-4">
-      <h1 className="font-hero text-hero font-bold text-balance text-slate-50">Lessons</h1>
+    <div className="lesson-heading mx-auto mb-5 flex w-full max-w-wide flex-wrap items-center justify-between gap-3 pt-4">
+      <h1 className="font-hero text-hero font-bold text-slate-50">Lessons</h1>
+      {card}
     </div>
   );
 
@@ -176,7 +191,6 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
     return (
       <>
         {heading}
-        {card}
         <ParentLockedArea locked={parentControlled}>{bookingClient}</ParentLockedArea>
       </>
     );
@@ -189,19 +203,14 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
   ]);
 
   const pickedTime = parseSlotKey(searchParams.changeTime);
-  const now = Date.now();
   const upcomingBookings = bookings
-    .filter((b) => b.status === "SCHEDULED" && b.scheduledAt.getTime() > now)
+    .filter((b) => b.status === "SCHEDULED" && isCurrentOrUpcoming(b.scheduledAt, now))
     .sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
 
   return (
     <>
       {heading}
-      {/* Elevate pass 2 (group by relationship): Discord and the plan are both "how your classes are set up", so they sit in one card. */}
-      <div className="setup-group mx-auto mb-4 w-full max-w-wide">
-        {card}
-        <MyPlanSummary userId={session.user.id} variant="row" />
-      </div>
+      <MyPlanSummary userId={session.user.id} variant="row" />
     <ParentLockedArea locked={parentControlled}>
     <LessonsHub
       initialTab={searchParams.tab === "extra" || (booksOwnClasses && !wantsTimeChange && searchParams.tab !== "weekly") ? "extra" : "weekly"}
@@ -209,12 +218,13 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
       extraLabel={booksOwnClasses ? "Book a class" : "Extra sessions"}
       weekly={
         <ScheduleClient
+          initialMs={now}
           timeChange={timeChange}
           openTimePicker={wantsTimeChange && timeChange === "self"}
           initialTimeKey={pickedTime ? slotKey(pickedTime.scheduleId, pickedTime.chunkIndex) : null}
           cancellationCutoffHours={cancelCutoffHours}
           canCancel={canCancel}
-          canReschedule={canReschedule}
+          canReschedule={canReschedule && !paused}
           hasClassThisWeek={weeklyUsage.creditsUsedThisWeek > 0}
           weeklyTime={
             reservedSchedule

@@ -2,6 +2,7 @@
 
 import { viewerLocale, viewerZone } from "@/lib/viewerClock";
 import { Collapse } from "@/components/ui/Collapse";
+import { joinReadiness, isCurrentOrUpcoming } from "@/lib/homeRules";
 import { useState } from "react";
 import { formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { CheckIcon, XIcon } from "@/components/ui/icons";
@@ -219,7 +220,7 @@ export function BookingCard({
           )}
           {insideWindow && (
             <p className="mt-1 text-small text-slate-500">
-              Starts within {cancellationCutoffHours} hours, so changes now go through the team. Message support and they will sort it out.
+              Message the studio to change this class.
             </p>
           )}
           {noShow && <p className="mt-1 text-small text-red-400">Marked no-show, still charged</p>}
@@ -228,11 +229,11 @@ export function BookingCard({
         <div className="flex shrink-0 items-center gap-2">
           {/* Status only when it is news: a canceled class says so; a healthy one needs no word. */}
           {b.status === "CANCELED" && <StatusDot tone="neutral">{STATUS_LABEL[b.status]}</StatusDot>}
-          {scheduled && hoursUntil > -1 && hoursUntil <= 0.5 && !b.inPerson && (
+          {scheduled && joinReadiness({ scheduledAt: start, inPerson: Boolean(b.inPerson), now: new Date() }).ready && (
             // With Discord not connected it reads "Connect Discord and join" and opens this class's call once connected.
             <JoinClassButton href={b.discordUrl ?? DISCORD_INVITE_URL} bookingId={b.id} className={buttonVariants({ variant: "primary", size: "sm" })} />
           )}
-          {scheduled && hoursUntil > -1 && !(cancelEligible && confirmingCancel) && (
+          {scheduled && isCurrentOrUpcoming(start, Date.now()) && !(cancelEligible && confirmingCancel) && (
             <ActionMenu label="More" align="right">
               {hoursUntil > 0 && (
                 <a href={`/api/calendar/class?s=${encodeURIComponent(b.scheduledAt)}&m=${minutes}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
@@ -424,4 +425,3 @@ export function AttendeeEmailRow({
     </div>
   );
 }
-

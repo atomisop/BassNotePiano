@@ -1,42 +1,41 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/site";
+import { CLASS_MINUTES } from "@/lib/classCreditPricing";
+import { getPublicTeacher } from "@/lib/publicTeacher";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { TeacherIntro } from "@/components/marketing/TeacherIntro";
+import { ArrowRight } from "@/components/ui/appIcons";
 import { ClassRegistrationForm } from "./ClassRegistrationForm";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Register for a class",
-  description:
-    "Register for classes learning Ethiopian scales on piano, guitar, or bass, at any level, with drums and voice coming soon. Send your details and an instructor will reach out.",
+  title: "Ask about lessons",
+  description: "Talk with a teacher about weekly piano, guitar or bass lessons on Discord. All levels are welcome.",
   path: "/classes",
 });
 
-export default function ClassesPage() {
+export default async function ClassesPage() {
+  const teacher = await getPublicTeacher();
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen">
       <MarketingNav />
-
-      {/* id + tabIndex: the skip link in (marketing)/layout.tsx targets
-          #main-content, see terms/page.tsx for why this moved onto a real
-          <main> instead of an empty placeholder div. */}
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <section className="relative mx-auto max-w-lg px-6 pb-24 pt-28">
-          <div className="text-center">
-            <h1 className="text-balance font-serif text-hero leading-tight tracking-tight text-slate-50">
-              Learn with us via Discord
-            </h1>
-            {/* What sending the form does, in one quiet line, so the form under it needs no introduction of its own. */}
-            <p className="mx-auto mt-3 max-w-sm text-pretty text-body text-slate-400">
-              Send your details and an instructor will reach out.
-            </p>
-          </div>
-
-          <div className="mt-8">
-            <ClassRegistrationForm />
-          </div>
-        </section>
+      <main id="main-content" tabIndex={-1} className="site-frame site-page class-page">
+        <header className="site-intro">
+          <h1>Ask about lessons</h1>
+          <p>We meet for {CLASS_MINUTES} minutes a week on Discord. Tell us what you play and when you’re free. A teacher will follow up by email or phone.</p>
+          <Link href="/pricing" className="site-link">Compare plans <ArrowRight size={17} aria-hidden /></Link>
+        </header>
+        <div className="class-contact">
+          <ClassRegistrationForm />
+        </div>
+        <div className="class-photo">
+          {teacher ? <TeacherIntro teacher={teacher} /> : (
+            <Image src="/brand/instruments/keys.webp" alt="" width={900} height={506} sizes="(min-width: 940px) 40vw, 0px" />
+          )}
+        </div>
       </main>
-
       <SiteFooter />
     </div>
   );

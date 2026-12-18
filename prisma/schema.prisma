@@ -1,9 +1,8 @@
 // ============================================================================
 // Bass Note Piano, Prisma schema
 // PostgreSQL (Neon in production, any Postgres locally). Covers auth
-// (NextAuth adapter), the six-scale curriculum, per-user progress gating,
-// and manual Zelle payment verification for the one-time $69.99 curriculum
-// purchase and $34.99/30-minute live lesson add-ons.
+// (NextAuth adapter), weekly classes, lesson progress, practice,
+// teacher feedback, plans and Zelle payment verification.
 // ============================================================================
 
 generator client {
@@ -1002,6 +1001,8 @@ model User {
   payerAliases     PayerAlias[]
   teacherNotes     StudentNote[]   @relation("StudentNoteStudent")
   authoredNotes    StudentNote[]   @relation("StudentNoteAuthor")
+  practiceWork     PracticeAssignment[] @relation("AssignmentStudent")
+  assignedWork     PracticeAssignment[] @relation("AssignmentTeacher")
   reviewedPayments ZellePayment[]  @relation("PaymentReviewer")
   lessonBookings   LessonBooking[] @relation("LessonBookingStudent") // historical, see LessonBooking model comment
   classBookings    ClassBooking[]  @relation("ClassBookingStudent")
@@ -1023,6 +1024,7 @@ model User {
   uploadedLessons Lesson[]
   lessonProgress  LessonProgress[]
   scaleNotes      ScaleNote[]
+  scaleKeyPractice ScaleKeyPractice[]
 
   verificationCodes     VerificationCode[]
   loginEvents           LoginEvent[]
@@ -1421,6 +1423,7 @@ model ScaleGroup {
   zellePayments ZellePayment[]
   lessons       Lesson[]
   notes         ScaleNote[]
+  keyPractice   ScaleKeyPractice[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1463,6 +1466,7 @@ model Lesson {
   fileName        String
   fileSizeBytes   BigInt?
   durationSeconds Int? // video only, read from the file client-side on upload; left null for PDFs
+  chapters        Json            @default("[]") // ordered page numbers or whole seconds with teacher-provided titles
   uploadedById    String
   uploadedBy      User            @relation(fields: [uploadedById], references: [id])
   createdAt       DateTime        @default(now())
@@ -1474,11 +1478,21 @@ model Lesson {
   @@index([scaleGroupId])
 }
 
-// Per-user completion of one Lesson, separate from ScaleProgress's
-// moduleRead/practiceCompleted/quizPassed checklist so lesson-by-lesson
-// tracking doesn't collide with it. Once every Lesson for a scale group has
-// a row here for a given user, that's treated as equivalent to moduleRead
-// (see syncLessonCompletionToModuleRead in src/lib/access.ts).
+// A student's own checklist, separate from teacher approvals and graded attempts.
+model ScaleKeyPractice {
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scaleGroupId String
+  scaleGroup   ScaleGroup        @relation(fields: [scaleGroupId], references: [id], onDelete: Cascade)
+  instrument   PrimaryInstrument
+  key          String
+  practicedAt  DateTime          @default(now())
+
+  @@id([userId, scaleGroupId, instrument, key])
+  @@index([scaleGroupId])
+}
+
+// Only completedAt counts toward moduleRead. Bookmarks never complete a lesson.
 model LessonProgress {
   id          String    @id @default(cuid())
   userId      String
@@ -1486,6 +1500,8 @@ model LessonProgress {
   lessonId    String
   lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   completedAt DateTime?
+  position    Int?      // One-based PDF page or elapsed whole video seconds
+  positionAt  DateTime?
 
   @@unique([userId, lessonId])
   @@index([userId])
@@ -1968,9 +1984,6 @@ model AdminNotificationSetting {
   updatedAt        DateTime @updatedAt
 }
 
-// One row per student per day (ET) of the daily 10-minute finger exercises.
-// seconds only grows through recordPracticeBeat, which adds the time the
-// server itself saw pass between heartbeats, never a number the browser sends.
 // One finished run of a piano exercise (/practice/piano). Only a COMPLETE run is stored (every note reached), and accuracy is worked out
 // on the server from attempts and correct, never taken from the browser. clientKey makes a retried save count once.
 model PianoPracticeAttempt {
@@ -1983,11 +1996,40 @@ model PianoPracticeAttempt {
   correct    Int // notes played correctly; equals the exercise length for a finished run
   clientKey  String
   createdAt  DateTime @default(now())
+  sharedOn   PracticeAssignment[]
 
   @@unique([userId, clientKey])
   @@index([userId, exerciseId, createdAt])
+  @@index([userId, createdAt])
 }
 
+// Only an explicitly submitted attempt can be read on an assignment.
+// Teacher-only notes live in StudentNote and are never copied here.
+model PracticeAssignment {
+  id            String    @id @default(cuid())
+  studentId     String
+  student       User      @relation("AssignmentStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  teacherId     String?
+  teacher       User?     @relation("AssignmentTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  exerciseId    String
+  instruction   String
+  createdAt     DateTime  @default(now())
+  withdrawnAt   DateTime?
+  submittedAt   DateTime?
+  response      String?
+  attemptId     String?
+  attempt       PianoPracticeAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  reviewedAt    DateTime?
+  feedback      String?
+
+  @@index([studentId, createdAt])
+  @@index([submittedAt, reviewedAt])
+  @@index([teacherId, createdAt])
+  @@index([attemptId])
+}
+
+// One row per student per day (ET) of the daily 10-minute finger exercises.
+// Only elapsed time observed by the server counts toward completion.
 model FingerPracticeDay {
   id          String    @id @default(cuid())
   userId      String

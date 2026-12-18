@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { SwitchLook } from "@/components/ui/switch";
-import { Shield } from "@/components/ui/appIcons";
+import { ArrowRightLeft } from "@/components/ui/appIcons";
 import { isAdminPath } from "@/lib/adminNav";
 import { adminViewTarget, rememberViewPage } from "@/lib/adminViewSwitch";
 
@@ -29,16 +28,17 @@ export function AdminViewSwitch() {
       role="switch"
       aria-checked={shown}
       aria-label="Admin view"
+      title={shown ? "Switch to student view" : "Switch to admin view"}
+      disabled={pending !== null}
       onClick={() => {
         setPending(!on);
         router.push(adminViewTarget(!on));
       }}
-      className="tap press flex h-9 items-center gap-1.5 rounded-full px-1.5 text-small font-medium text-slate-200 hover:text-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal md:gap-2 md:px-2"
+      className="view-mode tap press flex h-9 items-center gap-1.5 rounded-full px-1.5 text-small font-medium text-slate-200 hover:text-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal md:gap-2 md:px-2"
     >
       {/* On a phone the bar is full, so the word becomes a small shield; the switch keeps its name either way. */}
-      <Shield aria-hidden className="h-4 w-4 md:hidden" strokeWidth={1.8} />
-      <span className="max-md:hidden">Admin</span>
-      <SwitchLook on={shown} />
+      <span>{shown ? "Admin" : "Student"}</span>
+      <ArrowRightLeft aria-hidden size={16} />
     </button>
   );
 }

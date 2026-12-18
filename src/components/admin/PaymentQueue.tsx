@@ -1,7 +1,7 @@
 "use client";
 
+import { MarkPaidConfirmation, useMarkPaidFocus } from "./MarkPaidConfirmation";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
-import { HoverWin } from "@/components/ui/HoverWin";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { AdminListSearch, matchesQuery } from "@/components/admin/AdminListSearch";
 
@@ -211,6 +211,7 @@ export function PaymentQueue({
   const [refundPlan, setRefundPlan] = useState(true);
   const [refundClasses, setRefundClasses] = useState(false);
   const [refundError, setRefundError] = useState<string | null>(null);
+  const paidFocus = useMarkPaidFocus();
   const [markingId, setMarkingId] = useState<string | null>(null);
   // One key per attempt: a double tap on "Yes, mark paid" records the money once.
   const [markKey, setMarkKey] = useState(() => newIdempotencyKey());
@@ -625,20 +626,10 @@ export function PaymentQueue({
               </div>
             </div>
           ) : step === "markPaid" ? (
-            <div className="mt-4 space-y-2 border-t border-slate-50/8 pt-3">
-              <p className="text-small text-slate-300">
-                Record {formatUsd(payment.amountCents)} as received from {name}? Use this when the money came another way, like cash or a bank email that never arrived.
-                It is approved now, exactly as if they had sent it in.
-              </p>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setMarkingId(null)} disabled={busy} className={QUIET}>
-                  Back
-                </button>
-                <button type="button" onClick={() => handleMarkPaid(payment.id)} disabled={busy} className={buttonVariants({ variant: "primary", className: "flex-1" })}>
-                  {busy && <MorphingSquare size={13} className="mr-1.5 shrink-0" />}
-                  {busy ? "Recording…" : "Yes, mark paid"}
-                </button>
-              </div>
+            <div className="mt-4 border-t border-slate-50/8 pt-3">
+              <MarkPaidConfirmation cents={payment.amountCents} payer={name} notify={notify} setNotify={setNotify}
+                busy={busy} onConfirm={() => handleMarkPaid(payment.id)}
+                onBack={() => { paidFocus.restore(payment.id); setMarkingId(null); }} />
             </div>
           ) : step === "refund" ? (
             <div className="mt-4 space-y-3 border-t border-slate-50/8 pt-3">
@@ -770,7 +761,7 @@ export function PaymentQueue({
                 </Link>
               )}
               {canMarkPaid && (
-                <button type="button" onClick={() => openStep("markPaid", payment.id)} disabled={busy} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                <button ref={paidFocus.trigger(payment.id)} type="button" onClick={() => openStep("markPaid", payment.id)} disabled={busy} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                   Mark paid
                 </button>
               )}
@@ -779,9 +770,8 @@ export function PaymentQueue({
                   <button type="button" onClick={() => openStep("reject", payment.id)} disabled={busy} className={buttonVariants({ variant: "secondary" })}>
                     Reject
                   </button>
-                  <button type="button" onClick={() => openStep("approve", payment.id)} disabled={busy} className={buttonVariants({ variant: "primary", className: "win-host" })}>
-                    {/* Elevate pass 3: approving collects this exact amount. */}
-                    <HoverWin win={`Collect ${formatUsd(payment.amountCents)}`}>Approve</HoverWin>
+                  <button type="button" onClick={() => openStep("approve", payment.id)} disabled={busy} className={buttonVariants({ variant: "primary" })}>
+                    Approve
                   </button>
                 </>
               )}

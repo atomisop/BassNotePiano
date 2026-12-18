@@ -7,7 +7,7 @@ set -e
 ROOT=$(git rev-parse --show-toplevel)
 W=/private/tmp/bnp-e2e
 PORT=${E2E_PORT:-3307}
-DB=${E2E_DATABASE_URL:-postgresql://yisehakberhanu@127.0.0.1:5433/bnp_rework_verify?schema=public}
+DB=${E2E_DATABASE_URL:?Set E2E_DATABASE_URL to a local test or verify database}
 case "$DB" in *verify*|*test*) ;; *) echo "Refusing: E2E_DATABASE_URL must name a verify/test database"; exit 2;; esac
 pkill -f "next start -p $PORT" 2>/dev/null || true
 git worktree remove --force "$W" 2>/dev/null || rm -rf "$W"

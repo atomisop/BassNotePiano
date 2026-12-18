@@ -94,6 +94,9 @@ export function usePianoAudio() {
     voices.current.delete(midi);
   }, []);
 
+  const allOff = useCallback(() => {
+    for (const midi of voices.current.keys()) noteOff(midi);
+  }, [noteOff]);
   useEffect(() => {
     const live = voices.current;
     return () => {
@@ -103,5 +106,5 @@ export function usePianoAudio() {
     };
   }, []);
 
-  return { noteOn, noteOff, state, muted, setMuted, volume, setVolume, unlock: ensure };
+  return { noteOn, noteOff, allOff, state, muted, setMuted, volume, setVolume, unlock: ensure };
 }

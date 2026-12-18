@@ -42,18 +42,18 @@ export const THEMES: ThemeMeta[] = [
   {
     id: "paper",
     label: "Light",
-    description: "White, soft grey panels and Apple Music red.",
+    description: "Warm white with soft charcoal type and burnt orange accents.",
     mode: "light",
     source: "curated",
-    swatch: ["#F4F4F5", "#FFFFFF", "#131416"],
+    swatch: ["#F7F6F3", "#FFFFFF", "#1A1715"],
   },
   {
     id: "ink",
     label: "Dark",
-    description: "Black, charcoal panels and Apple Music red, the default look.",
+    description: "Black with warm charcoal panels and burnt orange accents.",
     mode: "dark",
     source: "curated",
-    swatch: ["#131416", "#1C1E21", "#FFFFFF"],
+    swatch: ["#0A0A0A", "#181817", "#FAF9F6"],
   },
 ];
 
@@ -95,7 +95,7 @@ export function isThemeId(value: unknown): value is ThemeId {
  * reaching it means a real session already exists; it should look like the
  * app, not like the pitch for it.
  *
- * Locked to Ink (not Paper) so the black + Instagram-style accent identity
+ * Locked to Ink (not Paper) so the black and orange identity
  * is what every first-time visitor actually sees, matches `DEFAULT_THEME` below,
  * one consistent default rather than two different ones. Marketing pages
  * under `(marketing)/` override these tokens with their own scoped ramp

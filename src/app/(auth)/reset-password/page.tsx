@@ -143,7 +143,7 @@ function ResetPasswordForm() {
         Code sent to <span className="text-slate-200">{email}</span>.
       </AuthHeading>
 
-      <motion.form onSubmit={handleSubmit} animate={shakeControls} className="mt-3 space-y-2 sm:mt-6 sm:space-y-4">
+      <motion.form method="post" onSubmit={handleSubmit} animate={shakeControls} className="mt-3 space-y-2 sm:mt-6 sm:space-y-4">
         <div>
           <Label htmlFor="code" className={fieldLabel}>
             Code

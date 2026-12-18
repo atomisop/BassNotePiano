@@ -2,7 +2,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
+
+// On Windows, `bash` is Git for Windows' bash (System32's bash.exe is WSL, which cannot see these folders).
+const BASH = process.platform === "win32" ? (process.env.GIT_BASH ?? "C:\\Program Files\\Git\\bin\\bash.exe") : "bash";
 
 // scripts/release-to-production.sh decides what goes live. It must only ever move `release` forward, only to a main commit whose CI
 // passed, and never touch anything when there is nothing new or when `release` holds commits main does not. Run here against real
@@ -58,10 +61,10 @@ esac
     }
   };
   const run = (env: Record<string, string> = {}) => {
-    const r = spawnSync("bash", [SCRIPT], {
+    const r = spawnSync(BASH, [SCRIPT], {
       cwd: work,
       encoding: "utf8",
-      env: { ...process.env, ...GIT_ENV, PATH: `${bin}:${process.env.PATH}`, RELEASE_CI_WAIT_TRIES: "2", RELEASE_CI_WAIT_SECONDS: "0", STUB_RUN_LIST: "1 completed", ...env },
+      env: { ...process.env, ...GIT_ENV, PATH: `${bin}${delimiter}${process.env.PATH}`, RELEASE_CI_WAIT_TRIES: "2", RELEASE_CI_WAIT_SECONDS: "0", STUB_RUN_LIST: "1 completed", ...env },
     });
     return { status: r.status, out: `${r.stdout}${r.stderr}` };
   };
@@ -69,7 +72,8 @@ esac
   return { work, origin, commit, remote, run, ghCalls };
 }
 
-describe("release-to-production.sh", () => {
+// Each test starts bash and a dozen git processes; on Windows that alone can pass the 5 second default while the rest of the suite runs.
+describe("release-to-production.sh", { timeout: 30_000 }, () => {
   it("creates the release branch from main on the first run, when CI passed", () => {
     const s = setup();
     const main = s.remote("main");

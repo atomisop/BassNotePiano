@@ -1,5 +1,7 @@
 "use client";
 
+import { isCurrentOrUpcoming, joinReadiness } from "@/lib/homeRules";
+import { useLessonClock } from "@/components/lessons/useLessonClock";
 import { CLASS_MINUTES, CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { PulsatingDots } from "@/components/ui/pulsating-loader";
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +21,7 @@ import { JoinClassButton } from "@/components/lessons/JoinClassButton";
 import { announceChange } from "@/lib/liveEvents";
 import { toast } from "@/components/ui/Toaster";
 import { ActionMenu } from "@/components/ui/ActionMenu";
-import { Callout, CardFoot, Meta } from "@/components/ui/CardKit";
+import { CardFoot, Meta } from "@/components/ui/CardKit";
 import { NextClassBand } from "@/components/lessons/NextClassBand";
 
 interface UpcomingBooking {
@@ -65,6 +67,7 @@ interface WeeklyTime {
 }
 
 interface ScheduleClientProps {
+  initialMs: number;
   /** Hours before class that changing or cancelling stops being self-service. */
   cancellationCutoffHours: number;
   /** The owner can switch self-cancel and self-reschedule off (Settings → Cancel and reschedule). */
@@ -91,6 +94,7 @@ interface ScheduleClientProps {
 }
 
 export function ScheduleClient({
+  initialMs,
   cancellationCutoffHours,
   canCancel,
   canReschedule,
@@ -105,6 +109,7 @@ export function ScheduleClient({
   const router = useRouter();
   // Skipping one class (outside the cutoff): one tap, then a few seconds to Undo (U21: the inline "Skip this class?" step was a
   // second safety step on top of the undo toast). Its credit goes back on the account, to use on a different time.
+  const now = useLessonClock(initialMs, upcomingBookings);
   const [skippingId, setSkippingId] = useState<string | null>(null);
   const [skipError, setSkipError] = useState<string | null>(null);
   // A "Message support" inside a row's menu reports a failure here, shown under that row (the menu has closed by then).
@@ -202,7 +207,8 @@ export function ScheduleClient({
 
   // Everything a class's buttons need to know, worked out once per class.
   function classState(booking: UpcomingBooking) {
-    const hoursUntil = (new Date(booking.scheduledAt).getTime() - Date.now()) / 3_600_000;
+    const scheduledAt = new Date(booking.scheduledAt);
+    const hoursUntil = (scheduledAt.getTime() - now) / 3_600_000;
     const insideCutoff = hoursUntil < cancellationCutoffHours;
     const canChange = !insideCutoff && (canCancel || canReschedule);
     const minutes = Math.round((booking.creditsSpent / CREDITS_PER_CLASS) * CLASS_MINUTES);
@@ -211,15 +217,15 @@ export function ScheduleClient({
       insideCutoff,
       canChange,
       minutes,
-      joinNow: hoursUntil <= 0.5 && hoursUntil > -1 && !booking.inPerson,
+      joinNow: joinReadiness({ scheduledAt, inPerson: Boolean(booking.inPerson), now: new Date(now) }).ready,
       calendarHref: hoursUntil > 0 ? `/api/calendar/class?s=${encodeURIComponent(booking.scheduledAt)}&m=${minutes}` : null,
       busy: skippingId === booking.id,
-      lockedNote: canChange ? null : insideCutoff ? `Starts within ${cancellationCutoffHours} hours, so changes now go through the team.` : "Changes to this class go through the team.",
+      lockedNote: !canChange && hoursUntil > 0 ? "Message the studio to make changes." : null,
     };
   }
 
   const weeklyLine = weeklyTime ? `Every ${DAY_LABELS[weeklyTime.dayOfWeek]} at ${formatTimeLabel(weeklyTime.startTime)} ET` : null;
-  const [next, ...later] = upcomingBookings;
+  const [next, ...later] = upcomingBookings.filter((booking) => isCurrentOrUpcoming(new Date(booking.scheduledAt), now));
   const nextState = next ? classState(next) : null;
   const laterFirst = later.slice(0, LATER_SHOWN);
   const laterRest = later.slice(LATER_SHOWN);
@@ -286,18 +292,10 @@ export function ScheduleClient({
           day={classDay(next.scheduledAt)}
           time={classTime(next.scheduledAt)}
           startsAt={next.scheduledAt}
-          meta={
-            <Meta
-              items={[
-                `Ends ${formatEndTime(next.scheduledAt, next.creditsSpent)}`,
-                `${nextState.minutes} min`,
-                next.inPerson ? "In person" : (labelForDay(next.label, next.scheduledAt) ?? "Weekly class"),
-                hasClassThisWeek && "This week is booked",
-              ]}
-            />
-          }
+          endTime={formatEndTime(next.scheduledAt, next.creditsSpent)}
+          live={nextState.hoursUntil <= 0}
+          meta={<Meta items={[labelForDay(next.label, next.scheduledAt), next.inPerson ? "In person" : "Discord"]} />}
         >
-          {nextState.lockedNote && <p className="pt-3 text-small text-slate-500">{nextState.lockedNote}</p>}
             <CardFoot className="mt-0 border-t-0 pt-3">
               {/* One row on the right: the everyday button (Add to calendar, or Join when it is time) and one quiet More menu holding
                   Move, asking support and Skip (last and red), the same menu every later class has (audit G19: More, a bare Move and
@@ -337,14 +335,15 @@ export function ScheduleClient({
           )}
         </NextClassBand>
       ) : (
-        <NextClassBand day={weeklyLine ?? "Nothing booked yet"} meta={weeklyLine ? <Meta items={[hasClassThisWeek ? "This week is booked" : "Your weekly time", "Nothing else booked yet"]} /> : undefined}>
-          {!weeklyLine && timeChange === "team" ? (
-            <p className="pt-3 text-small text-slate-500">You book each class yourself with your credits, under Book a class.</p>
-          ) : !weeklyLine ? (
-            <Callout tone="neutral" className="mt-3">
-              No weekly time yet. Pick one below and every class in your plan is booked.
-            </Callout>
-          ) : null}
+        <NextClassBand day="No upcoming classes" meta={
+          <p className="mt-2 text-small text-slate-400">
+            {timeChange === "team" && !weeklyLine
+              ? "Choose a time under Book a class."
+              : !weeklyLine
+                ? "Pick a weekly time to schedule your classes."
+                : hasClassThisWeek ? "You’ve used this week’s class." : "Your weekly time is still reserved."}
+          </p>
+        }>
           {skipError && (
             <div className="flex flex-wrap items-center gap-3 pb-1" role="alert">
               <p className="text-small text-red-400">{skipError}</p>
@@ -357,17 +356,11 @@ export function ScheduleClient({
       {afterHero}
 
       {/* The rest, as rows: a few shown, the others folded. */}
+      {(timeChange !== "team" || weeklyTime || later.length > 0) && (
       <section aria-label="Your classes" className="rounded-card bg-neu-base p-5 shadow-raised-low sm:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-small font-semibold uppercase tracking-caps text-slate-400">Your classes</h2>
-          {/* The rows listed below: the next class is the hero above, so it is not counted twice (U16). */}
-          {later.length > 0 && (
-            <span className="min-w-7 rounded-full bg-slate-50/8 px-2 py-0.5 text-center text-small font-semibold tabular-nums text-slate-100">{later.length}</span>
-          )}
-        </div>
-        {later.length === 0 ? (
-          <p className="mt-3 text-small text-slate-500">{next ? "Nothing else booked yet." : "Nothing booked yet."}</p>
-        ) : (
+        {later.length > 0 && (
+          <>
+          <h2 className="text-title font-semibold text-slate-50">Later classes <span className="pl-1 text-small text-slate-400">{later.length}</span></h2>
           <ul className="mt-1 divide-y divide-slate-50/8">
             {laterFirst.map(laterRow)}
             {laterRest.length > 0 && (
@@ -381,6 +374,7 @@ export function ScheduleClient({
               </li>
             )}
           </ul>
+          </>
         )}
 
         {/* Self-service move of the standing weekly reservation, gated the same way solo self-reschedule is (a real open slot, no
@@ -396,8 +390,8 @@ export function ScheduleClient({
           weeklyTime && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-50/8 pt-3">
               <div className="min-w-0">
-                <p className="truncate text-body font-medium text-slate-100">{weeklyLine}</p>
-                <p className="text-caption text-slate-500">Weekly time · the teacher moves a group plan&apos;s time</p>
+                <p className="text-body font-medium text-slate-100">{weeklyLine}</p>
+                <p className="text-caption text-slate-500">Your teacher can change your group’s weekly time.</p>
               </div>
               <MessageSupportButton
                 problem={`I would like to move my group plan's weekly time (now ${DAY_LABELS[weeklyTime.dayOfWeek]}s at ${formatTimeLabel(weeklyTime.startTime)} ET).`}
@@ -423,7 +417,7 @@ export function ScheduleClient({
               <PulsatingDots className="mt-3 justify-start" label="Loading open times" />
             ) : !reservableSlots || reservableSlots.length === 0 ? (
               <p className="mt-3 text-small text-slate-500">
-                Nothing open right now.
+                No other weekly times are open.
               </p>
             ) : (
               <div className="mt-3">
@@ -434,7 +428,7 @@ export function ScheduleClient({
         ) : (
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-50/8 pt-3">
             <div className="min-w-0">
-              <p className="truncate text-body font-medium text-slate-100">{weeklyLine ?? "No weekly time"}</p>
+              <p className="text-body font-medium text-slate-100">{weeklyLine ?? "No weekly time"}</p>
               <p className="text-caption text-slate-500">Weekly time</p>
             </div>
             {/* With no weekly time yet, picking one is the thing to do next, so it is the one raised button; otherwise a quiet Change. */}
@@ -448,7 +442,7 @@ export function ScheduleClient({
           </div>
         )}
       </section>
-
+      )}
     </WideLayout>
   );
 }

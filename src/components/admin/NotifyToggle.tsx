@@ -51,7 +51,7 @@ export function NotifyToggle({ on, onChange, label = "Notify student", className
       <Switch id={id} checked={on} onCheckedChange={onChange} />
       <label htmlFor={id} className="cursor-pointer text-small text-slate-300">
         {label}
-        <span className="text-slate-500">{on ? " · they will be told" : " · done quietly"}</span>
+        <span aria-hidden className="text-slate-500">{on ? " · On" : " · Off"}</span>
       </label>
     </div>
   );

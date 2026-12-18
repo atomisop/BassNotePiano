@@ -1,0 +1,10 @@
+.piano-frame { margin-top: 1rem; padding: 1rem; background: #100f0f; border-radius: 1rem; box-shadow: inset 0 1px 0 #ffffff14; }
+.piano-frame [role="group"] { max-width: 54rem; }
+.piano-frame [data-midi] { transition: transform .08s, background .08s; corner-shape: round; }
+.piano-frame [data-black="false"] { color: #29221d; background: linear-gradient(#e2dfda,#fffdf9 18%); box-shadow: inset 0 -5px 0 #d7d5d1; border: 1px solid #312c29; padding-bottom: .95rem; }
+.piano-frame [data-black="true"] { color: #fff; background: linear-gradient(#080808,#262524 92%,#100f0f); box-shadow: 1px 4px 4px #0006, inset 0 -6px 0 #090808, inset 0 -7px 0 #353333; }
+.piano-frame [data-black="true"] > span:first-child:not(.sr-only) { bottom: .7rem; }
+.piano-frame [data-midi][data-target="true"] { outline: 4px solid rgb(var(--clay)); outline-offset: -4px; }
+.piano-frame [data-target="true"][data-black="false"] { background: linear-gradient(#fffdf9 35%,#ffceb7); }
+.piano-frame [data-midi][aria-pressed="true"] { background: rgb(var(--clay)); color: #180e0a; transform: translateY(2px); box-shadow: inset 0 -4px 0 #9c4323; }
+.piano-frame [data-midi]:focus-visible { outline: 3px solid #2570be; outline-offset: -8px; }

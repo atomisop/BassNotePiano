@@ -8,9 +8,12 @@
 
 import type { LessonMediaType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { readChapters, validateChapters, type LessonChapter } from "@/lib/lessonChapters";
+import { removeLocalMedia } from "@/lib/localLessonUploads";
 import { deleteLessonFile } from "@/lib/storage";
 
 export interface CourseLesson {
+  chapters?: LessonChapter[];
   id: string;
   scaleGroupId: string;
   order: number;
@@ -28,6 +31,7 @@ export interface CourseLesson {
 // sizes here are nowhere near Number.MAX_SAFE_INTEGER (~9 petabytes), so a
 // plain number is both safe and simpler for every UI consumer.
 function toCourseLesson(row: {
+  chapters?: unknown;
   id: string;
   scaleGroupId: string;
   order: number;
@@ -40,7 +44,7 @@ function toCourseLesson(row: {
   durationSeconds: number | null;
   createdAt: Date;
 }): CourseLesson {
-  return { ...row, fileSizeBytes: row.fileSizeBytes == null ? null : Number(row.fileSizeBytes) };
+  return { ...row, chapters: readChapters(row.chapters, row.type, row.durationSeconds), fileSizeBytes: row.fileSizeBytes == null ? null : Number(row.fileSizeBytes) };
 }
 
 /** Every lesson for a scale group, in order, no per-user data, used by the admin list. */
@@ -54,6 +58,7 @@ export async function getLessonsForScale(scaleGroupSlug: string): Promise<Course
 
 export interface CourseLessonWithProgress extends CourseLesson {
   completed: boolean;
+  position?: number | null;
 }
 
 /** Same list, joined with the given user's completion state, what the course player renders. */
@@ -61,9 +66,11 @@ export async function getLessonsWithProgress(scaleGroupSlug: string, userId: str
   const rows = await prisma.lesson.findMany({
     where: { scaleGroup: { slug: scaleGroupSlug } },
     orderBy: { order: "asc" },
-    include: { progress: { where: { userId }, select: { completedAt: true } } },
+    include: { progress: { where: { userId }, select: { completedAt: true, position: true } } },
   });
-  return rows.map((row) => ({ ...toCourseLesson(row), completed: row.progress.some((p) => p.completedAt != null) }));
+  return rows.map(({ progress, ...row }) => ({
+    ...toCourseLesson(row), completed: progress.some((p) => p.completedAt != null), position: progress[0]?.position ?? null,
+  }));
 }
 
 export interface CreateLessonInput {
@@ -114,9 +121,29 @@ export async function updateLessonText(lessonId: string, title: string, descript
 }
 
 /** Deletes the DB row and best-effort cleans up the backing file in object storage. */
+export async function updateChapters(lessonId: string, slug: string, input: unknown, previous: unknown) {
+  const lesson = await prisma.lesson.findFirst({
+    where: { id: lessonId, scaleGroup: { slug } },
+    select: { type: true, durationSeconds: true, updatedAt: true, chapters: true },
+  });
+  if (!lesson) throw new LessonEditError("Open this lesson again from its scale.");
+  const original = readChapters(lesson.chapters, lesson.type, lesson.durationSeconds);
+  if (JSON.stringify(original) !== JSON.stringify(validateChapters(previous, lesson.type, lesson.durationSeconds))) {
+    throw new LessonEditError("Another edit was saved. Reopen the lesson before changing it.");
+  }
+  const chapters = validateChapters(input, lesson.type, lesson.durationSeconds);
+  const result = await prisma.lesson.updateMany({
+    where: { id: lessonId, updatedAt: lesson.updatedAt },
+    data: { chapters },
+  });
+  if (!result.count) throw new LessonEditError("This lesson changed. Reopen it and check the chapters.");
+  return chapters;
+}
+
 export async function deleteLesson(lessonId: string): Promise<void> {
   const lesson = await prisma.lesson.delete({ where: { id: lessonId } });
-  await deleteLessonFile(lesson.fileUrl);
+  if (lesson.fileUrl.startsWith("local-media:")) await removeLocalMedia(lesson.fileUrl);
+  else await deleteLessonFile(lesson.fileUrl);
 }
 
 /**

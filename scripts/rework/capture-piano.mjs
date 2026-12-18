@@ -2,12 +2,14 @@
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import "dotenv/config";
 
 const base = process.env.E2E_BASE_URL ?? "http://localhost:3307";
-const db = process.env.E2E_DATABASE_URL ?? "postgresql://yisehakberhanu@127.0.0.1:5433/bnp_rework_verify?schema=public";
+const db = process.env.E2E_DATABASE_URL;
+if (!db) throw new Error("Set E2E_DATABASE_URL to a local test or verify database.");
 const out = "docs/rework/evidence/P1-MUS-02/states";
 mkdirSync(out, { recursive: true });
-const cookie = execFileSync("node", ["--env-file=.env", "scripts/rework/test-session.mjs", "evidence.piano@example.test", "--onboarded"], { env: { ...process.env, DATABASE_URL: db }, encoding: "utf8" }).trim();
+const cookie = execFileSync(process.execPath, ["scripts/rework/test-session.mjs", "evidence.piano@example.test", "--onboarded"], { env: { ...process.env, DATABASE_URL: db }, encoding: "utf8" }).trim();
 const key = (p, n) => p.getByRole("group", { name: "Piano keyboard" }).getByRole("button", { name: n, exact: true });
 const browser = await chromium.launch();
 for (const [w, h] of [[1440, 900], [390, 844], [320, 700]]) {

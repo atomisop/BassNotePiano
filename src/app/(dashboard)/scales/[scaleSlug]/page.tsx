@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canAccessScale, QUIZ_PASS_THRESHOLD } from "@/lib/access";
+import { keyPracticeLink, parsePracticeSelection } from "@/lib/keyPracticeRules";
 import { getLessonsWithProgress } from "@/lib/courseContent";
 import { getCurriculumEntitlement } from "@/lib/entitlement";
 import { getNumberSetting } from "@/lib/siteSettings";
@@ -13,12 +14,15 @@ import { LockedScale } from "./components/LockedScale";
 import { describeLockedScale } from "@/lib/lockedScale";
 import { getNextApproval } from "@/lib/scaleApproval";
 import { DAILY_GOAL_SECONDS, getFingerPracticeStatus, hasCompletedFingerPracticeToday } from "@/lib/fingerPractice";
-import { markLessonCompleteAction, markPracticeCompletedAction, saveScaleNoteAction, submitQuizAction } from "./actions";
+import { getPlayedKeys } from "@/lib/lessonPractice";
+import { savePositionAction, savePlayedKeyAction, markLessonCompleteAction, markPracticeCompletedAction, saveScaleNoteAction, submitQuizAction } from "./actions";
 
 export const metadata = { title: "Scale" };
 
-export default async function ScalePage(props: { params: Promise<{ scaleSlug: string }> }) {
+export default async function ScalePage(props: { params: Promise<{ scaleSlug: string }>; searchParams: Promise<{ step?: string; key?: string; instrument?: string }> }) {
   const params = await props.params;
+  const query = await props.searchParams;
+  const selectedKey = query.step === "practice" ? parsePracticeSelection(query.instrument, query.key) : null;
   const session = await getServerAuthSession();
   if (!session?.user) redirect(`/login?callbackUrl=/scales/${params.scaleSlug}`);
 
@@ -49,13 +53,14 @@ export default async function ScalePage(props: { params: Promise<{ scaleSlug: st
   // Lessons open only after today's 10 minutes of finger exercises. Admins are exempt.
   if (session.user.role !== "ADMIN" && !(await hasCompletedFingerPracticeToday(session.user.id))) {
     const status = await getFingerPracticeStatus(session.user.id);
-    return <FingerPracticeGate todaySeconds={status.todaySeconds} goalSeconds={DAILY_GOAL_SECONDS} streak={status.streak} returnTo={`/scales/${params.scaleSlug}`} scaleLabel={`${access.scaleGroup.code}: ${access.scaleGroup.title}`} />;
+    return <FingerPracticeGate todaySeconds={status.todaySeconds} goalSeconds={DAILY_GOAL_SECONDS} streak={status.streak} returnTo={query.step === "practice" ? keyPracticeLink(params.scaleSlug, selectedKey) : `/scales/${params.scaleSlug}`} scaleLabel={`${access.scaleGroup.code}: ${access.scaleGroup.title}`} />;
   }
 
   const { scaleGroup } = access;
   const variants = SCALE_CONTENT[scaleGroup.slug] ?? [];
-  const [allLessons, user, note] = await Promise.all([
+  const [allLessons, playedKeys, user, note] = await Promise.all([
     getLessonsWithProgress(scaleGroup.slug, session.user.id),
+    access.reason === "trial" ? Promise.resolve([]) : getPlayedKeys(session.user.id, scaleGroup.id),
     // Picks which instrument view renders by default (see Fretboard.tsx for
     // why a guitar/bass student can't just get the piano diagram).
     prisma.user.findUnique({ where: { id: session.user.id }, select: { primaryInstrument: true } }),
@@ -100,6 +105,11 @@ export default async function ScalePage(props: { params: Promise<{ scaleSlug: st
       lessonVariants={LESSON_VARIANTS[scaleGroup.slug] ?? {}}
       instrument={user?.primaryInstrument ?? null}
       initialNote={note?.body ?? ""}
+      startInPractice={query.step === "practice" && !isTrial}
+      practiceSelection={isTrial ? null : selectedKey}
+      initialKeys={playedKeys}
+      onSavePosition={savePositionAction.bind(null, scaleGroup.slug)}
+      onSaveKey={savePlayedKeyAction.bind(null, scaleGroup.slug)}
       onMarkLessonComplete={markLessonCompleteAction.bind(null, scaleGroup.slug)}
       onSubmitQuiz={submitQuizAction.bind(null, scaleGroup.slug)}
       onMarkPracticeCompleted={markPracticeCompletedAction.bind(null, scaleGroup.slug)}

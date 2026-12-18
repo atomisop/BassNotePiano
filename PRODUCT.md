@@ -15,23 +15,11 @@ whole operation solo.
 
 ## Product Purpose
 
-Teaches the six kiñit (Ethiopian pentatonic-family) scale groups, plus a
-foundational stage (diatonic/chromatic scales, the seven modes) before any
-kiñit-specific material, as one connected system rather than a library of
-song-specific tabs. Success is a student who can play a kiñit scale and its
-native chords correctly in any of the twelve keys, not just reproduce one
-memorized piece.
+Teach students to recognize an Ethiopian scale by ear, play it on their instrument and move it to a key that fits a singer. The method connects the notes and chords to weekly work with a teacher. A student should be able to play a phrase in a new key and explain the choice.
 
 ## Positioning
 
-"A spelling engine, not a song library." Most Ethiopian music resources hand
-a transcription of one specific piece; learning it only lets you play that
-one song, in that one key. This teaches the underlying scale grammar, so a
-student can play anything in the tradition, in any key, transpose for a
-singer, or jam, rather than being stuck re-learning shapes song by song.
-Backed by a real published method book (Ethiopian Scales, Rhythm & Chords)
-and weekly live classes with an actual teacher over Discord, not a
-pre-recorded course.
+Bass Note Piano teaches Ethiopian music on piano, guitar and bass. The curriculum draws on the method book *Ethiopian Scales, Rhythm & Chords*. A teacher meets students on Discord, unlocks the course in stages and can give a specific exercise for the week.
 
 ## Operating Context
 
@@ -40,12 +28,11 @@ one weekly time, and meets the teacher over Discord voice/video; the
 curriculum comes with the plan and is not sold on its own. Plans are billed
 every 28 days, and each bill pays for exactly 4 classes. Payments are made by
 Zelle (not a card processor) and settled from the bank's own email or by the
-admin. Every new account gets a short free trial (length set by the owner)
-that opens the first lessons of Scale 1.
+admin. When trials are enabled, new accounts can try the first lessons for the period the owner sets.
 
 ## Capabilities and Constraints
 
-- Six kiñit scale groups plus a Foundation stage. Scale 1 opens with a plan;
+- The current [course](src/lib/curriculum.ts) has 15 scale groups. The six foundation groups lead to Tizita (2), Bati (3), Ambassel (2) and Anchihoye (2). Scale 1 opens with a plan and
   each next scale opens when the teacher approves it (teacher-approved drip:
   the previous scale's checklist is done and at least 7 days have passed,
   the teacher can release early). Quizzes are practice, not the gate.
@@ -63,8 +50,8 @@ that opens the first lessons of Scale 1.
   class more than one seat.
 - Scholarships take a percent off the 6 Month plan; a full scholarship is
   never shown a bill.
-- Gamification: streaks, daily practice, a leaderboard, and a roadmap
-  tracking exactly where a student left off.
+- A visitor can hear and play an original Tizita phrase on any of the three instruments without an account.
+- Signed-in students have daily practice, streaks, a leaderboard, a roadmap, key-by-key practice and protected lesson files. A teacher can assign an exercise, receive a check-in and reply. Piano students can choose whether to include their score.
 - No card payments anywhere in the product; Zelle only.
 
 ## Brand Commitments
@@ -76,10 +63,7 @@ explicit, hard constraint, not a style preference).
 
 ## Evidence on Hand
 
-- Real in-app screenshots live in `public/screenshots/*.webp` (roadmap,
-  lesson, classes, profile, settings and others). They were captured before
-  the Apple Music colours (2026-12-04) and still show the older orange look;
-  a fresh capture is real product work, never something to fabricate.
+- The historical captures in `public/screenshots/` predate this redesign. Use fresh, anonymized captures to illustrate the current app. The new instrument stills are illustrations and cannot stand in for photographs of students or staff.
 - No real testimonials, reviews, star ratings, or student/member counts
   exist anywhere in this app's data. Do not invent any for marketing copy.
 - Prices and policies are the owner's settings (Admin > Pricing and

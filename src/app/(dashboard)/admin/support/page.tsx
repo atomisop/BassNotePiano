@@ -60,7 +60,7 @@ async function ChatsView(
 
   return (
     <div>
-      <h1 className="sr-only">Support Chat</h1>
+      <h1 className="admin-page-title text-hero">Inbox</h1>
       {/* Where the conversations come from (chats, emails, your own cases) and their status are two small menus side by side, so the
           Inbox has one segmented row above them, not two stacked (iOS pass, 2026-12-11). */}
       <div className="mt-3 flex flex-wrap items-center gap-3">

@@ -16,6 +16,18 @@ import {
 
 export type Audience = "SOLO" | "FAMILY";
 
+export const PLAN_CHOICES = [
+  { value: "MONTHLY", label: "1 month" },
+  { value: "TERM_3", label: "3 months" },
+  { value: "TERM_6", label: "6 months" },
+] as const satisfies ReadonlyArray<{ value: PaymentPlanTerm; label: string }>;
+
+export function parseGroupSize(value: unknown): number | undefined {
+  if (typeof value !== "string" || !/^[1-9]\d?$/.test(value)) return undefined;
+  const size = Number(value);
+  return size >= MIN_FAMILY_MEMBERS && size <= MAX_FAMILY_MEMBERS ? size : undefined;
+}
+
 /**
  * Whether "Have a scholarship code?" is offered on the plan screen. A scholarship prices ONE plan length, the 6 Month plan
  * (`SCHOLARSHIP_TERM`), so the link appears only while that length is the chosen one and is gone for every other length. It is also
@@ -28,13 +40,13 @@ export function showScholarshipClaim(input: { canClaim: boolean; audience: Audie
 
 /** The pricing page links here with ?who=family or ?who=solo. Anything else is a solo plan. */
 export function parseAudience(value: string | null | undefined): Audience {
-  const v = value?.trim().toLowerCase();
+  const v = typeof value === "string" ? value.trim().toLowerCase() : "";
   return v === "family" || v === "group" || v === "parent" ? "FAMILY" : "SOLO";
 }
 
 /** "?who=parent" opens the plan page in parent mode (a parent paying for the children they linked). */
 export function parseParentMode(value: string | null | undefined): boolean {
-  return value?.trim().toLowerCase() === "parent";
+  return typeof value === "string" && value.trim().toLowerCase() === "parent";
 }
 
 /** People on a parent-paid plan: the linked children typed in, plus the parent when they learn too. */

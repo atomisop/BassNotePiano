@@ -11,7 +11,7 @@ const latestVersion = readFileSync(new URL("../../src/lib/changelog.ts", import.
 
 const url = new URL(process.env.DATABASE_URL ?? "postgresql://none");
 const db = url.pathname.slice(1);
-if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname) || !/verify|test/i.test(db)) {
+if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname) || !/verify|test/i.test(db) || url.searchParams.has("host")) {
   console.error(`Refusing: DATABASE_URL must be local and name a verify/test database (got ${url.hostname}/${db}).`);
   process.exit(2);
 }

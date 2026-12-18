@@ -1,7 +1,6 @@
 "use client";
 
 import { PAYMENT_LOCKED_CODE, PAYMENT_LOCKED_PATH } from "@/lib/paymentLockCodes";
-import { HoverWin } from "@/components/ui/HoverWin";
 import { useEffect, useState, type FormEvent } from "react";
 import { safeCallbackPath } from "@/lib/safeRedirect";
 import { registerHref } from "@/lib/inPlaceLinks";
@@ -48,6 +47,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Do not allow a native form submission before React has attached the handler.
+  const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // Admins with two-step sign-in on are asked for a code after the right password.
   const [needsSecondStep, setNeedsSecondStep] = useState(false);
@@ -70,6 +71,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   // A computer gets the cursor in the email field right away. A phone does not: focusing on
   // load opens the keyboard and shoves the page up before anyone has touched it.
   useEffect(() => {
+    setReady(true);
     if (window.matchMedia("(pointer: fine)").matches) document.getElementById("email")?.focus();
   }, []);
 
@@ -163,7 +165,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       <>
         <motion.div animate={shakeControls} className="space-y-4">
           {!codeSent ? (
-            <form onSubmit={handleSendCode} className="space-y-4">
+            <form method="post" onSubmit={handleSendCode} className="space-y-4">
               <div>
                 <Label htmlFor={emailId} className={fieldLabel}>
                   Email
@@ -190,7 +192,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
               </Button>
             </form>
           ) : (
-            <form
+            <form method="post"
               onSubmit={(e) => {
                 e.preventDefault();
                 void submitCode(code);
@@ -233,8 +235,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
               {error && (
                 <FormError message={error} />
               )}
-              <Button type="submit" loading={submitting} disabled={code.length !== 6} className="cta-sheen win-host w-full">
-                {submitting ? "Logging in…" : <HoverWin win="Pick up your roadmap">Log in</HoverWin>}
+              <Button type="submit" loading={submitting} disabled={code.length !== 6} className="w-full">
+                {submitting ? "Logging in…" : "Log in"}
               </Button>
               <div className="flex items-center justify-between text-small">
                 <button
@@ -284,7 +286,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
 
   return (
     <>
-      <motion.form onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">
+      <motion.form method="post" onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">
         <div>
           <Label htmlFor={"email"} className={fieldLabel}>
             Email
@@ -357,8 +359,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
           <FormError message={error} />
         )}
 
-        <Button type="submit" loading={submitting} className="cta-sheen win-host w-full">
-          {submitting ? "Logging in…" : <HoverWin win="Pick up your roadmap">Log in</HoverWin>}
+        <Button type="submit" loading={submitting} disabled={!ready} className="cta-sheen w-full">
+          {submitting ? "Logging in…" : "Log in"}
         </Button>
       </motion.form>
 

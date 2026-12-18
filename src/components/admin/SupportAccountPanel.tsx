@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { PulsatingDots } from "@/components/ui/pulsating-loader";
 import { toast } from "@/components/ui/Toaster";
+import { MarkPaidConfirmation, useMarkPaidFocus } from "./MarkPaidConfirmation";
 import { NotifyPlaceToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { ClassMoveCancelButtons, ScaleReleaseDialog } from "@/components/admin/ClassRowActions";
 import { formatEtShort } from "@/lib/classScheduleLabels";
@@ -42,7 +43,8 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
   const router = useRouter();
   const [data, setData] = useState<PanelData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [notify] = useNotifyStudent(PLACE, true);
+  const [notify, setNotify] = useNotifyStudent(PLACE, true);
+  const paidFocus = useMarkPaidFocus();
   const [busy, setBusy] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -190,18 +192,12 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
                 {p.status === "AWAITING_TRANSFER" && data.isOwner && MARKABLE.has(p.purpose) && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {marking === p.id ? (
-                      <>
-                        <span className="text-small text-slate-300">Money arrived another way?</span>
-                        <button type="button" disabled={busy !== null} onClick={() => setMarking(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                          Not yet
-                        </button>
-                        <button type="button" disabled={busy !== null} onClick={() => void markPaid(p.id)} className={buttonVariants({ size: "sm" })}>
-                          {busy === p.id && <MorphingSquare size={12} className="shrink-0" />}
-                          Yes, mark paid
-                        </button>
-                      </>
+                      <MarkPaidConfirmation cents={p.amountCents} payer={person.name ?? person.email} support
+                        notify={notify} setNotify={setNotify} busy={busy !== null}
+                        onBack={() => { paidFocus.restore(p.id); setMarking(null); }}
+                        onConfirm={() => void markPaid(p.id)} />
                     ) : (
-                      <button type="button" disabled={busy !== null} onClick={() => setMarking(p.id)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                      <button ref={paidFocus.trigger(p.id)} type="button" disabled={busy !== null} onClick={() => setMarking(p.id)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                         Mark paid
                       </button>
                     )}
