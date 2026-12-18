@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SETTING_BY_KEY, SETTING_CATEGORIES, SETTING_DEFS } from "@/lib/siteSettingsDefs";
-import { displaySetting, matchesSetting, needsReview, SETTING_NAV, SETTING_SECTIONS } from "@/lib/settingGroups";
+import { displaySetting, matchesSetting, needsReview, settingSummary, SETTING_NAV, SETTING_SECTIONS } from "@/lib/settingGroups";
 
 describe("Studio settings", () => {
   it("keeps every category and every setting reachable exactly once", () => {
@@ -31,6 +31,18 @@ describe("Studio settings", () => {
     expect(displaySetting(SETTING_BY_KEY["payments.ignoreSenderNames"], "Example One, Example Two")).toBe("2 names");
   });
 
+  it("summarizes saved policy without suggesting that every setting in the group is enabled", () => {
+    const values = Object.fromEntries(SETTING_DEFS.map((def) => [def.key, def.default]));
+    expect(settingSummary("booking", { ...values, "booking.requestMode": true })).toBe("By request");
+    expect(settingSummary("booking", { ...values, "booking.requestMode": true, "booking.paused": true })).toBe("Paused");
+    expect(settingSummary("trial", { ...values, "trial.enabled": false })).toBe("Trial off");
+    expect(settingSummary("trial", { ...values, "trial.enabled": true, "trial.days": 1 })).toBe("1 day");
+    expect(settingSummary("cancellation", { ...values, "cancel.cutoffHours": 0 })).toBe("No notice");
+    expect(settingSummary("cancellation", { ...values, "cancel.studentCanCancel": false, "cancel.studentCanReschedule": false })).toBe("Teacher only");
+    expect(settingSummary("teacher", { ...values, "teacher.visible": true, "teacher.name": "" })).toBe("Hidden");
+    expect(settingSummary("payments", values)).toBeNull();
+    for (const { id } of SETTING_CATEGORIES) expect(settingSummary(id, values) ?? "").not.toContain("undefined");
+  });
   it("requires a deliberate choice before auto-approving money or sending texts", () => {
     for (const key of ["payments.emailAutoApprove", "payments.matchByAmount", "phone.verifyBySms"]) {
       expect(needsReview(key)).toBe(true);

@@ -5,7 +5,8 @@ import { getAttentionItems, getOverviewStats, getRevenueSummary, getSubscription
 import { NeedsYouList } from "@/components/admin/NeedsYouList";
 import { FollowUpList } from "@/components/admin/FollowUpList";
 import { OverviewMenus } from "@/components/admin/OverviewMenus";
-import { easternDay, todayHref } from "@/lib/teachingDayRules";
+import { dayTitle, todayHref } from "@/lib/teachingDayRules";
+import { CLASS_MINUTES } from "@/lib/classCreditPricing";
 import { getFollowUps, type FollowUp } from "@/lib/adminFollowUps";
 import { buildNeedsYou } from "@/lib/needsYou";
 import { getDueWeek } from "@/lib/adminDue";
@@ -113,83 +114,82 @@ export const metadata = { title: "Admin: Overview" };
  * Payments, and what is waiting shows as dots on the admin menu and in the alerts button.
  */
 export default async function AdminOverviewPage() {
+  const now = new Date();
   const [stats, subs, dueWeek, revenue, today, week, attention, followUps] = await Promise.all([
     getOverviewStats(),
     getSubscriptionStats(),
     getDueWeek(),
     getRevenueSummary(),
-    getTeachingDay(),
-    getWeekSchedule(),
+    getTeachingDay(now),
+    getWeekSchedule(now),
     // The same list as the alerts button: ready scales, stopped tasks, payments to check and unmatched bank emails show here too.
     getAttentionItems().catch(() => [] as AttentionItem[]),
     getFollowUps().catch(() => []),
   ]);
   const needsYou = buildNeedsYou(attention, followUps);
-  const todayKey = easternDay(new Date());
+  const todayKey = today.dayKey;
   /** How many of one kind of job are waiting (the same counts as Needs you), for the tiles' badges. */
   const waiting = (kind: string) => needsYou.find((row) => row.id === kind)?.count ?? 0;
 
-  const classesToday = today.slots.reduce((n, slot) => n + slot.students.length, 0);
-  const upcoming = today.slots.find((s) => s.startsAt.getTime() > Date.now() - 45 * 60_000) ?? null;
-  const nextDay = week.slice(1).find((d) => d.students > 0) ?? null;
+  const upcoming = today.slots.find((slot) => slot.startsAt.getTime() + CLASS_MINUTES * 60_000 > now.getTime());
+  const nextDay = !upcoming ? week.slice(1).find((day) => day.firstClassAt) : undefined;
+  const attendanceDue = today.slots.filter((slot) => slot.startsAt <= now && slot.students.some((student) => !student.attendance));
   const weekStudents = week.reduce((n, d) => n + d.students, 0);
   const weekChange = changeLabel(revenue.weekCents, revenue.prevWeekCents);
   // Like with like (T6): this month so far against the same days of last month, never against all of last month.
   const monthChange = changeLabel(revenue.monthCents, revenue.prevMonthToDateCents);
 
-  const upcomingStarted = upcoming ? upcoming.startsAt.getTime() <= Date.now() : false;
-  const heroTitle = upcoming ? timeEt(upcoming.startsAt) : classesToday ? "Classes finished" : "No classes today";
+  const nextStart = upcoming?.startsAt ?? nextDay?.firstClassAt;
+  const heroTitle = nextStart ? timeEt(nextStart) : today.slots.length ? "Classes finished" : "No classes today";
   const heroDetail = upcoming
-    ? upcoming.students.map((s) => s.name).join(", ")
-    : nextDay ? `Next up on ${nextDay.weekday}, ${nextDay.day} · ${nextDay.students} ${nextDay.students === 1 ? "booking" : "bookings"}` : "";
+    ? upcoming.students.map((student) => student.name).join(", ")
+    : nextDay ? dayTitle(nextDay.dayKey, todayKey) : "";
   const step1Done = waiting("payments") === 0 && dueWeek.overdue.length === 0;
-  const step2Done = !upcoming && waiting("unmarked") === 0 && today.slots.every((slot) => slot.students.every((st) => st.attendance));
-  // The next 7 days sit open under Today (T27), whether or not today's step is done.
-  const weekStrip =
-    (
-          <section aria-label="The next 7 days" className="studio-week">
-            <SectionHead
-              title="Next 7 days"
-              aside={
-                <span className="text-small tabular-nums text-slate-500">
-                  {weekStudents} {weekStudents === 1 ? "booking" : "bookings"}
-                </span>
-              }
-            />
-            <ul className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2">
-              {week.map((d, i) => (
-                <li key={d.dayKey}>
-                  <Link
-                    href={todayHref(d.dayKey, todayKey)}
-                    className={cn(
-                      "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      i === 0 ? "bg-slate-50/12" : "hover:bg-slate-50/6",
-                    )}
-                  >
-                    <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>{" "}
-                    <span className={cn("text-body font-semibold tabular-nums", d.students > 0 || i === 0 ? "text-slate-50" : "text-slate-500")}>{d.day}</span>
-                    {/* Named by what it shows (label in name, WCAG 2.5.3); the count is read out after it. */}
-                    <span className="sr-only">{`: ${d.students} ${d.students === 1 ? "booking" : "bookings"}`}</span>
-                    <span aria-hidden className="flex h-1.5 items-center gap-0.5">
-                      {d.students === 0 ? (
-                        <span className="h-1 w-1 rounded-full bg-slate-50/15" />
-                      ) : (
-                        Array.from({ length: Math.min(d.students, 4) }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-full bg-slate-300" />)
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-    );
+  const step2Done = attendanceDue.length === 0 && waiting("unmarked") === 0;
+  const weekStrip = (
+    <section aria-label="The next 7 days" className="studio-week">
+      <SectionHead
+        title="Next 7 days"
+        aside={
+          <span className="text-small tabular-nums text-slate-500">
+            {weekStudents} {weekStudents === 1 ? "booking" : "bookings"}
+          </span>
+        }
+      />
+      <ul className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2">
+        {week.map((d, i) => (
+          <li key={d.dayKey}>
+            <Link
+              href={todayHref(d.dayKey, todayKey)}
+              className={cn(
+                "press flex flex-col items-center gap-1 rounded-control py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                i === 0 ? "bg-slate-50/12" : "hover:bg-slate-50/6",
+              )}
+            >
+              <span className={cn("text-caption font-medium", i === 0 ? "text-slate-100" : "text-slate-500")}>{d.weekday}</span>{" "}
+              <span className={cn("text-body font-semibold tabular-nums", d.students > 0 || i === 0 ? "text-slate-50" : "text-slate-500")}>{d.day}</span>
+              {/* Named by what it shows (label in name, WCAG 2.5.3); the count is read out after it. */}
+              <span className="sr-only">{`: ${d.students} ${d.students === 1 ? "booking" : "bookings"}`}</span>
+              <span aria-hidden className="flex h-1.5 items-center gap-0.5">
+                {d.students === 0 ? (
+                  <span className="h-1 w-1 rounded-full bg-slate-50/15" />
+                ) : (
+                  Array.from({ length: Math.min(d.students, 4) }, (_, k) => <span key={k} className="h-1.5 w-1.5 rounded-full bg-slate-300" />)
+                )}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
     <div className="studio-overview">
       <div className="studio-heading">
         <div>
           <p className="text-small text-slate-400">
-            {new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric" })} · ET
+            {now.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric" })} · ET
           </p>
           <h1 className="text-hero mt-1.5">Studio overview</h1>
         </div>
@@ -211,23 +211,23 @@ export default async function AdminOverviewPage() {
       <div className="studio-columns">
         <div className="studio-main grid min-w-0 grid-cols-1 gap-6">
           <div className="studio-agenda">
+            {weekStrip}
             <div className="agenda-now">
               <div>
-                {upcoming && <p className="session-kicker">{upcomingStarted ? "In class now" : "Next class"}</p>}
+                {nextStart && <p className="session-kicker">{upcoming && upcoming.startsAt <= now ? "In class now" : "Next class"}</p>}
                 <h2>{heroTitle}</h2>
                 {heroDetail && <p className="mt-2 break-words text-small text-slate-300">{heroDetail}</p>}
               </div>
-              {(upcoming || nextDay || (!step2Done && classesToday > 0)) && (
+              {(nextStart || attendanceDue.length > 0) && (
                 <Link
-                  href={upcoming || (!step2Done && classesToday > 0) || !nextDay ? "/admin/schedule?view=TODAY" : todayHref(nextDay.dayKey, todayKey)}
+                  href={todayHref(nextDay?.dayKey ?? todayKey, todayKey)}
                   className={buttonVariants()}
                 >
-                  {upcoming ? "Open class" : (!step2Done && classesToday > 0) ? "Take attendance" : "View day"}
+                  {upcoming ? "Open class" : nextDay ? "View day" : "Take attendance"}
                   <ArrowRight aria-hidden className="h-4 w-4" />
                 </Link>
               )}
             </div>
-            {weekStrip}
           </div>
           {/* Payments to approve are listed once, in Needs you above (G18); this step keeps what is coming due and who is late, and a
               step with nothing left is one check line (T26). */}
@@ -261,51 +261,50 @@ export default async function AdminOverviewPage() {
           )}
 
           {!step2Done && (
-          <StepSection step={2} title="Attendance" aside={today.slots.length > 0 ? `${today.slots.length} ${today.slots.length === 1 ? "class" : "classes"}` : undefined}>
-          {today.slots.length > 0 && (
-            <section aria-label="Today's classes" className="min-w-0">
-              <ul className={PANEL}>
-                {today.slots.map((slot) => {
-                  const marked = slot.students.filter((s) => s.attendance).length;
-                  return (
-                    <li key={slot.startsAt.toISOString()}>
-                      <Link href="/admin/schedule?view=TODAY" className={ROW}>
-                        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-                          <span className="text-small font-semibold tabular-nums text-slate-50">{timeEt(slot.startsAt)}</span>
-                          <span className="text-small break-words text-slate-300">{slot.students.map((s) => s.name).join(", ")}</span>
-                        </span>
-                        <span className={cn("shrink-0 text-small tabular-nums", marked === slot.students.length ? "text-slate-500" : "text-slate-400")}>
-                          {marked}/{slot.students.length} marked
-                        </span>
-                        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+            <StepSection step={2} title="Attendance" aside={attendanceDue.length > 0 ? `${attendanceDue.length} ${attendanceDue.length === 1 ? "class" : "classes"}` : undefined}>
+              {attendanceDue.length > 0 ? (
+                <section aria-label="Classes to mark today" className="min-w-0">
+                  <ul className={PANEL}>
+                    {attendanceDue.map((slot) => {
+                      const marked = slot.students.filter((s) => s.attendance).length;
+                      return (
+                        <li key={slot.startsAt.toISOString()}>
+                          <Link href="/admin/schedule?view=TODAY" className={ROW}>
+                            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+                              <span className="text-small font-semibold tabular-nums text-slate-50">{timeEt(slot.startsAt)}</span>
+                              <span className="text-small break-words text-slate-300">{slot.students.map((s) => s.name).join(", ")}</span>
+                            </span>
+                            <span className="shrink-0 text-small tabular-nums text-slate-400">
+                              {marked}/{slot.students.length} marked
+                            </span>
+                            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : (
+                <Link className="text-small text-signal-fg" href="/admin/schedule?view=TODAY">Review unmarked classes</Link>
+              )}
+            </StepSection>
           )}
-            {today.slots.length === 0 && (
-              <Link className="text-small text-signal-fg" href="/admin/schedule?view=ATTENDANCE">Review unmarked classes</Link>
-            )}
-          </StepSection>
-          )}
-            <ActionTiles
-              tone="quiet"
-              title="Quick links"
-              className="studio-shortcuts"
-              items={[
-                {
-                  href: "/admin/schedule?view=ATTENDANCE",
-                  label: "Attendance",
-                  detail: waiting("unmarked") > 0 ? `${waiting("unmarked")} ${waiting("unmarked") === 1 ? "class" : "classes"} to mark` : "Everyone is marked",
-                  icon: <CalendarCheck />,
-                },
-                { href: "/admin/support", label: "Inbox", detail: waiting("support") > 0 ? `${waiting("support")} waiting for a reply` : "No one is waiting", icon: <Inbox /> },
-                { href: "/admin/users", label: "People", detail: `${stats.totalUsers.toLocaleString()} accounts`, icon: <Users /> },
-                { href: messageComposeHref([]), label: "New message", detail: "Write to a student", icon: <Send /> },
-              ]}
-            />
+          <ActionTiles
+            tone="quiet"
+            title="Quick links"
+            className="studio-shortcuts"
+            items={[
+              {
+                href: "/admin/schedule?view=ATTENDANCE",
+                label: "Attendance",
+                detail: "View class rosters",
+                icon: <CalendarCheck />,
+              },
+              { href: "/admin/support", label: "Inbox", detail: waiting("support") > 0 ? `${waiting("support")} waiting for a reply` : "No one is waiting", icon: <Inbox /> },
+              { href: "/admin/users", label: "People", detail: "Students and staff", icon: <Users /> },
+              { href: messageComposeHref([]), label: "New message", detail: "Write to a student", icon: <Send /> },
+            ]}
+          />
         </div>
 
         <div className="studio-reports grid min-w-0 grid-cols-1 gap-5">

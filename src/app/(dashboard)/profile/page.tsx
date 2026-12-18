@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { INSTRUMENT_LABEL, SKILL_LABEL } from "@/lib/classRegistrationLabels";
 import { isObjectStorageConfigured } from "@/lib/storage";
 import { BadgeGrid } from "@/components/gamification/BadgeGrid";
 import { StreakDots } from "@/components/gamification/StreakDots";
@@ -39,25 +40,16 @@ export default async function ProfilePage() {
   const earnedCodes = badgeRows.map((b) => b.code);
 
   const displayName = user.name ?? "Student";
+  const bestStreak = practice.longest ?? 0;
 
   return (
     <WideLayout className="space-y-6">
-      {/* Profile isn't a dock destination. It's opened from the account
-          menu in the top bar, from any of several other pages, or from a
-          friend's own profile link, so there's no single page it "belongs"
-          to. Back to the roadmap rather than guessing a referrer, so this
-          never reads as a dead end reachable only via the dock icons. */}
-      <div>
-        <PageBack href="/dashboard" />
-        {/* The page's title for screen readers and the phone's top bar; the band shows the same name. */}
-        <h1 data-page-title="" className="sr-only">
-          {displayName}
-        </h1>
-      </div>
+      <PageBack href="/dashboard" />
+      <h1 data-page-title="" className="sr-only">{displayName}</h1>
 
       {/* The person is the hero: picture and name on the band, the streak as its quiet line, this week's days and Edit on the sheet. */}
       <HeroBand
-        eyebrow="Profile"
+        eyebrow={user.username ? `@${user.username}` : "My profile"}
         title={
           <span className="flex items-center gap-4">
             <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-50/10">
@@ -78,9 +70,10 @@ export default async function ProfilePage() {
         meta={
           <Meta
             items={[
-              user.username && `@${user.username}`,
-              practice.streak > 0 ? `${practice.streak} day streak` : "No streak right now",
-              `Longest ${practice.longest ?? 0} day${practice.longest === 1 ? "" : "s"}`,
+              user.primaryInstrument && INSTRUMENT_LABEL[user.primaryInstrument],
+              user.skillLevel && SKILL_LABEL[user.skillLevel],
+              practice.streak > 0 && `${practice.streak}-day streak`,
+              bestStreak > 0 && `Best streak of ${bestStreak} ${bestStreak === 1 ? "day" : "days"}`,
             ]}
           />
         }

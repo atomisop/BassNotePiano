@@ -2,7 +2,7 @@
 import "./keyboard.css";
 
 import { useMemo } from "react";
-import { buildKeys, countWhiteKeys } from "@/lib/piano/notes";
+import { buildKeys, countWhiteKeys, noteLabel } from "@/lib/piano/notes";
 
 // Keep narrow black keys centered over the gap between their white neighbors.
 const BLACK_RATIO = 0.7;
@@ -46,7 +46,7 @@ export function PianoKeyboard({
             <button
               key={k.midi}
               type="button"
-              aria-label={names?.[k.midi] ?? k.name}
+              aria-label={noteLabel(names?.[k.midi] ?? k.name)}
               aria-pressed={down}
               data-midi={k.midi}
               data-black={k.isBlack}
@@ -80,7 +80,7 @@ export function PianoKeyboard({
                 down ? "bg-slate-300" : "bg-white"
               } ${isTarget ? "z-[5] ring-4 ring-signal" : ""}`}
             >
-              {showLabels && (names?.[k.midi] ?? k.name).replace(/\d/, "")}
+              {showLabels && noteLabel((names?.[k.midi] ?? k.name).replace(/\d/, ""))}
               {isTarget && <span className="sr-only"> (next note)</span>}
             </button>
           );
@@ -94,7 +94,7 @@ export function PianoKeyboard({
             <button
               key={k.midi}
               type="button"
-              aria-label={names?.[k.midi] ?? k.name}
+              aria-label={noteLabel(names?.[k.midi] ?? k.name)}
               aria-pressed={down}
               data-midi={k.midi}
               data-black={k.isBlack}
@@ -128,7 +128,7 @@ export function PianoKeyboard({
                 down ? "bg-slate-600" : "bg-black"
               } ${isTarget ? "ring-4 ring-signal" : ""}`}
             >
-              {showLabels && <span className="absolute inset-x-0 bottom-1">{(names?.[k.midi] ?? k.name).replace(/\d/, "")}</span>}
+              {showLabels && <span className="absolute inset-x-0 bottom-1">{noteLabel((names?.[k.midi] ?? k.name).replace(/\d/, ""))}</span>}
               {isTarget && <span className="sr-only"> (next note)</span>}
             </button>
           );

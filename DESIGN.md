@@ -12,6 +12,22 @@ A student should be able to look away at a real instrument, look back, and find 
 - Keep the current key, instrument and exercise in sight during practice. Let a student hear an example without recording a score. If a note is wrong, explain which one to try. The student chooses whether to share an attempt.
 - Preserve progress through resizing, opening a worksheet, switching tabs, returning from an assignment and reconnecting. Show an empty state only after a successful load with no results.
 
+## Phone layouts
+
+A student opens Home to play. A teacher opens Studio to see who is next. These are different screens even when one person can switch between them.
+
+- **Home** shows the actual exercise or lesson. Use the instrument photograph and the first notes in the right key. Preview follows the notes as they sound. Stopping, leaving or listening to the whole phrase earns no practice time. When a class opens, joining takes priority.
+- **Practice** keeps Exercises, Piano and Assignments together. Keep the keyboard clear of the tab bar on the first screen. On short phones move secondary help and downloads below the keys. Use musical symbols for the student and keep the stored key intact.
+- **Studio** puts the next seven Eastern dates above the next class. A dot marks a day with bookings. Show a class for attendance once it starts, and leave it there until everyone's attendance is recorded.
+- **Setup** groups related settings and shows the current policy beside a row when it fits. Opening Booking keeps the rest of the settings out of the way. Back returns to the same row. Keep search and the Changed filter available.
+- **System** gives the owner six views in one picker on phones. When the owner switches reports, show the chosen view while the results load. Keep searches in the page link. Show ten student names at a time and put each student’s figures under their name. Keep the full table on larger screens.
+- **Insights** names the next screen and reports what the school measured. A student who reached the daily practice goal once in seven days counts once. That figure says nothing about how regularly they practiced. Keep group reminders behind a second confirmation.
+- **Navigation** names the current section above the work. See [AppDock](src/components/layout/AppDock.tsx) for the main destinations and [PageBack](src/components/ui/BackLink.tsx) for inner screens. Keep one Back control visible across the phone and tablet layouts. Leave room for the bottom safe area and use an opaque fallback for the tabs.
+
+### Screenshot study
+
+The December 2026 review used published iPhone screenshots. The cover and active line in [Apple Music](https://apps.apple.com/us/app/apple-music/id1108187390), the play button beside a workout in [Fitness](https://apps.apple.com/us/app/fitness/id1208224953) and [Musora’s lesson sequence](https://apps.apple.com/us/app/musora-the-music-lessons-app/id1460388277) suggested a way to hear the first phrase before starting. [Calendar](https://apps.apple.com/us/app/calendar/id1108185179) pairs a week with a day's events. [iPhone Settings](https://support.apple.com/guide/iphone/find-settings-iph079e1fe9d/ios) keeps search results tied to their parent sections. Bass Note uses its own photos, sounds, notation and palette.
+
 ## Identity
 
 Use the variables in [themes.css](src/app/themes.css), [identity.css](src/app/identity.css) and [globals.css](src/app/globals.css). Brand colors are shown here for reference. In components, read the variables so both modes keep their contrast.

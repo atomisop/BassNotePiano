@@ -63,7 +63,7 @@ async function ChatsView(
       <h1 className="admin-page-title text-hero">Inbox</h1>
       {/* Where the conversations come from (chats, emails, your own cases) and their status are two small menus side by side, so the
           Inbox has one segmented row above them, not two stacked (iOS pass, 2026-12-11). */}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className="inbox-filters mt-3 flex flex-wrap items-center gap-3">
         <AdminFilterTabs
             label="Where from"
             desktop="compact"
@@ -91,17 +91,19 @@ async function ChatsView(
       </div>
 
       {/* The Inbox's one fact, figure first, right over the list it counts. */}
-      <FigureLead
-        className="mt-4"
-        figure={threads.length}
-        label={
-          mine
-            ? `case${threads.length === 1 ? "" : "s"} assigned to you`
-            : activeFilter === "OPEN"
-              ? `open ${noun}${threads.length === 1 ? "" : "s"}${threads.length === 0 ? ", all clear" : ""}`
-              : `${noun}${threads.length === 1 ? "" : "s"} · ${activeLabel.toLowerCase()}`
-        }
-      />
+      {threads.length > 0 && (
+        <FigureLead
+          className="mt-4"
+          figure={threads.length}
+          label={
+            mine
+              ? `case${threads.length === 1 ? "" : "s"} assigned to you`
+              : activeFilter === "OPEN"
+                ? `open ${noun}${threads.length === 1 ? "" : "s"}`
+                : `${noun}${threads.length === 1 ? "" : "s"} · ${activeLabel.toLowerCase()}`
+          }
+        />
+      )}
 
       <div className="mt-4">
         <SupportThreadList
@@ -127,7 +129,7 @@ export default async function AdminSupportPage(props: { searchParams: Promise<{ 
   const sp = await props.searchParams;
   const section = sp.section === "messages" ? "messages" : null;
   return (
-    <div>
+    <div className="inbox-views">
       <SectionPills base="/admin/support" label="Inbox views" active={section} items={[{ label: "Chats", value: null }, { label: "Messages", value: "messages" }]} />
       {section ? <MessagesView searchParams={Promise.resolve(sp)} /> : <ChatsView searchParams={Promise.resolve(sp)} />}
     </div>

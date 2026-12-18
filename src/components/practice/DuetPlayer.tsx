@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { noteLabel } from "@/lib/piano/notes";
 import { ChevronDown, Play } from "@/components/ui/appIcons";
 import { playRecording } from "@/lib/duetTrack";
 import { ensureAudioReady, isAudioSupported, playDuet, playNote, stopPlayback, type InstrumentVoice } from "@/lib/audio-engine";
@@ -9,7 +10,7 @@ import type { RootKey } from "@/lib/music-theory";
 import { instruments, PhraseInstrument } from "./PhraseInstrument";
 import "./duet.css";
 
-export const DUET_INSTRUCTIONS = "Choose My turn to play after three clicks. Play one note per beat. Hold the last note of each line for two beats.";
+export const DUET_INSTRUCTIONS = "Start after three clicks. Play one note per beat. Hold the last for two.";
 
 type Mode = "together" | "solo";
 
@@ -154,7 +155,7 @@ function DuetInstrument({ root, instrument, tempo, setTempo }: {
             <strong>{name}</strong>
             {board.notes.slice(i * 5, i * 5 + 5).map((midi, j) => (
               <span key={j} aria-current={position === i * 5 + j ? "step" : undefined}>
-                {board.names[midi].replace("#", "♯").replace("b", "♭")}
+                {noteLabel(board.names[midi])}
               </span>
             ))}
             <span aria-label="Hold" role="img" data-hold={!!playing && active === i && beat % BEATS_PER_PHRASE === 5}>—</span>

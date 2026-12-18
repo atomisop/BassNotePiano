@@ -2,8 +2,10 @@ import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { Card } from "@/components/ui/Card";
-import { ChevronRight, Layers, Lightbulb, Music2, Users } from "@/components/ui/appIcons";
-import { getCollectedInventory, getInsightInputs, getPeopleRows, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
+import { buttonVariants } from "@/components/ui/button";
+import { StudentReport } from "@/components/admin/StudentReport";
+import { ChevronLeft, ChevronRight, Layers, Lightbulb, Music2, Search, Users } from "@/components/ui/appIcons";
+import { getCollectedInventory, getInsightInputs, getPeoplePage, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
 import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/adminInsightsRules";
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -27,7 +29,7 @@ export function dataTabOf(raw: string | undefined): Tab {
   return TABS.some((t) => t.value === raw) ? (raw as Tab) : "scales";
 }
 
-export async function DataView(props: { searchParams: Promise<{ tab?: string; q?: string }> }) {
+export async function DataView(props: { searchParams: Promise<{ tab?: string; q?: string; page?: string }> }) {
   const sp = await props.searchParams;
   const session = await getServerAuthSession();
   if (!isOwnerEmail(session?.user.email)) {
@@ -39,7 +41,7 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
     );
   }
   const tab = dataTabOf(sp.tab);
-  const q = (sp.q ?? "").slice(0, 80);
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
 
   return (
     <div>
@@ -47,7 +49,7 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
 
       <div className="mt-4">
         {tab === "scales" && <ScalesView />}
-        {tab === "people" && <PeopleView q={q} />}
+        {tab === "people" && <PeopleView q={q} pageParam={sp.page} />}
         {tab === "collected" && <CollectedView />}
         {tab === "insights" && <InsightsView />}
       </div>
@@ -62,6 +64,7 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
 async function ScalesView() {
   const report = await getScaleReport();
   const learning = report.grid.length;
+  const unopened = report.scales.filter((s) => s.unlocked === 0);
   const finished = report.scales.reduce((n, s) => n + s.completed, 0);
   const stalled = report.scales.reduce((n, s) => n + s.stalled, 0);
 
@@ -87,20 +90,18 @@ async function ScalesView() {
               <ScaleCard key={s.id} scale={s} />
             ))}
         </div>
-        {report.scales.some((s) => s.unlocked === 0) && (
+        {unopened.length > 0 && (
           <details className="group rounded-card bg-neu-base px-4 py-3 shadow-raised-low">
             <summary className="tap flex cursor-pointer list-none items-center gap-1.5 text-small font-medium text-slate-300 hover:text-slate-100 [&::-webkit-details-marker]:hidden">
               <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90" />
-              {report.scales.filter((s) => s.unlocked === 0).length} scales nobody has opened yet
+              Not started ({unopened.length})
             </summary>
             <ul className="mt-2 grid gap-1 text-small text-slate-400 sm:grid-cols-2">
-              {report.scales
-                .filter((s) => s.unlocked === 0)
-                .map((s) => (
-                  <li key={s.id} className="truncate">
-                    <span className="text-slate-500">{s.code}</span> {s.title}
-                  </li>
-                ))}
+              {unopened.map((s) => (
+                <li key={s.id} className="truncate">
+                  <span className="text-slate-500">{s.code}</span> {s.title}
+                </li>
+              ))}
             </ul>
           </details>
         )}
@@ -108,7 +109,7 @@ async function ScalesView() {
 
       <section aria-labelledby="who-where" className="grid grid-cols-1 gap-3">
         <div>
-          <h2 id="who-where" className="text-title font-semibold text-slate-50">Who is where</h2>
+          <h2 id="who-where" className="text-title font-semibold text-slate-50">Progress by student</h2>
         </div>
         <Legend />
         {report.grid.length === 0 ? (
@@ -271,12 +272,12 @@ const GROUPS: { title: string; cols: { label: string; value: (p: PersonRow) => s
     cols: [
       { label: "On scale", value: (p) => p.currentScale ?? "None" },
       { label: "Finished", value: (p) => String(p.scalesDone), num: true },
-      { label: "Practice 7d", value: (p) => `${p.practiceDays7}/7`, num: true },
+      { label: "Practice days (last 7)", value: (p) => `${p.practiceDays7}/7`, num: true },
       { label: "Streak", value: (p) => String(p.streak), num: true },
     ],
   },
   {
-    title: "Classes and money",
+    title: "Classes and billing",
     cols: [
       { label: "Plan", value: (p) => p.plan ?? (p.trial ? "Trial" : "None") },
       { label: "Credits", value: (p) => String(p.credits), num: true },
@@ -293,105 +294,74 @@ const GROUPS: { title: string; cols: { label: string; value: (p: PersonRow) => s
   },
 ];
 
-async function PeopleView({ q }: { q: string }) {
-  const rows = await getPeopleRows(q);
+async function PeopleView({ q, pageParam }: { q: string; pageParam?: string }) {
+  const { rows, total, page, pageCount, offset } = await getPeoplePage(q, pageParam);
+  const href = (n: number, query = q) => {
+    const params = new URLSearchParams({ section: "data", tab: "people" });
+    if (query) params.set("q", query);
+    if (n > 1) params.set("page", String(n));
+    return `/admin/security?${params}`;
+  };
+  const groups = GROUPS.map(({ title, cols }) => ({ title, cols: cols.map(({ label, num }) => ({ label, num })) }));
+  const pager = buttonVariants({ variant: "secondary", size: "sm", className: "min-h-11 px-3" });
+
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <form action="/admin/security" className="flex max-w-md gap-2">
+    <div className="grid grid-cols-1 gap-3">
+      <form key={q} action="/admin/security" role="search" aria-label="Students" className="flex max-w-md items-center gap-2">
         <input type="hidden" name="section" value="data" />
         <input type="hidden" name="tab" value="people" />
         <input
           name="q"
           type="search"
           defaultValue={q}
-          placeholder="Search a name or email"
+          maxLength={80}
+          enterKeyHint="search"
+          placeholder="Name or email"
+          autoComplete="off"
+          spellCheck={false}
           aria-label="Search students"
-          className="h-11 min-w-0 flex-1 rounded-full border border-(--field-edge) bg-neu-base px-4 text-body text-slate-100 outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
+          className="glass-surface-subtle h-11 min-w-0 flex-1 rounded-control px-4 text-body text-slate-100 outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
         />
+        <button type="submit" className={buttonVariants({ variant: "secondary", size: "icon", className: "h-11 w-11" })} aria-label="Search">
+          <Search aria-hidden className="h-5 w-5" />
+        </button>
       </form>
-      <p className="text-small text-slate-500">
-        {rows.length} {rows.length === 1 ? "student" : "students"}
-        {q ? ` matching "${q}"` : ""}. Admins and banned accounts are left out.
-      </p>
-
+      <div className="flex items-center justify-between gap-3 text-small text-slate-400">
+        <p role="status">
+          {pageCount > 1 ? `${offset + 1}–${offset + rows.length} of ` : ""}
+          {total} {total === 1 ? "student" : "students"}
+        </p>
+        {q && <Link href={href(1, "")} className="tap inline-flex min-h-11 items-center font-medium text-signal-fg">Clear search</Link>}
+      </div>
       {rows.length === 0 ? (
-        <Card className="text-small text-slate-500">{q ? "Nobody matches that search." : "No students yet."}</Card>
+        <Card className="text-small text-slate-400">{q ? "No matching students." : "No students yet."}</Card>
       ) : (
-        <>
-          {/* Computers: one table, columns grouped under four headings. */}
-          <Card padded={false} className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-max text-small">
-              <thead>
-                <tr className="text-slate-400">
-                  <th rowSpan={2} scope="col" className="sticky left-0 z-10 bg-neu-base px-4 pb-2 pt-3 text-left align-bottom font-medium">
-                    Student
-                  </th>
-                  {GROUPS.map((g) => (
-                    <th key={g.title} colSpan={g.cols.length} scope="colgroup" className="border-l border-(--neu-edge) px-3 pt-3 text-left font-semibold text-slate-200">
-                      {g.title}
-                    </th>
-                  ))}
-                </tr>
-                <tr className="border-b border-(--neu-edge) text-slate-500">
-                  {GROUPS.flatMap((g) =>
-                    g.cols.map((c, i) => (
-                      <th key={`${g.title}:${c.label}`} scope="col" className={`whitespace-nowrap px-3 pb-2 pt-1 font-medium ${c.num ? "text-right" : "text-left"} ${i === 0 ? "border-l border-(--neu-edge)" : ""}`}>
-                        {c.label}
-                      </th>
-                    )),
-                  )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--neu-edge)">
-                {rows.map((p) => (
-                  <tr key={p.id} className="hover:bg-neu-lift/60">
-                    <th scope="row" className="sticky left-0 z-10 bg-neu-base px-4 py-2.5 text-left font-normal">
-                      <Link href={`/admin/users/${p.id}`} className="block min-h-6 max-w-52 truncate py-0.5 font-medium text-slate-100 hover:underline">
-                        {p.name}
-                      </Link>
-                      <span className="block max-w-52 truncate text-slate-500">{p.email}</span>
-                    </th>
-                    {GROUPS.flatMap((g) =>
-                      g.cols.map((c, i) => (
-                        <td key={`${g.title}:${c.label}`} className={`whitespace-nowrap px-3 py-2.5 text-slate-300 ${c.num ? "text-right tabular-nums" : ""} ${i === 0 ? "border-l border-(--neu-edge)" : ""}`}>
-                          {c.value(p)}
-                        </td>
-                      )),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-
-          {/* Phones: one card per student, the same four groups stacked. */}
-          <ul className="grid grid-cols-1 gap-3 md:hidden">
-            {rows.map((p) => (
-              <li key={p.id}>
-                <Card className="grid grid-cols-1 gap-3">
-                  <Link href={`/admin/users/${p.id}`} className="min-w-0">
-                    <span className="block truncate text-body font-semibold text-slate-50">{p.name}</span>
-                    <span className="block truncate text-small text-slate-500">{p.email}</span>
-                  </Link>
-                  {GROUPS.map((g) => (
-                    <div key={g.title} className="border-t border-(--neu-edge) pt-2.5">
-                      <p className="text-caption font-medium uppercase tracking-caps text-slate-500">{g.title}</p>
-                      <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-small">
-                        {g.cols.map((c) => (
-                          <div key={c.label} className="flex min-w-0 justify-between gap-2">
-                            <dt className="truncate text-slate-500">{c.label}</dt>
-                            <dd className="shrink-0 font-medium tabular-nums text-slate-100">{c.value(p)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-                  ))}
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </>
+        <StudentReport
+          groups={groups}
+          rows={rows.map((p) => ({
+            id: p.id,
+            name: p.name,
+            email: p.email,
+            values: Object.fromEntries(GROUPS.flatMap((g) => g.cols.map((c) => [c.label, c.value(p)]))),
+          }))}
+        />
       )}
+      {pageCount > 1 && (
+        <nav aria-label="Student report pages" className="flex flex-wrap items-center justify-between gap-2 text-small">
+          {page > 1 ? (
+            <Link href={href(page - 1)} prefetch={false} className={pager}>
+              <ChevronLeft aria-hidden className="h-4 w-4" /> Previous
+            </Link>
+          ) : <span />}
+          <span className="tabular-nums text-slate-400">{page} of {pageCount}</span>
+          {page < pageCount ? (
+            <Link href={href(page + 1)} prefetch={false} className={pager}>
+              Next <ChevronRight aria-hidden className="h-4 w-4" />
+            </Link>
+          ) : <span />}
+        </nav>
+      )}
+      <p className="text-small text-slate-500">Excludes admins and banned accounts.</p>
     </div>
   );
 }
@@ -404,7 +374,7 @@ async function CollectedView() {
   const groups = await getCollectedInventory();
   return (
     <div className="grid grid-cols-1 gap-6">
-      <p className="max-w-2xl text-small text-slate-400">Every kind of record the app keeps about people, grouped, with how many there are right now.</p>
+      <p className="max-w-2xl text-small text-slate-400">Records by category</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {groups.map((g) => (
           <Card key={g.title} className="grid content-start gap-3">
@@ -447,12 +417,11 @@ async function InsightsView() {
   return (
     <div className="grid grid-cols-1 gap-6">
       <p className="max-w-2xl text-small text-slate-400">
-        The app reads your own numbers (scale progress, quizzes, practice, classes, Atom ratings, trials and bills) and writes down what stands out. Nothing leaves your
-        server. A check needs at least {MIN_SAMPLE} people before it says anything.
+        Each check uses at least {MIN_SAMPLE} records from your school.
       </p>
 
       {groups.length === 0 ? (
-        <Card className="text-small text-slate-400">Nothing stands out yet. As more students use the app, findings appear here.</Card>
+        <Card className="text-small text-slate-400">No findings to report.</Card>
       ) : (
         groups.map((g) => (
           <section key={g.tone} aria-labelledby={`insights-${g.tone}`} className="grid grid-cols-1 gap-3">
@@ -468,27 +437,26 @@ async function InsightsView() {
                 <Card key={i.id} className="grid content-start gap-2">
                   <h3 className="text-body font-semibold text-slate-50">{i.title}</h3>
                   <p className="text-small text-slate-400">{i.evidence}</p>
-                  <p className="text-small text-slate-400">
-                    <span className="font-medium text-slate-200">Try this: </span>
-                    {i.tryThis}
-                  </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-3">
-                    {/* The reminder the finding suggests is sent from here, not from another page (T38). */}
-                    {i.remind && (
-                      <BulkConfirmButton
-                        label="Send the reminder"
-                        question={`Send the "${i.remind.title}" reminder to everyone it applies to? Anyone already reminded today is skipped.`}
-                        confirmLabel="Yes, remind them"
-                        onConfirm={sendAllFollowUpRemindersAction.bind(null, i.remind.kind)}
-                      />
-                    )}
-                    {i.href && (
-                      <Link href={i.href} className="tap inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 hover:text-slate-50">
-                        Open it
-                        <ChevronRight aria-hidden className="h-4 w-4" />
-                      </Link>
-                    )}
-                  </div>
+                  {i.tryThis && <p className="text-small text-slate-300">{i.tryThis}</p>}
+                  {(i.remind || i.link) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-3">
+                      {/* The reminder the finding suggests is sent from here, not from another page (T38). */}
+                      {i.remind && (
+                        <BulkConfirmButton
+                          label={i.remind.kind === "atRisk" ? "Send practice reminder" : "Send payment reminder"}
+                          question={`Send the “${i.remind.title}” reminder to everyone it applies to? Anyone already reminded today is skipped.`}
+                          confirmLabel="Yes, remind them"
+                          onConfirm={sendAllFollowUpRemindersAction.bind(null, i.remind.kind)}
+                        />
+                      )}
+                      {i.link && (
+                        <Link href={i.link.href} className="tap inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 hover:text-slate-50">
+                          {i.link.label}
+                          <ChevronRight aria-hidden className="h-4 w-4" />
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 </Card>
               ))}
             </div>
@@ -505,10 +473,10 @@ async function InsightsView() {
           <li>The scale where the most students are stuck ({STALL_DAYS}+ days open, not finished)</li>
           <li>The quiz the fewest people pass on their first try</li>
           <li>A lesson finished far less often than the others in its scale</li>
-          <li>Daily practice this week against last week</li>
+          <li>Students who met their daily practice goal in the last 7 days and the previous 7 days</li>
           <li>No-shows, unmarked attendance and canceled classes in the last 30 days</li>
           <li>Thumbs up and down on Atom&apos;s answers in the last 30 days</li>
-          <li>Free trials that became plans in the last 90 days</li>
+          <li>Plans started near or after a trial’s end, for trials still open or ended in the last 90 days</li>
           <li>Running plans with an overdue bill</li>
         </ul>
       </details>

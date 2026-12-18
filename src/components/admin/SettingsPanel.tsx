@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Bell, CalendarCheck, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, CreditCard,
   Headset, Music2, Phone, Search, ShieldCheck, UserPlus, Video, X,
 } from "@/components/ui/appIcons";
 import { teacherProfile } from "@/lib/teacherProfile";
 import type { SettingCategory, SettingDef } from "@/lib/siteSettingsDefs";
-import { matchesSetting, SETTING_NAV, SETTING_SECTIONS } from "@/lib/settingGroups";
+import { matchesSetting, settingSummary, SETTING_NAV, SETTING_SECTIONS } from "@/lib/settingGroups";
 import { useSettings, type SettingActions, type SettingsState } from "./useSettings";
 import { SettingPair, SettingRow } from "./SettingRow";
 
@@ -96,21 +96,50 @@ export function SettingsPanel({ defs, categories, ...actions }: SettingActions &
     setChanged(false);
   }
 
+  // Restore the same row after both the in-app arrow and browser Back.
+  // The URL can change before React has mounted the new panel.
+  const areaId = selected?.id;
+  const lastArea = useRef(areaId);
+  const listTop = useRef(0);
+  useLayoutEffect(() => {
+    const from = lastArea.current;
+    if (from === areaId) return;
+    lastArea.current = areaId;
+    const scroll = document.getElementById("app-scroll");
+    if (areaId) {
+      scroll?.scrollTo({ top: 0, behavior: "instant" });
+      const title = panel.current?.querySelector<HTMLElement>(".setting-pane-title");
+      const mobile = panel.current?.querySelector<HTMLElement>(".setting-mobile-title");
+      (mobile?.offsetWidth ? mobile : title)?.focus({ preventScroll: true });
+    } else if (from) {
+      scroll?.scrollTo({ top: listTop.current, behavior: "instant" });
+      const row = panel.current?.querySelector<HTMLElement>(`[data-setting-area="${from}"]`);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [areaId]);
+
   function navigate(id?: SettingCategory) {
-    const url = new URL(window.location.href);
-    if (id) url.searchParams.set("area", id);
-    else url.searchParams.delete("area");
-    if (window.location.href !== url.href) window.history.pushState(null, "", url);
     clear();
     state.setNotice(undefined);
     state.setOpen(undefined);
-    requestAnimationFrame(() => {
-      document.getElementById("app-scroll")?.scrollTo({ top: 0, behavior: "instant" });
-      const title = panel.current?.querySelector<HTMLElement>(".setting-pane-title");
-      const target = id ? (title?.offsetWidth ? title : panel.current?.querySelector<HTMLElement>(".setting-mobile-title, .settings-heading h1:last-child"))
-        : panel.current?.querySelector<HTMLElement>("[data-setting-area]");
-      target?.focus({ preventScroll: true });
-    });
+    const url = new URL(window.location.href);
+    if (id) {
+      if (!selected) listTop.current = document.getElementById("app-scroll")?.scrollTop ?? 0;
+      url.searchParams.set("area", id);
+      if (url.href !== window.location.href) {
+        window.history.pushState({ settingsList: !selected }, "", url);
+      }
+    } else if (selected) {
+      if (window.history.state?.settingsList) {
+        window.history.back();
+      } else {
+        url.searchParams.delete("area");
+        window.history.replaceState(null, "", url);
+      }
+    } else {
+      search.current?.focus();
+    }
   }
 
   return (
@@ -159,15 +188,21 @@ export function SettingsPanel({ defs, categories, ...actions }: SettingActions &
                   const area = categories.find((a) => a.id === id);
                   if (!area) return null;
                   const Icon = icons[id];
+                  const summary = settingSummary(id, state.saved);
                   const unsaved = defs.some((def) => def.category === id && state.drafts[def.key] !== undefined);
                   return (
-                    <button key={id} type="button" data-setting-area={id}
+                    <button key={id} type="button" data-setting-area={id} aria-label={area.label}
+                      aria-describedby={unsaved || summary ? `setting-summary-${id}` : undefined}
                       aria-current={!filtering && current?.id === id ? "page" : undefined}
                       onClick={() => navigate(id)}
                     >
                       <Icon aria-hidden size={20} />
                       <span>{area.label}</span>
-                      {unsaved && <span className="draft-mark"><span className="sr-only">Unsaved</span></span>}
+                      {(unsaved || summary) && (
+                        <span id={`setting-summary-${id}`} className="area-summary" data-draft={unsaved}>
+                          {unsaved ? "Unsaved" : summary}
+                        </span>
+                      )}
                       <ChevronRight size={16} aria-hidden className="area-next" />
                     </button>
                   );

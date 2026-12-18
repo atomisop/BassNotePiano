@@ -50,15 +50,14 @@ export interface Insight {
   title: string;
   /** The numbers behind it. */
   evidence: string;
-  /** One concrete thing to try. */
-  tryThis: string;
-  href?: string;
+  /** Only show a suggestion when there is a specific action to take. */
+  tryThis?: string;
+  link?: { href: string; label: string };
   /** A follow-up reminder the page can send right there (T38), with the title it is known by. */
   remind?: { kind: "overdue" | "atRisk"; title: string };
 }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
-const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
 export function buildInsights(input: InsightInputs): Insight[] {
   const out: Insight[] = [];
@@ -74,10 +73,10 @@ export function buildInsights(input: InsightInputs): Insight[] {
     out.push({
       id: `stall:${s.code}`,
       tone: worstStall.rate >= 0.6 ? "fix" : "watch",
-      title: `${s.code} is where students get stuck`,
-      evidence: `${people(s.stalled)} of ${s.unlocked} (${pct(s.stalled, s.unlocked)}%) have had ${s.title} open for ${STALL_DAYS}+ days without finishing.`,
-      tryThis: "Look at which checklist step they stop on (module, practice or quiz) on the Scales tab, and cover that step in the next class.",
-      href: s.href,
+      title: `${s.code} still in progress after ${STALL_DAYS} days`,
+      evidence: `${s.stalled} of ${s.unlocked} students (${pct(s.stalled, s.unlocked)}%) still have “${s.title}” open after ${STALL_DAYS} days.`,
+      tryThis: "Check which step students have left. Review that step in the next class.",
+      link: { href: s.href, label: "View scale progress" },
     });
   }
 
@@ -91,10 +90,10 @@ export function buildInsights(input: InsightInputs): Insight[] {
     out.push({
       id: `quiz:${s.code}`,
       tone: hardQuiz.rate < 0.3 ? "fix" : "watch",
-      title: `The ${s.code} quiz is hard to pass the first time`,
+      title: `${s.code} quiz results`,
       evidence: `${s.quizFirstTryPassed} of ${s.quizTakers} (${pct(s.quizFirstTryPassed, s.quizTakers)}%) passed on their first try.`,
-      tryThis: "Add a short spelling drill to that scale's lessons, or walk through two practice questions in class before students take it.",
-      href: s.href,
+      tryThis: "Work through two quiz questions together before the next attempt.",
+      link: { href: s.href, label: "View scale progress" },
     });
   }
 
@@ -108,9 +107,9 @@ export function buildInsights(input: InsightInputs): Insight[] {
     out.push({
       id: `lesson:${l.scaleCode}:${l.title}`,
       tone: "watch",
-      title: `"${l.title}" is often skipped`,
-      evidence: `${l.done} of ${l.reach} with ${l.scaleCode} open finished it, against ${l.bestDone} for the most finished lesson in that scale.`,
-      tryThis: "Check that the file opens well on a phone, and consider making it shorter or splitting it in two.",
+      title: `Fewer students finished “${l.title}”`,
+      evidence: `${l.done} of ${l.reach} students finished this ${l.scaleCode} lesson. Another lesson in the same scale had ${l.bestDone} completions.`,
+      tryThis: "Open the lesson on a phone and check that the file loads.",
     });
   }
 
@@ -123,28 +122,27 @@ export function buildInsights(input: InsightInputs): Insight[] {
       out.push({
         id: "practice:drop",
         tone: "fix",
-        title: "Fewer students are practicing than last week",
-        evidence: `${now}% of ${learners} learners practiced this week, down from ${before}% the week before.`,
-        tryThis: "Send the practice reminder below, and mention the streak in your next class.",
-        href: "/admin/users?filter=idle",
+        title: "Fewer students met the practice goal",
+        evidence: `${practicedThisWeek} of ${learners} students (${now}%) reached their daily goal at least once in the last 7 days. In the previous 7 days, ${practicedLastWeek} did (${before}%).`,
+        tryThis: "Check who missed practice before sending a reminder.",
+        link: { href: "/admin/users?filter=idle", label: "View inactive students" },
         remind: { kind: "atRisk", title: "Not practicing" },
       });
     } else if (now < 50) {
       out.push({
         id: "practice:low",
         tone: "watch",
-        title: "Most students skip the daily 10 minutes",
-        evidence: `${practicedThisWeek} of ${learners} learners (${now}%) practiced at least once in the last 7 days.`,
-        tryThis: "Turn on practice reminders in Settings, or start each class with two minutes of the week's finger exercise.",
-        href: "/admin/users?filter=idle",
+        title: "Fewer than half met the practice goal",
+        evidence: `${practicedThisWeek} of ${learners} students (${now}%) reached their daily goal at least once in the last 7 days.`,
+        tryThis: "Start the next class with two minutes of this week’s exercise.",
+        link: { href: "/admin/users?filter=idle", label: "View inactive students" },
       });
     } else if (now >= 75) {
       out.push({
         id: "practice:good",
         tone: "good",
-        title: "Practice is a habit for most students",
-        evidence: `${practicedThisWeek} of ${learners} learners (${now}%) practiced in the last 7 days.`,
-        tryThis: "Keep it going: call out streaks in class.",
+        title: "Most students met the practice goal",
+        evidence: `${practicedThisWeek} of ${learners} students (${now}%) reached their daily goal at least once in the last 7 days.`,
       });
     }
   }
@@ -156,30 +154,30 @@ export function buildInsights(input: InsightInputs): Insight[] {
     out.push({
       id: "classes:no-show",
       tone: noShow / marked >= 0.3 ? "fix" : "watch",
-      title: "Students are missing booked classes",
+      title: "Class no-shows",
       evidence: `${noShow} of ${marked} marked classes in the last 30 days were no-shows (${pct(noShow, marked)}%).`,
-      tryThis: "Make sure class reminders are on, and check whether the missed classes share a day or time.",
-      href: "/admin/schedule",
+      tryThis: "Check whether missed classes fall on the same day or time.",
+      link: { href: "/admin/schedule", label: "View schedule" },
     });
   }
   if (unmarked >= MIN_SAMPLE) {
     out.push({
       id: "classes:unmarked",
       tone: "watch",
-      title: "Attendance is not being marked",
-      evidence: `${unmarked} of ${held} classes in the last 30 days have no attendance.`,
-      tryThis: "Mark attendance on Classes > Today right after each class; credits and no-show figures depend on it.",
-      href: "/admin/schedule?view=TODAY",
+      title: "Attendance needs review",
+      evidence: `Attendance is missing for ${unmarked} of ${held} classes in the last 30 days.`,
+      tryThis: "Mark attendance after class to keep credits and no-shows up to date.",
+      link: { href: "/admin/schedule?view=TODAY", label: "View today’s classes" },
     });
   }
   if (held + canceledByStudent >= MIN_SAMPLE * 2 && canceledByStudent / (held + canceledByStudent) >= 0.25) {
     out.push({
       id: "classes:cancels",
       tone: "watch",
-      title: "Many classes are canceled",
+      title: "Class cancellations",
       evidence: `${canceledByStudent} of ${held + canceledByStudent} classes in the last 30 days were canceled (${pct(canceledByStudent, held + canceledByStudent)}%).`,
-      tryThis: "Ask a few students whether their weekly time still suits them; the waitlist shows which times people want.",
-      href: "/admin/schedule",
+      tryThis: "Ask students who cancel whether another weekly time would work better.",
+      link: { href: "/admin/schedule", label: "View schedule" },
     });
   }
 
@@ -191,18 +189,17 @@ export function buildInsights(input: InsightInputs): Insight[] {
       out.push({
         id: "atom:down",
         tone: downRate >= 0.5 ? "fix" : "watch",
-        title: "Atom's answers often miss",
-        evidence: `${down} of ${up + down} rated answers in the last 30 days got a thumbs down; ${handoffs} chat${handoffs === 1 ? "" : "s"} were handed to a person.`,
-        tryThis: "Read the handed-over chats in Inbox > Support Chat to see what people asked, and add those answers to Atom's instructions.",
-        href: "/admin/support",
+        title: "Negative ratings for Atom",
+        evidence: `${down} of ${up + down} ratings in the last 30 days were negative. Support received ${handoffs} chat${handoffs === 1 ? "" : "s"}.`,
+        tryThis: "Read the questions in your inbox and update Atom’s instructions where needed.",
+        link: { href: "/admin/support", label: "Open inbox" },
       });
     } else if (downRate <= 0.1) {
       out.push({
         id: "atom:good",
         tone: "good",
-        title: "Atom's answers land well",
+        title: "Most ratings for Atom were positive",
         evidence: `${up} of ${up + down} rated answers in the last 30 days got a thumbs up.`,
-        tryThis: "Nothing to change.",
       });
     }
   }
@@ -215,18 +212,17 @@ export function buildInsights(input: InsightInputs): Insight[] {
       out.push({
         id: "trials:low",
         tone: rate < 0.15 ? "fix" : "watch",
-        title: "Few free trials become plans",
-        evidence: `${startedPlan} of ${started} trials started in the last 90 days led to a plan (${pct(startedPlan, started)}%).`,
-        tryThis: "Reach out on the last day of a trial (People > Accounts, Follow up) and offer to book their first class.",
-        href: "/admin/users",
+        title: "Fewer than 3 in 10 trial students started a plan",
+        evidence: `${startedPlan} of ${started} students on a recent trial started a plan (${pct(startedPlan, started)}%).`,
+        tryThis: "Offer to help book a first class before a trial ends.",
+        link: { href: "/admin/users", label: "View students" },
       });
     } else if (rate >= 0.5) {
       out.push({
         id: "trials:good",
         tone: "good",
-        title: "Trials convert well",
-        evidence: `${startedPlan} of ${started} trials in the last 90 days led to a plan (${pct(startedPlan, started)}%).`,
-        tryThis: "Nothing to change.",
+        title: "At least half of trial students started a plan",
+        evidence: `${startedPlan} of ${started} students on a recent trial started a plan (${pct(startedPlan, started)}%).`,
       });
     }
   }
@@ -237,10 +233,10 @@ export function buildInsights(input: InsightInputs): Insight[] {
     out.push({
       id: "plans:overdue",
       tone: overdue / active >= 0.4 ? "fix" : "watch",
-      title: "A lot of bills are late",
-      evidence: `${overdue} of ${active} running plans have an overdue bill (${pct(overdue, active)}%).`,
-      tryThis: "Send the bill reminder below, and check that payment emails are reaching the app (Billing > Payments).",
-      href: "/admin/payment-plans",
+      title: "Overdue bills",
+      evidence: `${overdue} of ${active} active plans have an overdue bill (${pct(overdue, active)}%).`,
+      tryThis: "Check recent payments before sending a reminder.",
+      link: { href: "/admin/payment-plans", label: "View payment plans" },
       remind: { kind: "overdue", title: "Payment overdue" },
     });
   }

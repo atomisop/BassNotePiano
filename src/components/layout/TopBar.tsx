@@ -24,6 +24,7 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
     <header data-topbar="" className="topbar-shell">
       <div className="toolbar-line">
         <div className="toolbar-place">
+          <div id="bar-back-slot" />
           <BrandMark />
           <Breadcrumb />
         </div>

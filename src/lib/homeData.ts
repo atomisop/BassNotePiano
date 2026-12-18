@@ -161,8 +161,8 @@ export async function getHomeData(user: { id: string; role: string; email: strin
   ]);
   const checklist = [
     { done: Boolean(profile?.discordId), label: "Link your Discord", detail: "Your live class call opens there.", href: "/api/discord/connect", external: true },
-    { done: everBooked > 0, label: "Book your first class", detail: "Pick a time that repeats every week.", href: "/lessons", external: false },
-    { done: everPracticed > 0, label: "Do your first 10 minutes of practice", detail: "It also opens your scales.", href: "/practice", external: false },
+    { done: everBooked > 0, label: "Book your first class", detail: "Choose a time on the calendar.", href: "/lessons", external: false },
+    { done: everPracticed > 0, label: "Practice for 10 minutes", detail: "Start with the finger exercises.", href: "/practice", external: false },
   ];
   const showChecklist = !isAdmin && entitlement.kind !== "NONE" && checklist.some((c) => !c.done);
 

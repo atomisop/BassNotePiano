@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CardListSkeleton } from "@/components/ui/PageSkeletons";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +12,7 @@ import { PhoneAccordion } from "@/components/ui/PhoneAccordion";
 import { CardFoot } from "@/components/ui/CardKit";
 import { FigureLead } from "@/components/admin/AdminLead";
 
-import { SectionPills } from "@/components/admin/SectionPills";
+import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
 import { ActivityView } from "../activity/_view";
 import { DataView, TABS as DATA_VIEWS, dataTabOf } from "../data/_view";
 
@@ -214,16 +216,27 @@ export default async function AdminSecurityPage(props: { searchParams: Promise<{
   const sp = await props.searchParams;
   const section = sp.section === "activity" ? "activity" : sp.section === "data" ? "data" : null;
   // Data's four views are pills in this same row (owner decision log, 2026-12-11): Setup's tabs and this row are the only navigation.
-  const active = section === "data" ? `data:${dataTabOf(sp.tab)}` : section;
   const items = [
-    { label: "Tasks", value: null },
-    { label: "Activity", value: "activity" },
-    ...DATA_VIEWS.map((t) => ({ label: t.label, value: `data:${t.value}`, href: `/admin/security?section=data&tab=${t.value}` })),
+    { label: "Tasks", active: !section, href: "/admin/security" },
+    { label: "Activity", active: section === "activity", href: "/admin/security?section=activity" },
+    ...DATA_VIEWS.map((tab) => ({
+      label: tab.label,
+      active: section === "data" && dataTabOf(sp.tab) === tab.value,
+      href: `/admin/security?section=data&tab=${tab.value}`,
+    })),
   ];
+  const view = items.find((item) => item.active) ?? items[0];
+  // These views share a route. Changing the report or its filters should update the
+  // picker immediately, even while the new rows are still being read.
+  const viewKey = JSON.stringify([view.href, sp.page, sp.q, sp.kind, sp.days, sp.user]);
   return (
     <div>
-      <SectionPills base="/admin/security" label="System views" active={active} items={items} wrap />
-      {section === "activity" ? <ActivityView searchParams={Promise.resolve(sp)} /> : section === "data" ? <DataView searchParams={Promise.resolve(sp)} /> : <SystemView />}
+      <div className="md:mt-3">
+        <AdminFilterTabs label="System views" items={items} />
+      </div>
+      <Suspense key={viewKey} fallback={<CardListSkeleton label={`Loading ${view.label}`} heading={false} cards={1} />}>
+        {section === "activity" ? <ActivityView searchParams={props.searchParams} /> : section === "data" ? <DataView searchParams={props.searchParams} /> : <SystemView />}
+      </Suspense>
     </div>
   );
 }

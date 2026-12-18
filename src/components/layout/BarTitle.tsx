@@ -11,17 +11,27 @@ export function BarTitle() {
     const bar = marker.current?.closest("header");
     if (!bar) return;
     const root = document.documentElement;
-    const report = () => root.style.setProperty("--bar-h", bar.offsetHeight + "px");
+    let frame = 0;
+    const report = () => {
+      frame = 0;
+      const height = bar.offsetHeight + "px";
+      if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
+    };
     report();
     const scroller = document.getElementById("app-scroll");
     const updateTitle = () => bar.toggleAttribute("data-scrolled", (scroller?.scrollTop ?? 0) > 64);
     updateTitle();
     scroller?.addEventListener("scroll", updateTitle, { passive: true });
-    const sizes = new ResizeObserver(report);
+    // The height sets the padding on a second observed element, the scroll area.
+    // Measure once before first paint and batch subsequent updates outside the observer.
+    const sizes = new ResizeObserver(() => {
+      if (!frame) frame = requestAnimationFrame(report);
+    });
     sizes.observe(bar);
     return () => {
       scroller?.removeEventListener("scroll", updateTitle);
       sizes.disconnect();
+      if (frame) cancelAnimationFrame(frame);
       root.style.removeProperty("--bar-h");
     };
   }, []);

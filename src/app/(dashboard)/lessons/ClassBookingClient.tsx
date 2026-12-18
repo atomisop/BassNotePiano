@@ -71,6 +71,7 @@ export function ClassBookingClient({
   occurrences,
   initialBookings,
   zelleHandle,
+  connection,
   extraMode = false,
   heading = "Book an extra class",
   startPlanWithTime = false,
@@ -79,6 +80,7 @@ export function ClassBookingClient({
   extraClassCents = EXTRA_CLASS_PRICE_CENTS,
 }: {
   /** The section's heading in extra mode ("Book a class" for a group member who books every class themselves). */
+  connection?: React.ReactNode;
   heading?: string;
   /** No plan yet: short on credits offers starting a plan with the time just picked, instead of a bare plans page. */
   startPlanWithTime?: boolean;
@@ -634,6 +636,16 @@ export function ClassBookingClient({
 
   const actionClass =
     "tap flex min-h-9 shrink-0 items-center justify-center rounded-full px-4 py-2 text-small font-semibold transition disabled:cursor-not-allowed disabled:text-slate-500 bg-neu-base shadow-raised-low hover:shadow-raised-mid active:shadow-pressed-low text-slate-50";
+  const creditBalance = (
+    <p
+      className="flex items-center gap-2 rounded-full bg-neu-base px-3.5 py-2 text-small font-semibold tabular-nums text-slate-50 shadow-pressed-low"
+      role="status"
+      aria-label={`${formatCredits(storedToCredits(credits))} credits to spend`}
+    >
+      <Ticket aria-hidden className="h-4 w-4 text-signal-fg" strokeWidth={1.75} />
+      {formatCredits(storedToCredits(credits))} {storedToCredits(credits) === 1 ? "credit" : "credits"}
+    </p>
+  );
   const bookingBarVisible = tab === "book" && mode === "SOLO" && !reschedulingBooking && selectedRows.length > 0 && !extraPayment;
 
   return (
@@ -675,7 +687,13 @@ export function ClassBookingClient({
         </NextClassBand>
       )}
 
-      <div className={extraMode ? "mt-(--space-group)" : ""}>
+      {!extraMode && (
+        <div className="booking-balance">
+          {creditBalance}
+          {connection}
+        </div>
+      )}
+      <div className={extraMode ? "booking-sections mt-(--space-group)" : "booking-sections"}>
         <Tabs<TabId>
           label="Booking, upcoming and past classes"
           value={tab}
@@ -724,9 +742,7 @@ export function ClassBookingClient({
               </div>
             )}
 
-            {/* One row: the credits there are to spend, and who the class is for. Who it is for is a quiet switch, not a third
-                row of pills under two rows of tabs (U-cl2): most classes are for the student alone. */}
-            <div className="booking-options mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="booking-options mt-5 flex flex-wrap items-center justify-between gap-3 empty:hidden">
               {allowFamily && rows.some((row) => !row.isBooked) && !requestMode && !reschedulingBooking && (
                 <button
                   type="button"
@@ -741,14 +757,7 @@ export function ClassBookingClient({
                   {mode === "FAMILY" ? "Back to just me" : "Book with family"}
                 </button>
               )}
-              <p
-                className="flex items-center gap-2 rounded-full bg-neu-base px-3.5 py-2 text-small font-semibold tabular-nums text-slate-50 shadow-pressed-low"
-                role="status"
-                aria-label={`${formatCredits(storedToCredits(credits))} credits to spend`}
-              >
-                <Ticket aria-hidden className="h-4 w-4 text-signal-fg" strokeWidth={1.75} />
-                {formatCredits(storedToCredits(credits))} {storedToCredits(credits) === 1 ? "credit" : "credits"}
-              </p>
+              {extraMode && creditBalance}
             </div>
 
             {reschedulingBooking && (

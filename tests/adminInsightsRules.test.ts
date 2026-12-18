@@ -33,7 +33,7 @@ describe("buildInsights", () => {
     const found = buildInsights({ ...quiet, scales: [scale({ code: "Scale 1", unlocked: 10, stalled: 2 }), scale({ code: "Scale 3", unlocked: 5, stalled: 4 })] });
     expect(found.map((f) => f.id)).toEqual(["stall:Scale 3"]);
     expect(found[0].tone).toBe("fix");
-    expect(found[0].evidence).toContain("4 people of 5 (80%)");
+    expect(found[0].evidence).toContain("4 of 5 students (80%)");
   });
 
   it("flags a quiz most people fail the first time", () => {
@@ -50,6 +50,25 @@ describe("buildInsights", () => {
     expect(drop[0].tryThis).not.toMatch(/Overview/);
     const good = buildInsights({ ...quiet, practice: { learners: 4, practicedThisWeek: 4, practicedLastWeek: 4 } });
     expect(good[0]).toMatchObject({ id: "practice:good", tone: "good" });
+    expect(good[0].evidence).toContain("at least once in the last 7 days");
+    expect(good[0].tryThis).toBeUndefined();
+    expect(drop[0].link).toEqual({ href: "/admin/users?filter=idle", label: "View inactive students" });
+    expect(drop[0].evidence).toContain("previous 7 days, 8 did (80%)");
+  });
+
+  it("names the destination without changing which reminders are available", () => {
+    const found = buildInsights({
+      ...quiet,
+      classes: { held: 4, noShow: 0, present: 0, unmarked: 4, canceledByStudent: 0 },
+      plans: { active: 5, overdue: 3 },
+    });
+    expect(found.find((i) => i.id === "classes:unmarked")?.link).toEqual({
+      href: "/admin/schedule?view=TODAY", label: "View today’s classes",
+    });
+    expect(found.find((i) => i.id === "plans:overdue")).toMatchObject({
+      link: { href: "/admin/payment-plans", label: "View payment plans" },
+      remind: { kind: "overdue" },
+    });
   });
 
   it("puts things to fix before things to watch before good news", () => {

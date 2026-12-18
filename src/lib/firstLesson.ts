@@ -4,11 +4,11 @@ import { midiToName } from "./piano/notes";
 import type { PianoExercise } from "./piano/exercises";
 
 // Concert pitch. The first row of a fret diagram is the highest string.
-const OPEN = { GUITAR: [64, 59, 55, 50, 45, 40], BASS: [43, 38, 33, 28] };
+export const OPEN_STRINGS = { GUITAR: [64, 59, 55, 50, 45, 40], BASS: [43, 38, 33, 28] };
 export const FIRST_LESSON = ["first-call", "first-answer", "first-return", "first-phrase"] as const;
 
 export function arrangePhrase(exercise: PianoExercise, instrument: InstrumentVoice) {
-  const tuning = instrument === "PIANO" ? [] : OPEN[instrument];
+  const tuning = instrument === "PIANO" ? [] : OPEN_STRINGS[instrument];
   const lowE = tuning.at(-1);
   // Start within the first octave of the lowest string. Shift the five-fret
   // window up when the last note needs more room on the highest string.

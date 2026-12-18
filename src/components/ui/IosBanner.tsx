@@ -94,7 +94,7 @@ export function IosBanner({
     <div
       data-top-banner
       className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-2 md:justify-end md:px-6"
-      style={{ top: "calc(var(--bar-h, var(--bar-h-guess)) + 0.5rem)" }}
+      style={{ top: "var(--banner-top, calc(var(--bar-h, var(--bar-h-guess)) + 0.5rem))" }}
     >
       <div
         role="status"

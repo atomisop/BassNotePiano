@@ -20,6 +20,11 @@ export function midiToName(midi: number): string {
   return `${NAMES[((midi % 12) + 12) % 12]}${octave}`;
 }
 
+/** Display the accidental without changing values used by exercises and saved keys. */
+export function noteLabel(note: string): string {
+  return note.replaceAll("#", "♯").replaceAll("b", "♭");
+}
+
 export function isBlackKey(midi: number): boolean {
   return BLACK.has(((midi % 12) + 12) % 12);
 }

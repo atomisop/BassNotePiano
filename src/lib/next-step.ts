@@ -16,6 +16,7 @@
 import type { PrimaryInstrument } from "@prisma/client";
 import type { ScaleAccessState } from "@/lib/access";
 import { keyPracticeLink, keyProgress, practiceInstrument, type PlayedKey } from "@/lib/keyPracticeRules";
+import { noteLabel } from "@/lib/piano/notes";
 import { practiceHref, safePracticeNext } from "@/lib/fingerPracticeConstants";
 
 export type NextStepKind =
@@ -139,7 +140,7 @@ export function resumeScalePractice(step: NextStep, primary: PrimaryInstrument |
   const { played, next, resume: key } = keyProgress(rows, instrument);
   const voice = { PIANO_KEYBOARD: "Piano", BASS: "Bass", GUITAR: "Guitar" }[instrument];
   const name = current.scaleGroup.kinitName ?? current.scaleGroup.title;
-  const note = key.replace("#", "♯").replace("b", "♭");
+  const note = noteLabel(key);
   const detail = played.size ? `${name} · ${voice} · ${played.size} of 12 keys played` : `${name} · ${voice}`;
   return {
     ...step,

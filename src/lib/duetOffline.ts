@@ -1,5 +1,6 @@
 import type { InstrumentVoice } from "./audio-engine";
 import { ROOT_KEYS, type RootKey } from "./music-theory";
+import { noteLabel } from "./piano/notes";
 import { arrangeDuet, DUET_TEMPOS } from "./tizitaDuet";
 
 // One public arrangement per browser. public/offline.html reads this version
@@ -25,7 +26,7 @@ export async function savedDuet(): Promise<DuetChoice | null> {
 export async function saveDuet({ root, instrument, tempo }: DuetChoice) {
   const [{ downloadMix }, { duetSheet }] = await Promise.all([import("./duetRecording"), import("./duetSheet")]);
   const { board, lead, backing } = arrangeDuet(root, instrument);
-  const notes = board.notes.map((midi) => board.names[midi].replace("#", "♯").replace("b", "♭"));
+  const notes = board.notes.map((midi) => noteLabel(board.names[midi]));
   const form = new FormData();
   form.set("notes", JSON.stringify(notes));
   form.set("guide", await downloadMix([...backing, ...lead], tempo), "guide.wav");

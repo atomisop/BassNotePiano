@@ -2,6 +2,7 @@
 // account's figures side by side, a plain list of what is collected, and the counts the "what could get better" checks read
 // (adminInsightsRules.ts). Read only: nothing here changes a row.
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { etDayKey } from "@/lib/fingerPractice";
 import { recentDayKeys } from "@/lib/practiceActivityRules";
@@ -142,12 +143,27 @@ export interface PersonRow {
   supportThreads: number;
 }
 
-export async function getPeopleRows(query: string): Promise<PersonRow[]> {
+const STUDENTS_PER_PAGE = 10;
+
+export async function getPeoplePage(query: string, requestedPage?: string) {
   const q = query.trim().slice(0, 80);
+  const where: Prisma.UserWhereInput = { ...STUDENT };
+  if (q) {
+    where.OR = [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }];
+  }
+  const total = await prisma.user.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / STUDENTS_PER_PAGE));
+  const n = Number(requestedPage);
+  const page = Number.isSafeInteger(n) ? Math.max(1, Math.min(n, pageCount)) : 1;
+  const offset = (page - 1) * STUDENTS_PER_PAGE;
+  const result = { total, page, pageCount, offset };
+  if (!total) return { ...result, rows: [] as PersonRow[] };
+
   const users = await prisma.user.findMany({
-    where: { ...STUDENT, ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }] } : {}) },
-    orderBy: { createdAt: "desc" },
-    take: 500,
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: offset,
+    take: STUDENTS_PER_PAGE,
     select: {
       id: true,
       name: true,
@@ -181,7 +197,7 @@ export async function getPeopleRows(query: string): Promise<PersonRow[]> {
   const threadsBy = count(threads, (r: { userId: string | null }) => r.userId);
   const now = Date.now();
 
-  return users.map((u) => {
+  const rows: PersonRow[] = users.map((u) => {
     const open = u.progress.filter((p) => p.unlockedAt || p.status !== "LOCKED");
     const current = open.filter((p) => p.status !== "COMPLETED").sort((a, b) => a.scaleGroup.order - b.scaleGroup.order)[0];
     const seen = u.knownDevices.reduce<Date | null>((max, d) => (!max || d.lastSeenAt > max ? d.lastSeenAt : max), null) ?? u.lastActivityDate;
@@ -209,6 +225,7 @@ export async function getPeopleRows(query: string): Promise<PersonRow[]> {
       supportThreads: threadsBy.get(u.id) ?? 0,
     };
   });
+  return { ...result, rows };
 }
 
 // ---------------------------------------------------------------------------

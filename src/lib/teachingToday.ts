@@ -5,7 +5,7 @@ import { etDayKey } from "@/lib/fingerPractice";
 import { getDoneLast7ByUser } from "@/lib/practiceActivity";
 import { discordLinkState } from "@/lib/discordLinkState";
 import { getNextScales, type NextScaleInfo } from "@/lib/nextScaleSummary";
-import { easternDayStart, easternDayWindow } from "@/lib/teachingDayRules";
+import { easternDayStart, easternDayWindow, shiftDay, teachingWeek } from "@/lib/teachingDayRules";
 import { labelForDay } from "@/lib/classScheduleLabels";
 
 export interface TodayStudent {
@@ -158,27 +158,15 @@ export async function getStillToMark(day: string, take = 25): Promise<{ rows: St
   };
 }
 
-/** How many students have a class on each of the next 7 days (today first, Eastern time): the Overview's week strip. */
-export async function getWeekSchedule(now: Date = new Date()): Promise<{ dayKey: string; weekday: string; day: number; students: number }[]> {
-  // Step by Eastern calendar days, not 24 hours: on the fall-back night 24 hours from late evening is still the same day.
-  const [y, m, dd] = etDayKey(now).split("-").map(Number);
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1, dd + i, 12));
-    return {
-      dayKey: d.toISOString().slice(0, 10),
-      weekday: d.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }),
-      day: d.getUTCDate(),
-      students: 0,
-    };
-  });
+/** The studio calendar runs from this morning through the end of the sixth day ahead. */
+export async function getWeekSchedule(now: Date = new Date()) {
+  const today = etDayKey(now);
   const bookings = await prisma.classBooking.findMany({
-    where: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: new Date(now.getTime() - 24 * 3_600_000), lte: new Date(now.getTime() + 8 * 86_400_000) } },
+    where: {
+      status: { in: ["SCHEDULED", "COMPLETED"] },
+      scheduledAt: { gte: easternDayStart(today), lt: easternDayStart(shiftDay(today, 7)) },
+    },
     select: { scheduledAt: true },
   });
-  const index = new Map(days.map((d, i) => [d.dayKey, i]));
-  for (const b of bookings) {
-    const i = index.get(etDayKey(b.scheduledAt));
-    if (i !== undefined) days[i].students += 1;
-  }
-  return days;
+  return teachingWeek(today, bookings);
 }

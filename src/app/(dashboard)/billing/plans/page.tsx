@@ -213,21 +213,21 @@ export default async function BillingPlansPage(
   // Phones: one column. Tablets and computers: the page is wide, so the plan form can sit in two columns (see NewPlanForm).
   return (
     <div className="mx-auto w-full max-w-2xl md:max-w-6xl">
-      <div className="mb-4 flex items-center justify-between">
-        <PageBack href="/lessons" />
-        <PlanHistoryButton
-          plans={pastPlans.map((plan) => ({
-            id: plan.id,
-            name: describePaymentPlan(plan.cadence, plan.term),
-            billsPaid: plan.installmentsPaid,
-            billsTotal: plan.termMonths,
-            status: plan.status,
-            startedAt: plan.createdAt.toISOString(),
-          }))}
-        />
-      </div>
-      <div data-deck-header className="deck-header -mt-4 pt-4">
-        <h1 className="font-hero text-hero font-bold text-balance mt-1.5 text-slate-50">Payment plan</h1>
+      <PageBack href="/lessons" />
+      <div data-deck-header className="deck-header pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-hero text-hero font-bold text-balance text-slate-50">Payment plan</h1>
+          <PlanHistoryButton
+            plans={pastPlans.map((plan) => ({
+              id: plan.id,
+              name: describePaymentPlan(plan.cadence, plan.term),
+              billsPaid: plan.installmentsPaid,
+              billsTotal: plan.termMonths,
+              status: plan.status,
+              startedAt: plan.createdAt.toISOString(),
+            }))}
+          />
+        </div>
         {!activePlan && !billPlan && <p className="mt-2 text-small text-slate-400">Choose a weekly class time and review the cost before you start.</p>}
       </div>
 

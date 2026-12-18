@@ -67,7 +67,7 @@
 .scale-trace { display: block; width: 100%; }
 .scale-tile .scale-trace { color: rgb(var(--c-s-400)); padding: .55rem .3rem; max-height: 5.75rem; }
 .scale-tile[aria-current] :is(.scale-tag,.scale-trace,.scale-state), .scale-tile:hover .scale-trace { color: rgb(var(--signal-fg)); }
-.scale-small { padding: 1rem; }
+.scale-small { padding: 1rem; corner-shape: round; }
 .scale-small .scale-title { font-size: .955rem; }
 .scale-small .scale-trace { margin: .25rem 0; padding-inline: 0; }
 @container course (max-width: 44rem) {
@@ -78,8 +78,19 @@
   .scale-steps { gap: .875rem; font-size: .8rem; }
 }
 @container course (max-width: 31rem) {
-  .scale-grid { grid-template-columns: 1fr; gap: .625rem; }
-  .scale-grid .scale-tile { display: grid; grid-template-columns: 1fr 24%; column-gap: 1rem; align-content: start; padding: .95rem 1rem; }
+  .course-step { border: 0; border-radius: var(--phone-group); corner-shape: round; }
+  .course-step .bnp-primary { min-height: 2.75rem; }
+  .scale-grid {
+    grid-template-columns: 1fr; gap: 0; overflow: clip;
+    border-radius: var(--phone-group); corner-shape: round; background: rgb(var(--neu-base));
+  }
+  .scale-grid .scale-tile {
+    display: grid; grid-template-columns: 1fr 23%; column-gap: 1rem; align-content: start;
+    padding: .95rem 1rem; border: none; border-radius: 0;
+  }
+  .scale-grid li + li { position: relative; }
+  .scale-grid li + li::before { content: ""; position: absolute; inset: 0 0 auto 1rem; height: 1px; background: var(--neu-edge); }
+  .scale-grid .scale-tile[aria-current] { background: rgb(var(--clay) / .075); }
   .scale-grid .scale-tile > :not(.scale-visual) { grid-column: 1; }
   .scale-grid .scale-title { font-size: 1rem; }
   .scale-grid .scale-tag { justify-content: flex-start; margin-bottom: .25rem; }
@@ -104,6 +115,10 @@
 .booking-availability h2 { margin: 1.25rem 0 .625rem; font-size: 1.35rem; }
 .booking-availability > p { max-width: 42ch; text-wrap: pretty; color: rgb(var(--c-s-400)); font-size: .95rem; }
 .booking-panel .booking-options p { margin-left: auto; }
+.booking-balance { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.booking-balance > p[aria-label] { padding-inline: 0; font-size: .97rem; background: transparent; box-shadow: none; }
+.booking-balance > p[aria-label] svg { width: 1.25rem; height: 1.25rem; }
+.booking-balance > span { max-width: 60%; }
 .booking-panel .booking-options button[aria-pressed="true"] { background: rgb(var(--clay) / .12); color: rgb(var(--signal-fg)); }
 .availability-icon, .studio-empty > div:first-child {
   display: grid;
@@ -115,6 +130,13 @@
   border-radius: 1rem;
 }
 .availability-icon { width: 3.5rem; height: 3.5rem; }
+@media (max-width: 767.98px) {
+  .booking-panel .booking-sections .seg-track { display: flex; width: 100%; max-width: none; }
+  .booking-panel .booking-sections .seg-track button { flex: 1 1 auto; justify-content: center; min-height: 2.75rem; padding-inline: .55rem; }
+  .booking-balance > a { min-height: 2.75rem; }
+  .booking-availability, .studio-empty, .availability-icon { border: none; corner-shape: round; }
+  .booking-availability :is(a,button) { min-height: 2.75rem; }
+}
 @media (max-width: 639px) {
   .booking-availability { padding: 2rem 1rem; }
   .booking-panel .seg-track { max-width: 100%; }

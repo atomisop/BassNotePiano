@@ -116,6 +116,12 @@
   .date-nav { gap: .2rem; }
   .date-nav > div { font-size: .88rem; gap: .25rem; }
 }
+@media (max-width: 767.98px) {
+  .date-picker, .lesson-next { border: 0; border-radius: var(--phone-group); corner-shape: round; }
+  .date-grid button, .date-grid button::after, .date-info span::before { border-radius: 50%; corner-shape: round; }
+  .date-grid button { aspect-ratio: 1; height: auto; }
+  .lesson-next-actions :is(a,button), .booking-options button { min-height: 2.75rem; }
+}
 @media (max-width: 540px) {
   .lesson-heading { padding-top: .4rem; gap: .45rem; margin-bottom: 1.1rem; }
   .lesson-heading > :is(span, a) { max-width: 55%; }

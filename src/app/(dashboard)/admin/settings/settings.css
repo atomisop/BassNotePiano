@@ -90,7 +90,8 @@
   font-weight: 615;
 }
 .setting-areas button[aria-current="page"] svg { color: inherit; }
-.setting-areas .draft-mark { margin-left: auto; background: var(--setting-accent); width: .5rem; height: .5rem; border-radius: 50%; }
+.area-summary { display: none; }
+.area-summary[data-draft="true"] { display: inline; margin-left: auto; color: var(--setting-accent); font-size: .8rem; font-weight: 570; }
 .area-next, .settings-back { display: none; }
 .setting-history { gap: .35rem; min-height: 2.75rem; padding-left: .875rem; color: var(--setting-muted); font-size: .875rem; }
 .setting-pane { min-width: 0; }
@@ -183,9 +184,13 @@
   .setting-row-button:hover .setting-label, .setting-fold summary:hover, .setting-history:hover, .setting-editor-actions .setting-default:hover { color: var(--setting-accent); }
 }
 @container studio (max-width: 45.99rem) {
-  .settings-heading { padding-block: .75rem 1.4rem; gap: 1.1rem; }
-  .setting-tools { width: 100%; }
-  .setting-find { width: auto; flex: 1; padding: 0 .8rem; }
+  .settings-heading { padding-block: .2rem 1.22rem; gap: 1rem; }
+  .settings-heading .setting-title :is(h1,.setting-mobile-title) { font-size: var(--phone-title); font-weight: 705; letter-spacing: -.043em; }
+  .setting-block, .setting-tile, .setting-number, .setting-find, .changed-filter { corner-shape: round; }
+  .setting-block { border: 0; border-radius: var(--phone-group); }
+  .setting-find, .changed-filter { border: 0; background-color: rgb(var(--c-ink) / .075); }
+  .setting-tools { width: 100%; flex-wrap: wrap; }
+  .setting-find { width: auto; flex: 1 1 10.75rem; padding: 0 .8rem; }
   .studio-settings .setting-find input[data-bare] { font-size: 1rem; }
   .changed-filter { padding-inline: .85rem; gap: .35rem; }
   .settings-layout { display: block; }
@@ -200,16 +205,22 @@
   .setting-category[data-results="false"] .setting-pane-head:not(:has(a)) { display: none; }
   .setting-category[data-results="false"] .setting-pane-head:has(a) { margin: -.9rem 0 .6rem; }
   .setting-category[data-results="false"] .setting-pane-head a { display: inline-flex; align-items: center; }
-  .setting-areas { gap: 1.3rem; }
-  .setting-areas section > div { border-radius: 1.1rem; padding-inline: 1rem; background-color: rgb(var(--neu-base)); border: 1px solid var(--setting-line); }
-  .studio-settings .setting-areas h2 { margin-left: .2rem; font-size: .9rem; }
+  .setting-areas { gap: 1.25rem; }
+  .setting-areas section > div { border-radius: var(--phone-group); corner-shape: round; overflow: clip; background-color: rgb(var(--neu-base)); }
+  .studio-settings .setting-areas h2 { margin: 0 0 .45rem .875rem; font-size: .92rem; letter-spacing: -.015em; }
   .setting-areas button, .setting-areas button[aria-current="page"] {
-    border-radius: 0; gap: .95rem; padding: .925rem 0; color: var(--setting-label); background: none; font-weight: 550; font-size: .99rem;
+    gap: .7rem; min-height: 3.125rem; padding: .72rem .95rem; position: relative;
+    background: none; border-radius: 0; color: var(--setting-label); font-weight: 495; font-size: 1rem;
   }
-  .setting-areas button + button { border-top: 1px solid var(--setting-line); }
+  .setting-areas button:focus-visible { outline-offset: -3px; }
+  .setting-areas button:active { background-color: var(--card-shade); }
+  .setting-areas button + button::before {
+    position: absolute; content: ""; height: 1px; background: var(--setting-line); inset: 0 0 auto 2.94rem;
+  }
   .setting-areas button > span:first-of-type { flex: 1; }
   .setting-areas button > svg:first-child { color: var(--setting-accent); }
-  .setting-areas button svg.area-next { display: block; margin-left: auto; color: var(--setting-muted); }
+  .setting-areas button svg.area-next { display: block; margin-left: auto; color: var(--setting-muted); width: .9rem; }
+  .area-summary { display: inline; text-align: right; font-size: .9rem; color: var(--setting-muted); font-weight: 430; font-variant-numeric: tabular-nums; }
   .setting-notice span { bottom: calc(5.5rem + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; }
   .setting-pane-head { margin-bottom: 1.25rem; }
   .setting-pane-title { font-size: 1.625rem; }
@@ -224,11 +235,13 @@
   .setting-tile .setting-value { font-size: 1.15rem; }
   .setting-tile .setting-caret, .changed-filter svg { display: none; }
   .setting-tile .setting-label { font-size: .8rem; }
-  .setting-find svg:first-child { display: none; }
+  .setting-find svg:first-child { width: 1.03rem; }
   .setting-find { padding-inline: .75rem; }
   .changed-filter { padding-inline: .75rem; }
   .setting-pane-head { flex-wrap: wrap; gap: .25rem; }
-  .setting-areas button { gap: .65rem; }
+  .setting-areas button, .setting-areas button[aria-current="page"] { gap: .49rem; padding-inline: .8rem; font-size: .95rem; }
+  .setting-areas button + button::before { left: 2.55rem; }
+  .area-summary { font-size: .83rem; }
 }
 
 .teacher-preview .setting-block { padding: 1.15rem; overflow-wrap: anywhere; }

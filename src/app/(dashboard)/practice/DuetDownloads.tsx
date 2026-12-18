@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { noteLabel } from "@/lib/piano/notes";
 import { ChevronDown, Download, WifiOff } from "@/components/ui/appIcons";
 import { instruments } from "@/components/practice/PhraseInstrument";
 import { savedDuet, saveDuet, type DuetChoice } from "@/lib/duetOffline";
@@ -15,7 +16,7 @@ const files = [
 type Choice = (typeof files)[number];
 
 function description({ root, instrument, tempo }: DuetChoice) {
-  return "Key of " + root + " · " + instruments[instrument] + " · " + tempo + " BPM";
+  return "Key of " + noteLabel(root) + " · " + instruments[instrument] + " · " + tempo + " BPM";
 }
 
 export function DuetDownloads(choice: DuetChoice) {

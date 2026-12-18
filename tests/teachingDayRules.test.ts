@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayTitle, dayWord, easternDay, easternDayStart, easternDayWindow, parseDayParam, shiftDay, todayHref } from "@/lib/teachingDayRules";
+import { dayTitle, dayWord, easternDay, easternDayStart, easternDayWindow, parseDayParam, shiftDay, teachingWeek, todayHref } from "@/lib/teachingDayRules";
 
 describe("the Today screen's days", () => {
   it("reads a real ?day= and falls back to today for anything else", () => {
@@ -37,6 +37,30 @@ describe("the Today screen's days", () => {
     expect(dayWord("2026-11-12", "2026-11-09")).toBe("Thursday");
     expect(dayTitle("2026-11-09", "2026-11-09")).toBe("Today, November 9");
     expect(dayTitle("2026-11-12", "2026-11-09")).toBe("Thursday, November 12");
+  });
+
+  it("shows the first class and counts every booking, even when rows arrive out of order", () => {
+    const first = new Date("2026-12-20T14:30Z");
+    const week = teachingWeek("2026-12-18", [
+      { scheduledAt: new Date("2026-12-20T16:00Z") },
+      { scheduledAt: first },
+      { scheduledAt: first },
+    ]);
+    expect(week).toHaveLength(7);
+    expect(week[0]).toMatchObject({ day: 18, students: 0, firstClassAt: null });
+    expect(week[2]).toMatchObject({ day: 20, weekday: "Sun", students: 3, firstClassAt: first });
+  });
+
+  it("covers exactly seven Eastern days across the fall time change", () => {
+    const week = teachingWeek("2026-10-31", [
+      { scheduledAt: new Date("2026-10-31T03:59Z") },
+      { scheduledAt: new Date("2026-11-01T05:30Z") },
+      { scheduledAt: new Date("2026-11-01T06:30Z") },
+      { scheduledAt: new Date("2026-11-07T04:59Z") },
+      { scheduledAt: new Date("2026-11-07T05:00Z") },
+    ]);
+    expect(week.map((d) => d.students)).toEqual([0, 2, 0, 0, 0, 0, 1]);
+    expect(week[6].dayKey).toBe("2026-11-06");
   });
 
   it("keeps today's address short", () => {

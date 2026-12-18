@@ -139,7 +139,7 @@ export function TopBanners({ phone, discord, practice }: TopBannersProps) {
       <IosBanner
         key="phone"
         title="Add your phone number"
-        body={phone.verifying ? "Confirm it with a 6-digit text. It takes under a minute." : "Help us match your payments and reach you."}
+        body={phone.verifying ? "Confirm the code we text you." : "So we can match your payments."}
         href="/account?tab=account#phone"
         seconds={phone.seconds}
         onClose={closed}
