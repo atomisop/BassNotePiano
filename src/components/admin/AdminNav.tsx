@@ -37,7 +37,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
     }`;
 
   // The underline is one element that travels to the chosen tab (revamp rule 20, same layoutId), not a bar that appears on each one.
-  const underline = <SharedLayout id="admin-tab-underline" aria-hidden className="absolute inset-x-1 bottom-[-1px] h-0.5 rounded-full bg-signal md:inset-x-3" />;
+  const underline = <SharedLayout id="admin-tab-underline" aria-hidden className="admin-tab-line absolute inset-x-1 bottom-[-1px] h-0.5 rounded-full bg-signal md:inset-x-3" />;
 
   return (
     <SharedLayoutGroup id="admin-section-tabs">
@@ -58,7 +58,7 @@ export function AdminSectionTabs({ badges = {} }: { badges?: AdminNavBadges }) {
         })}
         {more.length > 0 && (
           <li className="min-w-0 flex-auto md:flex-none">
-            <button type="button" aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((v) => !v)} className={`${tabClass(moreActive)} w-full`}>
+            <button type="button" aria-current={moreActive ? "page" : undefined} aria-expanded={moreOpen} aria-haspopup="menu" onClick={() => setMoreOpen((v) => !v)} className={`${tabClass(moreActive)} w-full`}>
               <span className="min-w-0 truncate">{moreActive ? currentPage.label : "More"}</span>
               <ChevronDown aria-hidden className={`h-3.5 w-3.5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
               {moreWaiting > 0 && <WaitingDot label={`${moreWaiting} waiting`} />}

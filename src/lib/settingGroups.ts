@@ -1,3 +1,4 @@
+import { teacherProfile } from "./teacherProfile";
 import type { SettingCategory, SettingDef, SettingValue } from "./siteSettingsDefs";
 
 interface Section {
@@ -96,6 +97,37 @@ export function displaySetting(def: SettingDef, value: SettingValue): string {
   const unit = def.unit ?? "";
   const singular = unit === "tries" ? "try" : unit.replace(/s$/, "");
   return `${value} ${value === 1 ? singular : unit}`.trim();
+}
+
+// The mobile index shows one saved rule only when it has an unambiguous
+// meaning. Mixed policies (notifications and billing) stay in the detail view.
+export function settingSummary(area: SettingCategory, saved: Record<string, SettingValue>): string | null {
+  switch (area) {
+    case "booking":
+      if (saved["booking.paused"]) return "Paused";
+      return saved["booking.requestMode"] ? "By request" : "Direct";
+    case "cancellation": {
+      if (!saved["cancel.studentCanCancel"] && !saved["cancel.studentCanReschedule"]) return "Teacher only";
+      const hours = saved["cancel.cutoffHours"];
+      return hours === 0 ? "No notice" : `${hours} h notice`;
+    }
+    case "discord":
+      return saved["discord.enabled"] ? "Calls on" : "Calls off";
+    case "signup":
+      return saved["signup.open"] ? "Open" : "Closed";
+    case "trial": {
+      const days = saved["trial.days"];
+      return saved["trial.enabled"] ? `${days} ${days === 1 ? "day" : "days"}` : "Trial off";
+    }
+    case "phone":
+      return saved["phone.askAtSignup"] ? "Required" : "Optional";
+    case "teacher":
+      return teacherProfile(saved) ? "Public" : "Hidden";
+    case "atom":
+      return saved["atom.enabled"] ? "On" : "Off";
+    default:
+      return null;
+  }
 }
 
 function words(value: string) {

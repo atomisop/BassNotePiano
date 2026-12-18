@@ -7,7 +7,7 @@ import { SCROLL_TOP_EVENT } from "./ScrollAssist";
 import { NAV_PENDING_EVENT } from "./NavPendingGate";
 import { ADMIN_HUBS, hubWaiting, isAdminPath, locateAdminPage, type AdminNavBadges } from "@/lib/adminNav";
 import { HUB_ICON } from "@/components/admin/AdminNav";
-import { ArrowUpRight, ChevronRight, List, ShieldCheck } from "@/components/ui/appIcons";
+import { ArrowUpRight, ChevronRight, EllipsisVertical, ShieldCheck } from "@/components/ui/appIcons";
 import { Dialog } from "@/components/ui/Dialog";
 import { useLinkedChildren } from "@/components/parent/useLinkedChildren";
 import {
@@ -76,6 +76,7 @@ export function AppDock({ isAdmin = false, badges = {} }: AppDockProps) {
 
   return (
     <>
+      <div aria-hidden className="mobile-tab-fade kb-hide" />
       <nav className="mobile-tabs kb-hide" data-teacher={adminMode} aria-label={adminMode ? "Admin sections" : "Tabs"}>
         {adminMode ? ADMIN_HUBS.map((section) => {
           const href = section.pages[0].href;
@@ -92,7 +93,7 @@ export function AppDock({ isAdmin = false, badges = {} }: AppDockProps) {
         }) : (
           <>
             {learningLinks.map(({ href, label, icon: Icon, dataTour, match }) => {
-              const selected = currentSection(at, { href, match });
+              const selected = !moreOpen && currentSection(at, { href, match });
               return (
                 <Link key={href} href={href} onClick={(event) => follow(event, href)}
                   data-tour={dataTour} aria-current={selected ? "page" : undefined}>
@@ -103,7 +104,7 @@ export function AppDock({ isAdmin = false, badges = {} }: AppDockProps) {
             })}
             <button type="button" data-tour="nav-more" aria-haspopup="dialog" aria-expanded={moreOpen}
               aria-current={moreCurrent ? "location" : undefined} onClick={() => setMoreOpen(true)}>
-              <List size={23} aria-hidden /><span>More</span>
+              <EllipsisVertical size={23} weight="bold" className="rotate-90" aria-hidden /><span>More</span>
             </button>
           </>
         )}

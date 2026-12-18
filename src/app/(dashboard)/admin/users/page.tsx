@@ -86,7 +86,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
     <div>
       <h1 className="admin-page-title text-hero">People</h1>
 
-      <div className="md:mt-3">
+      <div className="people-filter md:mt-3">
         <AdminFilterTabs
           label="Show"
           desktop="compact"
@@ -107,7 +107,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
 
       {/* Add someone who has no account (a call, a walk-in); open, the form takes its own row under the buttons. */}
       {!staff && (
-      <div className="mt-4 flex flex-wrap items-start justify-end gap-2">
+      <div className="people-actions mt-4 flex flex-wrap items-start justify-end gap-2">
         {/* The list's one fact, figure first, sharing its line with the two side actions. */}
         <FigureLead
           className="mr-auto max-sm:w-full"
@@ -127,7 +127,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
                         ? `complimentary account${rows.length === 1 ? "" : "s"}`
                         : `account${rows.length === 1 ? "" : "s"}`
           }
-          meta={[query.trim() ? `Matching "${query.trim()}"` : null, !contactsOnly && rows.length > 1 ? "By name" : null, everyone && noAccount.length > 0 ? `${noAccount.length} not signed up yet` : null].filter(Boolean).join(" · ") || undefined}
+          meta={[query.trim() ? `Matching "${query.trim()}"` : null, everyone && noAccount.length > 0 ? `${noAccount.length} not signed up yet` : null].filter(Boolean).join(" · ") || undefined}
         />
         {isOwner && (
           <a href="/api/admin/export?type=people" className={buttonVariants({ variant: "ghost", size: "sm" })}>

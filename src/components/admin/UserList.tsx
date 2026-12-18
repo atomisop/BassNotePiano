@@ -90,7 +90,7 @@ export function UserList({
 
   return (
     <div>
-      <AdminListSearch value={query} onChange={handleSearchChange} placeholder="Search a name or email" shown={rows.length} total={rows.length} trailing={rows.length > 0 ? (
+      <AdminListSearch value={query} onChange={handleSearchChange} placeholder="Name or email" shown={rows.length} trailing={rows.length > 0 ? (
         <button
             type="button"
             aria-pressed={selecting}

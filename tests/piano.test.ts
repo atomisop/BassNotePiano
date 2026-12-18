@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildKeys, countWhiteKeys, isBlackKey, keyboardKeyToMidi, midiToFrequency, midiToName } from "@/lib/piano/notes";
+import { buildKeys, countWhiteKeys, isBlackKey, keyboardKeyToMidi, midiToFrequency, midiToName, noteLabel } from "@/lib/piano/notes";
 import { parseMidiMessage } from "@/lib/piano/midiMessage";
 import { accuracyPercent, applyNote, createSession, hardestNote, progressPercent, targetNote, type Exercise } from "@/lib/piano/practiceScoring";
 
@@ -17,6 +17,13 @@ describe("note math", () => {
     expect(midiToName(21)).toBe("A0");
     expect(midiToName(108)).toBe("C8");
   });
+  it("typesets accidentals while preserving the octave and exercise spelling", () => {
+    expect(noteLabel(midiToName(61))).toBe("C♯4");
+    expect(noteLabel("Db4")).toBe("D♭4");
+    expect(noteLabel("Bbb")).toBe("B♭♭");
+    expect(noteLabel("G5")).toBe("G5");
+  });
+
   it("knows black keys and builds one octave plus the top C", () => {
     expect([60, 62, 64, 65, 67, 69, 71].some(isBlackKey)).toBe(false);
     expect([61, 63, 66, 68, 70].every(isBlackKey)).toBe(true);

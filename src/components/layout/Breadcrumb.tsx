@@ -73,11 +73,16 @@ export function Breadcrumb() {
   const home = pathname === "/dashboard";
   const teacher = pathname.startsWith("/admin");
   const group = teacher ? locateAdminPage(pathname)?.hub : null;
-  const shortTitle = teacher
-    ? group && group.pages.length > 1 ? group.label : "Studio"
-    : crumbs.length === 1 && !home ? "Bass Note Piano" : null;
+  const practiceTool = pathname === "/practice/piano" || pathname === "/practice/assignments";
+  const shortTitle = teacher ? (group && group.id !== "overview" ? group.label : "Studio")
+    : practiceTool ? "Practice"
+    : pathname.startsWith("/billing/") ? "Billing"
+    : null;
+  const hubPage = group?.pages.some((page) => page.href === pathname);
+  const largeTitle = home || practiceTool || hubPage ||
+    ["/practice", "/roadmap", "/lessons", "/friends", "/account", "/leaderboard", "/mail", "/about", "/parent", "/streak"].includes(pathname);
   return (
-    <nav aria-label="Breadcrumb" className="app-crumbs">
+    <nav aria-label="Breadcrumb" className="app-crumbs" data-large-title={largeTitle || undefined} data-long-title={pathname === "/leaderboard" || undefined}>
       {!home && !teacher && (
         <Link href="/dashboard" className="trail-home">Home</Link>
       )}

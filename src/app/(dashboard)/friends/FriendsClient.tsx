@@ -245,7 +245,6 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
   const hasSide = sentCount > 0 || blocked.length > 0;
   const metaItems = [
     waiting > 0 ? `${friends.length} ${friends.length === 1 ? "friend" : "friends"}` : null,
-    waiting === 0 && friends.length === 0 ? "Search a username to add your first" : null,
     sentCount > 0 ? `${sentCount} sent, waiting` : null,
   ].filter((item): item is string => item !== null);
 
@@ -256,7 +255,11 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search @username"
+                placeholder="@username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="search"
                 aria-label="Search by username"
                 className="h-11 min-w-0 flex-1 rounded-control bg-neu-base px-3 text-body text-slate-100 shadow-pressed-low outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-ring"
               />

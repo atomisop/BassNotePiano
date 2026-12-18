@@ -1,26 +1,29 @@
 .practice-space { container: practice / inline-size; display: grid; grid-template-columns: minmax(0,1fr); gap: clamp(1rem,2.4vw,1.875rem); }
 .practice-head { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; padding-top: 1.2rem; }
-.practice-head nav { display: flex; border-radius: .85rem; padding: 4px; background: rgb(var(--neu-base)); border: 1px solid var(--neu-edge); }
-.practice-head a { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; color: rgb(var(--c-s-400)); font-size: .875rem; font-weight: 550; padding: .725rem 1rem; border-radius: .65rem; line-height: 1.25; }
+.practice-head nav { display: flex; border-radius: 2rem; corner-shape: round; padding: 4px; background: rgb(var(--neu-base)); }
+.practice-head a { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; color: rgb(var(--c-s-400)); font-size: .875rem; font-weight: 550; padding: .725rem 1rem; border-radius: inherit; corner-shape: round; line-height: 1.25; }
 .practice-head svg { width: 1.1rem; height: 1.1rem; }
 .practice-head a:hover { color: rgb(var(--c-s-50)); }
-.practice-head a[aria-current] { background: rgb(var(--clay) / .15); color: rgb(var(--signal-fg)); }
+.practice-head a[aria-current] { background: rgb(var(--c-ink) / .11); color: rgb(var(--c-s-50)); font-weight: 625; }
 
 .practice-lesson { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
-.exercise-choose, .practice-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: clamp(1rem, 3.2cqi, 2.5rem); }
-.exercise-choose .seg-track { width: 100%; border-radius: .825rem; }
-.exercise-choose .seg-track button { flex: 1 0 auto; border-radius: .625rem; justify-content: center; font-size: .94rem; min-height: 2.5rem; }
-.exercise-choose .seg-on { border-radius: .625rem; }
-.exercise-menu { min-width: 0; position: relative; display: flex; align-items: center; }
+.practice-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: clamp(1rem, 3.2cqi, 2.5rem); }
+.exercise-choose { display: grid; grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 2.4fr); gap: .7rem; }
+.exercise-menu, .duet-lesson .study-choices label, .duet-lesson .duet-actions label {
+  min-width: 0; position: relative; border-radius: 1rem; corner-shape: round;
+  background: rgb(var(--neu-base));
+}
+.exercise-menu { display: flex; align-items: center; }
+.exercise-menu:hover, .duet-lesson .study-choices label:hover { background: rgb(var(--neu-lift)); }
+.exercise-menu:focus-within, .duet-lesson .study-choices label:focus-within { outline: 2px solid var(--focus-color); }
 .exercise-menu select[data-bare] {
   appearance: none; display: block; margin: 0; background-color: rgb(var(--neu-base));
-  border: 1px solid var(--neu-edge); border-radius: .825rem; color: rgb(var(--c-s-50));
+  border: none; border-radius: 1rem; corner-shape: round; color: rgb(var(--c-s-50));
   min-width: 0; width: 100%; min-height: 3rem; padding: .6rem 2.25rem .6rem 1rem;
   font-size: 1rem; font-weight: 560; letter-spacing: -.018em; line-height: 1.4;
   cursor: pointer; text-overflow: ellipsis;
 }
 .exercise-menu svg { position: absolute; right: .9rem; color: rgb(var(--c-s-300)); pointer-events: none; }
-.exercise-menu select:hover { border-color: rgb(var(--c-ink) / .28); }
 .exercise-summary { font-size: 1rem; line-height: 1.48; margin-block: 1rem 1.25rem; color: rgb(var(--c-s-200)); text-wrap: pretty; }
 
 .practice-tools, .exercise-score {
@@ -136,12 +139,9 @@
   .timer-readout h2 { font-size: .8rem; }
 }
 @container practice (max-width: 42rem) {
-  .exercise-choose { grid-template-columns: minmax(0,1fr); gap: .75rem; }
-  .exercise-choose .seg-track { padding: 0; overflow: visible; border-radius: 0; box-shadow: none; background: transparent; border: none; border-bottom: 1px solid var(--neu-edge); }
-  .exercise-choose .seg-on { display: none; }
-  .exercise-choose .seg-track button { min-height: 2.625rem; height: auto; padding: .5rem; border-radius: 0; border-bottom: 2px solid transparent; font-size: .94rem; }
-  .exercise-choose .seg-track button[aria-pressed="true"] { color: rgb(var(--c-s-50)); border-color: rgb(var(--signal)); }
-  .exercise-menu select[data-bare] { min-height: 2.75rem; }
+  .exercise-choose { grid-template-columns: minmax(6.2rem, auto) minmax(0,1fr); gap: .55rem; }
+  .exercise-menu select[data-bare] { min-height: 2.875rem; padding-inline: .9rem 1.9rem; }
+  .exercise-menu svg { right: .65rem; }
   .exercise-summary { font-size: .925rem; margin-block: .5rem .85rem; line-height: 1.38; }
   .exercise-score { margin-top: .875rem; padding: .9rem .85rem; }
   .score-steps li { font-size: .875rem; border-radius: .375rem; }
@@ -160,6 +160,9 @@
 }
 @container practice (max-width: 21rem) {
   .practice-head nav svg, .beat-toggle svg { display: none; }
+  .exercise-choose { grid-template-columns: minmax(0, 1fr); gap: 0; background: rgb(var(--neu-base)); border-radius: 1rem; corner-shape: round; }
+  .exercise-menu + .exercise-menu::before { content: ""; position: absolute; inset: 0 1rem auto; height: 1px; background: var(--neu-edge); }
+  .exercise-menu select[data-bare] { min-height: 2.75rem; }
   .practice-head a { font-size: .82rem; }
   .exercise-summary { font-size: .875rem; }
   .daily-timer { gap: .55rem; }
@@ -168,31 +171,81 @@
   .timer-value b { font-size: 1.25rem; }
   .timer-readout h2 { font-size: .79rem; }
   .practice-tools, .exercise-score { padding: .75rem; }
-  .tempo-adjust { width: 2.5rem; min-height: 2.5rem; }
-  .beat-toggle { width: 5.5rem; font-size: .82rem; min-height: 2.5rem; }
+  .tempo-line .beat-toggle { flex: 0 1 5.5rem; min-width: 0; width: auto; padding-inline: .15rem; font-size: .82rem; }
+  .tempo-line .tempo-value { min-width: 3.9rem; }
   .tempo-line { gap: .24rem; }
   .score-labels, .string-labels { padding-right: .3rem; font-size: .76rem; }
   .piano-bench .seg-track button { padding-inline: .4rem; font-size: .76rem; }
 }
 @container practice (max-width: 16rem) {
   .daily-timer, .tempo-line { flex-wrap: wrap; }
-  .daily-timer .timer-toggle, .beat-toggle { width: 100%; }
+  .daily-timer .timer-toggle, .tempo-line .beat-toggle { width: 100%; flex-basis: 100%; }
   .practice-head nav { flex-direction: column; }
   .score-key { overflow-wrap: anywhere; }
 }
 @media (max-width: 767.98px) {
-  .app-wallpaper:has(.practice-space) .topbar-shell .trail-mobile { display: none; }
-  .app-wallpaper:has(.practice-space) .topbar-shell .trail-name { display: inline; }
-  .practice-space { gap: .45rem; }
+  .practice-space { gap: 1rem; }
+  .practice-space :is(.practice-tools, .exercise-score, .piano-bench) {
+    border: 0; border-radius: var(--phone-group); corner-shape: round;
+  }
+  .practice-space .duet-lesson .duet-actions label { border-radius: 3rem; }
+  .practice-space .daily-timer .timer-toggle { border-radius: 3rem; corner-shape: round; }
+  .practice-space .timer-value b { font-size: 1.72rem; }
+  .practice-space .tempo-adjust, .practice-space .beat-toggle { border-radius: 2rem; corner-shape: round; }
+  .practice-space .score-steps li { corner-shape: round; background: transparent; }
+  .practice-space .score-steps li[aria-current] { background: rgb(var(--clay) / .17); }
+  .practice-space .score-steps li[aria-current] > b { background: rgb(var(--clay)); color: rgb(var(--signal-ink)); border-radius: .48rem; }
+  .practice-space .lesson-art { width: 3.25rem; height: 3.25rem; }
+  .practice-space .piano-bench { padding: 0; background: transparent; }
+  .practice-space .piano-bench .piano-frame { margin-inline: 0; padding: 0; }
+  .practice-space .piano-bench .study-choices label { background: rgb(var(--neu-base)); border-radius: 1rem; corner-shape: round; }
+  .practice-space .piano-bench .study-choices select { border: 0; font-size: 1rem; padding-inline: .9rem 1.875rem; }
+  .practice-space .piano-modes { display: flex; width: 100%; margin-block-start: .75rem; }
+  .practice-space .piano-modes button { min-height: 2.75rem; flex: auto; justify-content: center; }
+  .practice-space .phrase-notes :is(button,span) { border-radius: .81rem; corner-shape: round; min-height: 2.75rem; }
+  .practice-space .practice-transport label { background: rgb(var(--neu-base)); border-radius: 2rem; corner-shape: round; }
+  .practice-space .practice-transport select { border: 0; min-height: 2.75rem; }
+  .practice-space .practice-transport :is(button,select) { border-radius: 2rem; corner-shape: round; }
+  .practice-space .duet-lesson .study-choices { grid-template-columns: minmax(0, 1fr) 5.5rem; margin-top: .95rem; }
+  .practice-space .piano-bench .study-choices label > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .practice-space .duet-lesson .exercise-tip { margin: .22rem 0 0; line-height: 1.34; font-size: .88rem; }
+  .practice-space .duet-lesson .duet-actions { margin-top: .7rem; }
+  .practice-space .duet-lesson :is(.duet-actions button, .duet-actions select) { border-radius: 3rem; corner-shape: round; }
+  .practice-space .duet-lesson .duet-actions select { background: rgb(var(--neu-base)); border: 0; }
+  .practice-space .duet-lesson .duet-take { background: rgb(var(--neu-base)); }
+  .practice-space .duet-lesson .duet-count { margin: .85rem 0 .4rem; font-size: .91rem; }
+  .practice-space .duet-lesson .duet-pulse span { background: rgb(var(--c-ink) / .08); }
+  .practice-space .duet-lesson .duet-pulse span[data-on=true] { background: rgb(var(--signal)); }
+  .practice-space .duet-lesson .duet-lines { gap: .15rem; }
+  .practice-space .duet-lesson .duet-lines li {
+    grid-template-columns: minmax(4.5rem,1.65fr) repeat(5, minmax(0,1fr)) .68fr;
+    min-height: 2.72rem; border-radius: .95rem; corner-shape: round; padding-inline: .5rem; color: rgb(var(--c-s-200));
+  }
+  .practice-space .duet-lesson .duet-lines li[data-active=true] { background: rgb(var(--neu-base)); color: rgb(var(--c-s-50)); }
+  .practice-space .duet-lesson .duet-lines span { font-size: clamp(1rem,5.65cqi,1.28rem); font-weight: 625; line-height: 1.7; }
+  .practice-space .duet-lesson .duet-lines strong { font-size: clamp(.79rem,4cqi,.9rem); }
+  .practice-space .duet-lesson .duet-lines span[aria-current] { color: rgb(var(--signal-fg)); font-weight: 760; background: transparent; }
+  .practice-space .duet-lesson .piano-frame { margin-block: 0; }
+  .practice-space .duet-lesson .trial-frets { background: rgb(var(--neu-base)); }
   .practice-head { padding-top: 0; }
   .practice-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 767.98px) and (max-height: 780px) {
   .exercise-summary { margin-block: .38rem .5rem; }
-  .exercise-choose { gap: .45rem; }
+  .practice-space { gap: .6rem; }
+  .practice-space .duet-lesson .study-choices { margin-top: .65rem; }
+  .practice-space .duet-lesson .duet-lines li { min-height: 2.2rem; }
+  .practice-space .duet-lesson .duet-lines { margin-bottom: .45rem; }
+  .practice-space .duet-lesson .duet-count { margin: .55rem 0 .25rem; }
+  .practice-space .piano-bench .piano-frame > [role=group] { max-height: clamp(6.6rem, 18svh, 8.5rem); }
+  .practice-space .phrase-notes :is(button,span) { min-height: 2.4rem; }
   .practice-tools { padding-block: .62rem .5rem; gap: .625rem; }
   .exercise-score { margin-top: .6rem; padding-block: .55rem .8rem; }
-  .score-keys { height: 5rem; margin-top: .6rem; }
+  .score-keys { height: 4.85rem; margin-top: .4rem; }
+  .practice-space .timer-value b { font-size: 1.42rem; }
+  .score-key { margin-top: .48rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .piano-frame [data-midi] { transition: none; }
@@ -264,7 +317,7 @@
   .piano-modes > button { font-size: .765rem; padding-inline: .28rem; }
   .practice-transport button { padding-inline: .46rem; }
   .practice-transport { gap: .2rem; }
-  .piano-bench .piano-frame > div { height: 8.8rem; }
+  .piano-bench .piano-frame > [role=group] { max-height: 8.8rem; }
   .practice-transport button { font-size: .78rem; }
   .practice-transport label select { font-size: .75rem; padding-left: .45rem; padding-right: 1.22rem; min-height: 2.7rem; }
   .practice-transport label > svg { right: .25rem; }
@@ -289,6 +342,10 @@
 }
 
 .duet-lesson { width: min(100%, 48rem); justify-self: center; }
+.duet-title { display: flex; align-items: center; gap: .85rem; }
+.lesson-art { width: 4rem; height: 4rem; border-radius: .8rem; corner-shape: round; background: url("/brand/instruments/keys.webp") 62% center / cover; flex: none; }
+.lesson-art[data-instrument="BASS"] { background-image: url("/brand/instruments/bass.webp"); }
+.lesson-art[data-instrument="GUITAR"] { background-image: url("/brand/instruments/guitar.webp"); }
 .duet-lesson h2 { font-size: clamp(1.25rem, 3.5cqi, 1.65rem); font-weight: 640; letter-spacing: -.034em; }
 .duet-lesson .exercise-tip { margin: .4rem 0 1rem; max-width: 60ch; }
 .duet-assigned { font-weight: 600; }

@@ -395,7 +395,7 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
     <div className="space-y-4">
       {/* The week as seven rows, each day's times written out, so the schedule is readable without opening anything (audit A10). A tap
           opens the day, where its times are turned off, edited or added. */}
-      <ul className="flex flex-col gap-2">
+      <ul className="studio-days flex flex-col gap-2">
         {WEEK_ORDER.map((day) => {
           const dayRows = rowsOf(day);
           const liveRows = dayRows.filter((r) => r.active);
@@ -435,7 +435,7 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
           );
         })}
       </ul>
-      <p className="px-1 text-small text-slate-500">Tap a day to turn a time off, edit it or add a weekly time.</p>
+      <p className="px-1 text-small text-slate-500">Choose a day to add, change or pause a class.</p>
 
       <Dialog
         open={openDay !== null}

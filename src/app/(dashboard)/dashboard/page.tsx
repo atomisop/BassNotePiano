@@ -2,13 +2,13 @@ import "./home.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { ArrowRight, CalendarCheck, Check, Clock, Flame, Lightbulb, Sparkles, Ticket, Trophy, Users } from "@/components/ui/appIcons";
+import { ArrowRight, CalendarCheck, Check, Clock, Flame, Lightbulb, Map, Music2, Trophy, Users, Video } from "@/components/ui/appIcons";
 import { getServerAuthSession } from "@/lib/auth";
 import { getHomeData, type HomeChild } from "@/lib/homeData";
 import { getWeeklyLeaderboard } from "@/lib/leaderboard";
-import { DAILY_GOAL_SECONDS } from "@/lib/fingerPractice";
+import { DAILY_GOAL_SECONDS, etDayKey } from "@/lib/fingerPractice";
 import { ClassRefresh } from "@/components/lessons/ClassRefresh";
-import { WEEKLY_GOAL_MINUTES, joinReadiness } from "@/lib/homeRules";
+import { WEEKLY_GOAL_MINUTES, joinReadiness, weekStartKey } from "@/lib/homeRules";
 import { formatEtDateTime, formatEtShort } from "@/lib/classScheduleLabels";
 import { formatCredits } from "@/lib/classCreditPricing";
 import { currentAssignment } from "@/lib/assignments";
@@ -24,7 +24,7 @@ import { CelebrationCard } from "@/components/home/CelebrationCard";
 import { BadgesSheetButton } from "@/components/home/BadgesSheetButton";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeRow, HomeRows } from "@/components/home/HomeRow";
-import { GlanceTiles } from "@/components/home/GlanceTiles";
+import { homePreview } from "@/lib/homePreview";
 import { PathCard } from "@/components/home/ShelfCards";
 import { Shelf, ShelfItem } from "@/components/ui/Shelf";
 import { BADGES } from "@/lib/badges";
@@ -43,16 +43,6 @@ async function HomeAssignment({ studentId }: { studentId: string }) {
       <AssignmentRow item={work} />
     </section>
   );
-}
-
-function untilLabel(when: Date): string {
-  const minutes = Math.round((when.getTime() - Date.now()) / 60_000);
-  if (minutes <= 0) return "starting now";
-  if (minutes < 60) return `in ${minutes} minute${minutes === 1 ? "" : "s"}`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `in ${hours} hour${hours === 1 ? "" : "s"}`;
-  const days = Math.round(hours / 24);
-  return days === 1 ? "tomorrow" : `in ${days} days`;
 }
 
 /**
@@ -123,9 +113,15 @@ export default async function HomePage() {
   const board = await getWeeklyLeaderboard(session.user.id);
   const myRow = board.rows.find((r) => r.userId === session.user.id) ?? null;
   const leader = board.rows[0] ?? null;
-  const readiness = nextClass && joinReadiness({ scheduledAt: nextClass.scheduledAt, inPerson: nextClass.inPerson, now: new Date() });
+  const now = new Date();
+  const nextWeek = nextClass && weekStartKey(etDayKey(nextClass.scheduledAt)) !== weekStartKey(etDayKey(now));
+  const readiness = nextClass && joinReadiness({ scheduledAt: nextClass.scheduledAt, inPerson: nextClass.inPerson, now });
   const joinNow = !!readiness?.ready;
   const minutesLeft = Math.max(0, Math.ceil((DAILY_GOAL_SECONDS - practice.todaySeconds) / 60));
+  const preview = joinNow ? undefined : homePreview(data.nextStep, data.instrument);
+  const warmup = preview?.exercise;
+  const roadmap = data.roadmap.name === "Scales" ? "Roadmap" : data.roadmap.name;
+  const credits = `${formatCredits(data.credits)} ${data.credits === 1 ? "credit" : "credits"}`;
 
   /**
    * Home, one hero then rows: the roadmap picture carries today's one thing, and everything else is a quiet line on the page
@@ -141,9 +137,12 @@ export default async function HomePage() {
           {data.celebration && <CelebrationCard win={data.celebration} nonce={nonce} />}
           <HomeHero
             instrument={data.instrument}
-            eyebrow={joinNow ? "Live lesson" : data.nextStep.href.startsWith("/practice") ? "Daily practice" : "Up next"}
-            title={joinNow ? "Your class is ready" : data.nextStep.action}
-            detail={joinNow && nextClass ? `${formatEtDateTime(nextClass.scheduledAt)} · Join your teacher on Discord.` : data.nextStep.detail}
+            preview={preview}
+            eyebrow={joinNow ? "Live lesson" : warmup ? "Daily warm-up" : data.currentScale?.code ?? "Up next"}
+            title={joinNow ? "Your class is ready" : warmup ?? data.nextStep.action}
+            detail={joinNow && nextClass
+              ? `${formatEtDateTime(nextClass.scheduledAt)} · Discord`
+              : warmup ? `${minutesLeft} min of practice left` : data.nextStep.detail}
             actions={
               joinNow && nextClass ? (
                 <JoinClassButton
@@ -159,44 +158,45 @@ export default async function HomePage() {
                 </Link>
               )
             }
-            progress={{
-              name: data.roadmap.name === "Scales" ? "Roadmap" : data.roadmap.name,
-              current: data.currentScale ? data.currentScale.code : null,
-              percent: data.progress.percent,
-            }}
           />
           {session.user.role === "STUDENT" && <HomeAssignment studentId={session.user.id} />}
-          <GlanceTiles
-            items={[
-              {
-                // The tile says Streak, so it opens the Streak page; the Week tile (minutes practiced) opens Practice (U10).
-                href: "/streak",
-                label: "Streak",
-                icon: <Flame />,
-                value: String(practice.streak),
-                unit: practice.streak === 1 ? "day" : "days",
-                hint: practice.completedToday ? "Done today" : `${minutesLeft} min left today`,
-              },
-              {
-                href: "/practice",
-                label: "This week",
-                icon: <Clock />,
-                value: String(data.weekMinutes),
-                unit: "min",
-                hint: `Goal ${WEEKLY_GOAL_MINUTES} min`,
-              },
-              {
-                href: "/lessons",
-                label: "Credits",
-                icon: <Ticket />,
-                value: formatCredits(data.credits),
-                hint: data.credits > 0 ? "Ready to book" : "View class options",
-                alert: data.credits === 0,
-              },
-            ]}
-          />
+          <HomeRows
+            title={nextWeek ? "My lessons" : "This week"}
+            aside={
+              <Link href="/lessons" className="week-credits">
+                {credits}
+                <span className="sr-only"> available for lessons</span>
+              </Link>
+            }
+          >
+            <li>
+              <HomeRow
+                href="/lessons"
+                icon={nextClass ? <LessonDate when={nextClass.scheduledAt} /> : <CalendarCheck />}
+                title={nextClass ? <LessonTime when={nextClass.scheduledAt} /> : "No class booked"}
+                detail={nextClass ? readiness?.text : data.credits > 0 ? "Choose a class time" : "View class options"}
+              />
+            </li>
+            <li>
+              <HomeRow
+                href="/practice"
+                icon={<Clock />}
+                title="Practice"
+                detail={`${data.weekMinutes} of ${WEEKLY_GOAL_MINUTES} min this week`}
+              />
+            </li>
+            <li>
+              <HomeRow
+                href="/roadmap"
+                icon={<Map />}
+                title={roadmap}
+                detail={data.currentScale ? `${data.currentScale.code} · ${data.currentScale.title}` : `${data.progress.completedScales} of ${data.progress.totalScales} scales`}
+                trailing={<span className="text-small tabular-nums">{data.progress.percent}%</span>}
+              />
+            </li>
+          </HomeRows>
           {data.path.length > 0 && (
-            <Shelf title="Your roadmap" aside={`${data.progress.completedScales} of ${data.progress.totalScales} done`}>
+            <Shelf title={data.roadmap.name === "Scales" ? "Scales" : "Course outline"} aside={`${data.progress.completedScales} of ${data.progress.totalScales} done`}>
               {data.path.map((p) => (
                 <ShelfItem key={p.slug} className="w-44 sm:w-48">
                   <PathCard {...p} />
@@ -212,15 +212,13 @@ export default async function HomePage() {
         <div className="grid min-w-0 grid-cols-1 gap-8">
           {/* The announcement and the bill notice land here on a computer, above this column (NoticesSlot.tsx). */}
           <div data-notices-slot className="contents" />
-          <HomeRows title="Next lesson">
+          <HomeRows title="Practice history">
             <li>
               <HomeRow
-                href="/lessons"
-                icon={<CalendarCheck />}
-                title={nextClass ? <DateWithTime label={formatEtDateTime(nextClass.scheduledAt)} /> : "No class booked"}
-                detail={readiness?.text ?? "Choose a class time"}
-                // One trailing figure: how soon it is (the row's title already says when).
-                trailing={nextClass ? <span className="text-small font-medium tabular-nums text-slate-400">{untilLabel(nextClass.scheduledAt)}</span> : undefined}
+                href="/streak"
+                icon={<Flame />}
+                title={practice.streak ? `${practice.streak}-day streak` : "Daily practice"}
+                detail={practice.completedToday ? "Done today" : `${minutesLeft} min left today`}
               />
             </li>
           </HomeRows>
@@ -248,7 +246,7 @@ export default async function HomePage() {
                     ? `${data.friendsPracticing.slice(0, 2).join(", ")} ${data.friendsPracticing.length === 1 ? "is" : "are"} practicing`
                     : data.friendCount > 0
                       ? "Nobody is practicing right now"
-                      : "Practice is more fun with friends"
+                      : "Search by username or send an invite"
                 }
               />
             </li>
@@ -327,7 +325,7 @@ function GettingStarted({ items }: { items: { done: boolean; label: string; deta
           </li>
         ) : (
           <li key={g.label}>
-            <HomeRow href={g.href} external={g.external} icon={<Sparkles />} title={g.label} detail={g.detail} />
+            <HomeRow href={g.href} external={g.external} icon={g.external ? <Video /> : g.href === "/lessons" ? <CalendarCheck /> : <Music2 />} title={g.label} detail={g.detail} />
           </li>
         ),
       )}
@@ -335,13 +333,24 @@ function GettingStarted({ items }: { items: { done: boolean; label: string; deta
   );
 }
 
-/** "Monday, Nov 30, 5:00 PM ET" with the time kept on one line, so it never breaks as "5:00 / PM ET" (audit S5-11). */
-function DateWithTime({ label }: { label: string }) {
-  const cut = label.lastIndexOf(", ");
-  if (cut < 0) return <>{label}</>;
+function LessonDate({ when }: { when: Date }) {
+  const timeZone = "America/New_York";
   return (
-    <>
-      {label.slice(0, cut)}, <span className="whitespace-nowrap">{label.slice(cut + 2)}</span>
-    </>
+    <span className="week-date">
+      <span>{when.toLocaleDateString("en-US", { timeZone, month: "short" })}</span>
+      {when.toLocaleDateString("en-US", { timeZone, day: "numeric" })}
+    </span>
+  );
+}
+
+function LessonTime({ when }: { when: Date }) {
+  const timeZone = "America/New_York";
+  const day = when.toLocaleDateString("en-US", { timeZone, weekday: "long" });
+  const time = when.toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
+  return (
+    <time dateTime={when.toISOString()}>
+      <span aria-hidden>{day}, <span className="whitespace-nowrap">{time} ET</span></span>
+      <span className="sr-only">Next lesson, {formatEtDateTime(when)}</span>
+    </time>
   );
 }

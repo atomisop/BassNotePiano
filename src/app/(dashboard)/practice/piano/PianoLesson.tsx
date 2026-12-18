@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PracticeHeader, TeacherCue, assignmentDetail, type PlayerTask } from "../PracticeHeader";
 import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { noteLabel } from "@/lib/piano/notes";
 import { PianoKeyboard } from "@/components/piano/PianoKeyboard";
 import { useRouter } from "next/navigation";
 import { ROOT_KEYS, type RootKey } from "@/lib/music-theory";
@@ -40,7 +41,7 @@ export function PianoLesson({ studyId, initialBest, task, initialMode = "guided"
 }) {
   const exercise = pianoExercise(studyId) ?? WARM_UP;
   const keyMap = useMemo(() => computerKeys(exercise.start, exercise.end), [exercise]);
-  const nameOf = (midi: number) => displayNote(exercise, midi);
+  const nameOf = (midi: number) => noteLabel(displayNote(exercise, midi));
   const router = useRouter();
   const [changing, transition] = useTransition();
   const audio = usePianoAudio();
@@ -187,15 +188,15 @@ export function PianoLesson({ studyId, initialBest, task, initialMode = "guided"
         <div className="study-choices">
           <label>
             <span>Exercise</span>
-            <select value={exercise.study.id} disabled={changing} onChange={(e) => changeStudy(STUDIES.find((s) => s.id === e.target.value) ?? exercise.study, exercise.root)}>
+            <select data-bare value={exercise.study.id} disabled={changing} onChange={(e) => changeStudy(STUDIES.find((s) => s.id === e.target.value) ?? exercise.study, exercise.root)}>
               {STUDIES.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
             </select>
             <ChevronDown aria-hidden size={16} />
           </label>
           <label>
             <span>Key</span>
-            <select value={exercise.root} disabled={changing} onChange={(e) => changeStudy(exercise.study, e.target.value as RootKey)}>
-              {ROOT_KEYS.map((root) => <option key={root}>{root}</option>)}
+            <select data-bare value={exercise.root} disabled={changing} onChange={(e) => changeStudy(exercise.study, e.target.value as RootKey)}>
+              {ROOT_KEYS.map((root) => <option key={root} value={root}>{noteLabel(root)}</option>)}
             </select>
             <ChevronDown aria-hidden size={16} />
           </label>
@@ -287,7 +288,7 @@ export function PianoLesson({ studyId, initialBest, task, initialMode = "guided"
           </button>
           <label>
             <span className="sr-only">Playback speed</span>
-            <select value={demo.tempo} onChange={(event) => demo.setTempo(Number(event.target.value))}>
+            <select data-bare value={demo.tempo} onChange={(event) => demo.setTempo(Number(event.target.value))}>
               {[48, 60, 72, 84, 92, 100, 112, 120, 128].map((speed) => <option key={speed} value={speed}>{speed} BPM</option>)}
             </select>
             <ChevronDown aria-hidden size={14} />

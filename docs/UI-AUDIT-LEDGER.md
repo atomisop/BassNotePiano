@@ -1,5 +1,37 @@
 # UI and UX audit ledger
 
+## 17 December 2026 · iPhone layouts
+
+Reviewed on `codex/iphone-studio` from `5fddf988`. This targeted review covers the student and teacher changes in the [phone guide](../DESIGN.md#phone-layouts). The records and bookings are fictional. The public film, login and theme definitions are unchanged.
+
+| Screen | Widths and themes | Review | Finding | Severity | Decision |
+| --- | --- | --- | --- | --- | --- |
+| Home | 320, 390, 1280, 1440 · Ink and Paper on phones | Golden, frontend design | The next exercise was a text link and the upcoming class could sit below the fold. | High | Show the actual phrase with the current instrument, pair the next class with its date and give joining priority when available. |
+| Navigation | 320, 375, 390, 430, 768, 820, 1280 · Ink and Paper | Accessibility, frontend design | The current section changed when opening the piano. Secondary pages repeated the title and moved Back off screen. | High | Keep Practice selected, show one title and move Back from the toolbar into the page at tablet widths. Check keyboard focus after closing More. |
+| Large text | 320 and 390 at 125% · Ink | Accessibility, web design guidelines | Overview and Billing nearly touched. The smallest phone truncated Setup and the search prompt. | Medium | Let longer tabs claim more room, keep the view switch compact and reflow the search tools. |
+| Practice and duet | 320, 375, 390, 430 · Ink and Paper | Golden, accessibility | A small screen could hide playable keys under navigation. Key names used different spellings in different controls. | High | Keep the keyboard above the tabs. Use the same accidental in the picker, notation, keys and feedback. Keep stored key values unchanged. |
+| Studio and Lessons | 320, 390, 768, 1280, 1440 · Ink and Paper | Golden, frontend design | A future class appeared as unmarked before the teacher could take attendance. Next week could omit the first class time. | High | Derive the week from Eastern dates. Show the next start even on a day without a class. Only prompt for today's attendance once class starts. Verified using past, upcoming and joinable test classes. |
+| Setup and System | 320, 390, 768, 1280 · Ink and Paper | Golden, accessibility | Back lost the selected setting. Some System views were off screen on a phone. | Medium | Restore the row and focus in all 11 groups. Offer a native System picker at narrow widths. Keep the existing review steps for sensitive changes. |
+| System student report | 320, 390, 1280 · Ink and Paper | Golden, accessibility | Opening the full roster from Scales could stall. A single record occupied most of the phone with 15 fields, some clipped. | High | Show ten names at a time, reveal details on tap, and preserve the current search when changing pages. |
+| System insights | 320, 390, 768, 1280 · Ink and Paper | Writing guidelines, Impeccable | “Open it” gave no destination. One completed practice day in a week could count as a habit. | Medium | Name each destination. Report the number of students who reached a daily goal at least once, along with the dates compared. |
+| People, Inbox, profile and billing | 320, 390, 1280 · Ink and Paper | Frontend design | Counts had different scopes and some empty states repeated their headings. | Medium | Keep totals beside the filtered list, shorten the search fields, show the student's instrument if provided and put plan history beside the plan title. |
+
+### Evidence from the local test school
+
+- The layout sweep covered 88 routes and states in each theme, including expected redirects. Across 514 captures, the checks found no page-wide overflow, cropped navigation or unexpected error pages at the default type size. We checked larger type and rotation separately.
+- The automated accessibility scan found no violations in 27 screens and states per theme at 390 pixels. Keyboard checks covered More, the 11 settings groups, browser history, direct links and the student report.
+- Both Chromium and WebKit passed 54 rotation and text-size layouts each. A focused WebKit test then changed widths 35 times with regular motion and 35 times with Reduce Motion. Neither run clipped the title or reported a resize warning. The toolbar measures before first paint and schedules later height updates outside the browser’s resize callback.
+- Home played the opening phrase for each instrument without logging practice. A browser without Web Audio could still open the exercise. A saved D♭ duet played offline, including both parts. The test removed the download and returned to Practice after reconnecting.
+- In System, a blocked transition could leave the previous report in view after its replacement arrived. Giving each report and set of filters its own loading state kept navigation available. Three circuits of the six views with each of three inputs passed, including checks on the destination content. Searching and changing pages also kept the query intact.
+- A practice report built from six temporary histories showed the correct seven-day comparison. At 320, 390, 768 and 1280 pixels the reminder stopped for confirmation. Canceling sent nothing. A student account could not open either owner report. The test removed the six histories and verified cleanup.
+- Two Chromium runs at 390 pixels recorded no unexpected layout shifts on Home, Practice, Studio, Setup and Students. The first audio tap varied with browser startup. One local interaction took 312 ms. These runs measure a local production build, not real-world speeds.
+
+Golden and frontend design informed the student and teacher layouts. Accessibility, Impeccable, web design guidelines and writing guidelines informed the interaction and copy checks. Core Web Vitals, React best practices and composition patterns informed the measurements, loading states and shared report data. The named Mac plugins in the [audit rule](UI-AUDIT-RULE.md) remain unavailable here. The [Windows tool inventory](#tools-and-boundaries) lists them.
+
+The local production build, type check, lint, 1,075 unit tests and 28 mobile browser tests passed. The mobile runs used [phone navigation](../e2e/rework/phone-navigation.spec.ts) and [piano](../e2e/rework/piano.spec.ts) at two widths.
+
+Both guest forms showed the local human-verification configuration notice. No registrations or inquiries were submitted. The static offline page still logs its existing inline scripts under the report-only policy. Browser emulation does not cover every dialog or replace a physical iPhone test.
+
 ## 17 December 2026 · School redesign on Windows
 
 This entry covers the local branch `codex/bass-note-redesign`. The tables below it describe earlier versions. The [design guide](../DESIGN.md) reflects the current colors, typography and navigation. The [teacher guide](TEACHING.md) and [school comparison](MUSIC-SCHOOLS.md) describe the main journeys. The test school contains fictional records. No changes were sent to a live site.

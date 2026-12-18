@@ -27,7 +27,7 @@ export function AdminListSearch({
   onChange: (value: string) => void;
   placeholder: string;
   shown: number;
-  total: number;
+  total?: number;
   /** A control at the end of the same line, such as a list's Select button. */
   trailing?: React.ReactNode;
 }) {
@@ -46,7 +46,7 @@ export function AdminListSearch({
       </label>
       {value.trim() && (
         <p className="text-small text-slate-400" aria-live="polite">
-          {shown} of {total}
+          {total !== undefined ? `${shown} of ${total}` : `${shown} ${shown === 1 ? "result" : "results"}`}
         </p>
       )}
       {trailing && <div className="ml-auto shrink-0">{trailing}</div>}

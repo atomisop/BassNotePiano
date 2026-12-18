@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Minus, Pause, Play, Plus, Volume2, VolumeX } from "@/components/ui/appIcons";
 import { buttonVariants } from "@/components/ui/button";
 import { Celebrate } from "@/components/ui/Celebrate";
-import { Tabs } from "@/components/ui/Tabs";
 import { useMetronome, METRONOME_MAX_BPM, METRONOME_MIN_BPM } from "@/components/scales/useMetronome";
 import { BASS_EXERCISES, GUITAR_EXERCISES, PIANO_EXERCISES } from "@/lib/fingerExercises";
 import { DAILY_GOAL_SECONDS, type FingerPracticeStatus } from "@/lib/fingerPracticeConstants";
@@ -124,8 +123,16 @@ export function PracticeClient({
       {task?.exerciseId === exercise.id && <TeacherCue task={task} />}
       <div className="practice-lesson">
         <div className="exercise-choose">
-          <Tabs<Instrument> label="Instrument" value={instrument} items={instruments}
-            onChange={(value) => choose(value, exercises[value][0].id)} />
+          <label className="exercise-menu">
+            <span className="sr-only">Instrument</span>
+            <select data-bare value={instrument} onChange={(event) => {
+              const value = event.target.value as Instrument;
+              choose(value, exercises[value][0].id);
+            }}>
+              {instruments.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+            </select>
+            <ChevronDown aria-hidden size={17} />
+          </label>
           <label className="exercise-menu">
             <span className="sr-only">Exercise</span>
             <select data-bare value={exerciseId} onChange={(e) => choose(instrument, e.target.value)}>

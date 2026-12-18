@@ -2,7 +2,7 @@
 // internet (2026-10-31), and our own "Under maintenance" page instead of Netlify's "Site not available" when the host has paused the
 // site for usage limits. Only these fallback pages and the logo are cached automatically. A student may opt to keep one
 // public duet in a separate store. The worker never caches classroom pages, private lesson files or API responses.
-const OFFLINE_CACHE = "bnp-offline-v9";
+const OFFLINE_CACHE = "bnp-offline-v10";
 const OFFLINE_URL = "/offline.html";
 const MAINTENANCE_URL = "/maintenance.html";
 const OFFLINE_FILES = [OFFLINE_URL, MAINTENANCE_URL, "/logo-mark.png"];

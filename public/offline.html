@@ -62,7 +62,7 @@
         margin: 0;
         min-height: 46px;
         border: 0;
-        border-radius: 10px;
+        border-radius: .95rem;
         padding: 0 1.1rem;
         background: var(--accent);
         color: #160E0B;
@@ -85,7 +85,7 @@
       .overline { color: var(--detail, var(--accent)); font-weight: 620; font-size: .9rem; margin: 0 0 .35rem; }
       #label { margin-top: .4rem; color: var(--text); }
       .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.4rem 0 .9rem; }
-      .actions button { min-width: 7rem; padding: 0 .85rem; }
+      .actions button { min-width: 7rem; flex: 1; padding: 0 .85rem; border-radius: 2rem; }
       #solo { color: var(--text); background: transparent; border: 1px solid var(--muted); }
       #step { font-variant-numeric: tabular-nums; min-height: 1.55rem; font-size: .9rem; }
       #melody { list-style: none; padding: .65rem 0; margin: 0 0 .4rem; border-bottom: 1px solid var(--line); }
@@ -100,7 +100,6 @@
       #forget { color: var(--muted); font-weight: 480; font-size: .88rem; }
       @media (max-width: 380px) {
         #melody span { font-size: .95rem; }
-        .actions button { flex: 1; }
       }
     </style>
     <script>
@@ -245,7 +244,8 @@
           }
           byId("sheet").download = "Tizita-Major-" + data.root.replace("#", "-sharp").replace("b", "-flat") + ".pdf";
           byId("sheet").href = URL.createObjectURL(new Blob([form.get("sheet")], { type: "application/pdf" }));
-          byId("label").textContent = "Key of " + data.root + " · " + instrument + " · " + tempo + " BPM";
+          const root = data.root.replace("#", "♯").replace("b", "♭");
+          byId("label").textContent = "Key of " + root + " · " + instrument + " · " + tempo + " BPM";
           ["Opening", "Answer", "Return"].forEach((name, i) => {
             const line = document.createElement("li");
             const title = document.createElement("strong");

@@ -98,9 +98,10 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
   const now = Date.now();
   const earliest = Math.max(now + noticeHours * 3_600_000, allowSameDay ? now : todayBoundsEt().end.getTime());
   const offered = paused ? [] : occurrences.filter((o) => o.scheduledAt.getTime() >= earliest);
-  const bookingClient = (
+  const bookingClient = (connection?: React.ReactNode) => (
     <ClassBookingClient
       initialMs={now}
+      connection={connection}
       pauseMessage={pauseMessage}
       allowFamily={allowFamily}
       extraClassCents={pricing.extraClassCents}
@@ -179,19 +180,19 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
     </>
   );
 
+  const parentControlled = await hasParentControl(session.user.id);
   const heading = (
     <div className="lesson-heading mx-auto mb-5 flex w-full max-w-wide flex-wrap items-center justify-between gap-3 pt-4">
       <h1 className="font-hero text-hero font-bold text-slate-50">Lessons</h1>
-      {card}
+      {(activePlan || parentControlled) && card}
     </div>
   );
 
-  const parentControlled = await hasParentControl(session.user.id);
   if (!activePlan)
     return (
       <>
         {heading}
-        <ParentLockedArea locked={parentControlled}>{bookingClient}</ParentLockedArea>
+        <ParentLockedArea locked={parentControlled}>{bookingClient(parentControlled ? undefined : card)}</ParentLockedArea>
       </>
     );
 
@@ -248,7 +249,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
           }))}
         />
       }
-      extras={bookingClient}
+      extras={bookingClient()}
     />
     </ParentLockedArea>
     </>

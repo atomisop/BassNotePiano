@@ -1,4 +1,5 @@
 import { isPlayedKey, keyPracticeLink } from "@/lib/keyPracticeRules";
+import { noteLabel } from "@/lib/piano/notes";
 import { pianoExercise } from "@/lib/piano/exercises";
 import { accuracyOf } from "@/lib/piano/attempts";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,6 @@ export type RecentPractice = {
 };
 
 const instrumentNames = { PIANO_KEYBOARD: "Piano", GUITAR: "Guitar", BASS: "Bass" } as const;
-const showKey = (key: string) => key.replace("b", "♭").replace("#", "♯");
 
 // Only the signed-in student's page calls this. Assignment sharing stays explicit
 // and separate. Keep the history read bounded even for students with years of runs.
@@ -47,7 +47,7 @@ export async function recentPractice(userId: string): Promise<RecentPractice[]> 
     }
     const params = new URLSearchParams({ study: exercise.id, mode: run.mode });
     items.set(id, {
-      title: exercise.title + " in " + showKey(exercise.root),
+      title: exercise.title + " in " + noteLabel(exercise.root),
       detail: run.mode === "guided" ? "Guided piano" : "Piano from memory",
       when: run.createdAt,
       href: "/practice/piano?" + params.toString(),
@@ -58,7 +58,7 @@ export async function recentPractice(userId: string): Promise<RecentPractice[]> 
   for (const row of played) {
     if (!isPlayedKey(row)) continue;
     rows.push({
-      title: (row.scaleGroup.kinitName ?? row.scaleGroup.title) + " in " + showKey(row.key),
+      title: (row.scaleGroup.kinitName ?? row.scaleGroup.title) + " in " + noteLabel(row.key),
       detail: instrumentNames[row.instrument],
       when: row.practicedAt,
       href: keyPracticeLink(row.scaleGroup.slug, row),

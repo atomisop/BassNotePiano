@@ -59,6 +59,17 @@ test.describe("playable piano lesson (P1-MUS-02..05)", () => {
     await expect(page.getByRole("progressbar", { name: "Notes played" })).toHaveAttribute("aria-valuenow", "0");
   });
 
+  test("the selected key, feedback and piano name the same flat", async ({ page, context }) => {
+    await open(page, context, "flats");
+    const picker = page.getByRole("combobox", { name: "Key", exact: true });
+    await picker.selectOption({ label: "D♭" });
+    await expect(picker).toHaveValue("Db");
+    await expect(page.getByRole("status").filter({ hasText: "Play D♭4 to begin." })).toBeVisible();
+    await expect(key(page, "D♭4")).toHaveAttribute("data-target", "true");
+    await key(page, "D♭4").click();
+    await expect(page.getByRole("status").filter({ hasText: "Next, play E♭4." })).toBeVisible();
+  });
+
   test("from memory: nothing is outlined and wrong notes do not reveal the answer", async ({ page, context }) => {
     await open(page, context, "memory");
     await page.getByRole("button", { name: "From memory", exact: true }).click();

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ComponentProps, MouseEvent } from "react";
+import { createPortal } from "react-dom";
+import { usePhoneBarSlot } from "@/components/layout/usePhoneBarSlot";
 import { canGoBackInApp } from "@/lib/navHistory";
 import { ChevronLeft } from "@/components/ui/appIcons";
 import { cn } from "@/lib/utils";
@@ -24,11 +26,17 @@ export function BackLink({ href, onClick, ...rest }: ComponentProps<typeof Link>
   return <Link href={href} onClick={handle} {...rest} />;
 }
 
-/**
- * The one Back button every inner screen shows, top left above its heading, like the apps people already use (Jakob's law): a
- * chevron and "Back". Top-level tabs (Home, Roadmap, Lessons, Messages, Settings, the admin Overview) have none, like Instagram's.
- */
+/** Inner pages keep one Back control, beside the page name on phones. */
 export function PageBack({ href, label = "Back", className }: { href: string; label?: string; className?: string }) {
+  const slot = usePhoneBarSlot("bar-back-slot");
+  if (slot) {
+    return createPortal(
+      <BackLink href={href} aria-label={label} className="toolbar-back">
+        <ChevronLeft aria-hidden size={24} />
+      </BackLink>,
+      slot,
+    );
+  }
   return (
     <BackLink
       href={href}

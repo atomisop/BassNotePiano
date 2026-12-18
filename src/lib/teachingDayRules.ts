@@ -69,3 +69,34 @@ export function dayTitle(key: string, today: string): string {
 export function todayHref(key: string, today: string): string {
   return key === today ? "/admin/schedule?view=TODAY" : `/admin/schedule?view=TODAY&day=${key}`;
 }
+
+interface TeachingDate {
+  dayKey: string;
+  weekday: string;
+  day: number;
+  students: number;
+  firstClassAt: Date | null;
+}
+
+/** Seven Eastern dates, including quiet days. Group bookings can share a start time. */
+export function teachingWeek(today: string, bookings: readonly { scheduledAt: Date }[]): TeachingDate[] {
+  const days = Array.from({ length: 7 }, (_, i): TeachingDate => {
+    const dayKey = shiftDay(today, i);
+    const date = new Date(dayKey + "T12:00:00Z");
+    return {
+      dayKey,
+      weekday: date.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }),
+      day: date.getUTCDate(),
+      students: 0,
+      firstClassAt: null,
+    };
+  });
+  const dates = new Map(days.map((day) => [day.dayKey, day]));
+  for (const { scheduledAt } of bookings) {
+    const day = dates.get(easternDay(scheduledAt));
+    if (!day) continue;
+    day.students += 1;
+    if (!day.firstClassAt || scheduledAt < day.firstClassAt) day.firstClassAt = scheduledAt;
+  }
+  return days;
+}
