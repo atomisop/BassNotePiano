@@ -23,6 +23,7 @@ export const ADMIN_NOTIFICATION_KINDS = [
   { kind: "PLAN_CANCEL_FEEDBACK", label: "Student canceled their plan", group: "Payments", defaultOn: true, ownerOnly: false },
   { kind: "PLAN_LAPSED", label: "Plan canceled for non-payment", group: "Payments", defaultOn: false, ownerOnly: false },
   { kind: "NEW_BOOKING", label: "New class booking", group: "Classes", defaultOn: true, ownerOnly: false },
+  { kind: "RUNNING_LATE", label: "A student says they are running late for class", group: "Classes", defaultOn: true, ownerOnly: false },
   { kind: "SLOT_PROBLEM", label: "A subscriber's weekly time no longer exists", group: "Classes", defaultOn: true, ownerOnly: false },
   { kind: "UNMARKED_CLASSES", label: "Classes nobody marked are about to be charged automatically", group: "Classes", defaultOn: false, ownerOnly: false },
   { kind: "SUPPORT_CHAT", label: "Support Chat handoffs and messages", group: "Messages", defaultOn: true, ownerOnly: false },

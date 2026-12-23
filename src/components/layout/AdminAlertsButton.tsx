@@ -41,7 +41,7 @@ export function AdminAlertsButton({ cards }: { cards: SidebarCard[] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={attention > 0 ? `Alerts, ${attention > 9 ? "9+" : attention} need you` : "Alerts"}
-        title="Alerts"
+        title="Studio alerts: jobs waiting for the studio"
         className={`tap press relative flex h-9 w-9 items-center justify-center rounded-full bg-neu-base ${
           open ? "text-signal-fg shadow-pressed-low" : "text-slate-400 shadow-raised-low hover:text-slate-200 hover:shadow-raised-mid active:shadow-pressed-low"
         }`}
@@ -60,7 +60,9 @@ export function AdminAlertsButton({ cards }: { cards: SidebarCard[] }) {
         hidden={!open}
         className="absolute right-0 top-full z-50 mt-2 max-h-[min(70dvh,34rem)] w-80 overflow-y-auto rounded-card bg-neu-base p-2.5 shadow-raised-high ring-1 ring-slate-50/8"
       >
-        <p className="px-1 pb-2 text-small font-semibold text-slate-200">Alerts</p>
+        <p className="px-1 text-small font-semibold text-slate-200">Studio alerts</p>
+        {/* Two counts sit side by side in the bar: say which is which. */}
+        <p className="px-1 pb-2 text-caption text-slate-500">Jobs waiting for the studio. Notices sent to you are in the bell.</p>
         <SidebarSpotlight initial={cards} isAdmin mode="list" onAttention={onAttention} />
       </div>
     </div>

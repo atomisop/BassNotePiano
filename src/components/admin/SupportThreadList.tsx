@@ -60,20 +60,19 @@ function ThreadRow({ thread, href, currentAdminId }: { thread: AdminThreadSummar
           {thread.lastMessage.body}
         </p>
       )}
-      {(isEmail || resolved || thread.assignedTo) && (
-        <Meta
-          className="mt-0.5 text-caption"
-          items={[
-            isEmail ? <StatusDot className="text-caption text-slate-400">Email</StatusDot> : null,
-            resolved ? "Resolved" : null,
-            thread.assignedTo ? (
-              <span className={assignedToMe ? "font-medium text-slate-200" : undefined}>
-                {assignedToMe ? "Assigned to you" : `Assigned to ${thread.assignedTo.name ?? "an admin"}`}
-              </span>
-            ) : null,
-          ]}
-        />
-      )}
+      {/* Every thread says where it came from, so an email and a chat never look alike in the list. */}
+      <Meta
+        className="mt-0.5 text-caption"
+        items={[
+          isEmail ? <StatusDot className="text-caption text-slate-400">Email</StatusDot> : <span className="text-caption text-slate-500">Chat</span>,
+          resolved ? "Resolved" : null,
+          thread.assignedTo ? (
+            <span className={assignedToMe ? "font-medium text-slate-200" : undefined}>
+              {assignedToMe ? "Assigned to you" : `Assigned to ${thread.assignedTo.name ?? "an admin"}`}
+            </span>
+          ) : null,
+        ]}
+      />
     </Link>
   );
 }

@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatDateTime, formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { MorphingSquare } from "@/components/ui/morphing-square";
-import { getReservableSlotsForChangeAction, changeReservedSlotAction, cancelClassBookingAction } from "./actions";
+import { getReservableSlotsForChangeAction, changeReservedSlotAction, cancelClassBookingAction, runningLateAction } from "./actions";
 import type { ReservableSlot } from "@/lib/classSchedule";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { DISCORD_INVITE_URL } from "@/lib/discord";
@@ -305,6 +305,19 @@ export function ScheduleClient({
                   <Link href={`/lessons?tab=extra&move=${next.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                     Move this week
                   </Link>
+                )}
+                {nextState.hoursUntil <= 2 && nextState.hoursUntil >= -0.5 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await runningLateAction(next.id, 10).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
+                      if (res.ok) toast.success("The studio knows you're running late");
+                      else toast.warning(res.error);
+                    }}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}
+                  >
+                    I&apos;m running late
+                  </button>
                 )}
                 <MessageSupportButton
                   bookingId={next.id}
