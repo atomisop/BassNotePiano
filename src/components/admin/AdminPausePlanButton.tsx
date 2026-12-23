@@ -43,7 +43,7 @@ export function AdminPausePlanButton({ planId, state, compact = false }: { planI
       () =>
         (kind === "resume" ? resumePlanAdminAction(planId, notify) : pausePlanAdminAction(planId, kind === "date" ? { kind: "until", date } : { kind: "indefinite" }, notify)).catch(() => ({
           ok: false,
-          error: "That didn't go through. Try again.",
+          error: "That didn't go through. Try again in a moment, and if it keeps happening, message us.",
         })),
       { mail: notify },
     );

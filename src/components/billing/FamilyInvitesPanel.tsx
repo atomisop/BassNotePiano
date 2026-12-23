@@ -20,7 +20,7 @@ export function FamilyInvitesPanel({ invites }: { invites: Invite[] }) {
     setError(null);
     if (!accept && !(await toast.hold("Declining the invite"))) return;
     setBusy(`${id}:${accept}`);
-    const result = await respondFamilyInviteAction(id, accept).catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
+    const result = await respondFamilyInviteAction(id, accept).catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     if (!result.ok) setError(result.error);
     setBusy(null);
     router.refresh();

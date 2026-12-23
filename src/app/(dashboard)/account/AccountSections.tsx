@@ -224,9 +224,9 @@ export function ScholarshipCard() {
   async function switchToSix() {
     setSwitching("busy");
     setError(null);
-    const res = await changePaymentPlanTermAction("TERM_6").catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const res = await changePaymentPlanTermAction("TERM_6").catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setSwitching(null);
-    if (!res.ok) return setError(res.error ?? "That didn't go through. Try again.");
+    if (!res.ok) return setError(res.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
     setNext(null);
     setDone("Your plan is now the 6 Month plan, with your scholarship.");
     toast.success("Switched to 6 Months");
@@ -533,7 +533,7 @@ export function SignedInDevicesCard() {
   async function signOutOne(id: string) {
     setBusyId(id);
     setError(null);
-    const result = await signOutDeviceAction(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = await signOutDeviceAction(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusyId(null);
     if (!result.ok) setError(result.error);
     else setDevices((prev) => prev && prev.filter((d) => d.id !== id));

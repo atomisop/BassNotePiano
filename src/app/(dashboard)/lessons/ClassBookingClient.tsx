@@ -512,7 +512,7 @@ export function ClassBookingClient({
       const result = await createExtraClassPaymentAction(row.scheduleId, row.occurrenceDateMs, row.chunkIndex);
       announceChange("booking");
       if (!result.ok || !result.id || !result.status || result.amountCents === null) {
-        const message = result.error ?? "That didn't go through. Try again.";
+        const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
         setError(message);
         toast.error("Couldn't start that payment", { description: message, action: { label: "Retry", onClick: () => void startExtraPayment(row) } });
         return;
@@ -541,7 +541,7 @@ export function ClassBookingClient({
       const result = await createFifthClassPaymentAction();
       announceChange("booking");
       if (!result.ok || !result.id || !result.status || result.amountCents === null) {
-        const message = result.error ?? "That didn't go through. Try again.";
+        const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
         setError(message);
         toast.error("Couldn't start that payment", { description: message, action: { label: "Retry", onClick: () => void startFifthClassPayment() } });
         return;

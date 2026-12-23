@@ -63,7 +63,7 @@ function ResetPasswordForm() {
     setSubmitting(true);
     const result = await resetPasswordAction(email, code, newPassword);
     if (!result.ok) {
-      setError(result.error ?? "That didn't go through. Try again.");
+      setError(result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
       setSubmitting(false);
       return;
     }

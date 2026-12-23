@@ -66,7 +66,7 @@ export async function claimMemberScholarshipAction(email: string, code: string):
   } catch (err) {
     if (err instanceof ScholarshipError || err instanceof RateLimitError) return { ok: false, error: err.message };
     console.error("Member scholarship claim failed:", err);
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
   }
 }
 

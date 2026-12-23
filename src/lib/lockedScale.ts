@@ -100,6 +100,8 @@ export interface GettingStartedInput {
    * parent); `sent` when the first payment was sent in and is being checked; `heldUntil` is when the weekly time is let go.
    */
   firstPayment?: { planName: string; amountCents: number; heldUntil: Date; sent?: boolean; payerName?: string | null } | null;
+  /** A kid's profile (no email of their own): the parent who manages it. Such a kid never picks or pays for a plan themselves. */
+  managedBy?: string | null;
 }
 
 export interface GettingStartedStep {
@@ -135,6 +137,15 @@ export function gettingStartedStep(input: GettingStartedInput): GettingStartedSt
       href: "/parent",
       cta: "Open Parent mode",
       secondary: { href: "/billing/plans", cta: "Lessons for me" },
+    };
+  }
+  // A kid's profile: the plan is the parent's job, so the kid is not pitched one.
+  if (input.managedBy) {
+    return {
+      action: "Your classes are on the way",
+      detail: `${input.managedBy} sets up and pays for your classes. Until they start, look around your roadmap.`,
+      href: "/roadmap",
+      cta: "Open your roadmap",
     };
   }
   if (input.trialEnded) {

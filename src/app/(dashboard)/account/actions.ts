@@ -447,7 +447,7 @@ export async function updateUsernameAction(newUsername: string) {
     revalidatePath("/", "layout");
     return { ok: true as const, username: updated.username };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "That didn't go through. Try again.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us.") };
   }
 }
 
@@ -629,7 +629,7 @@ async function twoStepCall<T extends object>(work: (userId: string) => Promise<T
     const message = err instanceof Error ? err.message : "";
     if (message.includes("ADMIN_TOTP_ENCRYPTION_KEY")) return { ok: false, error: "Two-step sign-in is not set up on the server yet (the encryption key is missing)." };
     console.error("Admin two-step action failed:", err);
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
   }
 }
 

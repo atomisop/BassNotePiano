@@ -16,6 +16,7 @@ import { hasParentControl, ParentLinkError, sendParentLink } from "@/lib/parentL
 import { reportError } from "@/lib/reportError";
 import { usernameCandidates, usernameProblem } from "@/lib/usernameRules";
 import { PRICE_CHANGED_MESSAGE } from "@/lib/planCheckout";
+import { LATEST_ENTRY } from "@/lib/changelog";
 import {
   isOfferEmail,
   managedChildEmail,
@@ -383,7 +384,11 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
   const quote = quotePlanOffer(details, offer.term, await getPricingConfig());
   const hasAccount = Boolean(await prisma.user.findFirst({ where: { email: { equals: offer.email, mode: "insensitive" } }, select: { id: true } }));
   const base = { access, email: "", emailHint: emailHint(offer.email), kind: offer.kind, termName: offerTermName(offer.term), planName: offerPlanName(offer.term), hasAccount, prefillEmail: access.state === "signed-out" ? offer.email : "" };
-  // Only the person the link is for sees what is in it.
+  // Only the person the link is for sees who is on it and when. Someone holding the link before signing in (most likely that person,
+  // who was sent it) sees what it is and what it costs, so they know what they are signing up for; names and times wait for sign-in.
+  if (access.state === "signed-out") {
+    return { ...base, note: null, people: [], waitingFor: [], quote, blocked: null, payment: null };
+  }
   if (access.state !== "ready" && access.state !== "accepted") {
     return { ...base, note: null, people: [], waitingFor: [], quote: { ...quote, perPersonCents: 0, perBillCents: 0, totalCents: 0 }, blocked: null, payment: null };
   }
@@ -575,6 +580,8 @@ async function acceptParent(
             role: "STUDENT",
             // A managed child never signs in; marking them set up keeps the first-run wizard away if they ever do.
             onboardedAt: now,
+            onboardingTourSeenAt: now,
+            lastSeenPatchVersion: LATEST_ENTRY.version,
             ...(child.email ? {} : { emailVerified: now }),
             parentLinksAsChild: { create: { parentId: payer.id, status: "ACCEPTED", respondedAt: now } },
           },

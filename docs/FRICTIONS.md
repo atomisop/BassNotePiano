@@ -100,3 +100,21 @@ Fifty places where a student, a parent or the owner does extra work, waits, or h
 | 48 | The Gmail forwarding script is pasted by hand | **Owner's call** (Google Apps Script lives outside the app); the watchdog emails when it goes quiet. |
 | 49 | Notify student defaults to off | **Owner's call** (decided 2026-10-31; `useNotifyStudent`). |
 | 50 | Every merge goes live and costs Netlify credits | **Owner's call:** set Netlify's Production branch to `release` (docs/RELEASES.md). |
+
+## Items 51 to 200 (the second and third lists)
+
+The second and third lists (in the session of 2026-12-23) are smaller, screen-level points. Fixed so far in the `frictions` branch:
+
+| # | Friction | Fix |
+|---|---|---|
+| 57 | A kid's profile Home pitches a class plan | A kid's profile says the parent sets up their classes and opens the roadmap instead. |
+| 58 | A kid's profile shows the grown-up welcome tour | Kids' profiles are made with the tour and What's new already seen. |
+| 88 | Atom's handoff does not say when a person answers | "usually the same day" before and after the handoff. |
+| 94 | Scholarship codes are sent by hand | Making a code tells the student at once (bell and email) with the code and where to enter it. |
+| 101 | "That didn't go through. Try again." says nothing more | Everywhere (126 places) it now says to try again in a moment and to message the studio if it keeps happening, which also brings up the app's "ask the studio" button. |
+| 110, 112 | Empty Payment history and Mail | Already say what goes there and link onward (handled). |
+| 117 | A dead plan link offers no way to reach the studio | An "Email the studio" button on every expired, canceled or unknown link. |
+| 192 | The Zelle address can look like a stranger's | The pay sheet says it is Bass Note Piano's own Zelle. |
+| 197 | A plan link asks for an account before showing the plan | Before sign-in it shows the plan, the price and the number of classes; names and class times still wait for sign-in. |
+
+Everything else from 51 to 200 is open. The ones worth doing next, in order: 71 (one "what do I owe" view), 90 and 135 to 141 (fewer taps for the owner's daily jobs), 121 (the dock over forms with the keyboard open), 155 and 162 (one notice for one change, not one per class or person), 165 (family members sharing an email), 180 to 189 (accessibility).

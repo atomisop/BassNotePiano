@@ -17,7 +17,7 @@ export function MoneyIssueCard({ issue, onFix }: { issue: MoneyIssue; onFix: (ke
 
   async function apply(fix: MoneyFixId) {
     setBusy(true);
-    const hold = await toast.held("Applying the fix", () => onFix(issue.key, fix).catch(() => ({ ok: false, message: "That didn't go through. Try again." })));
+    const hold = await toast.held("Applying the fix", () => onFix(issue.key, fix).catch(() => ({ ok: false, message: "That didn't go through. Try again in a moment, and if it keeps happening, message us." })));
     setBusy(false);
     if (hold.undone) return;
     const result = hold.value;

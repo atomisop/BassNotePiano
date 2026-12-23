@@ -500,7 +500,7 @@ export function CustomerProfile({
       router.refresh();
       setPendingAction(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
+      setError(err instanceof Error ? err.message : "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
     } finally {
       setBusy(false);
     }

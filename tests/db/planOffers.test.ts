@@ -82,7 +82,8 @@ describe("plan links", () => {
     const out = await getPlanOfferView(link.token, null);
     expect(out?.access.state).toBe("signed-out");
     expect(out?.people).toEqual([]);
-    expect(out?.quote.perBillCents).toBe(0);
+    // The price (what they are signing up for) shows before sign-in; who and when wait for it.
+    expect(out?.quote.perBillCents).toBe(19999);
 
     const ready = await getPlanOfferView(link.token, stu.id);
     expect(ready?.access.state).toBe("ready");

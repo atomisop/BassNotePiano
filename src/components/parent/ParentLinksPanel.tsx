@@ -74,7 +74,7 @@ export function ParentLinksPanel() {
   async function send() {
     const typed = email.trim();
     setBusy("send");
-    const result = await sendParentLinkAction(typed).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again." }));
+    const result = await sendParentLinkAction(typed).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(null);
     if (!result.ok) return void toast.warning(result.error ?? "Could not send.");
     toast.success(result.status === "ACCEPTED" ? "Already linked" : result.status === "DECLINED" ? "They declined recently" : "Request sent");
@@ -88,12 +88,12 @@ export function ParentLinksPanel() {
     setBusy(key);
     // Ending or withdrawing a link cannot be taken back once done, so those wait for Undo; sending a request goes at once.
     const slow = key.startsWith("end:") || key.startsWith("cancel:");
-    const hold = slow ? await toast.held(done.replace(/^Link ended$/, "Ending the link").replace(/^Request withdrawn$/, "Withdrawing the request"), () => work().catch(() => ({ ok: false, error: "That didn't go through. Try again." })), { mail: true }) : null;
+    const hold = slow ? await toast.held(done.replace(/^Link ended$/, "Ending the link").replace(/^Request withdrawn$/, "Withdrawing the request"), () => work().catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." })), { mail: true }) : null;
     if (hold?.undone) {
       setBusy(null);
       return;
     }
-    const result = hold ? hold.value : await work().catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
+    const result = hold ? hold.value : await work().catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(null);
     if (result && result.ok === false) return void toast.warning(result.error ?? "Could not do that.");
     toast.success(done);
@@ -235,7 +235,7 @@ function AddKidByName({ onAdded }: { onAdded: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   async function add() {
     setBusy(true);
-    const res = await addKidByNameAction(name).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const res = await addKidByNameAction(name).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(false);
     if (!res.ok) return void toast.warning(res.error);
     toast.success(`${name.trim().split(" ")[0]} was added. Open their profile from your menu.`);

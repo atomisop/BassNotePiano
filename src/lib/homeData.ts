@@ -15,6 +15,7 @@ import { FIRST_ROADMAP_ID, summarizeRoadmaps } from "@/lib/roadmapRules";
 import { claimParentInvites, listLinkedChildren, listLinksToChild } from "@/lib/parentLinks";
 import { claimFriendEmailAsks } from "@/lib/social";
 import { getNumberSetting } from "@/lib/siteSettings";
+import { MANAGED_CHILD_EMAIL_DOMAIN } from "@/lib/planOfferRules";
 
 /**
  * Keep the active plan visible even when access has lapsed. For an unpaid first bill, include the payer,
@@ -169,7 +170,9 @@ export async function getHomeData(user: { id: string; role: string; email: strin
   // A parent who only manages children gets Parent mode as their step, not the plan pitch.
   const trialEnded = entitlement.kind === "NONE" && !!profile?.trialEndsAt && profile.trialEndsAt.getTime() <= now.getTime();
   const plan = isAdmin ? null : await homePlan(userId);
-  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded, firstPayment: plan?.firstPayment, hasActivePlan: !!plan });
+  const managedLink = isAdmin ? null : await prisma.parentLink.findFirst({ where: { childId: userId, status: "ACCEPTED", child: { email: { endsWith: `@${MANAGED_CHILD_EMAIL_DOMAIN}` } } }, select: { parent: { select: { name: true, email: true } } } });
+  const managedBy = managedLink ? (managedLink.parent.name ?? "Your parent").split(" ")[0] : null;
+  const starting = gettingStartedStep({ kind: entitlement.kind, children: children.length, trialEnded, firstPayment: plan?.firstPayment, hasActivePlan: !!plan, managedBy });
   const pending = resolveNextStep(roadmap);
   const resolved = !starting && pending.kind === "log-practice" && pending.scale
     ? resumeScalePractice(pending, profile?.primaryInstrument ?? null, await getPlayedKeys(userId, pending.scale.scaleGroup.id))

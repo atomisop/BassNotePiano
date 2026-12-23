@@ -54,7 +54,7 @@ export function useFamilyInvites(api: FamilyInviteApi | undefined, enabled: bool
       const wanted = emails.map((e) => e.trim().toLowerCase());
       setStatus((prev) => ({ ...prev, ...Object.fromEntries(wanted.map((e) => [e, "SENDING" as const])) }));
       for (const email of wanted) {
-        const result = await api.send(email, term).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again." }));
+        const result = await api.send(email, term).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
         setStatus((prev) => {
           const next = { ...prev };
           if (result.ok && result.status) next[email] = result.status;

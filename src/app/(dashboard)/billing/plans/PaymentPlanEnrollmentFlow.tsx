@@ -151,7 +151,7 @@ function SwitchToFamilyPanel({
   async function sendCode() {
     setBusy(true);
     setError(null);
-    const result = await requestSwitchToFamilyCodeAction(password).catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
+    const result = await requestSwitchToFamilyCodeAction(password).catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(false);
     if (!result.ok) return setError(result.error ?? "Could not send the code.");
     setStep("confirm");
@@ -162,7 +162,7 @@ function SwitchToFamilyPanel({
     setError(null);
     const result = await confirmSwitchToFamilyAction(password, code, term, null, null, typed, price.perStudentMonthlyCents * people).catch(() => null);
     setBusy(false);
-    if (!result || !result.ok || !result.startPaymentId || result.amountCents === null) return setError(result?.error ?? "That didn't go through. Try again.");
+    if (!result || !result.ok || !result.startPaymentId || result.amountCents === null) return setError(result?.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
     // Every share is covered by a scholarship: the group started by itself, so there is no payment to make.
     if (result.amountCents === 0) {
       setOpen(false);

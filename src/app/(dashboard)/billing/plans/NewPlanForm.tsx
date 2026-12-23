@@ -198,7 +198,7 @@ export function NewPlanForm({
     const key = `${target.scheduleId}:${target.chunkIndex}`;
     setWaitBusy(key);
     setWaitError(null);
-    const result = await setWaitlist(target, join).catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
+    const result = await setWaitlist(target, join).catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     if (!result.ok) setWaitError(result.error);
     else setWait((w) => ({ ...w, mine: join ? [...w.mine, key] : w.mine.filter((k) => k !== key) }));
     setWaitBusy(null);
@@ -352,7 +352,7 @@ export function NewPlanForm({
     setError(null);
     const personSlots = isParent ? holders.map((h) => ({ key: h.key, slot: timeOf(h.key)! })) : [];
     const result = await onStart({ audience, term, slot: isParent ? null : slot, personSlots, memberEmails: isFamily ? memberRows.map((r) => r.trim()).filter(Boolean) : [], expectedFirstPaymentCents: totals.firstPaymentCents, mode: isParent ? "PARENT" : "GROUP", includeSelf: isParent && includeSelf }).catch(
-      (): StartPlanResult => ({ ok: false, error: "That didn't go through. Try again." }),
+      (): StartPlanResult => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }),
     );
     setBusy(false);
     if (!result.ok) setError(result.error);
@@ -781,7 +781,7 @@ function ScholarshipClaim({
     if (digits.length !== 16) return setError("Enter all 16 digits.");
     setBusy(true);
     setError(null);
-    const result = await onClaim(digits).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = await onClaim(digits).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     toast.success("Scholarship claimed", { description: `${result.percent}% off the 6 Month plan.` });

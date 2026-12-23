@@ -83,7 +83,7 @@ export function ClashMover({ clash, notify, onMoved }: { clash: ClashRow; notify
   async function move() {
     setBusy(true);
     setError(null);
-    const result = await moveClashClassAction(clash.bookingId, date, time, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = await moveClashClassAction(clash.bookingId, date, time, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     toast.success(`${clash.firstName}'s class moved to ${shortDay(date)}`);

@@ -8,6 +8,7 @@ import { hasFirstAndLastName, MAX_PERSON_NAME_LENGTH } from "@/lib/studentName";
 import { MAX_LINKED_CHILDREN } from "@/lib/parentLinks";
 import { sendPersonalEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
+import { LATEST_ENTRY } from "@/lib/changelog";
 
 /**
  * "Give your kid their own login" (Parent mode, a kid with no email of their own). The parent types the kid's email; a code is sent to
@@ -101,6 +102,9 @@ export async function addKidByName(parentId: string, rawName: string): Promise<{
       role: "STUDENT",
       emailVerified: now,
       onboardedAt: now,
+      // A kid's profile skips the grown-up welcome tour and "What's new" (the parent opens it to use it).
+      onboardingTourSeenAt: now,
+      lastSeenPatchVersion: LATEST_ENTRY.version,
       parentLinksAsChild: { create: { parentId, status: "ACCEPTED", respondedAt: now } },
     },
     select: { id: true, name: true },
