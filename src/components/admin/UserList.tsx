@@ -42,12 +42,16 @@ export function UserList({
   rows,
   initialQuery,
   onApproveNext,
+  onGiveMakeup,
 }: {
   rows: UserListRow[];
   initialQuery: string;
   onApproveNext: (userId: string, force: boolean, notify?: boolean) => Promise<void>;
+  /** Owner only: one class credit each, never expiring, with a reason (the same tool as Add credits). */
+  onGiveMakeup?: (userId: string, notify: boolean) => Promise<{ ok: boolean; error?: string | null }>;
 }) {
   const [notify, setNotify] = useNotifyStudent("scales");
+  const [makeupNotify, setMakeupNotify] = useNotifyStudent("student-changes");
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -109,6 +113,9 @@ export function UserList({
       )}
 
       {error && <p className="mb-3 text-small text-red-400">{error}</p>}
+      {onGiveMakeup && pickedList.length > 0 && (
+        <NotifyToggle on={makeupNotify} onChange={setMakeupNotify} label="Tell them about a makeup class" className="mb-3 px-1" />
+      )}
 
       <BulkBar
         ids={pickedList}
@@ -123,6 +130,17 @@ export function UserList({
         actions={[
           ...(pickedList.length > 0 && pickedList.every((id) => rows.find((r) => r.id === id)?.readyScale)
             ? [{ label: "Approve next scale", question: `Release the next scale for ${pickedList.length} student${pickedList.length === 1 ? "" : "s"}? ${notify ? "Each one is told right away." : "Nobody is told (Notify is off)."}`, confirmLabel: "Yes, approve", run: (id: string) => onApproveNext(id, false, notify) }]
+            : []),
+          ...(onGiveMakeup && pickedList.length > 0
+            ? [{
+                label: "Give a makeup class",
+                question: `Add 1 class credit (never expires) to each of ${pickedList.length} ${pickedList.length === 1 ? "person" : "people"}, as a makeup class? ${makeupNotify ? "Each one is told." : "Nobody is told."}`,
+                confirmLabel: "Yes, add them",
+                run: async (id: string) => {
+                  const res = await onGiveMakeup(id, makeupNotify);
+                  if (!res.ok) throw new Error(res.error ?? "Could not add the credit.");
+                },
+              }]
             : []),
         ]}
         extra={

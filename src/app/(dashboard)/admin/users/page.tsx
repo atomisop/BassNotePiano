@@ -18,6 +18,7 @@ import { CheckCheck, ClipboardList, Hourglass, Link2Off, Moon, Plus, ShieldCheck
 import { FigureLead } from "@/components/admin/AdminLead";
 import { createContactAction } from "../contacts/actions";
 import { StaffView } from "../employees/_view";
+import { giveMakeupClassAction } from "@/app/(dashboard)/admin/payments/credit-actions";
 
 /** The follow-up filters: one reason's people, with the same Remind all as the Follow up list. */
 const FOLLOW_UP_TABS: Record<AccountFollowUpFilter, { label: string; title: string; icon: React.ReactNode; counts: string }> = {
@@ -170,7 +171,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
 
       {!contactsOnly && !staff && (
         <div className="mt-4">
-          <UserList rows={rows} initialQuery={query} onApproveNext={approveNextScaleAction} />
+          <UserList rows={rows} initialQuery={query} onApproveNext={approveNextScaleAction} onGiveMakeup={isOwner ? giveMakeupClassAction : undefined} />
         </div>
       )}
 

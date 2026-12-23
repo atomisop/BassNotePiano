@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { getServerAuthSession } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { creditsToStored } from "@/lib/classCreditPricing";
 import {
   searchUsersForCredits,
   adjustUserCredits,
@@ -50,4 +51,10 @@ export async function adjustUserCreditsAction(targetUserId: string, amount: numb
       throw err;
     }
   });
+}
+
+
+/** People > Select > "Give a makeup class": 1 class credit (never expires) for one person, owner only, through the same path as Add credits. */
+export async function giveMakeupClassAction(targetUserId: string, notify = false) {
+  return adjustUserCreditsAction(targetUserId, creditsToStored(1), "Makeup class", notify);
 }
