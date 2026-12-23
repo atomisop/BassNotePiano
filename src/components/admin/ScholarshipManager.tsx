@@ -14,6 +14,7 @@ import {
 import { Meta } from "@/components/ui/CardKit";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { InlineConfirm } from "@/components/admin/InlineConfirm";
+import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
 
 export interface ScholarshipRow {
@@ -96,11 +97,14 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
     return !q || r.email.toLowerCase().includes(q) || r.code.replace(/\s/g, "").includes(q.replace(/\s/g, "")) || (r.claimedBy ?? "").toLowerCase().includes(q);
   });
 
+  // Off by default like every studio switch: on, the student gets the code in their bell (and by email if their switch allows).
+  const [notify, setNotify] = useNotifyStudent("scholarship-code");
+
   function create(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     start(async () => {
-      const res = await createScholarshipAction({ email, percent: Number(percent), code, note, expiresOn });
+      const res = await createScholarshipAction({ email, percent: Number(percent), code, note, expiresOn }, notify);
       if (!res.ok) {
         setError(res.error);
         return;
@@ -116,7 +120,7 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
     start(async () => {
       const res = await fn();
-      if (!res.ok) toast.error(res.error ?? "That didn't go through. Try again.");
+      if (!res.ok) toast.error(res.error ?? "That didn't go through. Try again in a moment.");
       else {
         after?.();
         router.refresh();
@@ -171,7 +175,8 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
           </div>
         </div>
         {error && <p role="alert" className="text-small text-red-400">{error}</p>}
-        <div className="flex justify-end border-t border-slate-50/8 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-50/8 pt-4">
+          <NotifyToggle on={notify} onChange={setNotify} label="Send the code to the student" />
           <button type="submit" disabled={pending || lookup.state === "missing"} className={buttonVariants({ variant: "primary" })}>{pending ? "Making…" : "Make code"}</button>
         </div>
         {fresh && (

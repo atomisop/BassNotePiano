@@ -52,7 +52,7 @@ function AskParentList() {
 
   async function ask(id: string) {
     setBusy(id);
-    const result = await askParentAboutClassAction(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = await askParentAboutClassAction(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(null);
     if (!result.ok) return void toast.warning(result.error);
     setClasses((prev) => prev?.map((c) => (c.id === id ? { ...c, asked: true } : c)) ?? prev);

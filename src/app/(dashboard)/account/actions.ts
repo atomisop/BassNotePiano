@@ -115,8 +115,10 @@ async function checkEmailChange(currentPassword: string, newEmailInput: string) 
   if (isOwnerEmail(user.email)) {
     return { ok: false as const, error: "This is the studio owner address, which is set on the server, so it can't be changed here." };
   }
-  if (!user.passwordHash) return { ok: false as const, error: NO_PASSWORD_MESSAGE };
-  if (!user.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+  if (!user.passwordHash) {
+    return { ok: false as const, error: "You sign in with Google, so add a password first (Forgot password on the sign-in screen emails you a code). Changing your email asks for it, so nobody can move your account with only your Google sign-in." };
+  }
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
     return { ok: false as const, error: "Current password is incorrect." };
   }
   if (newEmail === user.email.toLowerCase()) return { ok: false as const, error: "That is already your email." };
@@ -172,6 +174,10 @@ export async function updateEmailAction(currentPassword: string, newEmail: strin
     }
     throw err;
   }
+  // An open plan link the studio sent to the old address is this person's: it follows them (the link page matches by email).
+  await prisma.planOffer
+    .updateMany({ where: { email: { equals: check.oldEmail, mode: "insensitive" }, status: "OPEN" }, data: { email: check.newEmail.toLowerCase() } })
+    .catch((err) => console.error("Moving plan links to the new email failed (non-blocking):", err));
   await logAudit({ actorId: check.id, actorEmail: check.newEmail, action: "account.email-change", targetType: "User", targetId: check.id, detail: `Sign-in email changed from ${check.oldEmail} to ${check.newEmail}` });
   // The old address is told, so a takeover cannot go unnoticed.
   try {
@@ -447,7 +453,7 @@ export async function updateUsernameAction(newUsername: string) {
     revalidatePath("/", "layout");
     return { ok: true as const, username: updated.username };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "That didn't go through. Try again.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof SocialError, "updateUsernameAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us.") };
   }
 }
 
@@ -629,7 +635,7 @@ async function twoStepCall<T extends object>(work: (userId: string) => Promise<T
     const message = err instanceof Error ? err.message : "";
     if (message.includes("ADMIN_TOTP_ENCRYPTION_KEY")) return { ok: false, error: "Two-step sign-in is not set up on the server yet (the encryption key is missing)." };
     console.error("Admin two-step action failed:", err);
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
   }
 }
 

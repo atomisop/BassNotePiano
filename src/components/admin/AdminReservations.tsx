@@ -124,7 +124,7 @@ export function AdminReservations({
     }
     setReleasing(groupId);
     const hold = await toast.held("Releasing the reservation", () =>
-      releaseReservationAction(groupId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })),
+      releaseReservationAction(groupId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })),
     );
     setReleasing(null);
     setSure(null);
@@ -314,7 +314,7 @@ function BookReservedDialog({ group, onClose, onBooked }: { group: ReservationGr
     setError(null);
     const result = await bookReservationAction(group.groupId, hour.scheduleId, hour.chunkIndex, { addCredit, key }, notify).catch(() => ({
       ok: false as const,
-      error: "That didn't go through. Try again.",
+      error: "That didn't go through. Try again in a moment.",
       shortBy: undefined,
       canAddCredit: undefined,
     }));

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +48,13 @@ export default async function PracticePage(props: { searchParams: Promise<{ next
         onBeat={practiceBeatAction}
         nextHref={nextHref}
       />
+      {/* The metronome on its own, without opening a scale. */}
+      <p className="mt-6 text-small text-slate-400">
+        Need only a beat?{" "}
+        <Link href="/practice/metronome" className="font-medium text-slate-50 underline underline-offset-2">
+          Open the metronome
+        </Link>
+      </p>
     </WideLayout>
   );
 }

@@ -99,6 +99,7 @@ export function PlanControls({
                     pausedUntil={plan.pausedUntil ?? null}
                     indefinite={plan.pausedIndefinitely ?? false}
                     covered={plan.installmentAmountCents === 0}
+                    blocked={plan.pauseBlocked ?? null}
                     onPause={pausePaymentPlanAction}
                   />
                 </div>

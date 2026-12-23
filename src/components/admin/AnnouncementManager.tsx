@@ -44,6 +44,8 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
   const [body, setBody] = useState("");
   const [sendEmail, setSendEmail] = useState(false);
   const [lastDay, setLastDay] = useState("");
+  // Empty sends it now; a later day sends it at 8am Eastern that day (the watchdog job publishes it).
+  const [firstDay, setFirstDay] = useState("");
   const [confirmingEmail, setConfirmingEmail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
   async function publish() {
     setError(null);
     setSubmitting(true);
-    const hold = await toast.held("Publishing to everyone", () => createAnnouncementAction(title, body, sendEmail, lastDay), { mail: true });
+    const hold = await toast.held(firstDay ? "Scheduling it" : "Publishing to everyone", () => createAnnouncementAction(title, body, sendEmail, lastDay, firstDay), { mail: true });
     setSubmitting(false);
     if (hold.undone) return;
     const result = hold.value;
@@ -62,6 +64,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
     setTitle("");
     setBody("");
     setLastDay("");
+    setFirstDay("");
     setSendEmail(false);
     setConfirmingEmail(false);
     onPublished();
@@ -100,6 +103,11 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
           rows={3}
           className="w-full resize-none glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none transition focus:border-slate-50/60"
         />
+        <label className="grid gap-1.5">
+          <span className="text-small font-medium text-slate-200">Send on (optional)</span>
+          <input type="date" value={firstDay} onChange={(e) => setFirstDay(e.target.value)} className={editField} />
+          <span className="text-small text-slate-500">{firstDay ? `Goes out at 8:00 AM ET on ${shortDay(firstDay)}. Nobody sees it before then.` : "Empty: it goes out now."}</span>
+        </label>
         {/* An end date takes it down by itself, so a holiday notice does not stay up for weeks (U-nav2). */}
         <label className="grid gap-1.5">
           <span className="text-small font-medium text-slate-200">Last day to show it (optional)</span>
@@ -157,7 +165,7 @@ function ComposeForm({ totalUsers, onPublished }: { totalUsers: number; onPublis
           className={buttonVariants({ variant: "primary", size: "sm", className: "mt-4 flex" })}
         >
           {submitting && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
-          {submitting ? "Publishing…" : "Publish to everyone"}
+          {submitting ? (firstDay ? "Scheduling…" : "Publishing…") : firstDay ? "Schedule it" : "Publish to everyone"}
         </button>
       )}
     </div>
@@ -186,7 +194,7 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
       body,
       // An unchanged last day is left alone, so fixing the words of an announcement that already ended is not refused as "in the past".
       lastDay === (announcementLastDay(announcement.endsAt ? new Date(announcement.endsAt) : null) ?? "") ? undefined : lastDay,
-    ).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    ).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     setEditing(false);
@@ -224,8 +232,8 @@ function AnnouncementRow({ announcement, totalUsers, onChanged }: { announcement
       {/* The title is the line to read; whether it is showing now is one word at the right, and the rest is quiet. */}
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-body font-semibold text-slate-50">{announcement.title}</p>
-        <StatusDot tone={showing ? "success" : "neutral"} className="shrink-0 text-slate-400">
-          {showing ? "Active" : ended ? "Ended" : "Inactive"}
+        <StatusDot tone={showing && !announcement.waiting ? "success" : "neutral"} className="shrink-0 text-slate-400">
+          {announcement.waiting ? `Scheduled for ${new Date(announcement.startsAt!).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}` : showing ? "Active" : ended ? "Ended" : "Inactive"}
         </StatusDot>
       </div>
       <p className="mt-1 text-small text-slate-400">{announcement.body}</p>

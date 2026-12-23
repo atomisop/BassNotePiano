@@ -14,7 +14,9 @@ import { checkFirstClass } from "@/lib/planSetupRules";
 import { sendFamilyInvite, inviteIsFresh, FamilyInviteError } from "@/lib/familyInvites";
 import { hasParentControl, ParentLinkError, sendParentLink } from "@/lib/parentLinks";
 import { reportError } from "@/lib/reportError";
+import { usernameCandidates, usernameProblem } from "@/lib/usernameRules";
 import { PRICE_CHANGED_MESSAGE } from "@/lib/planCheckout";
+import { LATEST_ENTRY } from "@/lib/changelog";
 import {
   isOfferEmail,
   managedChildEmail,
@@ -382,7 +384,11 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
   const quote = quotePlanOffer(details, offer.term, await getPricingConfig());
   const hasAccount = Boolean(await prisma.user.findFirst({ where: { email: { equals: offer.email, mode: "insensitive" } }, select: { id: true } }));
   const base = { access, email: "", emailHint: emailHint(offer.email), kind: offer.kind, termName: offerTermName(offer.term), planName: offerPlanName(offer.term), hasAccount, prefillEmail: access.state === "signed-out" ? offer.email : "" };
-  // Only the person the link is for sees what is in it.
+  // Only the person the link is for sees who is on it and when. Someone holding the link before signing in (most likely that person,
+  // who was sent it) sees what it is and what it costs, so they know what they are signing up for; names and times wait for sign-in.
+  if (access.state === "signed-out") {
+    return { ...base, note: null, people: [], waitingFor: [], quote, blocked: null, payment: null };
+  }
   if (access.state !== "ready" && access.state !== "accepted") {
     return { ...base, note: null, people: [], waitingFor: [], quote: { ...quote, perPersonCents: 0, perBillCents: 0, totalCents: 0 }, blocked: null, payment: null };
   }
@@ -475,8 +481,30 @@ export async function acceptPlanOffer(token: string, userId: string, input: { ag
   }
 }
 
+/**
+ * Someone who joined through a plan link has just told us everything the first-run wizard asks for that matters (who they are, the plan,
+ * the times), so the wizard does not stand between them and the app after paying: the account is marked set up, with a free username
+ * made from their name. They can change it and add an instrument in Settings any time.
+ */
+async function autoOnboard(userId: string): Promise<void> {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { onboardedAt: true, username: true, name: true, email: true } });
+  if (!me || me.onboardedAt) return;
+  let username = me.username;
+  if (!username) {
+    // From the name only: usernames are public, and a name-less fallback would show the start of their email address.
+    const candidates = usernameCandidates(me.name, null);
+    const taken = new Set((await prisma.user.findMany({ where: { username: { in: candidates } }, select: { username: true } })).map((u) => u.username));
+    username = candidates.find((c) => !taken.has(c) && !usernameProblem(c)) ?? null;
+  }
+  await prisma.user.update({ where: { id: userId }, data: { onboardedAt: new Date(), ...(username && !me.username ? { username } : {}) } }).catch(() =>
+    // A username taken a moment ago: set up without one rather than fail the plan (Settings asks for it).
+    prisma.user.update({ where: { id: userId }, data: { onboardedAt: new Date() } }),
+  );
+}
+
 async function finish(offer: PlanOffer, userId: string, paymentId: string | null, detail: string): Promise<void> {
   await prisma.planOffer.update({ where: { id: offer.id }, data: { paymentId, termsAcceptedAt: new Date() } });
+  await autoOnboard(userId).catch((err) => console.error("Plan link: setting up the account failed (non-blocking):", err));
   await logAudit({ actorId: userId, action: "plan-offer.accept", targetType: "PlanOffer", targetId: offer.id, detail }).catch(() => undefined);
 }
 
@@ -552,6 +580,8 @@ async function acceptParent(
             role: "STUDENT",
             // A managed child never signs in; marking them set up keeps the first-run wizard away if they ever do.
             onboardedAt: now,
+            onboardingTourSeenAt: now,
+            lastSeenPatchVersion: LATEST_ENTRY.version,
             ...(child.email ? {} : { emailVerified: now }),
             parentLinksAsChild: { create: { parentId: payer.id, status: "ACCEPTED", respondedAt: now } },
           },

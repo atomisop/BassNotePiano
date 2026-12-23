@@ -1,5 +1,5 @@
 import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
-import { countUpcomingClasses, getAdminPayments, locateAdminPayment } from "@/lib/payments";
+import { countUpcomingClasses, listUpcomingClasses, getAdminPayments, locateAdminPayment } from "@/lib/payments";
 import { adminPaymentsHref, readAdminPaymentsParams, type PaymentFilterValue } from "@/lib/adminPaymentLinks";
 import { prisma } from "@/lib/prisma";
 import { PaymentQueue } from "@/components/admin/PaymentQueue";
@@ -72,6 +72,7 @@ export default async function AdminPaymentsPage(
   const isOwner = isOwnerEmail(session?.user?.email);
   const activeLabel = FILTERS.find((f) => f.value === activeFilter)!.label;
   const upcoming = isOwner ? await countUpcomingClasses(payments.filter((p) => p.status === "VERIFIED").map((p) => p.user.id)) : {};
+  const upcomingDates = isOwner ? await listUpcomingClasses(payments.filter((p) => p.status === "VERIFIED").map((p) => p.user.id)) : {};
   const waitingView = activeFilter === "PENDING_REVIEW";
   const hrefFor = (status: PaymentFilterValue, toPage = 1) => adminPaymentsHref({ status, page: toPage, user: view.user, q: view.q });
 
@@ -171,6 +172,7 @@ export default async function AdminPaymentsPage(
           onMarkPaid={isOwner ? markBillPaidAction : undefined}
           canFix={isOwner}
           upcomingClasses={upcoming}
+              upcomingClassDates={upcomingDates}
           highlightId={located?.id ?? null}
           listView={{ status: activeFilter, user: view.user, morePages: pageCount > 1 }}
           emptyMessage={

@@ -3,13 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
 import { acceptPlanOfferAction } from "../actions";
+import { PlanTermsSummary } from "@/components/billing/PlanTermsSummary";
 
 /** One box to agree to the terms, one button. A group waits for the others to say yes; everyone else lands on the first payment. */
 export function AcceptPlanForm({ token, perBillCents, amountLabel, waitingFor }: { token: string; perBillCents: number; amountLabel: string; waitingFor: string[] }) {
   const router = useRouter();
+  const { update } = useSession();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +25,8 @@ export function AcceptPlanForm({ token, perBillCents, amountLabel, waitingFor }:
     const res = await acceptPlanOfferAction(token, { agreed, expectedPerBillCents: perBillCents, idempotencyKey: key });
     setBusy(false);
     if (res.ok) {
+      // The account was set up with the plan (no first-run wizard): the session picks that up before anything else opens.
+      await update().catch(() => undefined);
       router.refresh();
       return;
     }
@@ -40,6 +45,7 @@ export function AcceptPlanForm({ token, perBillCents, amountLabel, waitingFor }:
           Waiting for {waiting.join(", ")} to say yes. Each of them got an invitation in the app. Open this link again once they have, and you can pay.
         </p>
       )}
+      <PlanTermsSummary />
       <label className="flex items-start gap-3 text-small text-slate-200">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-signal" />
         <span>

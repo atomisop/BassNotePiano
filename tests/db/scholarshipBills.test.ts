@@ -179,7 +179,8 @@ describe("a full scholarship is never a bill", () => {
     expect(await prisma.zellePayment.findUniqueOrThrow({ where: { id: open.id } })).toMatchObject({ status: "VERIFIED", amountCents: 0 });
     expect(await prisma.paymentPlan.findUniqueOrThrow({ where: { id: unpaidPlan.id } })).toMatchObject({ installmentAmountCents: 0, listAmountCents: price, installmentsPaid: 2, status: "ACTIVE" });
     // One calm notice, with no price in it.
-    const notes = await noticesOf(unpaid.id);
+    // (The "You have a scholarship" notice sent when the code was made is its own moment; the claim itself sends one.)
+    const notes = (await noticesOf(unpaid.id)).filter((n) => !/^You have a/.test(n.title));
     expect(notes.map((n) => n.title)).toEqual(["Your scholarship covers your plan"]);
     expect(notes[0].body).toMatch(/Nothing to pay/);
     await expectNeverBilled(unpaid);

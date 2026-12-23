@@ -31,7 +31,7 @@ async function run<T extends object>(work: (adminId: string) => Promise<T>): Pro
   } catch (err) {
     if (err instanceof ContactError) return { ok: false, error: err.message };
     reportError(err, "Contacts action");
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment." };
   }
 }
 

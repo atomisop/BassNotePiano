@@ -15,6 +15,7 @@ export function PausePlanCard({
   pausedUntil,
   indefinite = false,
   covered = false,
+  blocked = null,
   onPause,
 }: {
   pausedAt: string | null;
@@ -22,6 +23,8 @@ export function PausePlanCard({
   indefinite?: boolean;
   /** A full scholarship covers the plan: there is no payment to move, so the words name the plan dates instead. */
   covered?: boolean;
+  /** Why a pause would be refused now (the server's own rule). Shown instead of the controls, so nobody tries and is refused. */
+  blocked?: string | null;
   onPause: (weeks: number) => Promise<{ ok: boolean; error: string | null; resumesOn: string | null }>;
 }) {
   const router = useRouter();
@@ -44,6 +47,10 @@ export function PausePlanCard({
     );
   }
 
+  if (blocked) {
+    return <p className="text-small text-slate-300" role="status">{blocked}</p>;
+  }
+
   async function confirm() {
     setBusy(true);
     setError(null);
@@ -52,7 +59,7 @@ export function PausePlanCard({
     if (hold.undone) return;
     const result = hold.value;
     if (!result.ok) {
-      const message = result.error ?? "That didn't go through. Try again.";
+      const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
       setError(message);
       toast.error("Couldn't pause your plan", { description: message });
       setConfirming(false);

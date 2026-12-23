@@ -276,7 +276,7 @@ export function ContactAccountCard({
 
   function send() {
     start(async () => {
-      const result: SignUpLinkResult = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+      const result: SignUpLinkResult = await onSendSignUp(contactId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
       if (!result.ok) {
         if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
         return void toast.warning(result.error);
@@ -474,7 +474,7 @@ export function ClassFormEntry({
     if (!onSendSignUp) return;
     setError(null);
     startSending(async () => {
-      const result: SignUpLinkResult = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+      const result: SignUpLinkResult = await onSendSignUp(id).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
       if (!result.ok) {
         if (result.link) return void setFallback({ link: result.link, phone: result.phone, error: result.error });
         return void toast.warning(result.error);
@@ -499,7 +499,7 @@ export function ClassFormEntry({
   return (
     <div className="rounded-card bg-neu-base px-4 py-3 shadow-raised-low">
       <p className="flex items-center gap-2">
-        <span className="truncate text-body font-semibold text-slate-50">{name}</span>
+        <span className="line-clamp-2 break-words text-body font-semibold text-slate-50">{name}</span>
         <span className="shrink-0 rounded-full bg-slate-700/40 px-2 py-0.5 text-small font-medium text-slate-200">Class form</span>
       </p>
       <p className="text-small text-slate-400">

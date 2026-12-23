@@ -17,6 +17,8 @@ export const JOB_LABELS: Record<string, string> = {
   "slot-waitlist": "Tell the waitlist a time opened",
   "job-watchdog": "Watch the other tasks",
   "job-catch-up": "Catch up missed runs",
+  "email-outbox-background": "Send queued emails",
+  "keep-warm": "Keep the site awake",
 };
 
 /** The plain name of a task, or its code name for one added without a label. */

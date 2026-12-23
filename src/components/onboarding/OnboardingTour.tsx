@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TOUR_STEPS } from "./tourSteps";
 import { markOnboardingTourSeenAction } from "@/app/(dashboard)/about/actions";
 import { buttonVariants } from "@/components/ui/button";
@@ -93,6 +93,7 @@ function resolveStepIndex(from: number, dir: 1 | -1): number {
 export function OnboardingTour({ autoShow }: { autoShow: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   // Focus moves into the tour card, stays there, and returns when it ends (Escape already skips the tour, below).
@@ -138,7 +139,8 @@ export function OnboardingTour({ autoShow }: { autoShow: boolean }) {
       }
       return;
     }
-    if (autoShow && !autoShowFiredRef.current) {
+    // The tour is about a student's own screens: on an admin page it waits until they open one (it covered admin pages before).
+    if (autoShow && !autoShowFiredRef.current && !pathname.startsWith("/admin")) {
       autoShowFiredRef.current = true;
       const timer = setTimeout(() => {
         const start = resolveStepIndex(0, 1);
@@ -149,7 +151,7 @@ export function OnboardingTour({ autoShow }: { autoShow: boolean }) {
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [mounted, searchParams, autoShow, router]);
+  }, [mounted, searchParams, autoShow, router, pathname]);
 
   const step = TOUR_STEPS[stepIndex];
 

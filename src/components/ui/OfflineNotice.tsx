@@ -69,7 +69,7 @@ export function OfflineNotice() {
             }
           >
             {offline ? <WifiOff aria-hidden className="h-5 w-5 shrink-0" /> : <Wifi aria-hidden className="h-5 w-5 shrink-0" />}
-            <span>{offline ? "No internet connection" : "Back online"}</span>
+            <span>{offline ? "No internet. What you typed stays here, so don't reload." : "Back online"}</span>
           </motion.div>
         )}
       </AnimatePresence>

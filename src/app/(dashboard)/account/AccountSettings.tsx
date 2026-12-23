@@ -493,17 +493,34 @@ function AccountSection({
 // clear-now button here, just a pointer to messaging the studio for anyone
 // who wants it gone sooner.
 function PrivacySection({ history }: { history: AssistantMessage[] }) {
+  // Find an older answer without scrolling: a plain text filter over the saved messages (nothing leaves the page).
+  const [find, setFind] = useState("");
+  const needle = find.trim().toLowerCase();
+  const shown = needle ? history.filter((m) => m.content.toLowerCase().includes(needle)) : history;
   return (
     <SectionCard advanced title="Saved Atom conversations" value={history.length === 0 ? "Nothing saved" : `${history.length} ${history.length === 1 ? "message" : "messages"}, kept 30 days`}>
       <div>
         <h3 className="text-small font-medium text-slate-200">History → Atom</h3>
+        {history.length > 0 && (
+          <>
+            <label htmlFor="atom-history-find" className="sr-only">Search your Atom conversations</label>
+            <input
+              id="atom-history-find"
+              type="search"
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+              placeholder="Search your conversations"
+              className="mt-3 h-11 w-full rounded-control bg-neu-base px-3 text-body text-slate-100 shadow-pressed-low outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </>
+        )}
         <div className="mt-3 max-h-96 space-y-2 overflow-y-auto rounded-control bg-neu-base p-3 shadow-pressed-low">
-          {history.length === 0 ? (
+          {shown.length === 0 ? (
             <p className="py-6 text-center text-small text-slate-500">
-              Nothing here yet.
+              {history.length === 0 ? "Nothing here yet." : "Nothing matches that."}
             </p>
           ) : (
-            history.map((message, index) => (
+            shown.map((message, index) => (
               <div
                 key={index}
                 className={`rounded-control px-3 py-2 text-small ${message.role === "user" ? "ml-8 bg-slate-50/8 text-slate-100" : "mr-8 bg-neu-base text-slate-300 shadow-raised-low"}`}
@@ -659,7 +676,7 @@ function MembershipSection({ activePlan }: { activePlan: ActivePlanInfo | null }
 
       {activePlan && !activePlan.family && (
         <SectionCard title="Pause your plan">
-          <PausePlanCard pausedAt={activePlan.pausedAt ?? null} pausedUntil={activePlan.pausedUntil ?? null} indefinite={activePlan.pausedIndefinitely ?? false} covered={activePlan.installmentAmountCents === 0} onPause={pausePaymentPlanAction} />
+          <PausePlanCard pausedAt={activePlan.pausedAt ?? null} pausedUntil={activePlan.pausedUntil ?? null} indefinite={activePlan.pausedIndefinitely ?? false} covered={activePlan.installmentAmountCents === 0} blocked={activePlan.pauseBlocked ?? null} onPause={pausePaymentPlanAction} />
         </SectionCard>
       )}
 

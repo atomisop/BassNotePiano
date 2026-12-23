@@ -5,6 +5,7 @@ import { formatEtDateTime } from "@/lib/classScheduleLabels";
 import { createNotification } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { withStudentNotice } from "@/lib/notifyScope";
+import { keepCreditsForBookings, MAKEUP_SENTENCE } from "@/lib/studioMakeup";
 import { checkDayMoves, type DayMove } from "@/lib/weeklyTimeRules";
 
 /**
@@ -19,16 +20,23 @@ export const CLOSED_NAME = "Studio closed";
 /** Cancels every class the student has booked from now on. One notice lists them, instead of one per class. */
 export async function cancelUpcomingClasses(adminId: string, userId: string, reason: string): Promise<number> {
   const note = reason.trim() || "Canceled by the studio";
-  const rows = await prisma.classBooking.findMany({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { id: true, scheduledAt: true } });
+  const rows = await prisma.classBooking.findMany({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { id: true, scheduledAt: true, creditsSpent: true } });
   if (rows.length === 0) throw new ClassBookingError("There are no upcoming classes to cancel.");
-  await prisma.classBooking.updateMany({ where: { id: { in: rows.map((r) => r.id) }, status: "SCHEDULED" }, data: { status: "CANCELED", refunded: true, canceledReason: note } });
+  const done = await prisma.classBooking.updateMany({ where: { id: { in: rows.map((r) => r.id) }, status: "SCHEDULED" }, data: { status: "CANCELED", refunded: true, canceledReason: note } });
+  // The studio canceled them: their credits never run out with the cycle (studioMakeup.ts). Only the rows really canceled here: one the
+  // hourly charge marked a moment before is left alone.
+  if (done.count > 0) {
+    const canceled = await prisma.classBooking.findMany({ where: { id: { in: rows.map((r) => r.id) }, status: "CANCELED", canceledReason: note }, select: { creditsSpent: true, scheduledAt: true } });
+    await keepCreditsForBookings(canceled.map((r) => ({ studentId: userId, creditsSpent: r.creditsSpent, scheduledAt: r.scheduledAt })));
+  }
   const list = rows.slice(0, 6).map((r) => formatEtDateTime(r.scheduledAt)).join(", ") + (rows.length > 6 ? ` and ${rows.length - 6} more` : "");
   await createNotification({
     userId,
     type: "LESSON_BOOKING_CANCELED",
     title: rows.length === 1 ? "Class canceled" : `${rows.length} classes canceled`,
-    body: `The studio canceled your upcoming ${rows.length === 1 ? "class" : "classes"} (${note}): ${list}. No credits were charged.`,
+    body: `The studio canceled your upcoming ${rows.length === 1 ? "class" : "classes"} (${note}): ${list}. No credits were charged. ${MAKEUP_SENTENCE}`,
     emailCategory: "classes",
+    cta: { label: "Book a makeup", path: "/lessons" },
   }).catch(() => undefined);
   await logAudit({ actorId: adminId, action: "booking.cancel-all", targetType: "User", targetId: userId, detail: `Canceled ${rows.length} upcoming classes: ${note}` }).catch(() => undefined);
   return rows.length;
@@ -132,7 +140,7 @@ export async function closeStudioDay(adminId: string, adminEmail: string, date: 
   const { label, classes } = await previewClosedDay(date);
   if (already && classes.length === 0) throw new ClassBookingError(`${label} is already closed.`);
 
-  const bookings = await prisma.classBooking.findMany({ where: { occurrenceDate: day, status: "SCHEDULED" }, select: { id: true, studentId: true, scheduledAt: true } });
+  const bookings = await prisma.classBooking.findMany({ where: { occurrenceDate: day, status: "SCHEDULED" }, select: { id: true, studentId: true, scheduledAt: true, creditsSpent: true } });
   await prisma.$transaction(async (tx) => {
     await tx.classBooking.updateMany({ where: { id: { in: bookings.map((b) => b.id) }, status: "SCHEDULED" }, data: { status: "CANCELED", refunded: true, canceledReason: note } });
     if (!already && schedules.length > 0) {
@@ -142,14 +150,18 @@ export async function closeStudioDay(adminId: string, adminEmail: string, date: 
       });
     }
   });
+  // The studio closed the day: those classes' credits never run out with the cycle (studioMakeup.ts). Only the rows really canceled.
+  const closed = await prisma.classBooking.findMany({ where: { id: { in: bookings.map((b) => b.id) }, status: "CANCELED", canceledReason: note }, select: { studentId: true, creditsSpent: true, scheduledAt: true } });
+  await keepCreditsForBookings(closed);
   for (const studentId of Array.from(new Set(bookings.map((b) => b.studentId)))) {
     const times = bookings.filter((b) => b.studentId === studentId).map((b) => formatEtDateTime(b.scheduledAt)).join(", ");
     await createNotification({
       userId: studentId,
       type: "LESSON_BOOKING_CANCELED",
       title: "Class canceled",
-      body: `The studio is closed on ${label} (${note}), so your class at ${times} is canceled. No credits were charged.`,
+      body: `The studio is closed on ${label} (${note}), so your class at ${times} is canceled. No credits were charged. ${MAKEUP_SENTENCE}`,
       emailCategory: "classes",
+      cta: { label: "Book a makeup", path: "/lessons" },
     }).catch(() => undefined);
   }
   await logAudit({ actorId: adminId, action: "studio.close-day", targetType: "Day", targetId: date, detail: `Closed ${label}, ${bookings.length} classes canceled: ${note}` }).catch(() => undefined);

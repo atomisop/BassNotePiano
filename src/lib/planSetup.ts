@@ -598,7 +598,7 @@ export async function applyPlanSetup(adminId: string, input: PlanSetupInput): Pr
       { isolationLevel: "Serializable" },
     );
   } catch (err) {
-    if ((err as Prisma.PrismaClientKnownRequestError)?.code === "P2034") throw new PaymentPlanError("Something changed at the same moment. Try again.");
+    if ((err as Prisma.PrismaClientKnownRequestError)?.code === "P2034") throw new PaymentPlanError("Another change to this plan or its times was saved at the same moment, so nothing was done. Try again: it will use the latest.");
     throw err;
   }
 

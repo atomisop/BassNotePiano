@@ -27,7 +27,7 @@ export function RememberThisAccount({ userId, sessionId }: { userId: string; ses
 /** A thin line over a kid's profile: whose app this is, and the way back to the parent (which asks for the parent's sign-in). */
 export function KidProfileBar({ childName, parent }: { childName: string; parent: { name: string; email: string } | null }) {
   return (
-    <div className="flex items-center justify-between gap-3 bg-slate-50/5 px-4 py-2 text-small text-slate-200">
+    <section aria-label={`${childName}'s profile`} className="flex items-center justify-between gap-3 bg-slate-50/5 px-4 py-2 text-small text-slate-200">
       <span className="min-w-0 truncate">
         <span className="font-semibold text-slate-50">{childName}&apos;s profile</span>
         {parent ? <span className="text-slate-400"> · managed by {parent.name}</span> : null}
@@ -44,6 +44,6 @@ export function KidProfileBar({ childName, parent }: { childName: string; parent
           Back to {parent.name.split(" ")[0]}
         </button>
       )}
-    </div>
+    </section>
   );
 }

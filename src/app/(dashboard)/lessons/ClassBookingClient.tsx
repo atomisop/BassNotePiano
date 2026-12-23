@@ -512,7 +512,7 @@ export function ClassBookingClient({
       const result = await createExtraClassPaymentAction(row.scheduleId, row.occurrenceDateMs, row.chunkIndex);
       announceChange("booking");
       if (!result.ok || !result.id || !result.status || result.amountCents === null) {
-        const message = result.error ?? "That didn't go through. Try again.";
+        const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
         setError(message);
         toast.error("Couldn't start that payment", { description: message, action: { label: "Retry", onClick: () => void startExtraPayment(row) } });
         return;
@@ -541,7 +541,7 @@ export function ClassBookingClient({
       const result = await createFifthClassPaymentAction();
       announceChange("booking");
       if (!result.ok || !result.id || !result.status || result.amountCents === null) {
-        const message = result.error ?? "That didn't go through. Try again.";
+        const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
         setError(message);
         toast.error("Couldn't start that payment", { description: message, action: { label: "Retry", onClick: () => void startFifthClassPayment() } });
         return;
@@ -1096,7 +1096,7 @@ export function ClassBookingClient({
                         {selectedRows.map((row) => (
                           <li key={rowKey(row)}>
                             <span>{formatDateTime(row.scheduledAt)}</span>
-                            <button type="button" disabled={bundleSubmitting} onClick={() => toggleSelected(row)} aria-label={`Remove ${formatDateTime(row.scheduledAt)}`}>Remove</button>
+                            <button type="button" disabled={bundleSubmitting} onClick={() => toggleSelected(row)} aria-label={`Remove ${formatDateTime(row.scheduledAt)}`} className="tap ml-3 inline-flex min-h-9 items-center rounded-control px-3 text-small font-medium text-slate-300 underline underline-offset-2 hover:text-slate-50 disabled:opacity-50">Remove</button>
                           </li>
                         ))}
                       </ul>

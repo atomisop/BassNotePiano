@@ -213,7 +213,7 @@ async function run<T>(
     return value;
   } catch (err) {
     sileo.dismiss(id);
-    const text = typeof messages.error === "function" ? messages.error(err) : (messages.error ?? "That didn't go through. Try again.");
+    const text = typeof messages.error === "function" ? messages.error(err) : (messages.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
     sileo.error(withBody("error", text));
     throw err;
   }

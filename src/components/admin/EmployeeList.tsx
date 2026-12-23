@@ -63,7 +63,7 @@ export function EmployeeList({ employees, currentUserId, canRevoke: viewerCanRev
             <li key={employee.id} ref={isNew ? openRef : undefined} style={{ "--i": i } as import("react").CSSProperties} className="stagger-item px-4 py-3 md:px-5">
               <div className="flex min-h-10 items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate text-body font-semibold text-slate-50">{employee.name ?? employee.email}</h2>
+                  <h2 className="line-clamp-2 break-words text-body font-semibold text-slate-50">{employee.name ?? employee.email}</h2>
                   <Meta
                     className="truncate"
                     items={[employee.name ? employee.email : null, employee.isOwner ? "Owner" : "Staff", employee.id === currentUserId ? "You" : null]}

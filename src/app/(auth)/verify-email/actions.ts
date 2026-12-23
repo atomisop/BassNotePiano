@@ -44,7 +44,7 @@ const REASON_MESSAGES: Record<string, string> = {
 export async function verifyEmailAction(email: string, code: string, claim?: string) {
   const result: VerifyCodeResult = await verifyCode(email, "EMAIL_VERIFY", code);
   if (!result.ok) {
-    return { ok: false as const, error: REASON_MESSAGES[result.reason] };
+    return { ok: false as const, error: REASON_MESSAGES[result.reason], reason: result.reason };
   }
   if (!result.userId) {
     return { ok: false as const, error: "That code didn't work. Ask for a new one." };

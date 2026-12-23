@@ -152,7 +152,10 @@ export function OnboardingWizard({ initialInstrument = null, askFullName = false
     let cancelled = false;
     suggestUsernamesAction()
       .then((list) => {
-        if (!cancelled) setSuggestions(list);
+        if (cancelled) return;
+        setSuggestions(list);
+        // The first free name is filled in, so the field is already done unless they want another.
+        if (list[0]) setUsernameValue((current) => current || list[0]);
       })
       .catch(() => undefined);
     return () => {
@@ -288,7 +291,7 @@ export function OnboardingWizard({ initialInstrument = null, askFullName = false
                       className="w-full bg-transparent px-4 py-3 text-body text-slate-100 outline-none"
                     />
                   </div>
-                  <p className="mt-1.5 text-small text-slate-400">The way it appears on your bank account, so we can match your payments to you.</p>
+                  <p className="mt-1.5 text-small text-slate-400">Your real first and last name. Whoever pays, the short code on the payment screen links the payment to you.</p>
                 </div>
               )}
               <div>

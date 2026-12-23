@@ -18,10 +18,12 @@ import { MorphingSquare } from "@/components/ui/morphing-square";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { Tabs } from "@/components/ui/Tabs";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import "@/components/marketing/planComparison.css";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/utils";
+import { PlanTermsSummary } from "@/components/billing/PlanTermsSummary";
 
 
 function usd(cents: number) {
@@ -116,6 +118,7 @@ export function NewPlanForm({
   const cadence = OFFERED_PLAN_CADENCE;
   const [audience, setAudience] = useState<Audience>(parent?.only || parent?.startOn ? "FAMILY" : initialAudience);
   // The switch itself updates at once; the heavy re-render of cards, totals and the people list follows without blocking the next tap.
+  const router = useRouter();
   const [tabAudience, setTabAudience] = useState<Audience>(audience);
   const [, startAudienceTransition] = useTransition();
   const [parentMode, setParentMode] = useState(Boolean(parent?.only || parent?.startOn));
@@ -196,7 +199,7 @@ export function NewPlanForm({
     const key = `${target.scheduleId}:${target.chunkIndex}`;
     setWaitBusy(key);
     setWaitError(null);
-    const result = await setWaitlist(target, join).catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
+    const result = await setWaitlist(target, join).catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     if (!result.ok) setWaitError(result.error);
     else setWait((w) => ({ ...w, mine: join ? [...w.mine, key] : w.mine.filter((k) => k !== key) }));
     setWaitBusy(null);
@@ -350,7 +353,7 @@ export function NewPlanForm({
     setError(null);
     const personSlots = isParent ? holders.map((h) => ({ key: h.key, slot: timeOf(h.key)! })) : [];
     const result = await onStart({ audience, term, slot: isParent ? null : slot, personSlots, memberEmails: isFamily ? memberRows.map((r) => r.trim()).filter(Boolean) : [], expectedFirstPaymentCents: totals.firstPaymentCents, mode: isParent ? "PARENT" : "GROUP", includeSelf: isParent && includeSelf }).catch(
-      (): StartPlanResult => ({ ok: false, error: "That didn't go through. Try again." }),
+      (): StartPlanResult => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }),
     );
     setBusy(false);
     if (!result.ok) setError(result.error);
@@ -360,14 +363,21 @@ export function NewPlanForm({
     <div className="space-y-6 md:space-y-8">
       {!parent?.only && (
       <div className="flex justify-start">
+      <div className="grid gap-1.5">
       <Tabs
         label="Who is this plan for?"
         items={[
           { id: "SOLO", label: "Just me" },
           { id: "FAMILY", label: "Me and others" },
+          { id: "KIDS", label: "My kids" },
         ]}
         value={tabAudience}
         onChange={(next) => {
+          // Kids are paid for in Parent mode (they need no email or account of their own), so that choice opens it.
+          if (next === "KIDS") {
+            router.push("/billing/plans?who=parent");
+            return;
+          }
           setTabAudience(next);
           startAudienceTransition(() => {
             setAudience(next);
@@ -375,6 +385,10 @@ export function NewPlanForm({
           });
         }}
       />
+      <p className="px-1 text-small text-slate-400">
+        {tabAudience === "SOLO" ? "One plan for you, with your own weekly class." : "You pay one bill for grown-ups who each have their own account, at the group rate. For your children, choose My kids."}
+      </p>
+      </div>
       </div>
       )}
 
@@ -400,6 +414,12 @@ export function NewPlanForm({
         </div>
         {onClaimScholarship && showScholarshipClaim({ canClaim: true, audience, term, scholarshipPercent: scholarship }) && (
           <ScholarshipClaim onClaim={onClaimScholarship} onClaimed={(percent) => setScholarship(percent)} />
+        )}
+        {/* A scholarship is for the 6 Month plan: on another length the way to it stays in sight instead of hiding. */}
+        {onClaimScholarship && audience === "SOLO" && scholarship === 0 && term !== SCHOLARSHIP_TERM && (
+          <button type="button" onClick={() => setTerm(SCHOLARSHIP_TERM)} className="tap mt-3 inline-flex items-center text-small text-slate-400 underline underline-offset-2 hover:text-slate-200">
+            Have a scholarship code? It is for the 6 Month plan
+          </button>
         )}
       </div>
 
@@ -709,7 +729,8 @@ export function NewPlanForm({
           )}
         </dl>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl bg-neu-base p-3.5 text-small text-slate-300">
+        <PlanTermsSummary className="mt-4" />
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl bg-neu-base p-3.5 text-small text-slate-300">
           <input
             type="checkbox"
             checked={acknowledged}
@@ -762,7 +783,7 @@ function ScholarshipClaim({
     if (digits.length !== 16) return setError("Enter all 16 digits.");
     setBusy(true);
     setError(null);
-    const result = await onClaim(digits).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = await onClaim(digits).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     toast.success("Scholarship claimed", { description: `${result.percent}% off the 6 Month plan.` });

@@ -18,6 +18,9 @@ function Message({ title, children }: { title: string; children: React.ReactNode
     <Card className="mx-auto w-full max-w-md">
       <h1 className="text-title font-semibold text-slate-50">{title}</h1>
       <div className="mt-2 text-small text-slate-300">{children}</div>
+      <a href="mailto:music@bassnotepiano.com?subject=My%20plan%20link" className={`${buttonVariants({ variant: "secondary" })} mt-4 w-full`}>
+        Email the studio
+      </a>
     </Card>
   );
 }
@@ -47,6 +50,13 @@ export default async function PlanOfferPage(props: { params: Promise<{ token: st
       <Card className="mx-auto w-full max-w-md">
         <p className="text-caption font-medium uppercase tracking-caps text-slate-400">Bass Note Piano</p>
         <h1 className="mt-1 text-headline font-semibold text-slate-50">Your {view.planName} is ready</h1>
+        <p className="mt-2 text-title font-semibold tabular-nums text-slate-50">
+          {usd(view.quote.perBillCents)} <span className="text-small font-normal text-slate-400">every 28 days</span>
+        </p>
+        <p className="text-small text-slate-300">
+          {view.quote.people > 1 ? `${view.quote.people} people, ` : ""}
+          {view.quote.bills * 4} weekly classes{view.quote.people > 1 ? " each" : ""}, {view.quote.bills} {view.quote.bills === 1 ? "payment" : "payments"}.
+        </p>
         <p className="mt-2 text-small text-slate-300">
           The studio set it up for <span className="font-medium text-slate-100">{view.emailHint}</span>.{" "}
           {view.hasAccount ? "Log in with that email to see it and accept." : "Create your account with that email to see it and accept. It takes a minute."}

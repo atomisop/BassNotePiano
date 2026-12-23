@@ -172,7 +172,7 @@ export function ZellePaymentModal({
     const result = await saveNumberToAccountAction(paymentId, phoneInput).catch(() => null);
     setPhoneSaving(false);
     if (!result || !result.ok) {
-      setPhoneError(result?.error ?? "That didn't go through. Try again.");
+      setPhoneError(result?.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
       return;
     }
     toast.success("Number saved to your account");
@@ -188,7 +188,7 @@ export function ZellePaymentModal({
     const result = await savePaymentPhoneAction(paymentId, phoneInput).catch(() => null);
     setPhoneSaving(false);
     if (!result || !result.ok) {
-      setPhoneError(result?.error ?? "That didn't go through. Try again.");
+      setPhoneError(result?.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
       return;
     }
     setStep("instructions");
@@ -472,7 +472,7 @@ export function ZellePaymentModal({
                     <div className="mt-4 flex items-center justify-between gap-3 rounded-xl px-4 py-3 bg-neu-base shadow-raised-low">
                       <div className="min-w-0">
                         <p className={`truncate text-body text-slate-100 ${noHandle ? "" : "font-mono"}`}>{zelleHandle}</p>
-                        {!noHandle && <p className="text-caption text-slate-500">Send to this Zelle email or phone</p>}
+                        {!noHandle && <p className="text-caption text-slate-500">Bass Note Piano&apos;s own Zelle. Send to this email or phone</p>}
                       </div>
                       {/* Nothing to copy when the studio's address is not set (audit G19): the row says so, with no Copy button. */}
                       {!noHandle && (

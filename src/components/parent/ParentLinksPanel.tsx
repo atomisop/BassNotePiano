@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { addKidByNameAction } from "@/app/(dashboard)/parent/kid-login-actions";
 import { useRouter } from "next/navigation";
 import { Check, Link2Off, Mail, Send, X } from "@/components/ui/appIcons";
 import { AccountCheckLine, type CheckState } from "@/components/billing/AccountCheckLine";
@@ -73,7 +74,7 @@ export function ParentLinksPanel() {
   async function send() {
     const typed = email.trim();
     setBusy("send");
-    const result = await sendParentLinkAction(typed).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again." }));
+    const result = await sendParentLinkAction(typed).catch(() => ({ ok: false, status: null, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(null);
     if (!result.ok) return void toast.warning(result.error ?? "Could not send.");
     toast.success(result.status === "ACCEPTED" ? "Already linked" : result.status === "DECLINED" ? "They declined recently" : "Request sent");
@@ -87,12 +88,12 @@ export function ParentLinksPanel() {
     setBusy(key);
     // Ending or withdrawing a link cannot be taken back once done, so those wait for Undo; sending a request goes at once.
     const slow = key.startsWith("end:") || key.startsWith("cancel:");
-    const hold = slow ? await toast.held(done.replace(/^Link ended$/, "Ending the link").replace(/^Request withdrawn$/, "Withdrawing the request"), () => work().catch(() => ({ ok: false, error: "That didn't go through. Try again." })), { mail: true }) : null;
+    const hold = slow ? await toast.held(done.replace(/^Link ended$/, "Ending the link").replace(/^Request withdrawn$/, "Withdrawing the request"), () => work().catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." })), { mail: true }) : null;
     if (hold?.undone) {
       setBusy(null);
       return;
     }
-    const result = hold ? hold.value : await work().catch(() => ({ ok: false, error: "That didn't go through. Try again." }));
+    const result = hold ? hold.value : await work().catch(() => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     setBusy(null);
     if (result && result.ok === false) return void toast.warning(result.error ?? "Could not do that.");
     toast.success(done);
@@ -131,6 +132,8 @@ export function ParentLinksPanel() {
           <AccountCheckLine state={check} email={email.trim()} />
         )}
       </div>
+
+      <AddKidByName onAdded={async () => { await load(); router.refresh(); }} />
 
       {state === null ? (
         <div className="flex justify-center py-2">
@@ -224,4 +227,31 @@ function stateFor(email: string, answer: Exclude<CheckState, "checking" | "dupli
   const existing = state?.children.find((c) => c.email === email);
   if ((answer === "ready" || answer === "no_account") && existing) return existing.status === "ACCEPTED" ? "accepted" : "waiting";
   return answer;
+}
+
+/** A kid with no email of their own: added by name, managed by this parent (they open the kid's profile from their menu). */
+function AddKidByName({ onAdded }: { onAdded: () => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function add() {
+    setBusy(true);
+    const res = await addKidByNameAction(name).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
+    setBusy(false);
+    if (!res.ok) return void toast.warning(res.error);
+    toast.success(`${name.trim().split(" ")[0]} was added. Open their profile from your menu.`);
+    setName("");
+    await onAdded();
+  }
+  return (
+    <div>
+      <div className="text-small font-medium text-slate-300">No email for your kid?</div>
+      <p className="mt-1 text-small text-slate-400">Add them by name. They get their own profile that you manage: you open it from your menu, and you can give them their own login later.</p>
+      <div className="mt-2 flex gap-2">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" aria-label="Kid's first and last name" maxLength={120} className={field} />
+        <button type="button" disabled={busy || name.trim().split(/\s+/).length < 2} onClick={() => void add()} className={buttonVariants({ variant: "secondary", size: "sm", className: "h-11 shrink-0 px-4" })}>
+          {busy ? <MorphingSquare size={14} /> : "Add kid"}
+        </button>
+      </div>
+    </div>
+  );
 }

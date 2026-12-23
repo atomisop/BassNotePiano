@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatDateTime, formatEndTime, labelForDay } from "@/lib/classScheduleLabels";
 import { MorphingSquare } from "@/components/ui/morphing-square";
-import { getReservableSlotsForChangeAction, changeReservedSlotAction, cancelClassBookingAction } from "./actions";
+import { getReservableSlotsForChangeAction, changeReservedSlotAction, cancelClassBookingAction, runningLateAction } from "./actions";
 import type { ReservableSlot } from "@/lib/classSchedule";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { DISCORD_INVITE_URL } from "@/lib/discord";
@@ -85,6 +85,8 @@ interface ScheduleClientProps {
   upcomingBookings: UpcomingBooking[];
   /** "self": the student moves their own weekly time here. "team": a group plan's time is moved by the teacher (the server refuses it). */
   timeChange?: "self" | "team";
+  /** A running plan: without one there is no weekly time to move, so the empty band points to choosing a plan instead. */
+  hasPlan?: boolean;
   /** Opened from a notice (?changeTime=): the picker is open on arrival. */
   openTimePicker?: boolean;
   /** "scheduleId:chunkIndex" to have chosen in the picker on arrival, when that time is open. */
@@ -102,6 +104,7 @@ export function ScheduleClient({
   weeklyTime,
   upcomingBookings,
   timeChange = "self",
+  hasPlan = true,
   openTimePicker = false,
   initialTimeKey = null,
   afterHero,
@@ -306,6 +309,19 @@ export function ScheduleClient({
                     Move this week
                   </Link>
                 )}
+                {nextState.hoursUntil <= 2 && nextState.hoursUntil >= -0.5 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await runningLateAction(next.id, 10).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
+                      if (res.ok) toast.success("The studio knows you're running late");
+                      else toast.warning(res.error);
+                    }}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}
+                  >
+                    I&apos;m running late
+                  </button>
+                )}
                 <MessageSupportButton
                   bookingId={next.id}
                   onError={(message) => setSupportError(message ? { id: next.id, message } : null)}
@@ -330,7 +346,7 @@ export function ScheduleClient({
           {skipError && (
             <div className="flex flex-wrap items-center gap-3 pb-1" role="alert">
               <p className="text-small text-red-400">{skipError}</p>
-              {errorNeedsTeam(skipError) && <MessageSupportButton problem={skipError} label="Message support about this" />}
+              {errorNeedsTeam(skipError) && <MessageSupportButton problem={`${skipError} (About my class on ${formatDateTime(next.scheduledAt)}.)`} label="Message support about this" />}
             </div>
           )}
         </NextClassBand>
@@ -432,13 +448,21 @@ export function ScheduleClient({
               <p className="text-caption text-slate-500">Weekly time</p>
             </div>
             {/* With no weekly time yet, picking one is the thing to do next, so it is the one raised button; otherwise a quiet Change. */}
-            <button
-              type="button"
-              onClick={openChangeTime}
-              className={buttonVariants({ variant: weeklyTime ? "ghost" : "primary", size: "sm", className: "shrink-0" })}
-            >
-              {weeklyTime ? "Change" : "Pick a time"}
-            </button>
+            {/* No plan: there is no weekly time to move yet, so the way in is choosing a plan, which picks the time (friction #109).
+                "Change every week" says this moves the standing time, unlike "Move this week" on one class (friction #67). */}
+            {hasPlan ? (
+              <button
+                type="button"
+                onClick={openChangeTime}
+                className={buttonVariants({ variant: weeklyTime ? "ghost" : "primary", size: "sm", className: "shrink-0" })}
+              >
+                {weeklyTime ? "Change every week" : "Pick a time"}
+              </button>
+            ) : (
+              <Link href="/billing/plans" className={buttonVariants({ variant: "primary", size: "sm", className: "shrink-0" })}>
+                Choose a plan and time
+              </Link>
+            )}
           </div>
         )}
       </section>

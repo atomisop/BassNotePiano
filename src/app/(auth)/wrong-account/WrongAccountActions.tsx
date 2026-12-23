@@ -2,15 +2,32 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { isProtectedPath } from "@/lib/csp";
 
 /** Sign out and come back to the same link (checked again after sign-in), or stay put in the current account. */
-export function WrongAccountActions({ next, currentEmail }: { next: string; currentEmail: string }) {
+export function WrongAccountActions({ next, currentEmail, others = [] }: { next: string; currentEmail: string; others?: { id: string; name: string; hint: string }[] }) {
   const [busy, setBusy] = useState(false);
+  const [switching, setSwitching] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  async function switchTo(id: string) {
+    setSwitching(id);
+    setFailed(false);
+    const res = await signIn("switch", { userId: id, redirect: false });
+    // The link is checked again on arrival: if this was not the account it was for, it comes back here.
+    if (res?.ok && !res.error) return void window.location.assign(next);
+    setSwitching(null);
+    setFailed(true);
+  }
   return (
     <div className="mt-5 grid gap-2">
+      {others.map((a) => (
+        <Button key={a.id} type="button" variant="secondary" loading={switching === a.id} disabled={!!switching} onClick={() => void switchTo(a.id)}>
+          Switch to {a.name} <span className="text-slate-400">({a.hint})</span>
+        </Button>
+      ))}
+      {failed && <p role="alert" className="text-small text-red-400">That account could not switch here. Sign out and sign in to it instead.</p>}
       <Button
         type="button"
         loading={busy}

@@ -182,7 +182,7 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
   async function handleWithdraw(askId: string) {
     if (!(await toast.hold("Withdrawing the ask"))) return;
     hide(`ask:${askId}`);
-    const result = await withdrawEmailAskAction(askId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = await withdrawEmailAskAction(askId).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
     if (!result.ok) {
       unhide(`ask:${askId}`);
       toast.warning(result.error);
@@ -321,6 +321,9 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
             className="mt-1"
             items={[`You're @${username}`, friends.length > 0 ? `${friends.length} ${friends.length === 1 ? "friend" : "friends"}` : null, ...metaItems]}
           />
+          {friends.length === 0 && (
+            <p className="mt-2 text-small text-slate-400">Friends see each other&apos;s practice streaks and badges, and can book a class together.</p>
+          )}
           {searchForm}
         </section>
       )}

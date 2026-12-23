@@ -21,6 +21,6 @@ export async function acceptPlanOfferAction(token: string, input: { agreed: bool
     return result;
   } catch (err) {
     reportError(err, "plan offer accept");
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
   }
 }

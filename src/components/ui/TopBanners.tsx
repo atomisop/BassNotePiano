@@ -6,7 +6,7 @@ import { IosBanner } from "@/components/ui/IosBanner";
 import { useMeStatus } from "@/components/layout/MeStatusProvider";
 import { bannerSlotId } from "@/lib/bannerSlots";
 
-// The slot (2am, 8am, 2pm, 8pm, the viewer's own clock) each banner last popped up in: a banner shows at most once per slot, four times a day.
+// The slot (once a day, from 8am by the viewer's own clock) each banner last popped up in: a banner shows at most once per slot.
 const SLOT_KEY = (which: string) => `bnp-banner-slot-${which}`;
 
 type Which = "phone" | "discord" | "practice";
@@ -53,8 +53,8 @@ function write(key: string, value: string) {
 }
 
 /**
- * The banners at the top of the app, one at a time and only while the tab is visible. Each one pops up at most once per slot, four slots
- * a day six hours apart from 8am (8am, 2pm, 8pm, 2am, the viewer's clock), for as long as the live status (MeStatusProvider) says it still
+ * The banners at the top of the app, one at a time and only while the tab is visible. Each one pops up at most once per slot,
+ * once a day from 8am (the viewer's clock), for as long as the live status (MeStatusProvider) says it still
  * applies, so connecting Discord or finishing practice stops them at once, on every screen. Each time one pops up the reminder is also
  * kept in the notifications, so closing the banner never loses it. Order when several are due: phone, Discord, practice.
  */

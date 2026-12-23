@@ -19,16 +19,16 @@ async function requireAdminId(): Promise<string> {
   return session.user.id;
 }
 
-export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean, lastDay?: string | null) {
+export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean, lastDay?: string | null, firstDay?: string | null) {
   try {
     const adminId = await requireAdminId();
-    await createAnnouncement(adminId, title, body, sendEmail, typeof lastDay === "string" ? lastDay : null);
+    await createAnnouncement(adminId, title, body, sendEmail, typeof lastDay === "string" ? lastDay : null, typeof firstDay === "string" ? firstDay : null);
     await logAudit({ actorId: adminId, action: "announcement.create", targetType: "Announcement", targetId: "new", detail: `${title}${sendEmail ? " (also emailed)" : ""}` }).catch(() => undefined);
     revalidatePath("/admin/messages");
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "createAnnouncementAction", "That didn't go through. Try again.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "createAnnouncementAction", "That didn't go through. Try again in a moment.") };
   }
 }
 
@@ -41,7 +41,7 @@ export async function setAnnouncementActiveAction(id: string, active: boolean) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "setAnnouncementActiveAction", "That didn't go through. Try again.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "setAnnouncementActiveAction", "That didn't go through. Try again in a moment.") };
   }
 }
 
@@ -54,7 +54,7 @@ export async function deleteAnnouncementAction(id: string) {
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "deleteAnnouncementAction", "That didn't go through. Try again.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "deleteAnnouncementAction", "That didn't go through. Try again in a moment.") };
   }
 }
 
@@ -67,6 +67,6 @@ export async function updateAnnouncementAction(id: string, title: string, body: 
     revalidatePath("/", "layout");
     return { ok: true as const };
   } catch (err) {
-    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "updateAnnouncementAction", "That didn't go through. Try again.") };
+    return { ok: false as const, error: knownOrReported(err, err instanceof AnnouncementError, "updateAnnouncementAction", "That didn't go through. Try again in a moment.") };
   }
 }

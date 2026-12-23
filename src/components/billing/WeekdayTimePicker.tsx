@@ -1,5 +1,6 @@
 "use client";
 
+import { YourLocalTime } from "@/components/billing/YourLocalTime";
 import { useMemo, useState } from "react";
 import { Bell, Lock } from "@/components/ui/appIcons";
 import type { ReservableSlot } from "@/lib/classSchedule";
@@ -143,6 +144,8 @@ export function WeekdayTimePicker({
           })}
         </div>
       )}
+
+      {selected && <YourLocalTime dayOfWeek={selected.dayOfWeek} startTime={selected.startTime} />}
 
       {looking && onWait && !lookingWaiting && (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-neu-base p-3 shadow-pressed-low" role="status">

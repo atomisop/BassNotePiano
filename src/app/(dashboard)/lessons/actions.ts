@@ -21,7 +21,7 @@ import {
 } from "@/lib/classSchedule";
 import { changeReservedSlot, getActivePaymentPlan, PaymentPlanError } from "@/lib/paymentPlans";
 import { PLAN_CADENCE_CREDITS_PER_WEEK } from "@/lib/classCreditPricing";
-import { assertRateLimit, RateLimitError } from "@/lib/rateLimit";
+import { assertRateLimit, consumeRateLimit, RateLimitError } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { openBookingSupportCase, openSubjectSupportCase, AssistantEscalationError } from "@/lib/support";
 import { BookingRequestError, cancelBookingRequest, createBookingRequests, type RequestSelection } from "@/lib/bookingRequests";
@@ -194,7 +194,7 @@ export async function contactSupportAboutBookingAction(
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
     reportError(err, "contactSupportAboutBookingAction");
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
   }
 }
 
@@ -222,6 +222,39 @@ export async function contactSupportAboutBookingProblemAction(
   } catch (err) {
     if (err instanceof RateLimitError || err instanceof AssistantEscalationError) return { ok: false, error: err.message };
     reportError(err, "contactSupportAboutBookingProblemAction");
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
+  }
+}
+
+
+/**
+ * "I'm running late": tells the studio in one tap, for the student's own class that starts within the next 2 hours or started up
+ * to 30 minutes ago. A parent's child account uses it like any student (it changes nothing about the class). Three a day at most.
+ */
+export async function runningLateAction(bookingId: string, minutes: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const session = await getServerAuthSession();
+  if (!session?.user) return { ok: false, error: "Sign in again, then try." };
+  const late = [5, 10, 15].includes(minutes) ? minutes : 10;
+  try {
+    const booking = await prisma.classBooking.findUnique({ where: { id: String(bookingId).slice(0, 64) }, select: { studentId: true, status: true, scheduledAt: true } });
+    const now = Date.now();
+    if (!booking || booking.studentId !== session.user.id || booking.status !== "SCHEDULED") return { ok: false, error: "That class was not found." };
+    if (booking.scheduledAt.getTime() > now + 2 * 3_600_000 || booking.scheduledAt.getTime() < now - 30 * 60_000) {
+      return { ok: false, error: "You can say you are running late from 2 hours before class until 30 minutes in." };
+    }
+    await consumeRateLimit(prisma, `running-late:${session.user.id}`, { windowMinutes: 24 * 60, max: 3, message: "You already told the studio." });
+    const who = (await prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true } }));
+    const { notifyAdmins } = await import("@/lib/adminNotifications");
+    const { formatEtDateTime } = await import("@/lib/classScheduleLabels");
+    await notifyAdmins("RUNNING_LATE", {
+      type: "ADMIN_ALERT",
+      title: `${who?.name ?? who?.email ?? "A student"} is running about ${late} minutes late`,
+      body: `For their class at ${formatEtDateTime(booking.scheduledAt)}.`,
+      cta: { label: "See today", path: "/admin/today" },
+    });
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof RateLimitError) return { ok: false, error: err.message };
+    return { ok: false, error: knownOrReported(err, false, "runningLateAction") };
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { DISCORD_INVITE_URL } from "@/lib/discord";
-import { buildStudentIcs, isValidStudentCalendarToken } from "@/lib/studentCalendar";
+import { buildStudentIcs, isValidStudentCalendarToken, parseCalendarAlert } from "@/lib/studentCalendar";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,8 @@ export async function GET(req: Request) {
     bookings.map((b) => ({ id: b.id, scheduledAt: b.scheduledAt, minutes: CLASS_MINUTES * Math.max(1, Math.floor(b.creditsSpent / 2)) })),
     DISCORD_INVITE_URL,
     now,
+    // The alert time the student picked in Settings rides on the link (`a`); it is not part of the signature and reveals nothing.
+    parseCalendarAlert(url.searchParams.get("a")),
   );
   return new NextResponse(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=300" } });
 }

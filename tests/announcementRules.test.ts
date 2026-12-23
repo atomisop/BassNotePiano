@@ -35,3 +35,22 @@ describe("announcement end dates (U-nav2)", () => {
     expect(announcementShowing({ active: true, endsAt: null }, now)).toBe(true);
   });
 });
+
+describe("announcementStartsAt", () => {
+  const now = new Date("2026-12-23T15:00:00Z"); // 10am Eastern, Dec 23
+  it("is now for an empty day or today", async () => {
+    const { announcementStartsAt } = await import("@/lib/announcementRules");
+    expect(announcementStartsAt("", now)).toEqual({ ok: true, startsAt: null });
+    expect(announcementStartsAt("2026-12-23", now)).toEqual({ ok: true, startsAt: null });
+  });
+  it("is 8am Eastern on a later day", async () => {
+    const { announcementStartsAt } = await import("@/lib/announcementRules");
+    expect(announcementStartsAt("2026-12-30", now)).toEqual({ ok: true, startsAt: new Date("2026-12-30T13:00:00Z") });
+  });
+  it("refuses a past day, a typo and a day over a year out", async () => {
+    const { announcementStartsAt } = await import("@/lib/announcementRules");
+    expect(announcementStartsAt("2026-12-22", now).ok).toBe(false);
+    expect(announcementStartsAt("2026-02-30", now).ok).toBe(false);
+    expect(announcementStartsAt("2028-01-01", now).ok).toBe(false);
+  });
+});

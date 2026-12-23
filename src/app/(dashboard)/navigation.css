@@ -414,3 +414,21 @@ html[data-atom-top] .toolbar-assistant { display: flex; }
 @media (max-width: 359px) {
   .toolbar-place:not(:has(.toolbar-back)) .app-crumbs:not([data-large-title]) .trail-mobile { font-size: .8rem; }
 }
+
+/* Short landscape phones (friction #132): the dock keeps its size in portrait (an owner decision), but on a screen this short it is
+   icons only and lower, so the page keeps most of the height. The words stay for screen readers. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .mobile-tabs > :is(a,button) {
+    min-height: 2.5rem;
+    font-size: 0;
+    gap: 0;
+  }
+  .mobile-tabs > :is(a,button) > span:not(.sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

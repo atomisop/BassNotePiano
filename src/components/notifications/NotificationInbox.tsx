@@ -529,6 +529,12 @@ export function NotificationInbox({
                       ...(hasSupport ? [{ id: "SUPPORT" as const, label: "Support", count: supportUnread }] : []),
                     ]}
                   />
+                  {/* The rule, always in sight: what lands in each tab. */}
+                  {tab !== "SUPPORT" && (
+                    <p className="mt-2 text-caption text-slate-500">
+                      {tab === "MAIL" ? "Messages written to you by your teacher or the studio." : "Updates the app sends: bills, classes, friend requests and reminders."}
+                    </p>
+                  )}
                 </div>
 
                 {/* overscroll-contain: same fix as SlideOverPanel's own

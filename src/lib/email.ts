@@ -380,11 +380,20 @@ function escapeHtml(text: string): string {
 }
 
 /** Generic notification email, payment approvals, role changes, practice reminders, etc. */
+/**
+ * A notice email's subject: its title plus the day it was sent (ET), so the same kind of notice ("Your class is tomorrow") is told
+ * apart and found later in an inbox. The bell keeps the plain title.
+ */
+export function noticeSubject(title: string, now: Date = new Date()): string {
+  const day = now.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+  return `${title} · ${day}`;
+}
+
 export async function sendNotificationEmail(to: string, title: string, body: string, kind: "default" | "notice" = "default", unsubscribe?: UnsubscribeTarget) {
   const links = unsubscribe ? unsubscribeLinks(unsubscribe.userId, unsubscribe.category) : null;
   const html = emailShell(title, bodyToHtml(body), { kind, unsubscribePageUrl: links?.page, preheader: preheaderFrom(body) });
   const text = links ? `${body}\n\nUnsubscribe: ${links.page}` : body;
-  await sendEmail({ to, subject: title, html, text, unsubscribePostUrl: links?.post });
+  await sendEmail({ to, subject: noticeSubject(title), html, text, unsubscribePostUrl: links?.post });
 }
 
 /** Where to make a Discord account. */
@@ -519,7 +528,7 @@ export async function sendNotificationEmailWithCta(
   const links = unsubscribe ? unsubscribeLinks(unsubscribe.userId, unsubscribe.category) : null;
   const html = emailShell(title, `<div style="margin:0 0 22px;">${bodyToHtml(body)}</div>${ctaButtonHtml(cta)}`, { kind, unsubscribePageUrl: links?.page, preheader: preheaderFrom(body) });
   const text = `${body}\n\n${cta.label}: ${cta.url}${links ? `\n\nUnsubscribe: ${links.page}` : ""}`;
-  await sendEmail({ to, subject: title, html, text, unsubscribePostUrl: links?.post });
+  await sendEmail({ to, subject: noticeSubject(title), html, text, unsubscribePostUrl: links?.post });
 }
 
 /**

@@ -38,7 +38,7 @@ import { describePaymentPlan } from "@/lib/classCreditPricing";
 import { creditSplitLabel, splitCredits } from "@/lib/creditSplit";
 import { getNextApproval } from "@/lib/scaleApproval";
 import { unlockWarning } from "@/lib/scaleUnlockWarning";
-import { countUpcomingClasses, getPersonPayments } from "@/lib/payments";
+import { countUpcomingClasses, listUpcomingClasses, getPersonPayments } from "@/lib/payments";
 import { PaymentQueue } from "@/components/admin/PaymentQueue";
 import { approvePaymentAction, cancelBillAction, checkPaymentAction, markBillPaidAction, refundPaymentAction, rejectPaymentAction, undoRefundPaymentAction } from "../../payments/actions";
 import { AdminCancelPlanButton, AdminRecordPaymentButton, AdminResendBillButton, AdminSettleLateButton } from "@/components/admin/AdminPlanMoneyTools";
@@ -269,6 +269,7 @@ async function ProfileSections({ userId, isOwner }: { userId: string; isOwner: b
     if (line) unlockWarnings[scale.scaleGroup.slug] = line;
   }
   const upcomingByUser = isOwner ? await countUpcomingClasses([userId, ...personPayments.map((p) => p.user.id)]) : {};
+  const upcomingByUserDates = isOwner ? await listUpcomingClasses([userId, ...personPayments.map((p) => p.user.id)]) : {};
   return (
       <div>
         <CustomerProfile
@@ -290,6 +291,7 @@ async function ProfileSections({ userId, isOwner }: { userId: string; isOwner: b
               onMarkPaid={isOwner ? markBillPaidAction : undefined}
               canFix={isOwner}
               upcomingClasses={upcomingByUser}
+              upcomingClassDates={upcomingByUserDates}
               emptyMessage="No payments yet."
             />
           }

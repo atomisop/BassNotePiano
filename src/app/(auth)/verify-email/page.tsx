@@ -60,8 +60,17 @@ function VerifyEmailForm() {
 
     const result = await verifyEmailAction(email, code, readSignupClaim(email));
     if (!result.ok) {
-      setError(result.error ?? "That didn't go through. Try again.");
       setSubmitting(false);
+      // An expired code: send the new one for them instead of telling them to ask (when a resend is allowed right now).
+      if ("reason" in result && result.reason === "expired" && cooldown.secondsLeft === 0) {
+        setCode("");
+        const sent = await handleResend();
+        if (sent) {
+          setError("That code had expired, so we just emailed you a new one.");
+          return;
+        }
+      }
+      setError(result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
       return;
     }
 
@@ -99,22 +108,23 @@ function VerifyEmailForm() {
 
   const cooldown = useResendCooldown();
 
-  async function handleResend() {
-    if (cooldown.secondsLeft > 0) return;
+  async function handleResend(): Promise<boolean> {
+    if (cooldown.secondsLeft > 0) return false;
     setError(null);
     setResent(false);
     try {
       const result = await resendVerificationEmailAction(email);
       if (!result.ok) {
         setError(result.error);
-        return;
+        return false;
       }
     } catch {
       setError("That didn't go through. Check your connection and try again.");
-      return;
+      return false;
     }
     setResent(true);
     cooldown.start();
+    return true;
   }
 
   async function handleChangeEmail(e: FormEvent) {
@@ -304,6 +314,7 @@ function VerifyEmailForm() {
       >
         {cooldown.secondsLeft > 0 ? `You can ask again in ${cooldown.secondsLeft}s` : "Didn't get a code? Resend"}
       </button>
+      <p className="mt-2 text-center text-small text-slate-500">Not there after a minute? Look in Spam or Promotions too.</p>
       {cooldown.clicks >= RESEND_CLICKS_BEFORE_HELP && (
         <p className="mt-3 text-center text-small text-slate-500">
           Still nothing? Email <a href="mailto:music@bassnotepiano.com" className="font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 transition hover:text-slate-50">music@bassnotepiano.com</a> and we&apos;ll sort it out by hand.

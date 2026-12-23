@@ -102,22 +102,30 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
     e.preventDefault();
     setError(null);
 
+    // A problem is shown under its own field and the field gets focus (friction #188), not only in a line by the button.
+    const focusField = (id: string) => document.getElementById(id)?.focus();
     if (!hasFirstAndLastName(name)) {
-      setError(FULL_NAME_MESSAGE);
+      setNameLeft(true);
+      if (!name.trim()) setError(FULL_NAME_MESSAGE);
+      focusField("name");
       return;
     }
     // The form is noValidate (only the app's own messages show, never the browser's bubble), so the email is checked here.
     if (!LOOKS_LIKE_EMAIL.test(email.trim())) {
-      setError("Enter an email address like name@example.com.");
+      setEmailLeft(true);
+      if (!email.trim()) setError("Enter an email address like name@example.com.");
+      focusField("email");
       return;
     }
     const passwordError = passwordRequirementError(password);
     if (passwordError) {
       setError(passwordError);
+      focusField("password");
       return;
     }
     if (password !== confirmPassword) {
       setError("Passwords don't match.");
+      focusField("confirmPassword");
       return;
     }
 
@@ -232,7 +240,6 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
             id="password"
             autoComplete="new-password"
             // The password cannot be copied out, so the second box is really typed (owner, 2026-11-15).
-            onCopy={(e) => e.preventDefault()}
             onCut={(e) => e.preventDefault()}
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -253,10 +260,8 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
           </Label>
           <PasswordInput
             id="confirmPassword"
-            // Typed by hand: no pasting or dropping text in, and no autofill, so a typo in the first box is caught here.
-            autoComplete="off"
-            onPaste={(e) => e.preventDefault()}
-            onDrop={(e) => e.preventDefault()}
+            // Paste and password-manager autofill are allowed (docs/FRICTIONS.md #4); the match line below catches a typo.
+            autoComplete="new-password"
             required
             minLength={MIN_PASSWORD_LENGTH}
             aria-invalid={Boolean(error)}
@@ -281,6 +286,14 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
         {error && (
           <p role="alert" className="text-small text-red-400">
             {error}
+            {error.startsWith("An account with that email already exists") && (
+              <>
+                {" "}
+                <Link href={`/login?${new URLSearchParams({ email, callbackUrl: safeCallbackPath(callbackUrl) })}`} className="font-medium underline">
+                  Log in
+                </Link>
+              </>
+            )}
           </p>
         )}
 

@@ -77,6 +77,8 @@ export interface ActivePlanInfo {
   pausedIndefinitely?: boolean;
   /** ISO date of the last pause, for the once-in-90-days limit. */
   pausedAt?: string | null;
+  /** Why a pause would be refused right now (pauseBlockedReason), shown before anyone tries. Null when a pause is allowed. */
+  pauseBlocked?: string | null;
 }
 
 export interface ManageSubscriptionsProps {
@@ -142,7 +144,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
     }
     const result = hold.value;
     if (!result.ok) {
-      const message = result.error ?? "That didn't go through. Try again.";
+      const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
       setPendingTerm(null);
       setConfirmTerm(null);
       setTermError(message);
@@ -184,7 +186,7 @@ export function ManageSubscriptions({ activePlan, onChangeTerm, onCancel, startO
     }
     const result = hold.value;
     if (!result.ok) {
-      const message = result.error ?? "That didn't go through. Try again.";
+      const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
       setCancelStage("reason");
       setCancelError(message);
       toast.error("Couldn't cancel your plan", { description: message });

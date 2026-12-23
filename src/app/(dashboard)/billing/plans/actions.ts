@@ -35,7 +35,7 @@ export async function getReservableSlotsAction(cadence: PaymentPlanCadence): Pro
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/billing/plans");
   if (!Object.values(PaymentPlanCadence).includes(cadence)) return [];
-  return getReservableSlots(PLAN_CADENCE_CREDITS_PER_WEEK[cadence]);
+  return getReservableSlots(PLAN_CADENCE_CREDITS_PER_WEEK[cadence], { forUserId: session.user.id });
 }
 
 /** Does this email belong to an account that could join a group plan? Limited, because each answer says whether an email has an account. */
@@ -66,7 +66,7 @@ export async function claimMemberScholarshipAction(email: string, code: string):
   } catch (err) {
     if (err instanceof ScholarshipError || err instanceof RateLimitError) return { ok: false, error: err.message };
     console.error("Member scholarship claim failed:", err);
-    return { ok: false, error: "That didn't go through. Try again." };
+    return { ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." };
   }
 }
 

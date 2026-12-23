@@ -26,8 +26,8 @@ describe("banner reminders kept in the notifications", () => {
     expect(await recordBannerNotice(u.id, "practice", slot, now)).toBe("already");
     expect(await recordBannerNotice(u.id, "discord", slot, now)).toBe("recorded");
     expect(await prisma.notification.count({ where: { userId: u.id } })).toBe(2);
-    // Six hours on is the next slot: the same banner is kept again.
-    const later = new Date(now.getTime() + 6 * 3_600_000);
+    // A day on is the next slot (one a day): the same banner is kept again.
+    const later = new Date(now.getTime() + 24 * 3_600_000);
     expect(await recordBannerNotice(u.id, "practice", bannerSlotId(later), later)).toBe("recorded");
     expect(await prisma.notification.count({ where: { userId: u.id, type: "BANNER_PRACTICE" } })).toBe(2);
   });
@@ -36,7 +36,7 @@ describe("banner reminders kept in the notifications", () => {
     const linked = await account("b", { discordId: `d${tag}` });
     const now = new Date();
     expect(await recordBannerNotice(linked.id, "discord", bannerSlotId(now), now)).toBe("not-needed");
-    expect(await recordBannerNotice(linked.id, "practice", new Date(now.getTime() - 20 * 3_600_000).toISOString(), now)).toBe("bad-slot");
+    expect(await recordBannerNotice(linked.id, "practice", new Date(now.getTime() - 30 * 3_600_000).toISOString(), now)).toBe("bad-slot");
     expect(await prisma.notification.count({ where: { userId: linked.id } })).toBe(0);
   });
 });

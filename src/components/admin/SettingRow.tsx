@@ -80,6 +80,12 @@ function Editor({ def, state }: Props) {
   );
 }
 
+/** The help text's first sentence. */
+function gist(help: string): string {
+  const m = help.match(/^.*?[.!?](\s|$)/);
+  return (m ? m[0] : help).trim();
+}
+
 function Control({ def, state, paired = false }: Props & { paired?: boolean }) {
   const { key, label } = def;
   const active = state.open === key;
@@ -97,7 +103,11 @@ function Control({ def, state, paired = false }: Props & { paired?: boolean }) {
         aria-expanded={active} aria-controls={active ? `edit-${key}` : undefined}
         onClick={(e) => state.reveal(def, e.currentTarget)}
       >
-        <span className="setting-label">{label}{changed && <small>Unsaved</small>}</span>
+        <span className="setting-label">
+          {label}{changed && <small>Unsaved</small>}
+          {/* The first sentence of the help, always in sight, so switches with similar names read differently (friction #98). */}
+          {!active && <span className="setting-gist">{gist(def.help)}</span>}
+        </span>
         {!direct && <span className="setting-value" title={visibleValue}>{visibleValue}</span>}
         <Caret size={16} aria-hidden className="setting-caret" />
       </button>

@@ -28,7 +28,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     return NextResponse.json(thread);
   } catch (err) {
     reportError(err, "GET /api/assistant/support/[id] failed");
-    return NextResponse.json({ error: "That didn't go through. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }, { status: 500 });
   }
 }
 

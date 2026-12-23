@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getServerAuthSession } from "@/lib/auth";
 import { knownOrReported } from "@/lib/actionErrors";
-import { finishKidLogin, KidLoginError, startKidLogin } from "@/lib/kidLogin";
+import { addKidByName, finishKidLogin, KidLoginError, startKidLogin } from "@/lib/kidLogin";
 import { ParentLinkError } from "@/lib/parentLinks";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -30,5 +30,18 @@ export async function finishKidLoginAction(childId: string, email: string, code:
     return { ok: true };
   } catch (err) {
     return { ok: false, error: knownOrReported(err, known(err), "kid login finish") };
+  }
+}
+
+/** Parent mode: adds a kid by name (no email needed). The parent is read from the session. */
+export async function addKidByNameAction(name: string): Promise<Result> {
+  const session = await getServerAuthSession();
+  if (!session?.user?.id) return { ok: false, error: "Sign in first." };
+  try {
+    await addKidByName(session.user.id, String(name));
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: knownOrReported(err, known(err), "kid add") };
   }
 }

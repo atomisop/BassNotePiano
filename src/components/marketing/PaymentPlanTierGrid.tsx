@@ -73,7 +73,7 @@ export function PaymentPlanTierGrid({
             <li key={term} data-plan={term} data-current={current || select?.term === term}>
               <div className="plan-term">
                 <h3>{item.label}</h3>
-                <p>{item.payments === 1 ? "One payment" : item.payments + " payments"} · {item.payments * 28} days</p>
+                <p>{item.payments * 4} weekly classes · {item.payments === 1 ? "one payment" : item.payments + " payments"}, {item.payments * 28} days</p>
               </div>
               <div className="plan-amount">
                 <strong>{covered ? "Covered" : price(item.firstPaymentCents)}</strong>

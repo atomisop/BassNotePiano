@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { toast } from "@/components/ui/Toaster";
 import { sendPasswordResetAction, setTrialAction, updateAccountDetailsAction } from "@/app/(dashboard)/admin/users/[userId]/actions";
+import { shownEmail } from "@/lib/planOfferRules";
 
 const field = "h-11 w-full rounded-control border border-(--field-edge) bg-neu-base px-4 text-body text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const TRIAL_CHOICES = [3, 7, 14, 30];
@@ -32,12 +33,12 @@ export function AdminAccountTools(props: { userId: string; name: string; email: 
   async function run(work: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>, hold?: string) {
     setBusy(true);
     // Anything that sends an email or cannot be flipped back is held first, so Undo can still stop it.
-    const held = await (hold ? toast.held(hold, () => work().catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: true }) : undefined);
+    const held = await (hold ? toast.held(hold, () => work().catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })), { mail: true }) : undefined);
     if (held?.undone) {
       setBusy(false);
       return;
     }
-    const result = held ? held.value : await work().catch(() => ({ ok: false as const, error: "That didn't go through. Try again." }));
+    const result = held ? held.value : await work().catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
     setBusy(false);
     if (!result.ok) return void toast.warning(result.error);
     toast.success(result.message);
@@ -106,7 +107,7 @@ export function AdminAccountTools(props: { userId: string; name: string; email: 
       <Dialog open={open === "reset"} onOpenChange={close} title="Send a password reset code">
         <div className="grid gap-4">
           <p className="text-small text-slate-300">
-            Emails {first} a code at {props.email}, the same one Forgot password sends. They type it on the sign-in screen to choose a new password. Their current password keeps working until they do.
+            Emails {first} a code at {shownEmail(props.email)}, the same one Forgot password sends. They type it on the sign-in screen to choose a new password. Their current password keeps working until they do.
           </p>
           {actions("Send the code", () => void run(() => sendPasswordResetAction(props.userId), "Sending the reset code"))}
         </div>

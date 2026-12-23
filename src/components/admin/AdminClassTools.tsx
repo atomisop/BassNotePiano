@@ -30,7 +30,7 @@ export function AdminCancelAllButton({ userId, firstName, upcoming }: { userId: 
 
   async function save() {
     setBusy(true);
-    const h = await toast.held("Canceling classes", () => cancelUpcomingClassesAction(userId, reason, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: notify });
+    const h = await toast.held("Canceling classes", () => cancelUpcomingClassesAction(userId, reason, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })), { mail: notify });
     if (h.undone) {
       setBusy(false);
       return;
@@ -85,7 +85,12 @@ export function AdminCloseDay() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
-  const [reason, setReason] = useState("");
+  // The last reason typed on this device comes back (a closed day is usually for the same kind of reason).
+  const [reason, setReasonState] = useState("");
+  const setReason = (v: string) => {
+    setReasonState(v);
+    try { window.localStorage.setItem("bnp-close-day-reason", v); } catch { /* private mode */ }
+  };
   const [preview, setPreview] = useState<ClosedDayPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -127,7 +132,7 @@ export function AdminCloseDay() {
     if (!preview) return;
     setBusy(true);
     const list = preview.classes.map((c) => ({ bookingId: c.id, date: moves[c.id]?.date ?? "", time: moves[c.id]?.time ?? "" }));
-    const h = await toast.held("Moving the classes", () => closeDayMovingClassesAction(date, reason, list, key, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: notify });
+    const h = await toast.held("Moving the classes", () => closeDayMovingClassesAction(date, reason, list, key, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })), { mail: notify });
     setBusy(false);
     if (h.undone) return;
     const result = h.value;
@@ -146,7 +151,7 @@ export function AdminCloseDay() {
 
   async function save() {
     setBusy(true);
-    const h = await toast.held("Closing the day", () => closeStudioDayAction(date, reason, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again." })), { mail: notify });
+    const h = await toast.held("Closing the day", () => closeStudioDayAction(date, reason, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })), { mail: notify });
     if (h.undone) {
       setBusy(false);
       return;
@@ -165,7 +170,8 @@ export function AdminCloseDay() {
         type="button"
         onClick={() => {
           setDate("");
-          setReason("");
+          // The last reason typed on this device comes back for the next closed day.
+          try { setReasonState(window.localStorage.getItem("bnp-close-day-reason") ?? ""); } catch { setReasonState(""); }
           setPreview(null);
           setMoving(false);
           setOpen(true);

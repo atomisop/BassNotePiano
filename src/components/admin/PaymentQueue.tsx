@@ -47,6 +47,8 @@ export interface PaymentQueueProps {
   canFix?: boolean;
   /** Each person's classes booked from now on, for the refund panel's "also cancel their classes". */
   upcomingClasses?: Record<string, number>;
+  /** The dates of those classes (first 12), listed under "also cancel" so the owner sees which ones. */
+  upcomingClassDates?: Record<string, string[]>;
   /** A link to one payment: it is marked and scrolled to. */
   highlightId?: string | null;
   /** On the person's own page: their name is not a link and the list starts shorter. */
@@ -166,6 +168,7 @@ export function PaymentQueue({
   onMarkPaid,
   canFix = false,
   upcomingClasses = {},
+  upcomingClassDates = {},
   highlightId = null,
   personView = false,
   personId,
@@ -660,6 +663,12 @@ export function PaymentQueue({
                     {groupBill ? "Also cancel everyone's upcoming classes on it" : `Also cancel their ${upcomingCount} upcoming class${upcomingCount === 1 ? "" : "es"}`}
                   </label>
                 </div>
+              )}
+              {refundClasses && !groupBill && (upcomingClassDates[payment.user.id]?.length ?? 0) > 0 && (
+                <ul className="ml-6 list-disc text-small text-slate-400">
+                  {upcomingClassDates[payment.user.id].map((d) => <li key={d}>{d}</li>)}
+                  {upcomingCount > upcomingClassDates[payment.user.id].length && <li>and {upcomingCount - upcomingClassDates[payment.user.id].length} more</li>}
+                </ul>
               )}
               {refundError && <p className="text-small text-red-400">{refundError}</p>}
               <div className="flex gap-2">

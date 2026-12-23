@@ -30,3 +30,28 @@ export function announcementLastDay(endsAt: Date | null | undefined): string | n
 export function announcementShowing(a: { active: boolean; endsAt: Date | null }, now: Date = new Date()): boolean {
   return a.active && (a.endsAt === null || a.endsAt.getTime() > now.getTime());
 }
+
+/** Scheduled announcements go out at this hour (Eastern) on their first day. */
+export const ANNOUNCEMENT_SEND_HOUR = 8;
+
+/**
+ * When a scheduled announcement goes out, for a first day `firstDay` ("YYYY-MM-DD", Eastern): 8am Eastern that day. Empty or today
+ * means now (null). A past day, a day over a year out or a typo is an error for the form.
+ */
+export function announcementStartsAt(firstDay: string | null | undefined, now: Date = new Date()): { ok: true; startsAt: Date | null } | { ok: false; error: string } {
+  const raw = (firstDay ?? "").trim();
+  if (!raw) return { ok: true, startsAt: null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(`${raw}T12:00:00Z`)) || shiftDay(raw, 0) !== raw) {
+    return { ok: false, error: "Pick a real date to send it." };
+  }
+  const today = easternDay(now);
+  if (raw < today) return { ok: false, error: "The send day can't be in the past." };
+  if (raw === today) return { ok: true, startsAt: null };
+  if (raw > shiftDay(today, MAX_ANNOUNCEMENT_DAYS)) return { ok: false, error: "Pick a send day within a year." };
+  return { ok: true, startsAt: new Date(easternDayStart(raw).getTime() + ANNOUNCEMENT_SEND_HOUR * 3_600_000) };
+}
+
+/** A scheduled announcement nobody sees yet. */
+export function announcementWaiting(a: { startsAt: Date | null; publishedAt: Date | null }): boolean {
+  return a.startsAt !== null && a.publishedAt === null;
+}

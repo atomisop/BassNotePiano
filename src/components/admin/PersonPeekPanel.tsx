@@ -45,7 +45,7 @@ export function PersonPeekPanel({ userId, onClose }: { userId: string; onClose: 
     <aside aria-label="Account summary" className="glass-surface surface-solid fixed bottom-4 right-4 top-[4.25rem] z-50 hidden w-[22rem] flex-col overflow-y-auto p-5 lg:flex">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-title font-semibold text-slate-50">{data ? (data.name ?? data.email) : "Loading…"}</p>
+          <p className="line-clamp-2 break-words text-title font-semibold text-slate-50">{data ? (data.name ?? data.email) : "Loading…"}</p>
           {data?.name && <p className="truncate text-small text-slate-500">{shownEmail(data.email)}</p>}
           {data?.banned && <StatusDot tone="danger" className="mt-1.5">Banned</StatusDot>}
         </div>

@@ -7,7 +7,8 @@ import { PianoCat } from "./PianoCat";
 
 // Pull distance (px, after the rubber-band curve below) that counts as "refresh", where the page rests while it refreshes, and the
 // farthest it can ever travel.
-const THRESHOLD_PX = 56;
+// 72, not 56: a firm pull, so scrolling back up a list does not refresh by accident (friction #125).
+const THRESHOLD_PX = 72;
 const HOLD_PX = 56;
 const MAX_PX = 120;
 // The cover is a little taller than the longest pull and tucks 1px under the card, so no seam shows.
@@ -122,6 +123,12 @@ export function PullToRefreshMain({ className, children }: { className: string; 
     if (!main || !enabled) return;
 
     let start: { x: number; y: number } | null = null;
+    // When the page last moved. A pull only starts from a page already resting at the top: a list scrolled back up to the top in
+    // the same flick is still moving, and that finger is not asking for a refresh.
+    let lastScrollAt = 0;
+    const onScroll = () => {
+      lastScrollAt = Date.now();
+    };
     let active = false;
     let latestPull = 0;
 
@@ -135,7 +142,7 @@ export function PullToRefreshMain({ className, children }: { className: string; 
     }
 
     function onStart(e: TouchEvent) {
-      if (phaseRef.current === "refreshing" || !main || main.scrollTop > 0 || startedInsideScrolledArea(e.target)) {
+      if (phaseRef.current === "refreshing" || !main || main.scrollTop > 0 || Date.now() - lastScrollAt < 350 || startedInsideScrolledArea(e.target)) {
         start = null;
         return;
       }
@@ -193,11 +200,13 @@ export function PullToRefreshMain({ className, children }: { className: string; 
       latestPull = 0;
     }
 
+    main.addEventListener("scroll", onScroll, { passive: true });
     main.addEventListener("touchstart", onStart, { passive: true });
     main.addEventListener("touchmove", onMove, { passive: false });
     main.addEventListener("touchend", onEnd);
     main.addEventListener("touchcancel", onEnd);
     return () => {
+      main.removeEventListener("scroll", onScroll);
       main.removeEventListener("touchstart", onStart);
       main.removeEventListener("touchmove", onMove);
       main.removeEventListener("touchend", onEnd);
