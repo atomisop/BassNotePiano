@@ -19,10 +19,10 @@ async function requireAdminId(): Promise<string> {
   return session.user.id;
 }
 
-export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean, lastDay?: string | null) {
+export async function createAnnouncementAction(title: string, body: string, sendEmail: boolean, lastDay?: string | null, firstDay?: string | null) {
   try {
     const adminId = await requireAdminId();
-    await createAnnouncement(adminId, title, body, sendEmail, typeof lastDay === "string" ? lastDay : null);
+    await createAnnouncement(adminId, title, body, sendEmail, typeof lastDay === "string" ? lastDay : null, typeof firstDay === "string" ? firstDay : null);
     await logAudit({ actorId: adminId, action: "announcement.create", targetType: "Announcement", targetId: "new", detail: `${title}${sendEmail ? " (also emailed)" : ""}` }).catch(() => undefined);
     revalidatePath("/admin/messages");
     revalidatePath("/", "layout");

@@ -600,6 +600,12 @@ model Announcement {
   createdAt DateTime @default(now())
   // When it stops showing (the start of the Eastern day after the last day chosen); null shows it until it is turned off.
   endsAt    DateTime?
+  // A scheduled announcement: when it goes out. Null means it went out when it was made. Until `publishedAt` is set nobody sees it
+  // (no banner, no bell, no email); the watchdog job publishes it within half an hour of `startsAt` (publishDueAnnouncements).
+  startsAt       DateTime?
+  publishedAt    DateTime?
+  // Whether publishing it also emails everyone (the admin's "Send email" choice, kept until it goes out).
+  emailOnPublish Boolean   @default(false)
 
   dismissals AnnouncementDismissal[]
 
