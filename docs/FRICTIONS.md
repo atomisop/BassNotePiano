@@ -117,4 +117,17 @@ The second and third lists (in the session of 2026-12-23) are smaller, screen-le
 | 192 | The Zelle address can look like a stranger's | The pay sheet says it is Bass Note Piano's own Zelle. |
 | 197 | A plan link asks for an account before showing the plan | Before sign-in it shows the plan, the price and the number of classes; names and class times still wait for sign-in. |
 
+Checked and already handled in the app (no change needed):
+
+| # | Friction | Why it is already handled |
+|---|---|---|
+| 121 | The dock covers forms while the keyboard is open | The dock and floating buttons hide while the phone keyboard is open (`html[data-keyboard="open"] .kb-hide`). |
+| 162 | A moved weekly time sends a notice per class | Moving a weekly time sends one notice for the whole move (`changeReservedSlot`). |
+| 163 | No "I already paid" on a late bill | The bill's Pay button opens the payment sheet, where "I sent it" is the same step. |
+| 165 | Family members sharing one email | Kids no longer need an email at all (add a kid by name, or a plan link). Two grown-ups still need two addresses. |
+| 172 | A payment from a joint account in the partner's name | The BNP code in the note, or the exact amount alone, matches it whatever name the bank shows. |
+| 180 | Rolling prices and screen readers | The price is in the page once as text for screen readers; the moving digits are hidden from them. |
+| 184 | Segmented choices and the keyboard | The shared Tabs control moves with the arrow keys. |
+| 189 | The captcha has no audio option | Cloudflare Turnstile is built to need no puzzle and has its own accessibility support. |
+
 Everything else from 51 to 200 is open. The ones worth doing next, in order: 71 (one "what do I owe" view), 90 and 135 to 141 (fewer taps for the owner's daily jobs), 121 (the dock over forms with the keyboard open), 155 and 162 (one notice for one change, not one per class or person), 165 (family members sharing an email), 180 to 189 (accessibility).
