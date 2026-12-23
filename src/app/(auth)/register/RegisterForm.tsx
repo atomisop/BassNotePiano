@@ -278,6 +278,14 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
         {error && (
           <p role="alert" className="text-small text-red-400">
             {error}
+            {error.startsWith("An account with that email already exists") && (
+              <>
+                {" "}
+                <Link href={`/login?${new URLSearchParams({ email, callbackUrl: safeCallbackPath(callbackUrl) })}`} className="font-medium underline">
+                  Log in
+                </Link>
+              </>
+            )}
           </p>
         )}
 

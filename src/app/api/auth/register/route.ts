@@ -163,7 +163,7 @@ export async function POST(req: NextRequest) {
         }
         return NextResponse.json({ id: existing.id, email: existing.email, emailSent: resent.ok, claim: signup.claim }, { status: 201 });
       }
-      return NextResponse.json({ error: "An account with that email already exists." }, { status: 409 });
+      return NextResponse.json({ error: "An account with that email already exists. Log in instead: with your password, with \"Email me a code\", or with Google if you signed up that way." }, { status: 409 });
     }
     if (err instanceof RateLimitError) {
       return NextResponse.json({ error: err.message }, { status: 429 });

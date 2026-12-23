@@ -79,7 +79,7 @@ function resizeAvatarImage(file: File): Promise<Blob> {
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error("Couldn't read that image."));
+      reject(new Error("Couldn't read that image. It may be a format this browser can't open (such as HEIC). Try a JPEG or PNG, or a screenshot of the photo."));
     };
     img.src = objectUrl;
   });
@@ -91,7 +91,7 @@ function uploadToR2(uploadUrl: string, blob: Blob, contentType: string): Promise
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", uploadUrl, true);
     xhr.setRequestHeader("Content-Type", contentType);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status}).`)));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(xhr.status === 403 ? "The upload link ran out before the photo finished. Try again." : "The photo could not be saved just now. Try again in a moment.")));
     xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
     // A resized avatar is small; if it hasn't finished in a minute the
     // connection is the problem, and "Uploading…" must not spin forever.

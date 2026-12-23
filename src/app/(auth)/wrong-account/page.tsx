@@ -4,6 +4,7 @@ import { safeCallbackPath } from "@/lib/safeRedirect";
 import { isProtectedPath } from "@/lib/csp";
 import { Card } from "@/components/ui/Card";
 import { WrongAccountActions } from "./WrongAccountActions";
+import { switchMenuFor } from "@/lib/accountSwitch";
 
 export const metadata = { title: "Wrong account" };
 
@@ -20,6 +21,8 @@ export default async function WrongAccountPage(props: { searchParams: Promise<{ 
   if (!session?.user) redirect(isProtectedPath(target.split("?")[0]) ? `/login?callbackUrl=${encodeURIComponent(target)}` : target);
 
   const shown = (intendedFor ?? "").replace(/[^\w.*@+-]/g, "").slice(0, 80);
+  // Accounts already remembered on this device that switch in one tap (no password): the right one is usually among them.
+  const others = (await switchMenuFor(session.user.id).catch(() => null))?.accounts.filter((a) => a.instant).map((a) => ({ id: a.id, name: a.name, hint: a.hint })) ?? [];
 
   return (
     <Card className="mx-auto max-w-md">
@@ -29,7 +32,7 @@ export default async function WrongAccountPage(props: { searchParams: Promise<{ 
         <span className="font-medium text-slate-100">{session.user.email}</span>, so we did not open it. Log in as the person it was
         meant for to see this page.
       </p>
-      <WrongAccountActions next={target} currentEmail={session.user.email ?? "this account"} />
+      <WrongAccountActions next={target} currentEmail={session.user.email ?? "this account"} others={others} />
     </Card>
   );
 }

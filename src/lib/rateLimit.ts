@@ -23,6 +23,24 @@ export class RateLimitError extends Error {
   }
 }
 
+/** "about 12 minutes" / "about 2 hours": how long until a try is allowed again. */
+export function waitWords(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return minutes === 1 ? "about a minute" : `about ${minutes} minutes`;
+  const hours = Math.ceil(minutes / 60);
+  return hours === 1 ? "about an hour" : `about ${hours} hours`;
+}
+
+/**
+ * The refusal, saying when the person can try again (a "too many tries" with no time leaves them guessing). A message that
+ * already names a time keeps its own wording.
+ */
+export function withWait(message: string | undefined, ms: number): string {
+  const base = (message ?? "You're doing that too often.").replace(/\s*Please wait (a while|a few minutes)( and try again)?\.?$/i, "").trim();
+  if (/\b(minute|hour|day)s?\b/i.test(base)) return base;
+  return `${base.replace(/\.?$/, ".")} You can try again in ${waitWords(ms)}.`;
+}
+
 interface RateLimitOptions {
   /** Minutes of history to count. */
   windowMinutes: number;
@@ -50,7 +68,7 @@ export async function assertRateLimit(
 ): Promise<void> {
   const windowStart = new Date(Date.now() - windowMinutes * 60 * 1000);
   const recent = await count({ where: { ...where, [timestampField]: { gte: windowStart } } });
-  if (recent >= max) throw new RateLimitError(message);
+  if (recent >= max) throw new RateLimitError(withWait(message, windowMinutes * 60_000));
 }
 
 /**
@@ -115,8 +133,8 @@ export async function consumeRateLimit(
   const client = redisClient();
   if (client) {
     try {
-      const { success } = await limiterFor(client, max, windowMinutes).limit(key);
-      if (!success) throw new RateLimitError(message);
+      const { success, reset } = await limiterFor(client, max, windowMinutes).limit(key);
+      if (!success) throw new RateLimitError(withWait(message, reset ? reset - Date.now() : windowMinutes * 60_000));
       return;
     } catch (err) {
       if (err instanceof RateLimitError) throw err;
@@ -128,7 +146,8 @@ export async function consumeRateLimit(
   const recent = await prisma.rateLimitEvent.count({
     where: { key, createdAt: { gte: new Date(Date.now() - windowMinutes * 60 * 1000) } },
   });
-  if (recent > max) throw new RateLimitError(message);
+  // At most the whole window: by then every try in it has aged out.
+  if (recent > max) throw new RateLimitError(withWait(message, windowMinutes * 60_000));
   // ~1% of calls sweep rows past the longest window anyone uses (a day).
   if (Math.random() < 0.01) {
     await prisma.rateLimitEvent

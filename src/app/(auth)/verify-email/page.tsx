@@ -60,8 +60,17 @@ function VerifyEmailForm() {
 
     const result = await verifyEmailAction(email, code, readSignupClaim(email));
     if (!result.ok) {
-      setError(result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
       setSubmitting(false);
+      // An expired code: send the new one for them instead of telling them to ask (when a resend is allowed right now).
+      if ("reason" in result && result.reason === "expired" && cooldown.secondsLeft === 0) {
+        setCode("");
+        const sent = await handleResend();
+        if (sent) {
+          setError("That code had expired, so we just emailed you a new one.");
+          return;
+        }
+      }
+      setError(result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
       return;
     }
 
@@ -99,22 +108,23 @@ function VerifyEmailForm() {
 
   const cooldown = useResendCooldown();
 
-  async function handleResend() {
-    if (cooldown.secondsLeft > 0) return;
+  async function handleResend(): Promise<boolean> {
+    if (cooldown.secondsLeft > 0) return false;
     setError(null);
     setResent(false);
     try {
       const result = await resendVerificationEmailAction(email);
       if (!result.ok) {
         setError(result.error);
-        return;
+        return false;
       }
     } catch {
       setError("That didn't go through. Check your connection and try again.");
-      return;
+      return false;
     }
     setResent(true);
     cooldown.start();
+    return true;
   }
 
   async function handleChangeEmail(e: FormEvent) {
