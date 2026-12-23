@@ -195,6 +195,51 @@ model FamilyPlanGroup {
   @@index([replacesPlanId])
 }
 
+enum PlanOfferKind {
+  SOLO
+  PARENT
+  GROUP
+}
+
+enum PlanOfferStatus {
+  OPEN
+  ACCEPTED
+  CANCELED
+}
+
+// A plan the owner builds for someone (Billing > Plans > Plan links): who it is for (one email), what kind (just them, a parent
+// and their kids, or a group), the length, and each person's weekly time and first class. Nothing else exists until the person
+// opens the link, signs in with that same email, agrees to the terms and accepts: then the ordinary plan code makes the plans,
+// any child accounts the parent manages, and the first bill. The link carries a secret; only its hash is kept (tokenHash).
+model PlanOffer {
+  id                      String          @id @default(cuid())
+  tokenHash               String          @unique
+  email                   String
+  kind                    PlanOfferKind
+  term                    PaymentPlanTerm
+  // The people and their weekly times, checked by parsePlanOfferDetails (src/lib/planOfferRules.ts).
+  details                 Json
+  // The first payment as the owner saw it when the link was made. The page always shows the price as it is now.
+  quotedFirstPaymentCents Int
+  note                    String?
+  status                  PlanOfferStatus @default(OPEN)
+  expiresAt               DateTime
+  createdById             String
+  createdBy               User            @relation("PlanOfferCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  acceptedById            String?
+  acceptedBy              User?           @relation("PlanOfferAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  acceptedAt              DateTime?
+  termsAcceptedAt         DateTime?
+  // The first bill the acceptance opened (a solo plan's first installment or a group's combined start payment).
+  paymentId               String?
+  canceledAt              DateTime?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  @@index([email, status])
+  @@index([createdAt])
+}
+
 enum FamilyInviteStatus {
   PENDING
   ACCEPTED
@@ -1013,6 +1058,8 @@ model User {
   familyInvitesReceived FamilyInvite[]     @relation("FamilyInviteInvitee")
   parentLinksAsParent   ParentLink[]       @relation("ParentLinkParent")
   parentLinksAsChild    ParentLink[]       @relation("ParentLinkChild")
+  planOffersMade        PlanOffer[]        @relation("PlanOfferCreatedBy")
+  planOffersAccepted    PlanOffer[]        @relation("PlanOfferAcceptedBy")
   parentLinkInvites     ParentLinkInvite[] @relation("ParentLinkInviteParent")
   paymentPlansCanceled  PaymentPlan[]      @relation("PaymentPlanCanceledBy") // admin side of an admin-canceled plan
 

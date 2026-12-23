@@ -20,6 +20,7 @@ import { useErrorShake } from "@/lib/useErrorShake";
 import { FULL_NAME_MESSAGE, MAX_PERSON_NAME_LENGTH, hasFirstAndLastName } from "@/lib/studentName";
 import { INSTRUMENT_INTENT_KEY, parseInstrumentIntent } from "@/lib/instrumentIntent";
 import { loginHref } from "@/lib/inPlaceLinks";
+import { safeCallbackPath } from "@/lib/safeRedirect";
 import { AuthGlassCard } from "@/components/auth/AuthGlassCard";
 import { AuthHeading } from "@/components/auth/AuthHeading";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
@@ -173,7 +174,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
       )}
 
       <div className="mt-6">
-        <GoogleSignInButton callbackUrl="/dashboard" label="Sign up with Google" />
+        <GoogleSignInButton callbackUrl={safeCallbackPath(callbackUrl)} label="Sign up with Google" />
       </div>
 
       <motion.form method="post" noValidate onSubmit={handleSubmit} animate={shakeControls} className="space-y-4">

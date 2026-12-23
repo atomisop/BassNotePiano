@@ -9,6 +9,7 @@ import type { EmailCategory } from "@/lib/emailPreferences";
 import { unsubscribeLinks } from "@/lib/unsubscribe";
 import { recordEmail } from "@/lib/emailLog";
 import type { Receipt } from "@/lib/paymentReceiptRules";
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 
 // Falls back to the actual verified Resend sending domain (a subdomain, not
 // the root domain; see the deployment notes) so a missing env var fails
@@ -71,6 +72,11 @@ async function sendEmail({ to, subject, html: rawHtml, text: rawText, from, unsu
   // Every link into the app is tagged with who the email is for, so opening it signed in as someone else is caught
   // (see recipientTag.ts and the middleware) instead of showing that other account's screen.
   // A quiet studio action (the "Notify student" switch off, notifyScope.ts) sends a student nothing; admins still get theirs.
+  // A child account a parent manages has no inbox (a never-delivered .invalid address, planOfferRules.ts): their parent is told instead.
+  if (isManagedChildEmail(to)) {
+    await recordEmail({ to, subject, status: "SKIPPED", detail: "A child account the parent manages has no email" });
+    return;
+  }
   if (await studentNoticeMutedFor({ email: to })) {
     await recordEmail({ to, subject, status: "SKIPPED", detail: "The studio chose not to notify the student" });
     return;

@@ -9,6 +9,7 @@ import { isOwnerEmail } from "@/lib/adminNotifications";
 import { SectionPills } from "@/components/admin/SectionPills";
 import { PricingView } from "../pricing/_view";
 import { ScholarshipsView } from "../scholarships/_view";
+import { PlanLinksView } from "./links/_view";
 import { FigureLead } from "@/components/admin/AdminLead";
 import { AlertCircle, Check, List, PlayCircle, X } from "@/components/ui/appIcons";
 import { cancelPaymentPlanAction, recordPlanPaymentAction, resendBillAction } from "./actions";
@@ -103,12 +104,12 @@ async function PlansView(props: { searchParams: Promise<{ status?: string }> }) 
   );
 }
 
-/** Plans, Prices and Scholarships are one page (2026-11-10): what students are on, and what they pay. */
+/** Plans, Prices, Plan links and Scholarships are one page (2026-11-10; Plan links 2026-12-23): what students are on, and what they pay. */
 export default async function AdminPaymentPlansPage(props: { searchParams: Promise<{ status?: string; section?: string }> }) {
   const sp = await props.searchParams;
   const session = await getServerAuthSession();
   const owner = isOwnerEmail(session?.user.email);
-  const section = owner && sp.section === "prices" ? "prices" : owner && sp.section === "scholarships" ? "scholarships" : null;
+  const section = owner && sp.section === "prices" ? "prices" : owner && sp.section === "scholarships" ? "scholarships" : owner && sp.section === "links" ? "links" : null;
   return (
     <div>
       {owner && (
@@ -116,10 +117,10 @@ export default async function AdminPaymentPlansPage(props: { searchParams: Promi
           base="/admin/payment-plans"
           label="Plan views"
           active={section}
-          items={[{ label: "Running", value: null }, { label: "Prices", value: "prices" }, { label: "Scholarships", value: "scholarships" }]}
+          items={[{ label: "Running", value: null }, { label: "Prices", value: "prices" }, { label: "Plan links", value: "links" }, { label: "Scholarships", value: "scholarships" }]}
         />
       )}
-      {section === "prices" ? <PricingView /> : section === "scholarships" ? <ScholarshipsView /> : <PlansView searchParams={Promise.resolve(sp)} />}
+      {section === "prices" ? <PricingView /> : section === "scholarships" ? <ScholarshipsView /> : section === "links" ? <PlanLinksView /> : <PlansView searchParams={Promise.resolve(sp)} />}
     </div>
   );
 }

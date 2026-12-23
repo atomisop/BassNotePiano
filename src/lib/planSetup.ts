@@ -210,6 +210,23 @@ function toSlot(option: WeeklyTimeOption, userEmail: string, now: Date): PlanSet
   };
 }
 
+/**
+ * The weekly times a plan can take, with their first-class dates, as Set up plan lists them. Used by Plan links, which may be for
+ * someone with no account yet (`ignore` is then empty) or for an account whose own plans should not count against it.
+ */
+export async function planSetupSlotsFor(ignore: { userIds: string[]; planIds: string[]; email: string }): Promise<PlanSetupSlot[]> {
+  const now = new Date();
+  const options = await getWeeklyTimeOptions({ creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[OFFERED_PLAN_CADENCE], ignoreUserIds: ignore.userIds, ignorePlanIds: ignore.planIds });
+  return options.map((o) => toSlot(o, ignore.email, now)).filter((s): s is PlanSetupSlot => s !== null && Boolean(s.scheduleId));
+}
+
+/** The weekly time's label ("Saturday 1:00 PM to 1:45 PM") and its next class that has not started, as YYYY-MM-DD, or null. */
+export function weeklyTimeFacts(schedule: Schedule, chunkIndex: number, now: Date = new Date()): { label: string; start: string; nextClass: string | null } | null {
+  const parts = slotParts(schedule, chunkIndex);
+  if (!parts) return null;
+  return { label: parts.label, start: clock(parts.start), nextClass: upcomingDates(schedule, parts.chunk, now)[0] ?? null };
+}
+
 /** "Another time…" in Set up plan: the typed day and start time as a choice for this person, or a plain reason it cannot be. */
 export async function planSetupTypedSlot(userId: string, time: { dayOfWeek: unknown; startTime: unknown }): Promise<PlanSetupSlot> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
