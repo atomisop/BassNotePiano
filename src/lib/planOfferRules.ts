@@ -193,6 +193,13 @@ export function isManagedChildEmail(email: string | null | undefined): boolean {
   return typeof email === "string" && email.trim().toLowerCase().endsWith(`@${MANAGED_CHILD_EMAIL_DOMAIN}`);
 }
 
+/** An account's email as the studio's screens show it: a kid with none of their own reads as such, never as the placeholder address. */
+export function shownEmail(email: string): string;
+export function shownEmail(email: string | null | undefined): string | null | undefined;
+export function shownEmail(email: string | null | undefined): string | null | undefined {
+  return isManagedChildEmail(email) ? "No email · managed by parent" : email;
+}
+
 /** Where a link stands for the person who opens it. */
 export type OfferAccess =
   | { state: "gone" }

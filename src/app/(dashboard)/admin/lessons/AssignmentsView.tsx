@@ -1,3 +1,4 @@
+import { shownEmail } from "@/lib/planOfferRules";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Plus } from "@/components/ui/appIcons";
@@ -60,7 +61,7 @@ export async function AssignmentsView({ params }: { params: WorkFilters }) {
       {student ? (
         <div className="work-person">
           <Link className="work-player" href={"/admin/users/" + encodeURIComponent(student.id)}>
-            {student.name && <strong>{student.name}</strong>}<small>{student.email}</small>
+            {student.name && <strong>{student.name}</strong>}<small>{shownEmail(student.email)}</small>
           </Link>
           <Link className="work-link" href={url(state, true)}>All students</Link>
         </div>
@@ -94,7 +95,7 @@ export async function AssignmentsView({ params }: { params: WorkFilters }) {
                 <div className="work-person">
                   <Link className="work-player" href={assignmentInbox + "&student=" + encodeURIComponent(item.student.id)}>
                     {item.student.name && <strong>{item.student.name}</strong>}
-                    <small>{item.student.email}</small>
+                    <small>{shownEmail(item.student.email)}</small>
                   </Link>
                   <WorkStatus item={item} teacher />
                 </div>

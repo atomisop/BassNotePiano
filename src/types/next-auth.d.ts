@@ -19,6 +19,8 @@ declare module "next-auth/jwt" {
     sessionVersion?: number;
     /** This one session's id, made at sign-in; a session the person signs out from the devices list is refused by id. Absent on tokens issued before it existed. */
     sid?: string;
+    /** How this session began: "credentials" (password or emailed code), "google", or "switch" (a tap in the account list). */
+    via?: string;
   }
 }
 
@@ -34,6 +36,7 @@ declare module "next-auth" {
       completedScaleSlugs: string[];
       onboarded: boolean;
       sid?: string;
+      via?: string;
     } & DefaultSession["user"];
   }
 
@@ -44,5 +47,7 @@ declare module "next-auth" {
     onboarded?: boolean;
     /** Made by authorize for this sign-in; copied onto the token. */
     sid?: string;
+    /** A switch: the target's session version that was checked, so a password change in between ends the new session. */
+    switchVersion?: number;
   }
 }

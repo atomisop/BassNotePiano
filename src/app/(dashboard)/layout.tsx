@@ -36,6 +36,9 @@ import { getAdminNavBadges } from "@/lib/admin";
 import { getDisplayPricingConfig } from "@/lib/pricing";
 import { getPersonalDiscount } from "@/lib/accountDiscounts";
 import { PricingProvider } from "@/components/billing/PricingContext";
+import { KidProfileBar, RememberThisAccount } from "@/components/layout/KidProfileBar";
+import { switchMenuFor } from "@/lib/accountSwitch";
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerAuthSession();
@@ -56,6 +59,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Text confirmation is off by default. When the owner switches it on, an account made while it was on has to
   // finish confirming its number; older accounts are never blocked, they get a short popup (below) instead.
   if (verifyMode && user?.phoneRequired && !user.phoneVerifiedAt) redirect("/verify-phone");
+
+  // A kid's profile (a child account the parent manages, entered from the parent's menu): say whose app this is and how to go back.
+  const kidProfile = isManagedChildEmail(session.user.email) ? (await switchMenuFor(session.user.id)).kidProfile : null;
 
   const shouldShowTour = !user?.onboardingTourSeenAt;
   // The tour goes first: a brand-new account never gets the tour and the "what's new" popup stacked on top of each other.
@@ -132,6 +138,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {/* The announcement and the open bill, in their own cards in the page (NoticesSlot.tsx), outside the loading gate so they stay
               while a page loads. Neither can be closed. On a computer they take a right column of their own beside the page
               (.page-frame in globals.css), so nothing moves down to make room for them. */}
+          {kidProfile && <KidProfileBar childName={kidProfile.childName} parent={kidProfile.parent} />}
+          <RememberThisAccount userId={session.user.id} sessionId={session.user.sid ?? null} />
           <div className="page-frame">
             <NoticesSlot>
               <AnnouncementBanner announcement={activeAnnouncement} />

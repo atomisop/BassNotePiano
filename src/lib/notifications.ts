@@ -9,6 +9,7 @@ import { sendPushToUser } from "@/lib/webPush";
 import { categoryIsPushed } from "@/lib/pushRules";
 import { EMAIL_PREF_SELECT, isEmailEnabled, type EmailCategory } from "@/lib/emailPreferences";
 import { recordEmail } from "@/lib/emailLog";
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 type EmailKind = "default" | "notice";
 
 export interface CreateNotificationParams {
@@ -153,7 +154,30 @@ export async function createNotification(params: CreateNotificationParams) {
     await maybePush(params.userId, params.emailCategory, params.title, params.body, (cta ? pathOf(cta.url) : null) ?? undefined);
   }
 
+  // A kid with no email of their own (planOfferRules.ts) has no inbox and may rarely open their profile: their class news and
+  // reminders also reach the parent who manages them, under the parent's own switches, naming the kid.
+  if (params.emailCategory === "classes" || params.emailCategory === "reminders") {
+    await copyToManagingParent(params).catch((err) => console.error("Kid notice copy to parent failed (non-blocking):", err));
+  }
+
   return notification;
+}
+
+async function copyToManagingParent(params: CreateNotificationParams): Promise<void> {
+  const kid = await prisma.user.findUnique({ where: { id: params.userId }, select: { email: true, name: true } });
+  if (!kid || !isManagedChildEmail(kid.email)) return;
+  const link = await prisma.parentLink.findFirst({ where: { childId: params.userId, status: "ACCEPTED", parent: { bannedAt: null } }, select: { parentId: true, parent: { select: { email: true } } } });
+  // Never a chain: a parent is a grown-up with their own email.
+  if (!link || isManagedChildEmail(link.parent.email)) return;
+  const first = (kid.name ?? "Your kid").split(" ")[0];
+  const path = `/parent/${params.userId}`;
+  await createNotification({
+    ...params,
+    userId: link.parentId,
+    title: `${first}: ${params.title}`,
+    href: path,
+    cta: { label: `Open ${first}`, path },
+  });
 }
 
 async function maybePush(userId: string, category: EmailCategory, title: string, body: string | undefined, path: string | undefined) {

@@ -4,7 +4,9 @@ import { BANNED_ERROR_CODE } from "@/lib/ban";
 import { cache } from "react";
 import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
-import type { JWT } from "next-auth/jwt";
+import { getToken, type JWT } from "next-auth/jwt";
+import { decideSwitch, forgetAccount, setKidLock } from "@/lib/accountSwitch";
+import { ACCOUNTS_COOKIE, DEVICE_COOKIE, KID_LOCK_COOKIE } from "@/lib/accountSwitchRules";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { resolveGoogleUser } from "@/lib/googleSignIn";
@@ -261,6 +263,50 @@ export const authOptions: NextAuthOptions = {
         };
       },
     }),
+    // Switching accounts on this device, and a parent stepping into a kid's profile (accountSwitch.ts). No password is taken here: who may
+    // switch to whom is decided entirely on the server from the signed-in session's own cookie and this device's signed list of
+    // remembered accounts (never from anything the browser sends but the target's id). Admins are never switched into.
+    CredentialsProvider({
+      id: "switch",
+      name: "Switch account",
+      credentials: { userId: { label: "Account", type: "text" } },
+      async authorize(credentials, req) {
+        const targetId = typeof credentials?.userId === "string" ? credentials.userId : "";
+        if (!/^[a-z0-9]{10,40}$/.test(targetId)) return null;
+        const cookieHeader = typeof req?.headers?.cookie === "string" ? req.headers.cookie : "";
+        const jar: Record<string, string> = {};
+        for (const part of cookieHeader.split(";")) {
+          const i = part.indexOf("=");
+          if (i <= 0) continue;
+          try {
+            jar[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+          } catch {
+            // A cookie that does not decode is skipped, not an error.
+          }
+        }
+        const current = await getToken({ req: { headers: req?.headers ?? {}, cookies: jar } as unknown as Parameters<typeof getToken>[0]["req"], secret: process.env.NEXTAUTH_SECRET });
+        // The session doing the switching must itself still be good (not ended by a password change or "sign out other devices").
+        const currentId = typeof current?.sub === "string" ? current.sub : null;
+        if (!currentId) return null;
+        const me = await prisma.user.findUnique({ where: { id: currentId }, select: { sessionVersion: true } });
+        if (!me || (typeof current?.sessionVersion === "number" && current.sessionVersion !== me.sessionVersion)) return null;
+        const decided = await decideSwitch({
+          targetId,
+          currentUserId: currentId,
+          currentSid: typeof current?.sid === "string" ? current.sid : null,
+          accountsCookie: jar[ACCOUNTS_COOKIE] ?? null,
+          deviceId: jar[DEVICE_COOKIE] ?? null,
+          kidLockCookie: jar[KID_LOCK_COOKIE] ?? null,
+        });
+        if (!decided.ok) return null;
+        // Opening a kid's profile locks switching in this browser until this parent signs in again with their own password or Google.
+        if (decided.kind === "kid") await setKidLock(currentId);
+        const user = decided.user;
+        const sid = randomUUID();
+        await recordSignInDevice(user, req?.headers?.["user-agent"], placeFromHeaders(req?.headers), sid);
+        return { sid, switchVersion: user.sessionVersion, id: user.id, name: user.name, email: user.email, role: user.role as "STUDENT" | "ADMIN", hasCurriculumAccess: user.hasCurriculumAccess, onboarded: Boolean(user.onboardedAt) };
+      },
+    }),
   ],
   callbacks: {
     // Google only: turns what Google says into one of OUR accounts (or a refusal), and puts our own user on the object NextAuth builds the
@@ -293,6 +339,8 @@ export const authOptions: NextAuthOptions = {
       if (!token.sub) return token;
       // This session's own id, made by authorize at sign-in (a token from before this existed has none).
       if (user?.sid) token.sid = user.sid;
+      // How this session began (the account list treats a switched session differently from a real sign-in).
+      if (user) token.via = account?.provider === "google" ? "google" : account?.provider === "switch" ? "switch" : "credentials";
       // A Google sign-in: this is the one place its token is written, so its own session id is made and recorded on the device here
       // (the same new-device record and email as a password sign-in), letting "Sign out this device" end exactly this session.
       if (user && account?.provider === "google" && !token.sid) {
@@ -324,6 +372,8 @@ export const authOptions: NextAuthOptions = {
       // the comparison below fails and returning `{}` drops it (no `sub`,
       // so getServerAuthSession/useSession see it as logged out).
       if (entitlements.sessionVersion !== SESSION_VERSION_UNKNOWN) {
+        // A switch checked the target's session version a moment ago: a password change in between ends this new session at once.
+        if (user && typeof user.switchVersion === "number" && user.switchVersion !== entitlements.sessionVersion) return {} as JWT;
         if (user) {
           // Fresh sign-in: bake in the current version.
           token.sessionVersion = entitlements.sessionVersion;
@@ -375,8 +425,16 @@ export const authOptions: NextAuthOptions = {
         session.user.completedScaleSlugs = token.completedScaleSlugs;
         session.user.onboarded = token.onboarded;
         session.user.sid = token.sid;
+        session.user.via = token.via;
       }
       return session;
+    },
+  },
+  events: {
+    // Every way of logging out (the menu, Settings, the wrong-account screen, a session the server refused) takes the account off this
+    // device's list of accounts to switch to, so nobody else on the browser can switch back into it.
+    async signOut({ token }) {
+      if (typeof token?.sub === "string") await forgetAccount(token.sub).catch((err) => console.error("Forgetting the account on sign-out failed:", err));
     },
   },
   secret: process.env.NEXTAUTH_SECRET,

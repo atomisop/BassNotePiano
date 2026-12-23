@@ -14,6 +14,9 @@ import { startNavigation } from "@/lib/navigationState";
 function LoginCard() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  // "Add another account" in the profile menu: keep the form even though someone is signed in (the new sign-in takes over, and the
+  // account signed in now stays on this device's list to switch back to).
+  const adding = searchParams.get("add") === "1";
   const router = useRouter();
   const { data: session, status } = useSession();
 
@@ -21,7 +24,7 @@ function LoginCard() {
   // against the server's own view of the session, so a stale cookie cannot cause a loop.
   useEffect(() => {
     // An ended session can still read as "authenticated" with an empty user; only a real user id counts.
-    if (status !== "authenticated" || !session?.user?.id) return;
+    if (adding || status !== "authenticated" || !session?.user?.id) return;
     let cancelled = false;
     // Ask the server whether this session is still good. The browser's copy can outlive the account (deleted, banned,
     // demoted and signed out): without this check the app sends it to a page, the page sends it back here, and it loops.
@@ -41,22 +44,22 @@ function LoginCard() {
     return () => {
       cancelled = true;
     };
-  }, [status, session, callbackUrl, router]);
+  }, [adding, status, session, callbackUrl, router]);
 
-  return <LoginCardView callbackUrl={callbackUrl} error={searchParams.get("error")} />;
+  return <LoginCardView callbackUrl={callbackUrl} error={searchParams.get("error")} email={searchParams.get("email") ?? ""} adding={adding} />;
 }
 
 // The card is in the first HTML, visible, with no fade that waits for JavaScript: the page's address is read after load
 // (useSearchParams), so the Suspense fallback draws the same card with the default destination until then.
-function LoginCardView({ callbackUrl, error }: { callbackUrl: string; error: string | null }) {
+function LoginCardView({ callbackUrl, error, email = "", adding = false }: { callbackUrl: string; error: string | null; email?: string; adding?: boolean }) {
   return (
     <div className="w-full">
       <AuthGlassCard>
-        <AuthHeading title="Log in">Pick up your roadmap right where you left it.</AuthHeading>
+        <AuthHeading title={adding ? "Add an account" : "Log in"}>{adding ? "Sign in to another account. You can switch back from your profile menu." : "Pick up your roadmap right where you left it."}</AuthHeading>
         <div className="mt-7">
           <GoogleRefusalNotice error={error} />
           <GoogleSignInButton callbackUrl={callbackUrl} />
-          <LoginForm callbackUrl={callbackUrl} />
+          <LoginForm callbackUrl={callbackUrl} initialEmail={email.slice(0, 254)} />
         </div>
       </AuthGlassCard>
     </div>

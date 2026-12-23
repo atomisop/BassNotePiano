@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/planOfferRules";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { X } from "@/components/ui/appIcons";
@@ -45,7 +46,7 @@ export function PersonPeekPanel({ userId, onClose }: { userId: string; onClose: 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-title font-semibold text-slate-50">{data ? (data.name ?? data.email) : "Loading…"}</p>
-          {data?.name && <p className="truncate text-small text-slate-500">{data.email}</p>}
+          {data?.name && <p className="truncate text-small text-slate-500">{shownEmail(data.email)}</p>}
           {data?.banned && <StatusDot tone="danger" className="mt-1.5">Banned</StatusDot>}
         </div>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close summary" className="tap rounded-full p-1.5 text-slate-400 hover:text-slate-100">

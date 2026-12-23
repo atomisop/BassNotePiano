@@ -54,7 +54,8 @@ describe("a day the owner keeps for a customer", () => {
     expect(list.find((g) => g.groupId === made.groupId)).toMatchObject({ what: "Whole day", name: "Pat Customer", email: "pat@example.com" });
     await releaseOwnerReservation(made.groupId);
     await bookClass(stu.id, sched.id, date.getTime(), 0);
-    expect(await listOwnerReservations()).toHaveLength(0);
+    // Only this test's own reservation: other tests running on the same database may keep days of their own.
+    expect((await listOwnerReservations()).find((g) => g.groupId === made.groupId)).toBeUndefined();
   });
 
   it("refuses without a real name, email and phone, and over a class someone already booked", async () => {

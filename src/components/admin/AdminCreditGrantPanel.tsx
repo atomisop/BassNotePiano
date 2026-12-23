@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/planOfferRules";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { CREDITS_PER_CLASS, creditsLabelFromStored, creditsToStored, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
 import { PulsatingDots } from "@/components/ui/pulsating-loader";
@@ -201,7 +202,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className={`truncate text-body font-medium ${user.name ? "text-slate-50" : "text-slate-400"}`}>{user.name ?? "No name"}</p>
-                    <p className="truncate text-small text-slate-500">{user.email}</p>
+                    <p className="truncate text-small text-slate-500">{shownEmail(user.email)}</p>
                   </div>
                   <span className="shrink-0 text-right">
                     <span className="block text-body font-semibold tabular-nums text-slate-50">{formatCredits(storedToCredits(user.classCredits))}</span>
@@ -219,7 +220,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-title font-semibold text-slate-50">{selected.name ?? selected.email}</p>
-                {selected.name && <p className="mt-0.5 truncate text-small text-slate-500">{selected.email}</p>}
+                {selected.name && <p className="mt-0.5 truncate text-small text-slate-500">{shownEmail(selected.email)}</p>}
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-headline font-semibold tabular-nums text-slate-50">{formatCredits(storedToCredits(selected.classCredits))}</p>

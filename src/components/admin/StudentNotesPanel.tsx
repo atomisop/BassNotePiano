@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/planOfferRules";
 import { OPEN_STUDENT_NOTES, listen } from "@/lib/topBarEvents";
 import { PulsatingDots } from "@/components/ui/pulsating-loader";
 import { useEffect, useRef, useState } from "react";
@@ -156,7 +157,7 @@ export function StudentNotesPanel() {
                           <button key={s.id} type="button" onClick={() => setSelected({ id: s.id, name: s.name ?? s.email })} className={rowClass}>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-body font-medium text-slate-50">{s.name ?? s.email}</span>
-                              {s.name && <span className="block truncate text-small text-slate-500">{s.email}</span>}
+                              {s.name && <span className="block truncate text-small text-slate-500">{shownEmail(s.email)}</span>}
                             </span>
                             {chevron}
                           </button>
