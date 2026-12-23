@@ -360,20 +360,6 @@ export function ScheduleClient({
                 : hasClassThisWeek ? "You’ve used this week’s class." : "Your weekly time is still reserved."}
           </p>
         }>
-          {/* No weekly time yet: the picker opens right here, not on another page (friction #109). */}
-          {!weeklyLine && timeChange === "self" && !changingTime && (
-            <CardFoot className="mt-0 border-t-0 pt-3">
-              {hasPlan ? (
-                <button type="button" onClick={() => void openChangeTime()} className={buttonVariants({ variant: "primary", size: "sm" })}>
-                  Pick my weekly time
-                </button>
-              ) : (
-                <Link href="/billing/plans" className={buttonVariants({ variant: "primary", size: "sm" })}>
-                  Choose a plan and a weekly time
-                </Link>
-              )}
-            </CardFoot>
-          )}
           {skipError && (
             <div className="flex flex-wrap items-center gap-3 pb-1" role="alert">
               <p className="text-small text-red-400">{skipError}</p>
@@ -462,13 +448,21 @@ export function ScheduleClient({
               <p className="text-caption text-slate-500">Weekly time</p>
             </div>
             {/* With no weekly time yet, picking one is the thing to do next, so it is the one raised button; otherwise a quiet Change. */}
-            <button
-              type="button"
-              onClick={openChangeTime}
-              className={buttonVariants({ variant: weeklyTime ? "ghost" : "primary", size: "sm", className: "shrink-0" })}
-            >
-              {weeklyTime ? "Change" : "Pick a time"}
-            </button>
+            {/* No plan: there is no weekly time to move yet, so the way in is choosing a plan, which picks the time (friction #109).
+                "Change every week" says this moves the standing time, unlike "Move this week" on one class (friction #67). */}
+            {hasPlan ? (
+              <button
+                type="button"
+                onClick={openChangeTime}
+                className={buttonVariants({ variant: weeklyTime ? "ghost" : "primary", size: "sm", className: "shrink-0" })}
+              >
+                {weeklyTime ? "Change every week" : "Pick a time"}
+              </button>
+            ) : (
+              <Link href="/billing/plans" className={buttonVariants({ variant: "primary", size: "sm", className: "shrink-0" })}>
+                Choose a plan and time
+              </Link>
+            )}
           </div>
         )}
       </section>
