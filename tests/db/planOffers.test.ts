@@ -162,6 +162,12 @@ describe("plan links", () => {
     const start = await prisma.zellePayment.findFirstOrThrow({ where: { userId: parent.id, purpose: "FAMILY_PLAN_START" } });
     expect(start.amountCents).toBe(35998);
     expect(res).toEqual({ ok: true, paymentId: start.id });
+    // A child with no email can only use the app through this parent: the link cannot be ended, by either side or the studio.
+    const { endParentLink, ParentLinkError } = await import("@/lib/parentLinks");
+    const { adminUnlinkParent } = await import("@/lib/adminGroupTools");
+    await expect(endParentLink(parent.id, links[0].child.id)).rejects.toBeInstanceOf(ParentLinkError);
+    await expect(adminUnlinkParent(await owner(), parent.id, links[0].id)).rejects.toThrow(/no email of their own/);
+    expect(await prisma.parentLink.count({ where: { parentId: parent.id, status: "ACCEPTED" } })).toBe(2);
     // Nothing meant for a managed child is emailed anywhere.
     const childMail = await prisma.emailLog.findMany({ where: { to: { in: links.map((l) => l.child.email) } } });
     expect(childMail.every((m) => m.status === "SKIPPED")).toBe(true);

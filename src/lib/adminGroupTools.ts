@@ -1,3 +1,4 @@
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { prisma } from "@/lib/prisma";
 import { calculatePaymentPlanRate, discountedPlanPriceCents } from "@/lib/classCreditPricing";
@@ -199,6 +200,9 @@ export async function adminUnlinkParent(adminId: string, userId: string, linkId:
     select: { id: true, parentId: true, childId: true, status: true, parent: { select: { name: true, email: true } }, child: { select: { name: true, email: true } } },
   });
   if (!link) throw new PaymentPlanError("That link no longer exists.");
+  if (link.status === "ACCEPTED" && isManagedChildEmail(link.child.email)) {
+    throw new PaymentPlanError(`${nameOf(link.child)} has no email of their own, so they can only use the app through this parent. Give them their own email first (Edit details on their page), then end the link.`);
+  }
   await prisma.parentLink.delete({ where: { id: link.id } });
   if (link.status === "ACCEPTED") {
     const body = `The studio ended the parent link between ${nameOf(link.parent)} and ${nameOf(link.child)}. Plans already paid carry on as they are.`;
