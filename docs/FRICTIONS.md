@@ -260,3 +260,6 @@ Every item has a row. 60 fixed in the `frictions` branch, 50 already handled in 
 
 Found while checking in the browser and fixed: the student welcome tour opened over admin pages for a new admin; the People list and
 Sent page showed a kid profile's placeholder address; Send reset code would have emailed a kid profile's address that goes nowhere.
+
+**Decided 2026-12-23 (the owner):** the 40 items marked "Owner's call" stay as they are. Each follows an earlier decision recorded in
+CLAUDE.md or DESIGN.md; change one only if the owner asks.
