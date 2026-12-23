@@ -8,6 +8,7 @@ import { Fact, Facts, Meta } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { ChevronRight } from "@/components/ui/appIcons";
 import { COVERED_BY_SCHOLARSHIP, NOTHING_TO_PAY, isCoveredPlan } from "@/lib/scholarshipWording";
+import { addBillingCycles } from "@/lib/billingCycle";
 
 const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const dateOnly = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" });
@@ -46,6 +47,9 @@ export async function MyPlanSummary({
   // The classes this paid 28 days still cover, not the credit balance (U12). Before the first payment no class is covered yet, so no class count is shown anywhere (U-pay2).
   const started = plan.installmentsPaid > 0;
   const classesLeft = started ? `${left} ${left === 1 ? "class" : "classes"} left this cycle` : null;
+  // The bills still to come on a fixed-length plan, every 28 days after the next one, so "every 28 days" has real dates.
+  const billsAfterNext = plan.termMonths > 1 ? Math.max(0, plan.termMonths - plan.installmentsPaid - 1) : 0;
+  const laterBills = paused || plan.installmentAmountCents === 0 ? [] : Array.from({ length: Math.min(billsAfterNext, 5) }, (_, i) => addBillingCycles(due, i + 1));
   // A full scholarship: there is no bill, so no amount, no "next bill" and no bill count anywhere on this summary.
   const covered = isCoveredPlan(plan.installmentAmountCents);
   const nextCycle = `Next 28 days start ${dateOnly(due)}`;
@@ -135,6 +139,12 @@ export async function MyPlanSummary({
             <Fact label="Left in these 28 days" value={classesLeft} tone={left > 0 ? "default" : "muted"} />
             {!covered && <Fact label="Bills paid" value={plan.termMonths > 1 ? `${plan.installmentsPaid} of ${plan.termMonths}` : `${plan.installmentsPaid}`} />}
           </Facts>
+          {laterBills.length > 0 && (
+            <p className="mt-3 text-small text-slate-400">
+              After that: {laterBills.map((d) => dateOnly(d)).join(", ")}
+              {billsAfterNext > laterBills.length ? `, and ${billsAfterNext - laterBills.length} more` : ""}.
+            </p>
+          )}
           <p className="mt-3 text-small text-slate-500">Classes left counts the weekly classes your plan still covers in this 28 days. The credit number at the top of the screen is what you can book with right now, extra classes included.</p>
         </>
       )}

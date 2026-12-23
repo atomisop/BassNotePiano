@@ -33,6 +33,7 @@ import { assertRateLimit } from "@/lib/rateLimit";
 import { getPricingConfig } from "@/lib/pricing";
 import { afterScholarshipRenewal, planContinuesOnScholarship } from "@/lib/scholarshipPlans";
 import { coveredBillNotice, SCHOLARSHIP_RENEWAL_CYCLES } from "@/lib/scholarshipWording";
+import { formatEtDateTime } from "@/lib/classScheduleLabels";
 
 /**
  * A student who opens the payment modal but never actually confirms a
@@ -699,6 +700,19 @@ export async function countUpcomingClasses(userIds: string[]): Promise<Record<st
   if (ids.length === 0) return {};
   const rows = await prisma.classBooking.groupBy({ by: ["studentId"], where: { studentId: { in: ids }, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, _count: { _all: true } });
   return Object.fromEntries(rows.map((r) => [r.studentId, r._count._all]));
+}
+
+/** Each person's upcoming classes (first 12, ET wording), so the refund panel can say WHICH classes "also cancel" would cancel. */
+export async function listUpcomingClasses(userIds: string[]): Promise<Record<string, string[]>> {
+  const ids = Array.from(new Set(userIds));
+  if (ids.length === 0) return {};
+  const rows = await prisma.classBooking.findMany({ where: { studentId: { in: ids }, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, select: { studentId: true, scheduledAt: true }, orderBy: { scheduledAt: "asc" }, take: 500 });
+  const out: Record<string, string[]> = {};
+  for (const r of rows) {
+    const list = (out[r.studentId] ??= []);
+    if (list.length < 12) list.push(formatEtDateTime(r.scheduledAt));
+  }
+  return out;
 }
 
 /** A short line about one payment, for a dialog that shows the payment it is waiting on. */

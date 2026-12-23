@@ -23,6 +23,7 @@ import "@/components/marketing/planComparison.css";
 import { buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/utils";
+import { PlanTermsSummary } from "@/components/billing/PlanTermsSummary";
 
 
 function usd(cents: number) {
@@ -728,7 +729,8 @@ export function NewPlanForm({
           )}
         </dl>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl bg-neu-base p-3.5 text-small text-slate-300">
+        <PlanTermsSummary className="mt-4" />
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl bg-neu-base p-3.5 text-small text-slate-300">
           <input
             type="checkbox"
             checked={acknowledged}
