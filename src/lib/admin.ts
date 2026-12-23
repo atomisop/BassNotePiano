@@ -502,6 +502,12 @@ export async function getAttentionItems(): Promise<AttentionItem[]> {
     prisma.bookingRequest.count({ where: { status: "PENDING", scheduledAt: { gt: new Date() } } }),
     prisma.practiceAssignment.count({ where: { withdrawnAt: null, submittedAt: { not: null }, reviewedAt: null } }),
   ]);
+  // People who sent the public class form lately and still have no account: the teacher reaches out outside the app, so this is the
+  // reminder. Removing an entry from People (or the person signing up) takes it off.
+  const recentForms = await prisma.classRegistration.findMany({ where: { status: { not: "REJECTED" }, createdAt: { gte: hoursAgo(14 * 24) } }, select: { email: true } });
+  const formEmails = [...new Set(recentForms.map((f) => f.email.toLowerCase()))];
+  const withAccount = formEmails.length ? await prisma.user.count({ where: { email: { in: formEmails, mode: "insensitive" } } }) : 0;
+  const classForms = Math.max(0, formEmails.length - withAccount);
   const readyScales = progress.filter((p) => p.hasCurriculumAccess && p.accessKind !== "ADMIN" && p.nextApproval.state === "READY").length;
   const items: AttentionItem[] = [
     { id: "requests", label: bookingRequests === 1 ? "Booking request to answer" : "Booking requests to answer", count: bookingRequests, href: "/admin/schedule?view=REQUESTS" },
@@ -527,6 +533,7 @@ export async function getAttentionItems(): Promise<AttentionItem[]> {
     { id: "unmarked", label: unmarked === 1 ? "Finished class to mark" : "Finished classes to mark", count: unmarked, href: "/admin/schedule?view=TODAY" },
     { id: "assignments", label: work === 1 ? "Assignment to review" : "Assignments to review", count: work, href: "/admin/lessons?section=assignments&state=submitted" },
     { id: "scales", label: readyScales === 1 ? "Student ready for the next scale" : "Students ready for the next scale", count: readyScales, href: "/admin/users?filter=approval" },
+    { id: "classForm", label: classForms === 1 ? "Class form entry to reach out to" : "Class form entries to reach out to", count: classForms, href: "/admin/users?filter=classform" },
   ];
   return items.filter((i) => i.count > 0);
 }

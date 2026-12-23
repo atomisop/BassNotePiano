@@ -42,3 +42,18 @@ describe("buildStudentIcs", () => {
     expect(ics).not.toContain("BEGIN:VEVENT");
   });
 });
+
+describe("the calendar alert a student chooses", () => {
+  it("is read from the link, and anything unsupported falls back to 15 minutes", async () => {
+    const { parseCalendarAlert } = await import("@/lib/studentCalendar");
+    expect(parseCalendarAlert("30")).toBe(30);
+    expect(parseCalendarAlert("0")).toBe(0);
+    expect(parseCalendarAlert("7")).toBe(15);
+    expect(parseCalendarAlert(null)).toBe(15);
+  });
+  it("sets the alarm, or leaves it out for no alert", () => {
+    const one = [{ id: "b1", scheduledAt: new Date("2026-11-05T17:00:00Z"), minutes: 45 }];
+    expect(buildStudentIcs(one, "https://discord.gg/x", new Date("2026-11-01T00:00:00Z"), 60)).toContain("TRIGGER:-PT60M");
+    expect(buildStudentIcs(one, "https://discord.gg/x", new Date("2026-11-01T00:00:00Z"), 0)).not.toContain("VALARM");
+  });
+});

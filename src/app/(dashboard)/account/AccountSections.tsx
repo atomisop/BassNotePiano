@@ -453,6 +453,9 @@ export function PushCard() {
 
 export function CalendarFeedCard() {
   const [links, setLinks] = useState<{ https: string; webcal: string } | null | undefined>(undefined);
+  // How long before class the calendar alerts (added to the link; changing it means subscribing with the new link).
+  const [alert, setAlert] = useState<number>(15);
+  const withAlert = (u: string) => (alert === 15 ? u : `${u}&a=${alert}`);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -471,7 +474,7 @@ export function CalendarFeedCard() {
   async function copy() {
     if (!links) return;
     try {
-      await navigator.clipboard.writeText(links.https);
+      await navigator.clipboard.writeText(withAlert(links.https));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -501,12 +504,22 @@ export function CalendarFeedCard() {
         <p className="mt-3 text-small text-slate-500">Couldn&apos;t load your link. Refresh the page.</p>
       ) : (
         <div className="mt-3 space-y-3">
+          <label className="flex items-center gap-2 text-small text-slate-300">
+            Alert me
+            <select value={alert} onChange={(e) => setAlert(Number(e.target.value))} className="h-9 rounded-control bg-neu-base px-2 text-body text-slate-100 shadow-pressed-low">
+              <option value={0}>No alert</option>
+              <option value={5}>5 minutes before</option>
+              <option value={15}>15 minutes before</option>
+              <option value={30}>30 minutes before</option>
+              <option value={60}>1 hour before</option>
+            </select>
+          </label>
           <div className="flex flex-wrap gap-2">
-            <a href={links.webcal} className={buttonVariants({ variant: "secondary", size: "sm" })}>Subscribe on this device</a>
+            <a href={withAlert(links.webcal)} className={buttonVariants({ variant: "secondary", size: "sm" })}>Subscribe on this device</a>
             <button type="button" onClick={copy} className={buttonVariants({ variant: "secondary", size: "sm" })}>{copied ? "Copied" : "Copy link"}</button>
           </div>
           <label htmlFor="cal-link" className="sr-only">Your calendar link</label>
-          <input id="cal-link" readOnly value={links.https} onFocus={(e) => e.currentTarget.select()} className="h-11 w-full rounded-control bg-neu-base px-3 text-body text-slate-300 shadow-pressed-low outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <input id="cal-link" readOnly value={withAlert(links.https)} onFocus={(e) => e.currentTarget.select()} className="h-11 w-full rounded-control bg-neu-base px-3 text-body text-slate-300 shadow-pressed-low outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           {!confirmReset ? (
             <button type="button" onClick={() => setConfirmReset(true)} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2 text-slate-400" })}>Make a new link</button>
           ) : (

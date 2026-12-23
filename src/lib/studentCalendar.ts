@@ -35,8 +35,21 @@ export interface FeedClass {
   minutes: number;
 }
 
+/** The alert times a student may choose for the calendar feed (minutes before class). 0 means no alert. */
+export const CALENDAR_ALERT_CHOICES = [0, 5, 15, 30, 60] as const;
+export const DEFAULT_CALENDAR_ALERT = 15;
+
+/** The `a` link parameter as a supported alert time; anything else is the default. */
+export function parseCalendarAlert(raw: string | null | undefined): number {
+  const n = Number(raw);
+  return (CALENDAR_ALERT_CHOICES as readonly number[]).includes(n) && raw !== null && raw !== undefined && raw !== "" ? n : DEFAULT_CALENDAR_ALERT;
+}
+
 /** The .ics text for a student's upcoming classes. A class that was canceled is simply absent, so calendar apps drop it on refresh. */
-export function buildStudentIcs(classes: FeedClass[], discordUrl: string, now: Date): string {
+export function buildStudentIcs(classes: FeedClass[], discordUrl: string, now: Date, alertMinutes: number = DEFAULT_CALENDAR_ALERT): string {
+  const alarm = alertMinutes > 0
+    ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:Class starts in ${alertMinutes} minutes`, `TRIGGER:-PT${alertMinutes}M`, "END:VALARM"]
+    : [];
   const events = classes.flatMap((c) => [
     "BEGIN:VEVENT",
     `UID:${c.id}@bassnotepiano.com`,
@@ -46,11 +59,7 @@ export function buildStudentIcs(classes: FeedClass[], discordUrl: string, now: D
     "SUMMARY:Bass Note Piano live class",
     `DESCRIPTION:${escapeText(`Join your teacher on Discord: ${discordUrl}`)}`,
     `URL:${discordUrl}`,
-    "BEGIN:VALARM",
-    "ACTION:DISPLAY",
-    "DESCRIPTION:Class starts in 15 minutes",
-    "TRIGGER:-PT15M",
-    "END:VALARM",
+    ...alarm,
     "END:VEVENT",
   ]);
   return [
