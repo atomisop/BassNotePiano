@@ -14,6 +14,7 @@ import { checkFirstClass } from "@/lib/planSetupRules";
 import { sendFamilyInvite, inviteIsFresh, FamilyInviteError } from "@/lib/familyInvites";
 import { hasParentControl, ParentLinkError, sendParentLink } from "@/lib/parentLinks";
 import { reportError } from "@/lib/reportError";
+import { usernameCandidates, usernameProblem } from "@/lib/usernameRules";
 import { PRICE_CHANGED_MESSAGE } from "@/lib/planCheckout";
 import {
   isOfferEmail,
@@ -475,8 +476,30 @@ export async function acceptPlanOffer(token: string, userId: string, input: { ag
   }
 }
 
+/**
+ * Someone who joined through a plan link has just told us everything the first-run wizard asks for that matters (who they are, the plan,
+ * the times), so the wizard does not stand between them and the app after paying: the account is marked set up, with a free username
+ * made from their name. They can change it and add an instrument in Settings any time.
+ */
+async function autoOnboard(userId: string): Promise<void> {
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { onboardedAt: true, username: true, name: true, email: true } });
+  if (!me || me.onboardedAt) return;
+  let username = me.username;
+  if (!username) {
+    // From the name only: usernames are public, and a name-less fallback would show the start of their email address.
+    const candidates = usernameCandidates(me.name, null);
+    const taken = new Set((await prisma.user.findMany({ where: { username: { in: candidates } }, select: { username: true } })).map((u) => u.username));
+    username = candidates.find((c) => !taken.has(c) && !usernameProblem(c)) ?? null;
+  }
+  await prisma.user.update({ where: { id: userId }, data: { onboardedAt: new Date(), ...(username && !me.username ? { username } : {}) } }).catch(() =>
+    // A username taken a moment ago: set up without one rather than fail the plan (Settings asks for it).
+    prisma.user.update({ where: { id: userId }, data: { onboardedAt: new Date() } }),
+  );
+}
+
 async function finish(offer: PlanOffer, userId: string, paymentId: string | null, detail: string): Promise<void> {
   await prisma.planOffer.update({ where: { id: offer.id }, data: { paymentId, termsAcceptedAt: new Date() } });
+  await autoOnboard(userId).catch((err) => console.error("Plan link: setting up the account failed (non-blocking):", err));
   await logAudit({ actorId: userId, action: "plan-offer.accept", targetType: "PlanOffer", targetId: offer.id, detail }).catch(() => undefined);
 }
 

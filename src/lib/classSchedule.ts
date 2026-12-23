@@ -12,6 +12,7 @@ import { createNotification } from "@/lib/notifications";
 import { assertRateLimit, RateLimitError } from "@/lib/rateLimit";
 import { PLAN_CADENCE_CREDITS_PER_WEEK, CLASS_MINUTES, CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { SUBSCRIBER_CLASSES_PER_WEEK, weekRangeForOccurrence } from "@/lib/bookingRules";
+import { makeupClassesAvailable } from "@/lib/studioMakeup";
 import { getBoolSetting, getNumberSetting, getTextSetting } from "@/lib/siteSettings";
 import { planMayBookAt } from "@/lib/planSetupRules";
 
@@ -707,6 +708,9 @@ async function assertWithinSubscriberWeeklyLimit(
     },
   });
   if (held >= SUBSCRIBER_CLASSES_PER_WEEK) {
+    // A makeup: each class the studio canceled (its kept credit, studioMakeup.ts) may book one class beyond the weekly one, so it can really
+    // be made up. Only as many extras that week as the student has makeups kept.
+    if (held - SUBSCRIBER_CLASSES_PER_WEEK < (await makeupClassesAvailable(tx, studentId, CREDITS_PER_CLASS))) return;
     throw new ClassBookingError(
       "You already have your class for that week. Your credits cover one class a week. You can add an extra session from the Extra sessions tab.",
     );
@@ -1484,11 +1488,14 @@ export interface ReservableSlot {
  * Unlike getUpcomingOccurrences, this is otherwise not about any specific
  * week: a reservation is a standing claim on the recurring slot itself.
  */
-export async function getReservableSlots(creditsPerWeek: number): Promise<ReservableSlot[]> {
+export async function getReservableSlots(creditsPerWeek: number, options: { forUserId?: string } = {}): Promise<ReservableSlot[]> {
+  // For one student choosing their own next plan: their own finished plan (still keeping its time until its last credits run out) and
+  // their own classes do not hide their own weekly time from them, so they can carry on with it.
+  const mine = options.forUserId;
   const [schedules, reservedPlans] = await Promise.all([
     prisma.classSchedule.findMany({ where: { active: true }, orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }] }),
     prisma.paymentPlan.findMany({
-      where: { reservedScheduleId: { not: null }, OR: livePaymentPlanConditions() },
+      where: { reservedScheduleId: { not: null }, OR: livePaymentPlanConditions(), ...(mine ? { NOT: { userId: mine, status: "COMPLETED" } } : {}) },
       select: { userId: true, familyGroupId: true, reservedScheduleId: true, reservedChunkIndex: true, reservedBookings: { select: { occurrenceDate: true, status: true } } },
     }),
   ]);
@@ -1532,7 +1539,7 @@ export async function getReservableSlots(creditsPerWeek: number): Promise<Reserv
   });
   const chunksWithConflict = new Set<string>();
   for (const i of instants) {
-    const here = bookedRows.filter((b) => b.scheduleId === i.scheduleId && b.occurrenceDate.getTime() === i.occurrenceDate.getTime() && b.scheduledAt.getTime() === i.scheduledAt.getTime());
+    const here = bookedRows.filter((b) => b.scheduleId === i.scheduleId && b.occurrenceDate.getTime() === i.occurrenceDate.getTime() && b.scheduledAt.getTime() === i.scheduledAt.getTime() && b.studentId !== mine);
     const holders = (holdersByChunk.get(i.chunkKey) ?? []).filter((p) => planHoldsOccurrence(p.reservedBookings, i.occurrenceDate));
     if (countSeatUnits(here, holders).taken >= i.seats) chunksWithConflict.add(i.chunkKey);
   }

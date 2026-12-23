@@ -232,7 +232,6 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
             id="password"
             autoComplete="new-password"
             // The password cannot be copied out, so the second box is really typed (owner, 2026-11-15).
-            onCopy={(e) => e.preventDefault()}
             onCut={(e) => e.preventDefault()}
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -254,9 +253,7 @@ function RegisterFormInner({ trialDays }: { trialDays: number | null }) {
           <PasswordInput
             id="confirmPassword"
             // Typed by hand: no pasting or dropping text in, and no autofill, so a typo in the first box is caught here.
-            autoComplete="off"
-            onPaste={(e) => e.preventDefault()}
-            onDrop={(e) => e.preventDefault()}
+            autoComplete="new-password"
             required
             minLength={MIN_PASSWORD_LENGTH}
             aria-invalid={Boolean(error)}

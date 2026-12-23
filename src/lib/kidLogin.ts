@@ -2,7 +2,10 @@ import { prisma } from "@/lib/prisma";
 import { assertParentOf } from "@/lib/parentLinks";
 import { createAndSendCode, verifyCode } from "@/lib/verification";
 import { consumeRateLimit, RateLimitError } from "@/lib/rateLimit";
-import { isManagedChildEmail, isOfferEmail, normalizeOfferEmail } from "@/lib/planOfferRules";
+import { isManagedChildEmail, isOfferEmail, managedChildEmail, normalizeOfferEmail } from "@/lib/planOfferRules";
+import { randomBytes } from "crypto";
+import { hasFirstAndLastName, MAX_PERSON_NAME_LENGTH } from "@/lib/studentName";
+import { MAX_LINKED_CHILDREN } from "@/lib/parentLinks";
 import { sendPersonalEmail } from "@/lib/email";
 import { logAudit } from "@/lib/audit";
 
@@ -65,4 +68,43 @@ export async function finishKidLogin(parentId: string, childId: string, rawEmail
     { firstName: first, link: { label: "Sign in", url: `${(process.env.NEXTAUTH_URL ?? "https://www.bassnotepiano.com").replace(/\/+$/, "")}/login` } },
   ).catch((err) => console.error("Kid login email failed (non-blocking):", err));
   return { name: kid.name ?? "Your kid" };
+}
+
+
+/**
+ * Parent mode: add a kid by name, with no email or account of their own. They get an account this parent manages (never-delivered
+ * address, no password, linked and accepted at once: the parent is making it, so nobody else is being asked). The parent opens the kid's
+ * profile from their menu, starts a plan for them, and can give them their own login later.
+ */
+export async function addKidByName(parentId: string, rawName: string): Promise<{ id: string; name: string }> {
+  const name = String(rawName ?? "").trim().replace(/\s+/g, " ").slice(0, MAX_PERSON_NAME_LENGTH);
+  if (!hasFirstAndLastName(name)) throw new KidLoginError("Write your kid's first and last name.");
+  const parent = await prisma.user.findUnique({ where: { id: parentId }, select: { role: true, bannedAt: true, email: true } });
+  if (!parent || parent.bannedAt || parent.role !== "STUDENT") throw new KidLoginError("This account cannot add kids.");
+  if (isManagedChildEmail(parent.email)) throw new KidLoginError("A kid's profile cannot add kids.");
+  // A child account (someone else's kid) is not a parent.
+  if (await prisma.parentLink.findFirst({ where: { childId: parentId, status: "ACCEPTED" }, select: { id: true } })) throw new KidLoginError("A child account cannot add kids.");
+  try {
+    await consumeRateLimit(prisma, `kid-add:${parentId}`, { windowMinutes: 60, max: 5, message: "Too many kids added at once. Please wait a while." });
+  } catch (err) {
+    if (err instanceof RateLimitError) throw new KidLoginError(err.message);
+    throw err;
+  }
+  const links = await prisma.parentLink.findMany({ where: { parentId, status: { in: ["PENDING", "ACCEPTED"] } }, select: { child: { select: { name: true } } } });
+  if (links.length >= MAX_LINKED_CHILDREN) throw new KidLoginError(`You can have up to ${MAX_LINKED_CHILDREN} kids linked.`);
+  if (links.some((l) => (l.child.name ?? "").toLowerCase() === name.toLowerCase())) throw new KidLoginError(`${name} is already one of your kids.`);
+  const now = new Date();
+  const kid = await prisma.user.create({
+    data: {
+      email: managedChildEmail(randomBytes(8).toString("hex")),
+      name,
+      role: "STUDENT",
+      emailVerified: now,
+      onboardedAt: now,
+      parentLinksAsChild: { create: { parentId, status: "ACCEPTED", respondedAt: now } },
+    },
+    select: { id: true, name: true },
+  });
+  await logAudit({ actorId: parentId, action: "parent.kid-add", targetType: "User", targetId: kid.id, detail: `Added ${name} by name (no email)` }).catch(() => undefined);
+  return { id: kid.id, name };
 }

@@ -17,9 +17,12 @@ export async function markPatchNotesSeenAction(): Promise<void> {
 export async function markOnboardingTourSeenAction(): Promise<void> {
   const session = await getServerAuthSession();
   if (!session?.user?.id) return;
+  // The first tour done: "What's new" would only list changes to an app they have just met, so it is marked read with it (a first
+  // visit gets one popup, not two in a row). A tour replayed later from Settings does not touch it.
+  const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { onboardingTourSeenAt: true } });
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { onboardingTourSeenAt: new Date() },
+    data: { onboardingTourSeenAt: new Date(), ...(me?.onboardingTourSeenAt ? {} : { lastSeenPatchVersion: LATEST_ENTRY.version }) },
   });
   revalidatePath("/", "layout"); // the top banners wait for the tour to be done
 }

@@ -180,7 +180,13 @@ export async function createPaymentPlan(
           throw new PaymentPlanError("You already have an active payment plan. Finish or cancel it before starting another.");
         }
 
-        await assertSlotReservable(tx, reservedScheduleId, reservedChunkIndex, creditsPerWeek, [userId]);
+        // Carrying on after a finished plan: that plan keeps its weekly time while its last credits are live, so it is not counted
+        // against this student's own new plan; on the same time, the new plan starts where the paid one ends (no week booked twice).
+        const finished = await tx.paymentPlan.findMany({ where: { userId, status: "COMPLETED" }, orderBy: { updatedAt: "desc" }, select: { id: true, nextDueDate: true, reservedScheduleId: true, reservedChunkIndex: true } });
+        await assertSlotReservable(tx, reservedScheduleId, reservedChunkIndex, creditsPerWeek, [userId], finished.map((p) => p.id));
+        const sameTime = finished.find((p) => p.reservedScheduleId === reservedScheduleId && p.reservedChunkIndex === reservedChunkIndex);
+        const paidUntil = sameTime ? addBillingCycles(sameTime.nextDueDate, 1) : null;
+        const startsAt = paidUntil && paidUntil.getTime() > Date.now() ? paidUntil : null;
 
         return tx.paymentPlan.create({
           data: {
@@ -192,6 +198,7 @@ export async function createPaymentPlan(
             creditsPerInstallment: rate.creditsPerInstallment,
             termMonths: rate.termMonths,
             nextDueDate: new Date(),
+            startsAt,
             reservedScheduleId,
             reservedChunkIndex,
             installmentPayments: {

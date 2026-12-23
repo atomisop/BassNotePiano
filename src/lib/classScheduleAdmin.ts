@@ -14,6 +14,7 @@ import { resolveNextStep } from "@/lib/next-step";
 import { getDoneLast7ByUser } from "@/lib/practiceActivity";
 import { drawDownCredits, recordCreditGrant } from "@/lib/creditLedger";
 import { ClassBookingError, chunksForSchedule, computeScheduledAt, endOfThisWeekEt, nextOccurrenceDates } from "@/lib/classSchedule";
+import { keepCreditsForStudioCancellation, MAKEUP_SENTENCE } from "@/lib/studioMakeup";
 
 // ---------------------------------------------------------------------------
 // Admin: roster + attendance
@@ -379,15 +380,18 @@ export async function adminCancelClassBooking(bookingId: string, reason?: string
     data: { status: "CANCELED", refunded: true, canceledReason: trimmedReason ?? "Canceled by the studio" },
   });
   if (canceled.count !== 1) throw new ClassBookingError("This class was just marked. Undo the mark first if you meant to cancel it.");
+  // The studio canceled it: the credit it held never runs out with the cycle (studioMakeup.ts).
+  await keepCreditsForStudioCancellation(booking.studentId, booking.creditsSpent, booking.scheduledAt).catch((err) => console.error("Keeping a studio-canceled credit failed (non-blocking):", err));
 
   await createNotification({
     userId: booking.studentId,
     type: "LESSON_BOOKING_CANCELED",
     title: "Class canceled",
     body: trimmedReason
-      ? `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio (${trimmedReason}). No credits were charged.`
-      : `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio. No credits were charged.`,
+      ? `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio (${trimmedReason}). No credits were charged. ${MAKEUP_SENTENCE}`
+      : `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio. No credits were charged. ${MAKEUP_SENTENCE}`,
     emailCategory: "classes",
+    cta: { label: "Book a makeup", path: "/lessons" },
   });
 }
 

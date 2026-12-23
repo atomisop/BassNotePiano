@@ -332,6 +332,7 @@ enum CreditGrantSource {
   ADMIN_ADJUSTMENT
   SCHOLARSHIP // class credits from a claimed scholarship code
   PRE_LEDGER_BALANCE // one-time migration backfill for balances that predate this table, see that migration's data backfill
+  STUDIO_MAKEUP // the credit of a class the studio canceled: never expires, and lets the student book it as a makeup (studioMakeup.ts)
 }
 
 model CreditGrant {

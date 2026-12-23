@@ -1,3 +1,4 @@
+import { isPlanTermOffered } from "@/lib/classCreditPricing";
 import { InviteFriendTile } from "@/components/social/InviteFriendTile";
 import { zelleHandle as getZelleHandle } from "@/lib/zelleHandle";
 import { parseAudience, parseGroupSize, parseParentMode } from "@/lib/planCheckout";
@@ -58,12 +59,24 @@ export default async function BillingPlansPage(
   // the old ?quantity= param on /billing/lessons used to have. Validated
   // against the real enums (query params are just strings) rather than cast.
   const initialCadence = Object.values(PaymentPlanCadence).find((c) => c === searchParams.cadence);
-  const initialTerm = Object.values(PaymentPlanTerm).find((t) => t === searchParams.term);
+  let initialTerm = Object.values(PaymentPlanTerm).find((t) => t === searchParams.term);
   // "?who=family" from the pricing page's family toggle opens the plan page already on "Me and my family".
   const initialAudience = parseAudience(searchParams.who);
   const initialParentMode = parseParentMode(searchParams.who);
   // ?slot=<scheduleId>:<chunkIndex>: a weekly time picked somewhere else (Lessons, a "time opened" notice) is already chosen here.
-  const pickedSlot = parseSlotKey(searchParams.slot);
+  let pickedSlot = parseSlotKey(searchParams.slot);
+  // Carrying on: a student whose last plan finished starts with that plan's length and weekly time already chosen, so continuing is
+  // one review and one payment (the new plan starts where the paid one ends, createPaymentPlan).
+  if (!pickedSlot && !searchParams.who) {
+    const [running, finished] = await Promise.all([
+      prisma.paymentPlan.findFirst({ where: { userId: session.user.id, status: "ACTIVE" }, select: { id: true } }),
+      prisma.paymentPlan.findFirst({ where: { userId: session.user.id, status: "COMPLETED", familyGroupId: null }, orderBy: { updatedAt: "desc" }, select: { term: true, reservedScheduleId: true, reservedChunkIndex: true } }),
+    ]);
+    if (!running && finished?.reservedScheduleId && finished.reservedChunkIndex !== null) {
+      pickedSlot = { scheduleId: finished.reservedScheduleId, chunkIndex: finished.reservedChunkIndex };
+      if (isPlanTermOffered(finished.term)) initialTerm ??= finished.term;
+    }
+  }
   const initialSlotKey = pickedSlot ? slotKey(pickedSlot.scheduleId, pickedSlot.chunkIndex) : null;
   // ?who=parent&child=<userId> (from Parent mode): that child is already on the form. Only a child linked to this parent, so the
   // email is never shown for anyone else's id.
