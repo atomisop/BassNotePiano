@@ -56,5 +56,8 @@ export async function adjustUserCreditsAction(targetUserId: string, amount: numb
 
 /** People > Select > "Give a makeup class": 1 class credit (never expires) for one person, owner only, through the same path as Add credits. */
 export async function giveMakeupClassAction(targetUserId: string, notify = false) {
+  // Checked here as well as inside the credit action: giving credits away is the owner's alone.
+  const admin = await requireAdmin();
+  if (!isOwnerEmail(admin.email)) return { ok: false as const, error: "Only the owner can add credits." };
   return adjustUserCreditsAction(targetUserId, creditsToStored(1), "Makeup class", notify);
 }
