@@ -103,32 +103,157 @@ Fifty places where a student, a parent or the owner does extra work, waits, or h
 
 ## Items 51 to 200 (the second and third lists)
 
-The second and third lists (in the session of 2026-12-23) are smaller, screen-level points. Fixed so far in the `frictions` branch:
+Every item has a row. 32 fixed in the `frictions` branch, 43 already handled in the app (where is named), 26 the owner's call (an earlier decision or a policy, left as it is), 49 still open (a feature, a redesign, or not reached in this pass).
 
-| # | Friction | Fix |
-|---|---|---|
-| 57 | A kid's profile Home pitches a class plan | A kid's profile says the parent sets up their classes and opens the roadmap instead. |
-| 58 | A kid's profile shows the grown-up welcome tour | Kids' profiles are made with the tour and What's new already seen. |
-| 88 | Atom's handoff does not say when a person answers | "usually the same day" before and after the handoff. |
-| 94 | Scholarship codes are sent by hand | Making a code tells the student at once (bell and email) with the code and where to enter it. |
-| 101 | "That didn't go through. Try again." says nothing more | Everywhere (126 places) it now says to try again in a moment and to message the studio if it keeps happening, which also brings up the app's "ask the studio" button. |
-| 110, 112 | Empty Payment history and Mail | Already say what goes there and link onward (handled). |
-| 117 | A dead plan link offers no way to reach the studio | An "Email the studio" button on every expired, canceled or unknown link. |
-| 192 | The Zelle address can look like a stranger's | The pay sheet says it is Bass Note Piano's own Zelle. |
-| 197 | A plan link asks for an account before showing the plan | Before sign-in it shows the plan, the price and the number of classes; names and class times still wait for sign-in. |
-
-Checked and already handled in the app (no change needed):
-
-| # | Friction | Why it is already handled |
-|---|---|---|
-| 71 | No single "what do I owe and when" view | Billing > Plans leads with the next bill: the amount, the date, and Pay (`MyPlanSummary`); the bill bar shows it on every screen when it is due. |
-| 121 | The dock covers forms while the keyboard is open | The dock and floating buttons hide while the phone keyboard is open (`html[data-keyboard="open"] .kb-hide`). |
-| 162 | A moved weekly time sends a notice per class | Moving a weekly time sends one notice for the whole move (`changeReservedSlot`). |
-| 163 | No "I already paid" on a late bill | The bill's Pay button opens the payment sheet, where "I sent it" is the same step. |
-| 165 | Family members sharing one email | Kids no longer need an email at all (add a kid by name, or a plan link). Two grown-ups still need two addresses. |
-| 172 | A payment from a joint account in the partner's name | The BNP code in the note, or the exact amount alone, matches it whatever name the bank shows. |
-| 180 | Rolling prices and screen readers | The price is in the page once as text for screen readers; the moving digits are hidden from them. |
-| 184 | Segmented choices and the keyboard | The shared Tabs control moves with the arrow keys. |
-| 189 | The captcha has no audio option | Cloudflare Turnstile is built to need no puzzle and has its own accessibility support. |
-
-Everything else from 51 to 200 is open. The ones worth doing next, in order: 90 and 135 to 141 (fewer taps for the owner's daily jobs), 121 (the dock over forms with the keyboard open), 155 and 162 (one notice for one change, not one per class or person), 165 (family members sharing an email), 180 to 189 (accessibility).
+| # | Friction | Status | Notes |
+|---|---|---|---|
+| 51 | Two navigation systems on phones | Owner's call | The dock and profile menu split is an owner decision (CLAUDE.md "Top bar by screen size", "Back buttons and the dock"). |
+| 52 | Practice and Leaderboard have no dock tab | Owner's call | Same decision. Leaderboard is one row from Friends. |
+| 53 | Parent mode not in the dock | Owner's call | CLAUDE.md: Parent mode is in the sidebar and profile menu, "never the dock". |
+| 54 | Shortcuts only in a hidden sheet | Already handled | The command menu (Cmd-K, and the phone search icon) lists "Keyboard shortcuts" (`CommandMenu.tsx`). |
+| 55 | Back goes to wherever you were | Owner's call | `BackLink` uses the real previous page on purpose (CLAUDE.md "Back buttons"). |
+| 56 | Design changed many times | Open | Not a code fix: needs a design pass across older screens. |
+| 57 | Kid profile Home pitches a plan | Fixed | `gettingStartedStep` `managedBy`: "Your classes are on the way". |
+| 58 | Kid profile shows the adult tour | Fixed | Kid profiles are made with the tour and What's new seen (`kidLogin.ts`, `planOffers.ts`). |
+| 59 | Locked scales show no when or why | Already handled | `lockedScale.ts` says the rule, what is left and the earliest date. |
+| 60 | No offline lesson download | Owner's call | Lesson files are served by the app, watermarked and never cached on purpose (CLAUDE.md "Lesson files"). |
+| 61 | Checklist rule not spelled out | Already handled | Same locked page: "still has lessons, practice or the quiz to finish". |
+| 62 | No quiz practice mode | Open | A feature of its own. |
+| 63 | Metronome only inside the scale page | Open | Practice page has its own tools; a standalone metronome is a feature. |
+| 64 | Extra class and weekly time are separate flows | Open | Needs the Lessons screen restructured. |
+| 65 | Extra sessions a separate tab | Open | Same. |
+| 66 | Calendar shows weeks, not my next classes | Already handled | Lessons has a "Your classes" list (`ScheduleClient.tsx`, `LessonsHub.tsx`). |
+| 67 | Move one class vs move the weekly time look alike | Open | Needs the Lessons screen restructured. |
+| 68 | No "I'll be late" button | Open | A feature of its own. |
+| 69 | Calendar alert fixed at 15 minutes | Open | A feature (a choice in the calendar feed). |
+| 70 | Reminders do not say Discord or in person | Already handled | `class-reminders.ts` says which, with a Join on Discord button. |
+| 71 | No single "what do I owe" view | Already handled | Billing > Plans leads with the next bill (`MyPlanSummary`); the bill bar shows it everywhere when due. The plan summary now also lists later bill dates (#193). |
+| 72 | No receipt for a sent payment | Owner's call | Receipts exist only for verified payments on purpose (CLAUDE.md "Payment receipts"). |
+| 73 | Group payer cannot see each share | Already handled | The plan form shows each person's share when they differ (`NewPlanForm` `sharesCents`). |
+| 74 | Pause refusal reason only after trying | Open | Not changed. |
+| 75 | Plan length change refusal not shown ahead | Open | Not changed. |
+| 76 | No referral progress | Open | A feature of its own. |
+| 77 | Friend search needs the exact username | Owner's call | Searching by name would list strangers' accounts; a privacy decision. |
+| 78 | "Ask to book together" promises a booking | Fixed | Renamed "Add as a friend to book together"; sent state reads "Friend request sent". |
+| 79 | Leaderboard leaves kids out silently | Already handled | The leaderboard says linked accounts are never shown. |
+| 80 | Friends practicing but no way to talk | Owner's call | Student messages were removed by the owner. |
+| 81 | Settings is one long page | Open | Needs a Settings redesign. |
+| 82 | Email change needs a password a Google account lacks | Fixed | Its own message: add a password with Forgot password first, and why. |
+| 83 | Google users not told they have no password | Already handled | Settings and the password change say so (`NO_PASSWORD_MESSAGE`). |
+| 84 | Cannot sign out just one device | Already handled | `signOutDeviceAction` signs out one device from the list. |
+| 85 | Data download is all-or-nothing | Owner's call | A product choice; the export is complete on purpose. |
+| 86 | Deletion blockers shown only at the end | Already handled | `accountDeletionBlocker` runs at the first step, before any code is sent. |
+| 87 | Atom knows nothing about the account | Owner's call | What Atom may read is a privacy decision (`PrivacyContent.tsx`). |
+| 88 | Handoff does not say when a person answers | Owner's call | A reply time is the studio's promise to make. The first round's "usually the same day" was removed. |
+| 89 | No search in Atom history | Open | A feature of its own. |
+| 90 | Phone admin is many taps deep | Open | Needs an admin navigation redesign. |
+| 91 | No single today screen for money and classes | Open | Same. |
+| 92 | Approve, book, message in three places | Already handled | The student page does all three (`?do=` links, CLAUDE.md "Student page does everything"). |
+| 93 | Unmatched emails need Find the student by hand | Already handled | The list suggests the likely sender by code and amount before any typing (`UnmatchedEmailList`). |
+| 94 | Scholarship codes sent by hand | Fixed | Making a code can send it to the student ("Send the code to the student" switch, off by default). |
+| 95 | No reminder to follow up class form entries | Open | Not changed (the owner gets the alert when one arrives). |
+| 96 | No bulk actions on People | Open | A feature of its own. |
+| 97 | Activity log shows codes for unlabelled actions | Fixed | Every audited action now has a label (checked by script; the two kid profile actions added). |
+| 98 | Similar-named switches with little explanation | Open | Needs a Settings copy pass. |
+| 99 | Credit fixes need a developer | Already handled | Add credits on the student page takes a reason and never expires (`creditAdjustments.ts`); Credit expiry edits expiry. |
+| 100 | No staging site running | Owner's call | Needs a Netlify site and `SMOKE_BASE_URL`; not a code change. |
+| 101 | "That didn't go through" says nothing more | Fixed | Student screens say to try again in a moment and to message the studio; admin screens keep "Try again in a moment." |
+| 102 | "Something changed at the same moment" | Fixed | Says what clashed and that a retry uses the latest. |
+| 103 | "Refresh and try again" | Fixed | Through `knownOrReported` the screen is refreshed for them and the message says so. |
+| 104 | Expired sign-up code not resent | Fixed | The verify screen sends a new code by itself. |
+| 105 | "Too many tries" without a time | Fixed | Every rate limit says how long to wait (`withWait`, tested). |
+| 106 | No account: no invite to sign up | Already handled | `AccountCheckLine` offers `InviteToRegisterButton`. |
+| 107 | Rejected payment: what next | Already handled | The notice gives the reason and a Resubmit button. |
+| 108 | Chat does not know which booking | Open | Not changed. |
+| 109 | Empty Lessons page has no time picker | Open | Not changed. |
+| 110 | Empty Payment history | Already handled | Says what appears there and links to plans. |
+| 111 | Empty Friends page | Fixed | Says what friends are for. |
+| 112 | Empty Mail looks broken | Already handled | Says what lands there. |
+| 113 | Kid profile empty screens say pay | Fixed | Home is fixed (#57); Lessons already shows "controlled by your parent". |
+| 114 | Forms typed offline are lost | Open | Not changed. |
+| 115 | 500 page has no way back | Fixed | Error screens offer Go back. |
+| 116 | Dead email link says not found | Fixed | Not-found offers Go back and says where receipts and notices live. |
+| 117 | Expired plan link: no button | Fixed | "Email the studio" on every dead plan link. |
+| 118 | Wrong-account means sign out | Fixed | Accounts remembered on the device switch in one tap there. |
+| 119 | Atom unavailable: no reply time | Owner's call | Same as #88. |
+| 120 | Failed avatar upload: no reason | Fixed | Names an unreadable format or an expired link; size and type were already said. |
+| 121 | Dock covers forms with the keyboard open | Already handled | `.kb-hide` while the keyboard is open. |
+| 122 | Native date pickers differ by phone | Owner's call | Native pickers are chosen for phones on purpose. |
+| 123 | Long names cut off | Open | Not changed (needs checking at 320px). |
+| 124 | Rolling prices jumpy on slow phones | Open | Not changed (CSS reels, see CLAUDE.md "Rolling numbers"). |
+| 125 | Pull to refresh fires by accident | Open | Not changed. |
+| 126 | Swipe back conflicts with sideways rows | Open | Not changed (installed app only). |
+| 127 | Admin cards: key figure not first | Open | Not changed. |
+| 128 | Profile menu long on phones | Open | Not changed. |
+| 129 | "i" hints hard to tap | Owner's call | Only Atom's privacy notice is left, a legal disclosure (CLAUDE.md). |
+| 130 | Small Remove links | Open | Not changed. |
+| 131 | Two columns squeezed at 768px | Open | Not changed. |
+| 132 | Landscape phones short | Open | Not changed. |
+| 133 | Atom button over content | Open | Not changed. |
+| 134 | Scroll line looks like loading | Owner's call | A design decision (CLAUDE.md "Scrolling"). |
+| 135 | People list mixes kinds | Open | Not changed (pills exist: Class form, Added, Staff). |
+| 136 | Person sections collapsed on phone | Already handled | Each section remembers its open state on the device; links open what they need (`personSections.ts`). |
+| 137 | Advanced items beside everyday ones | Already handled | Rare owner tools sit under "Advanced" in the Plan menu (CLAUDE.md "Admin navigation pattern"). |
+| 138 | Refund does not say which classes | Fixed | "Also cancel" lists the dates. |
+| 139 | Money check has no fix all | Open | Deliberately one by one, each re-checked; not changed. |
+| 140 | Schedule has five views | Open | Not changed. |
+| 141 | Attendance separate from Today | Already handled | Today has a "Still to mark" group marked in place. |
+| 142 | Close a day asks for a reason every time | Fixed | Remembers the last reason on the device. |
+| 143 | Windows edited as one block | Open | Not changed. |
+| 144 | Seats per window, not per hour | Owner's call | A data model decision (CLAUDE.md "Seats per slot"). |
+| 145 | Lesson reordering not obvious | Already handled | Lessons drag to reorder ("Drag to reorder"). |
+| 146 | Announcements cannot be scheduled | Open | A feature of its own. |
+| 147 | Sent page lacks texts and pushes | Open | Not changed. |
+| 148 | Email and chat threads look alike | Open | Not changed. |
+| 149 | Staff has no roles | Owner's call | A permissions design for the owner. |
+| 150 | Insights need 3 people | Owner's call | `MIN_SAMPLE` is deliberate, so a check never speaks about one person. |
+| 151 | Job names look like code | Fixed | Every job has a plain name (the two missing ones added). |
+| 152 | No list of who is on the old price | Open | Not changed. |
+| 153 | Claimed scholarship cannot be edited | Owner's call | Deliberate: editing never touches a running plan (CLAUDE.md "Scholarships"). |
+| 154 | Alerts button and bell both count | Open | Not changed. |
+| 155 | Several notices for one change | Fixed | A kid's copy is not sent back to the parent who made the change (tested); a group refund already sends the payer one notice. |
+| 156 | Receipt and approved notice look like duplicates | Already handled | Approval sends the receipt instead of the plain email (CLAUDE.md "Payment receipts"). |
+| 157 | Generic email subjects | Open | Not changed. |
+| 158 | Reminders lack the Discord link | Already handled | Join on Discord button on every online reminder. |
+| 159 | Unsubscribe category names unknown | Open | Not changed. |
+| 160 | Welcome email before the trial | Open | Not checked in this pass. |
+| 161 | Mail vs bell has no visible rule | Open | Not changed. |
+| 162 | A weekly time move sends a notice per class | Already handled | One notice for the whole move. |
+| 163 | No "I already paid" | Already handled | Pay opens the sheet where "I sent it" is the step. |
+| 164 | Notices never say who | Owner's call | "The studio" is the owner's voice. |
+| 165 | Family members sharing one email | Already handled | Kids need no email at all now; two grown-ups still need two. |
+| 166 | A kid turning 18 | Already handled | The parent gives the kid their own sign-in (`KidLoginCard`). |
+| 167 | Email change loses invites | Fixed | Open plan links follow the new email. Parent and friend asks to a new address are claimed on confirmation already. |
+| 168 | Reminders in the wrong local time | Owner's call | Class times are ET everywhere (owner decision). |
+| 169 | Daylight saving shifts for students abroad | Owner's call | Same. |
+| 170 | Kids on different plan lengths | Owner's call | A group has one term; a billing design question. |
+| 171 | Siblings with the same first name | Already handled | Payment names are matched against the payer, not the kids. |
+| 172 | Joint account in a partner's name | Already handled | The BNP code or the exact amount matches it. |
+| 173 | Two bills paid at once | Open | Not changed. |
+| 174 | Cancel and restart hits the hoarding limit | Already handled | The limit is 3 unpaid starts in 7 days; one restart does not reach it. |
+| 175 | Two admins approving at once | Fixed | The second approval succeeds instead of erroring. |
+| 176 | Admin-deleted kid leaves a stale bill | Already handled | Admins cannot delete accounts; a person cannot delete theirs while a plan runs. |
+| 177 | Google account then email sign-up | Fixed | Says to log in with password, a code or Google, with a Log in link. |
+| 178 | A banned parent's kids | Owner's call | What happens to the kids' plans and profiles is the owner's call. |
+| 179 | Plan link after an email change | Fixed | Open links move to the new email. |
+| 180 | Rolling numbers and screen readers | Already handled | The price is text once for screen readers; the digits are hidden from them. |
+| 181 | Admin dots with no text | Already handled | Waiting dots carry labels ("3 waiting"). |
+| 182 | Kid profile line not a landmark | Fixed | A labelled region. |
+| 183 | Focus after the payment sheet | Already handled | `useDialogFocus` returns focus to the opener. |
+| 184 | Segmented controls and arrow keys | Already handled | The shared Tabs control moves with the arrow keys. |
+| 185 | Icon buttons rely on title | Already handled | A script found none left in the admin. |
+| 186 | Reduced motion | Already handled | The dock and page motion stop under reduced motion (globals.css, the navbar). |
+| 187 | Grey hint contrast | Open | Not re-measured in this pass. |
+| 188 | Errors below the button | Open | Not changed (a sweep across many forms). |
+| 189 | Captcha has no audio option | Already handled | Turnstile needs no puzzle and has its own accessibility support. |
+| 190 | Terms with no short summary | Fixed | Three rules above the agree box, from the Terms. |
+| 191 | No refund policy before paying | Fixed | Same summary: payments are not refunded, a class canceled in time gives its credit back. |
+| 192 | Zelle address looks like a stranger's | Fixed | The pay sheet says it is the studio's own Zelle. |
+| 193 | No calendar of bill dates | Fixed | The plan summary lists the bills still to come. |
+| 194 | "Covered by your scholarship" until when | Already handled | A claimed scholarship has no end date, so there is none to show. |
+| 195 | Which teacher | Open | Not a code change while there is one teacher. |
+| 196 | No visible studio contact | Already handled | The public footer shows the studio email. |
+| 197 | Plan link asks for an account first | Fixed | The plan, price and classes show before sign-in. |
+| 198 | Kids' data rules not rereadable | Already handled | The Terms have a Parent mode section. |
+| 199 | Privacy page long | Owner's call | Legal text; the owner's. |
+| 200 | No "what's new for me" | Open | A feature of its own. |
