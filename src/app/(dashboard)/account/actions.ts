@@ -115,8 +115,10 @@ async function checkEmailChange(currentPassword: string, newEmailInput: string) 
   if (isOwnerEmail(user.email)) {
     return { ok: false as const, error: "This is the studio owner address, which is set on the server, so it can't be changed here." };
   }
-  if (!user.passwordHash) return { ok: false as const, error: NO_PASSWORD_MESSAGE };
-  if (!user.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+  if (!user.passwordHash) {
+    return { ok: false as const, error: "You sign in with Google, so add a password first (Forgot password on the sign-in screen emails you a code). Changing your email asks for it, so nobody can move your account with only your Google sign-in." };
+  }
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
     return { ok: false as const, error: "Current password is incorrect." };
   }
   if (newEmail === user.email.toLowerCase()) return { ok: false as const, error: "That is already your email." };

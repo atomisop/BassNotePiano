@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { GoBackButton } from "@/components/ui/GoBackButton";
 
 /**
  * App-wide 404.
@@ -23,7 +24,8 @@ export default function NotFound() {
         That page isn&apos;t here.
       </h1>
       <p className="mt-4 text-body text-slate-400">
-        The link may be out of date, or the address slightly off.
+        The link may be out of date, or the address slightly off. If it came in an email, what it pointed to is still in the app:
+        receipts under Billing, notices in your bell.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -39,6 +41,7 @@ export default function NotFound() {
         >
           Go to my dashboard
         </Link>
+        <GoBackButton />
       </div>
 
       <p className="mt-10 text-small text-slate-500">

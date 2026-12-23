@@ -30,7 +30,7 @@ export function AskTogetherButton({ email }: { email: string }) {
     return (
       <span className="inline-flex h-7 items-center gap-1 rounded-full bg-slate-800 px-2.5 text-small font-medium text-slate-300">
         <Check aria-hidden className="h-3.5 w-3.5" />
-        Asked
+        Friend request sent
       </span>
     );
   }
@@ -42,7 +42,7 @@ export function AskTogetherButton({ email }: { email: string }) {
       className="tap inline-flex h-7 items-center gap-1 rounded-full bg-neu-base px-2.5 text-small font-medium text-slate-100 shadow-raised-low transition hover:text-slate-50 active:shadow-pressed-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {state === "sending" ? <MorphingSquare size={12} className="shrink-0" /> : <UserPlus aria-hidden className="h-3.5 w-3.5" />}
-      Ask to book together
+      Add as a friend to book together
     </button>
   );
 }

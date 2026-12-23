@@ -321,6 +321,9 @@ export function FriendsClient({ username, friends: allFriends, receivedRequests:
             className="mt-1"
             items={[`You're @${username}`, friends.length > 0 ? `${friends.length} ${friends.length === 1 ? "friend" : "friends"}` : null, ...metaItems]}
           />
+          {friends.length === 0 && (
+            <p className="mt-2 text-small text-slate-400">Friends see each other&apos;s practice streaks and badges, and can book a class together.</p>
+          )}
           {searchForm}
         </section>
       )}

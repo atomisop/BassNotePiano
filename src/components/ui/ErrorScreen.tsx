@@ -8,6 +8,7 @@ import { NarrowLayout } from "@/components/layout/PageLayouts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/Card";
 import { Hero } from "@/components/ui/Hero";
+import { GoBackButton } from "@/components/ui/GoBackButton";
 
 /**
  * The one error screen every route boundary renders (signed-in app, auth,
@@ -56,6 +57,7 @@ export function ErrorScreen({
 
       <div className="mt-7 flex flex-wrap items-center gap-3">
         <Button onClick={retry}>Try again</Button>
+        <GoBackButton />
         <Link href={homeHref} className={buttonVariants({ variant: "secondary" })}>
           {homeLabel}
         </Link>
