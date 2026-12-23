@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/planOfferRules";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -52,7 +53,7 @@ function StudentPicker({ pick }: { pick: (player: Player) => void }) {
           {found.map((row) => (
             <li key={row.id}>
               <button type="button" onClick={() => pick(row)}>
-                {row.name && <strong>{row.name}</strong>} <small>{row.email}</small>
+                {row.name && <strong>{row.name}</strong>} <small>{shownEmail(row.email)}</small>
               </button>
             </li>
           ))}
@@ -97,7 +98,7 @@ export function NewAssignment({ initial, fromProfile }: { initial: Player | null
     }}>
       {!student ? <StudentPicker pick={setStudent} /> : (
         <div className="work-person">
-          <div>{student.name && <strong>{student.name}</strong>}<small>{student.email}</small></div>
+          <div>{student.name && <strong>{student.name}</strong>}<small>{shownEmail(student.email)}</small></div>
           <button className="work-link" type="button" disabled={busy} onClick={() => { setStudent(null); setError(""); }}>Change student</button>
         </div>
       )}

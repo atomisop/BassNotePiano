@@ -182,7 +182,9 @@ describe("a time the owner kept for this student", () => {
     expect(find(await getUpcomingOccurrences(stranger.id, { forAdmin: true }), 0)).toMatchObject({ isBooked: true });
 
     expect(await adminBookForStudent(ownerActor(), customer.id, { scheduleId: sched.id, occurrenceDateMs: date.getTime(), chunkIndex: 0 })).toMatchObject({ ok: true });
-    const rows = await prisma.ownerReservation.findMany({ where: { groupId: made.groupId } });
+    // This test's own class time only: a whole day also keeps every other window on that weekday, and other tests on the same database
+    // may have windows of their own there.
+    const rows = await prisma.ownerReservation.findMany({ where: { groupId: made.groupId, scheduleId: sched.id } });
     expect(rows.find((r) => r.chunkIndex === null)?.releasedAt).toBeTruthy();
     expect(rows.filter((r) => r.releasedAt === null).map((r) => r.chunkIndex)).toEqual([1]);
     await expect(bookClass(stranger.id, sched.id, date.getTime(), 1)).rejects.toThrow(/reserved by the owner/);

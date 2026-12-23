@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isAdminPath } from "@/lib/adminNav";
 import { signOut } from "next-auth/react";
+import { AccountSwitcher } from "@/components/layout/AccountSwitcher";
+import { forgetThisAccountAction } from "@/app/actions/accountSwitch";
 import { AnimatePresence, motion } from "framer-motion";
 import { OwnerStarBadge } from "@/components/ui/OwnerStar";
 import { popoverVariants } from "@/lib/motionTokens";
@@ -167,6 +169,9 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
 
           <div className="my-1.5 border-t border-ink/10" />
 
+          {/* Other accounts on this device, the parent's kids' profiles, or (in a kid's profile) the way back. Only inside the app. */}
+          {appExtras && <AccountSwitcher onDone={() => setOpen(false)} />}
+
           {/* A student's dock has Friends. An admin's dock has Admin in its place, so Friends is listed here, first, at every width. */}
           {appExtras?.isAdmin && (
             <>
@@ -221,7 +226,10 @@ export function ProfileMenu({ name, username, email, image, isOwner = false, tri
             type="button"
             onClick={() => {
               startNavigation();
-              void signOut({ callbackUrl: "/" });
+              // Logging out also takes this account off the device's list of accounts to switch to.
+              void forgetThisAccountAction()
+                .catch(() => undefined)
+                .finally(() => void signOut({ callbackUrl: "/" }));
             }}
             className="tap flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-small text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200"
           >

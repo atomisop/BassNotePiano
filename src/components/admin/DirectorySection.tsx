@@ -1,3 +1,4 @@
+import { shownEmail } from "@/lib/planOfferRules";
 import Link from "next/link";
 import { ChevronRight } from "@/components/ui/appIcons";
 import type { listDirectory } from "@/lib/contacts";
@@ -58,7 +59,7 @@ export function DirectorySection({ people, showKind = true }: { people: Person[]
                   <Link href={person.href} className="group flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body font-semibold text-slate-50">{person.name}</p>
-                      <Meta className="line-clamp-2 [overflow-wrap:anywhere]" items={[showKind ? KIND_LABEL[person.kind] : null, person.reserved, instrument, person.phone, person.email]} />
+                      <Meta className="line-clamp-2 [overflow-wrap:anywhere]" items={[showKind ? KIND_LABEL[person.kind] : null, person.reserved, instrument, person.phone, shownEmail(person.email)]} />
                     </div>
                     {(person.nextClass || person.classesTaken > 0) && (
                       <div className="shrink-0 text-right">

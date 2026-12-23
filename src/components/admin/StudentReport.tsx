@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/planOfferRules";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { ChevronRight } from "@/components/ui/appIcons";
@@ -41,7 +42,7 @@ export function StudentReport({ groups, rows }: { groups: ReportGroup[]; rows: R
                   <Link href={`/admin/users/${p.id}`} prefetch={false} className="tap block max-w-52 truncate font-medium text-slate-100 hover:underline">
                     {p.name}
                   </Link>
-                  <span className="block max-w-52 truncate text-slate-500">{p.email}</span>
+                  <span className="block max-w-52 truncate text-slate-500">{shownEmail(p.email)}</span>
                 </th>
                 {groups.flatMap((g) =>
                   g.cols.map((c, i) => (
@@ -64,7 +65,7 @@ export function StudentReport({ groups, rows }: { groups: ReportGroup[]; rows: R
                 <summary className="tap flex cursor-pointer list-none items-center gap-3 rounded-control py-3 [&::-webkit-details-marker]:hidden">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-semibold text-slate-50 group-open/student:whitespace-normal group-open/student:wrap-anywhere">{p.name}</span>
-                    <span className="block truncate text-small text-slate-400 group-open/student:whitespace-normal group-open/student:wrap-anywhere">{p.email}</span>
+                    <span className="block truncate text-small text-slate-400 group-open/student:whitespace-normal group-open/student:wrap-anywhere">{shownEmail(p.email)}</span>
                   </span>
                   <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400 group-open/student:rotate-90" />
                 </summary>

@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/planOfferRules";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { CREDITS_PER_CLASS, creditsLabelFromStored, creditsToStored, formatCredits, storedToCredits } from "@/lib/classCreditPricing";
 import { splitCredits } from "@/lib/creditSplit";
@@ -696,7 +697,7 @@ export function CustomerProfile({
             )}
 
             {/* Who this is: the email is the one bright line (the name is already the page title), the rest is quiet. */}
-            <p className="break-all text-body font-semibold text-slate-50">{user.email}</p>
+            <p className="break-all text-body font-semibold text-slate-50">{shownEmail(user.email)}</p>
             <Meta
               className="mt-0.5"
               items={[

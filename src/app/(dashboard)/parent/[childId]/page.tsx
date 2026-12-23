@@ -14,6 +14,8 @@ import { getChildView, listParentBills } from "@/lib/parentChildren";
 import { submitPlanInstallmentPaymentAction } from "../../billing/plans/actions";
 import { isParentOf } from "@/lib/parentLinks";
 import { ChildFriends } from "@/components/parent/ChildFriends";
+import { KidLoginCard } from "@/components/parent/KidLoginCard";
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 import { listChildFriends, listReviewsForChild } from "@/lib/friendParentReview";
 
 export const metadata = { title: "Parent mode" };
@@ -28,7 +30,9 @@ export default async function ParentChildPage({ params, searchParams }: { params
   // Anyone who is not this child's linked parent sees nothing, not even that the account exists.
   if (!(await isParentOf(session.user.id, childId))) notFound();
   const zelleHandle = getZelleHandle();
-  const [view, allBills, friendReviews, childFriends] = await Promise.all([getChildView(session.user.id, childId), listParentBills(session.user.id, zelleHandle), listReviewsForChild(session.user.id, childId), listChildFriends(session.user.id, childId)]);
+  const [view, allBills, friendReviews, childFriends, kidAccount] = await Promise.all([getChildView(session.user.id, childId), listParentBills(session.user.id, zelleHandle), listReviewsForChild(session.user.id, childId), listChildFriends(session.user.id, childId), prisma.user.findUnique({ where: { id: childId }, select: { email: true } })]);
+  // A kid with no email of their own (made by a plan link): the parent can give them their own sign-in here.
+  const managed = isManagedChildEmail(kidAccount?.email);
   // Everything for this child in one place: what is due for them shows here, so the parent never has to go to Billing.
   const bills = allBills.filter((b) => b.childIds.includes(childId));
   // Just names, for the "Switch child" picker (the page it opens checks access itself).
@@ -91,6 +95,11 @@ export default async function ParentChildPage({ params, searchParams }: { params
         }
       />
       {friendReviews.length === 0 && <ChildFriends childId={childId} childName={view.name} reviews={friendReviews} friends={childFriends} />}
+      {managed && (
+        <div className="mt-6">
+          <KidLoginCard childId={childId} firstName={view.name.split(" ")[0] || "your kid"} />
+        </div>
+      )}
     </WideLayout>
   );
 }
