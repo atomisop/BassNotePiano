@@ -317,7 +317,9 @@ export function ReferralCard() {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" onClick={copy} className={buttonVariants({ variant: "secondary", size: "sm" })}>{copied ? "Copied" : "Copy link"}</button>
         <span className="text-small text-slate-400">
-          {data.joined === 0 ? "No one has joined yet." : `${data.joined} joined, ${data.rewarded} earned the discount.`}
+          {data.joined === 0
+            ? "No one has joined yet."
+            : `${data.joined} joined, ${data.rewarded} earned the discount${data.joined > data.rewarded ? `. ${data.joined - data.rewarded} still ${data.joined - data.rewarded === 1 ? "needs" : "need"} to start a 3 or 6 Month plan and pay the first bill` : ""}.`}
         </span>
       </div>
     </SectionCard>
