@@ -93,7 +93,7 @@ function WindowMovePanel({ scheduleId, input, preview, onMoveEveryone, onClose }
   async function move() {
     setBusy(true);
     setError(null);
-    const hold = await toast.held("Moving everyone to the new time", () => onMoveEveryone(scheduleId, input, key, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." })), { mail: notify });
+    const hold = await toast.held("Moving everyone to the new time", () => onMoveEveryone(scheduleId, input, key, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })), { mail: notify });
     setBusy(false);
     if (hold.undone) return;
     const result = hold.value;
@@ -317,7 +317,7 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
 
   async function previewMove(scheduleId: string, input: ScheduleInput) {
     setPreviewing(true);
-    const result = await onPreviewMove(scheduleId, input).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." }));
+    const result = await onPreviewMove(scheduleId, input).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." }));
     setPreviewing(false);
     if (!result.ok) return setFormError(result.error);
     setMovePreview({ scheduleId, input, preview: result.preview });

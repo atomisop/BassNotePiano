@@ -958,7 +958,7 @@ export function AssistantWidget() {
 
               {escalationOffer && (
                 <div className="space-y-2 rounded-2xl bg-neu-base p-3 shadow-raised-low">
-                  <p className="text-small text-slate-300">Want me to connect you with our customer service team? A real person can dig into your account directly, usually the same day.</p>
+                  <p className="text-small text-slate-300">Want me to connect you with our customer service team? A real person can dig into your account directly.</p>
                   <div className="flex gap-2">
                     <GenerateAIButton icon={false} onClick={declineHandoff} disabled={escalationSubmitting} surface="bg-neu-base" className="h-9 flex-1 px-3 text-small shadow-raised-low">
                       No, keep trying
@@ -975,7 +975,7 @@ export function AssistantWidget() {
               {collectingEmail && (
                 <form onSubmit={handleEmailSubmit} className="space-y-2 rounded-2xl bg-neu-base p-3 shadow-raised-low">
                   <p className="text-small text-slate-300">
-                    The team will reply right here in this chat, usually the same day. What&apos;s a good email for them to reach you at
+                    The team will reply right here in this chat. What&apos;s a good email for them to reach you at
                     only if you&apos;re not around when they do?
                   </p>
                   <input

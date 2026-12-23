@@ -144,7 +144,7 @@ export async function checkBotSetup(ownerDiscordId: string | null): Promise<Setu
     await deleteChannel(id);
     add("Remove it again", true, "The test channel was deleted.");
   } catch (err) {
-    add("Discord", false, err instanceof Error ? err.message.slice(0, 200) : "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
+    add("Discord", false, err instanceof Error ? err.message.slice(0, 200) : "That didn't go through. Try again in a moment.");
   }
   return checks;
 }

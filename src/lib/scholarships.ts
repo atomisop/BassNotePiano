@@ -64,14 +64,14 @@ export async function createScholarshipCode(input: {
         data: { code: custom ?? makeScholarshipCode(), assignedEmail: account.email.toLowerCase(), percent: input.percent, note, expiresAt: input.expiresAt ?? null, createdById: input.actor.id },
       });
       await logAudit({ actorId: input.actor.id, actorEmail: input.actor.email, action: "scholarship.create", detail: `${input.percent}% off the 6 Month plan for ${account.email}` });
-      // The student is told at once, with the code and where it goes, so the owner does not have to send it by hand.
+      // The student is told, with the code and where it goes, so the owner does not have to send it by hand. The admin screen's
+      // Notify switch decides (withStudentNotice); the student's own payments switch decides the email.
       await createNotification({
         userId: account.id,
         type: "PAYMENT_PLAN_UPDATED",
         title: input.percent >= 100 ? "You have a full scholarship" : `You have a ${input.percent}% scholarship`,
         body: `Your code is ${row.code}. Choose the 6 Month plan on Billing > Plans, tap "Have a scholarship code?" and enter it.${row.expiresAt ? ` Claim it by ${row.expiresAt.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}.` : ""}`,
         emailCategory: "payments",
-        alwaysEmail: true,
         cta: { label: "Use my scholarship", path: "/billing/plans?term=TERM_6" },
       }).catch((err) => console.error("Scholarship notice failed (non-blocking):", err));
       return row;

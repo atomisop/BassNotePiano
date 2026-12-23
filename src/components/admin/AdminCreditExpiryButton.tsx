@@ -35,7 +35,7 @@ export function AdminCreditExpiryButton({ userId }: { userId: string }) {
 
   async function save(grant: LiveCreditGrant, date: string | null) {
     setBusy(grant.id);
-    const hold = await toast.held("Changing the credit expiry", () => setCreditExpiryAction(userId, grant.id, date, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." })), { mail: notify });
+    const hold = await toast.held("Changing the credit expiry", () => setCreditExpiryAction(userId, grant.id, date, notify).catch(() => ({ ok: false as const, error: "That didn't go through. Try again in a moment." })), { mail: notify });
     setBusy(null);
     if (hold.undone) return;
     const result = hold.value;

@@ -221,7 +221,7 @@ export function AdminPlanSetupButton({ userId, compact = false }: { userId: stri
         else await approvePaymentAction(fix.payment.id, notify);
       }
     } catch {
-      message = "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
+      message = "That didn't go through. Try again in a moment.";
     }
     setFixBusy(false);
     if (message) return void toast.warning(message);

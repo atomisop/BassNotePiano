@@ -160,7 +160,7 @@ export async function lateSettlementPreviewAction(planId: string): Promise<{ ok:
   try {
     return { ok: true, preview: await getLateSettlementPreview(planId) };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "lateSettlementPreviewAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us."), fix: await resolvePlanFix(err) };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "lateSettlementPreviewAction", "That didn't go through. Try again in a moment."), fix: await resolvePlanFix(err) };
   }
 }
 
@@ -197,7 +197,7 @@ export async function planBuilderContextAction(userId: string): Promise<{ ok: tr
   try {
     return { ok: true, context: await getPlanBuilderContext(userId) };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderContextAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us."), fix: await resolvePlanFix(err) };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderContextAction", "That didn't go through. Try again in a moment."), fix: await resolvePlanFix(err) };
   }
 }
 
@@ -208,7 +208,7 @@ export async function planBuilderPreviewAction(input: PlanBuilderInput): Promise
   try {
     return { ok: true, preview: await previewPlanBuilder(input) };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderPreviewAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us.") };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planBuilderPreviewAction", "That didn't go through. Try again in a moment.") };
   }
 }
 
@@ -243,7 +243,7 @@ export async function planSetupContextAction(userId: string): Promise<{ ok: true
   try {
     return { ok: true, context: await getPlanSetupContext(String(userId)) };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupContextAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us.") };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupContextAction", "That didn't go through. Try again in a moment.") };
   }
 }
 
@@ -254,7 +254,7 @@ export async function planSetupPreviewAction(input: PlanSetupInput): Promise<{ o
   try {
     return { ok: true, preview: await previewPlanSetup(cleanSetupInput(input)) };
   } catch (err) {
-    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupPreviewAction", "That didn't go through. Try again in a moment, and if it keeps happening, message us.") };
+    return { ok: false, error: knownOrReported(err, err instanceof PaymentPlanError, "planSetupPreviewAction", "That didn't go through. Try again in a moment.") };
   }
 }
 

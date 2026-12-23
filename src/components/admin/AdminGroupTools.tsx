@@ -33,7 +33,7 @@ function useRun() {
     setBusy(key);
     setRefusal(null);
     const label = { split: "Moving them onto their own plan", payer: "Changing who pays", link: "Linking the parent" }[key] ?? "Unlinking the parent";
-    const hold = await toast.held(label, () => work().catch((): Result => ({ ok: false, error: "That didn't go through. Try again in a moment, and if it keeps happening, message us." })), { mail: true });
+    const hold = await toast.held(label, () => work().catch((): Result => ({ ok: false, error: "That didn't go through. Try again in a moment." })), { mail: true });
     setBusy(null);
     if (hold.undone) return;
     const result = hold.value;

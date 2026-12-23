@@ -107,7 +107,7 @@ export function UnmatchedEmailList({
     }
     setBusy(null);
     if (!result.ok) {
-      const message = result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.";
+      const message = result.error ?? "That didn't go through. Try again in a moment.";
       setError({ receiptId, message });
       toast.error(`Couldn't finish: ${done.title.toLowerCase()}`, { description: message });
       return;
@@ -363,7 +363,7 @@ function StudentFinder({
     setBusy(false);
     if (!result.ok) {
       setSure(false);
-      return setProblem(result.error ?? "That didn't go through. Try again in a moment, and if it keeps happening, message us.");
+      return setProblem(result.error ?? "That didn't go through. Try again in a moment.");
     }
     setKey(newIdempotencyKey());
     toast.success("Email attached, payment approved", { description: picked.studentName });

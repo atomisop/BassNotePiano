@@ -6,6 +6,7 @@ import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { createScholarshipCode, findScholarshipAccount, regenerateScholarshipCode, revokeScholarshipCode, ScholarshipError, updateScholarshipCode } from "@/lib/scholarships";
 import { formatScholarshipCode } from "@/lib/scholarshipRules";
+import { withStudentNotice } from "@/lib/notifyScope";
 
 async function requireOwner() {
   const session = await getServerAuthSession();
@@ -14,14 +15,14 @@ async function requireOwner() {
 }
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
-const fail = (err: unknown) => ({ ok: false as const, error: knownOrReported(err, err instanceof ScholarshipError, "action", "That didn't go through. Try again in a moment, and if it keeps happening, message us.") });
+const fail = (err: unknown) => ({ ok: false as const, error: knownOrReported(err, err instanceof ScholarshipError, "action", "That didn't go through. Try again in a moment.") });
 
-export async function createScholarshipAction(input: { email: string; percent: number; code: string; note: string; expiresOn: string }): Promise<Result<{ code: string }>> {
+export async function createScholarshipAction(input: { email: string; percent: number; code: string; note: string; expiresOn: string }, notify = false): Promise<Result<{ code: string }>> {
   try {
     const actor = await requireOwner();
     const expiresAt = input.expiresOn ? new Date(`${input.expiresOn}T23:59:59-05:00`) : null;
     if (expiresAt && Number.isNaN(expiresAt.getTime())) throw new ScholarshipError("Enter a valid last claim day.");
-    const row = await createScholarshipCode({ email: input.email, percent: Number(input.percent), code: input.code, note: input.note, expiresAt, actor });
+    const row = await withStudentNotice(notify, () => createScholarshipCode({ email: input.email, percent: Number(input.percent), code: input.code, note: input.note, expiresAt, actor }));
     revalidatePath("/admin/scholarships");
     return { ok: true, code: formatScholarshipCode(row.code) };
   } catch (err) {
