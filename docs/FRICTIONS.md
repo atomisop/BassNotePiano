@@ -103,7 +103,7 @@ Fifty places where a student, a parent or the owner does extra work, waits, or h
 
 ## Items 51 to 200 (the second and third lists)
 
-Every item has a row. 32 fixed in the `frictions` branch, 43 already handled in the app (where is named), 26 the owner's call (an earlier decision or a policy, left as it is), 49 still open (a feature, a redesign, or not reached in this pass).
+Every item has a row. 34 fixed in the `frictions` branch, 46 already handled in the app (where is named), 26 the owner's call (an earlier decision or a policy, left as it is), 44 still open (a feature, a redesign, or not reached in this pass).
 
 | # | Friction | Status | Notes |
 |---|---|---|---|
@@ -130,8 +130,8 @@ Every item has a row. 32 fixed in the `frictions` branch, 43 already handled in 
 | 71 | No single "what do I owe" view | Already handled | Billing > Plans leads with the next bill (`MyPlanSummary`); the bill bar shows it everywhere when due. The plan summary now also lists later bill dates (#193). |
 | 72 | No receipt for a sent payment | Owner's call | Receipts exist only for verified payments on purpose (CLAUDE.md "Payment receipts"). |
 | 73 | Group payer cannot see each share | Already handled | The plan form shows each person's share when they differ (`NewPlanForm` `sharesCents`). |
-| 74 | Pause refusal reason only after trying | Open | Not changed. |
-| 75 | Plan length change refusal not shown ahead | Open | Not changed. |
+| 74 | Pause refusal reason only after trying | Fixed | The pause card shows the server's own refusal (`pauseBlockedReason`) instead of the controls, before anyone tries. |
+| 75 | Plan length change refusal not shown ahead | Already handled | The switch preview already says when you have paid as many bills as the new length asks for; an open bill is still only said on trying. |
 | 76 | No referral progress | Open | A feature of its own. |
 | 77 | Friend search needs the exact username | Owner's call | Searching by name would list strangers' accounts; a privacy decision. |
 | 78 | "Ask to book together" promises a booking | Fixed | Renamed "Add as a friend to book together"; sent state reads "Friend request sent". |
@@ -164,7 +164,7 @@ Every item has a row. 32 fixed in the `frictions` branch, 43 already handled in 
 | 105 | "Too many tries" without a time | Fixed | Every rate limit says how long to wait (`withWait`, tested). |
 | 106 | No account: no invite to sign up | Already handled | `AccountCheckLine` offers `InviteToRegisterButton`. |
 | 107 | Rejected payment: what next | Already handled | The notice gives the reason and a Resubmit button. |
-| 108 | Chat does not know which booking | Open | Not changed. |
+| 108 | Chat does not know which booking | Fixed | The support case from a refused skip names the class ("About my class on ..."). |
 | 109 | Empty Lessons page has no time picker | Open | Not changed. |
 | 110 | Empty Payment history | Already handled | Says what appears there and links to plans. |
 | 111 | Empty Friends page | Fixed | Says what friends are for. |
@@ -215,8 +215,8 @@ Every item has a row. 32 fixed in the `frictions` branch, 43 already handled in 
 | 156 | Receipt and approved notice look like duplicates | Already handled | Approval sends the receipt instead of the plain email (CLAUDE.md "Payment receipts"). |
 | 157 | Generic email subjects | Open | Not changed. |
 | 158 | Reminders lack the Discord link | Already handled | Join on Discord button on every online reminder. |
-| 159 | Unsubscribe category names unknown | Open | Not changed. |
-| 160 | Welcome email before the trial | Open | Not checked in this pass. |
+| 159 | Unsubscribe category names unknown | Already handled | The link carries its category and the page names it in plain words; nothing to choose. |
+| 160 | Welcome email before the trial | Already handled | The welcome email is sent at email confirmation, the same moment the trial starts. |
 | 161 | Mail vs bell has no visible rule | Open | Not changed. |
 | 162 | A weekly time move sends a notice per class | Already handled | One notice for the whole move. |
 | 163 | No "I already paid" | Already handled | Pay opens the sheet where "I sent it" is the step. |

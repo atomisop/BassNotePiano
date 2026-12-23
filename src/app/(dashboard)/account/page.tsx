@@ -1,4 +1,4 @@
-import { isIndefinitePause } from "@/lib/planPause";
+import { isIndefinitePause, pauseBlockedReason } from "@/lib/planPause";
 import { discordLinkState } from "@/lib/discordLinkState";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
@@ -88,6 +88,7 @@ export default async function AccountPage() {
               pausedIndefinitely: isIndefinitePause(activePlan) && Boolean(activePlan.pauseUntil && activePlan.pauseUntil > new Date()),
               family: familyDetails,
               pausedAt: activePlan.pausedAt?.toISOString() ?? null,
+              pauseBlocked: pauseBlockedReason(activePlan, 1, new Date()),
               pausedUntil: activePlan.pauseUntil && activePlan.pauseUntil > new Date() && !isIndefinitePause(activePlan) ? activePlan.pauseUntil.toISOString() : null,
             }
           : null

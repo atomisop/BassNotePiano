@@ -77,6 +77,8 @@ export interface ActivePlanInfo {
   pausedIndefinitely?: boolean;
   /** ISO date of the last pause, for the once-in-90-days limit. */
   pausedAt?: string | null;
+  /** Why a pause would be refused right now (pauseBlockedReason), shown before anyone tries. Null when a pause is allowed. */
+  pauseBlocked?: string | null;
 }
 
 export interface ManageSubscriptionsProps {

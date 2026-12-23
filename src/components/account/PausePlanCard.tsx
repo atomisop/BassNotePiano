@@ -15,6 +15,7 @@ export function PausePlanCard({
   pausedUntil,
   indefinite = false,
   covered = false,
+  blocked = null,
   onPause,
 }: {
   pausedAt: string | null;
@@ -22,6 +23,8 @@ export function PausePlanCard({
   indefinite?: boolean;
   /** A full scholarship covers the plan: there is no payment to move, so the words name the plan dates instead. */
   covered?: boolean;
+  /** Why a pause would be refused now (the server's own rule). Shown instead of the controls, so nobody tries and is refused. */
+  blocked?: string | null;
   onPause: (weeks: number) => Promise<{ ok: boolean; error: string | null; resumesOn: string | null }>;
 }) {
   const router = useRouter();
@@ -42,6 +45,10 @@ export function PausePlanCard({
         Your plan is paused. Classes start again on <strong className="text-slate-50">{day(pausedUntil)}</strong>, and your weekly time is still yours.
       </p>
     );
+  }
+
+  if (blocked) {
+    return <p className="text-small text-slate-300" role="status">{blocked}</p>;
   }
 
   async function confirm() {

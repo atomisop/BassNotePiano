@@ -330,7 +330,7 @@ export function ScheduleClient({
           {skipError && (
             <div className="flex flex-wrap items-center gap-3 pb-1" role="alert">
               <p className="text-small text-red-400">{skipError}</p>
-              {errorNeedsTeam(skipError) && <MessageSupportButton problem={skipError} label="Message support about this" />}
+              {errorNeedsTeam(skipError) && <MessageSupportButton problem={`${skipError} (About my class on ${formatDateTime(next.scheduledAt)}.)`} label="Message support about this" />}
             </div>
           )}
         </NextClassBand>

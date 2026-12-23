@@ -186,6 +186,7 @@ export default async function BillingPlansPage(
           pausedIndefinitely: isIndefinitePause(activePlan) && pausedNow,
           family: activePlan.familyGroupId ? await getFamilyDetails(session.user.id, activePlan) : null,
           pausedAt: activePlan.pausedAt?.toISOString() ?? null,
+          pauseBlocked: pauseBlockedReason(activePlan, 1, new Date()),
           pausedUntil: pausedNow && !isIndefinitePause(activePlan) ? activePlan.pauseUntil!.toISOString() : null,
         },
         pauseBlocked:
