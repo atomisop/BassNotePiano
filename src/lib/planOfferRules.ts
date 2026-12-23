@@ -1,0 +1,221 @@
+import type { PaymentPlanTerm } from "@prisma/client";
+import {
+  calculateFamilyBundleTotal,
+  calculatePaymentPlanRate,
+  isPlanTermOffered,
+  MAX_FAMILY_MEMBERS,
+  OFFERED_PLAN_CADENCE,
+  type PricingConfig,
+} from "@/lib/classCreditPricing";
+import { hasFirstAndLastName } from "@/lib/studentName";
+
+/**
+ * Plan links (Billing > Plans > Plan links): the rules with no database in them. What a link holds, how it is checked, what it
+ * costs, and the never-delivered address a child account gets when the parent has no email for them. Database work is in
+ * planOffers.ts.
+ */
+
+/** How long a plan link stays open. */
+export const PLAN_OFFER_DAYS = 14;
+
+/** One weekly time and the Eastern date of its first class (YYYY-MM-DD, on that weekday). */
+export interface OfferSlot {
+  scheduleId: string;
+  chunkIndex: number;
+  firstClassDate: string;
+}
+
+/** A child on a parent plan. `email` is null when the parent has none for them: the child then gets an account the parent manages. */
+export interface OfferChild extends OfferSlot {
+  name: string;
+  email: string | null;
+}
+
+/** Someone else on a group plan. They need their own account and say yes to the group themselves. */
+export interface OfferMember {
+  name: string;
+  email: string;
+}
+
+export type PlanOfferDetails =
+  | { kind: "SOLO"; self: OfferSlot }
+  /** `self` is the parent's own weekly time when they learn too, else null. */
+  | { kind: "PARENT"; children: OfferChild[]; self: OfferSlot | null }
+  /** The weekly time is the payer's own (the others book their own class times), as with every group plan. */
+  | { kind: "GROUP"; members: OfferMember[]; self: OfferSlot };
+
+export type PlanOfferKindName = PlanOfferDetails["kind"];
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+export function normalizeOfferEmail(raw: unknown): string {
+  return typeof raw === "string" ? raw.trim().toLowerCase() : "";
+}
+
+export function isOfferEmail(email: string): boolean {
+  return email.length <= 254 && EMAIL.test(email);
+}
+
+const cleanName = (raw: unknown) => (typeof raw === "string" ? raw.trim().replace(/\s+/g, " ").slice(0, 120) : "");
+
+function parseSlot(raw: unknown, who: string): OfferSlot | { error: string } {
+  const s = (raw ?? {}) as Record<string, unknown>;
+  if (typeof s.scheduleId !== "string" || !s.scheduleId || !Number.isInteger(s.chunkIndex) || (s.chunkIndex as number) < 0) {
+    return { error: `Pick a weekly time for ${who}.` };
+  }
+  if (typeof s.firstClassDate !== "string" || !YMD.test(s.firstClassDate)) return { error: `Pick the first class for ${who}.` };
+  return { scheduleId: s.scheduleId, chunkIndex: s.chunkIndex as number, firstClassDate: s.firstClassDate };
+}
+
+const slotKey = (s: OfferSlot) => `${s.scheduleId}:${s.chunkIndex}`;
+
+/**
+ * Checks what the owner typed (or what a stored link holds) and returns it cleaned up, or the first plain reason it cannot be a link.
+ * `payerEmail` is the person the link is for.
+ */
+export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOfferDetails | { error: string } {
+  const d = (raw ?? {}) as Record<string, unknown>;
+  const payer = normalizeOfferEmail(payerEmail);
+  if (d.kind === "SOLO") {
+    const self = parseSlot(d.self, "them");
+    return "error" in self ? self : { kind: "SOLO", self };
+  }
+  if (d.kind === "PARENT") {
+    const list = Array.isArray(d.children) ? d.children : [];
+    if (list.length < 1) return { error: "Add at least one child." };
+    const children: OfferChild[] = [];
+    for (const [i, entry] of list.entries()) {
+      const c = (entry ?? {}) as Record<string, unknown>;
+      const name = cleanName(c.name);
+      const label = name || `child ${i + 1}`;
+      if (!hasFirstAndLastName(name)) return { error: `Write ${label}'s first and last name.` };
+      const email = normalizeOfferEmail(c.email) || null;
+      if (email && !isOfferEmail(email)) return { error: `${label}'s email does not look right. Leave it empty if they have none.` };
+      if (email && email === payer) return { error: `${label} needs their own email, or none.` };
+      const slot = parseSlot(c, label);
+      if ("error" in slot) return slot;
+      children.push({ name, email, ...slot });
+    }
+    const emails = children.map((c) => c.email).filter((e): e is string => Boolean(e));
+    if (new Set(emails).size !== emails.length) return { error: "Two children have the same email." };
+    const names = children.map((c) => c.name.toLowerCase());
+    if (new Set(names).size !== names.length) return { error: "Two children have the same name." };
+    let self: OfferSlot | null = null;
+    if (d.self) {
+      const parsed = parseSlot(d.self, "the parent");
+      if ("error" in parsed) return parsed;
+      self = parsed;
+    }
+    const slots = [...children, ...(self ? [self] : [])];
+    if (new Set(slots.map(slotKey)).size !== slots.length) return { error: "Two people have the same weekly time. Each person needs their own." };
+    if (slots.length > MAX_FAMILY_MEMBERS) return { error: `A plan can have up to ${MAX_FAMILY_MEMBERS} people.` };
+    return { kind: "PARENT", children, self };
+  }
+  if (d.kind === "GROUP") {
+    const list = Array.isArray(d.members) ? d.members : [];
+    if (list.length < 1) return { error: "Add at least one more person to the group." };
+    const members: OfferMember[] = [];
+    for (const [i, entry] of list.entries()) {
+      const m = (entry ?? {}) as Record<string, unknown>;
+      const name = cleanName(m.name);
+      const email = normalizeOfferEmail(m.email);
+      const label = name || `person ${i + 1}`;
+      if (!isOfferEmail(email)) return { error: `Write ${label}'s email. Everyone in a group needs their own account.` };
+      if (email === payer) return { error: `${label} has the same email as the person paying.` };
+      members.push({ name, email });
+    }
+    if (new Set(members.map((m) => m.email)).size !== members.length) return { error: "Someone is listed twice." };
+    if (members.length + 1 > MAX_FAMILY_MEMBERS) return { error: `A group plan can have up to ${MAX_FAMILY_MEMBERS} people.` };
+    const self = parseSlot(d.self, "the group");
+    return "error" in self ? self : { kind: "GROUP", members, self };
+  }
+  return { error: "Pick who the plan is for." };
+}
+
+/** Everyone who gets a plan of their own from this link. */
+export function offerPeopleCount(details: PlanOfferDetails): number {
+  if (details.kind === "SOLO") return 1;
+  if (details.kind === "PARENT") return details.children.length + (details.self ? 1 : 0);
+  return details.members.length + 1;
+}
+
+export interface OfferQuote {
+  /** What each person costs every 28 days. */
+  perPersonCents: number;
+  people: number;
+  /** What the payer sends every 28 days (and for the first payment). */
+  perBillCents: number;
+  /** How many 28-day bills the plan has. */
+  bills: number;
+  totalCents: number;
+}
+
+/**
+ * The plain price of a link before anything personal (a scholarship or a personal discount, which only ever lower it): the solo price
+ * for one person, the group rate for a parent paying for two or more and for every group. The same numbers createParentPlans and
+ * createFamilyPlans charge.
+ */
+export function quotePlanOffer(details: PlanOfferDetails, term: PaymentPlanTerm, pricing: PricingConfig): OfferQuote {
+  const people = offerPeopleCount(details);
+  const rate = calculatePaymentPlanRate(OFFERED_PLAN_CADENCE, term, pricing);
+  const groupRate = details.kind === "GROUP" || (details.kind === "PARENT" && people >= 2);
+  const perPersonCents = groupRate ? calculateFamilyBundleTotal(OFFERED_PLAN_CADENCE, term, people, pricing).perStudentMonthlyCents : rate.installmentAmountCents;
+  const perBillCents = perPersonCents * people;
+  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths };
+}
+
+export function parseOfferTerm(raw: unknown): PaymentPlanTerm | null {
+  return raw === "MONTHLY" || raw === "TERM_3" || raw === "TERM_6" ? (isPlanTermOffered(raw) ? raw : null) : null;
+}
+
+/** "1 Month", "3 Months", "6 Months": how plans are named everywhere a person reads them. */
+export function offerTermName(term: PaymentPlanTerm): string {
+  return term === "MONTHLY" ? "1 Month" : term === "TERM_3" ? "3 Months" : term === "TERM_6" ? "6 Months" : "12 Months";
+}
+
+/** "3 Month plan": a plan's name in a sentence or a title. */
+export function offerPlanName(term: PaymentPlanTerm): string {
+  return term === "MONTHLY" ? "1 Month plan" : term === "TERM_3" ? "3 Month plan" : term === "TERM_6" ? "6 Month plan" : "12 Month plan";
+}
+
+/**
+ * A child the parent has no email for gets an account with this kind of address: the `.invalid` top-level domain can never be
+ * delivered to (RFC 2606), and sendEmail skips it anyway, so nothing meant for the child is ever sent anywhere.
+ */
+export const MANAGED_CHILD_EMAIL_DOMAIN = "managed.bassnotepiano.invalid";
+
+export function managedChildEmail(randomHex: string): string {
+  return `child-${randomHex.toLowerCase()}@${MANAGED_CHILD_EMAIL_DOMAIN}`;
+}
+
+export function isManagedChildEmail(email: string | null | undefined): boolean {
+  return typeof email === "string" && email.trim().toLowerCase().endsWith(`@${MANAGED_CHILD_EMAIL_DOMAIN}`);
+}
+
+/** Where a link stands for the person who opens it. */
+export type OfferAccess =
+  | { state: "gone" }
+  | { state: "expired" }
+  | { state: "canceled" }
+  | { state: "accepted-by-other" }
+  | { state: "signed-out" }
+  | { state: "wrong-account" }
+  | { state: "ready" }
+  | { state: "accepted" };
+
+export function offerAccess(
+  offer: { status: "OPEN" | "ACCEPTED" | "CANCELED"; email: string; expiresAt: Date; acceptedById: string | null } | null,
+  viewer: { id: string; email: string } | null,
+  now: Date,
+): OfferAccess {
+  if (!offer) return { state: "gone" };
+  if (offer.status === "CANCELED") return { state: "canceled" };
+  if (offer.status === "ACCEPTED") {
+    if (!viewer) return { state: "signed-out" };
+    return offer.acceptedById === viewer.id ? { state: "accepted" } : { state: "accepted-by-other" };
+  }
+  if (offer.expiresAt.getTime() <= now.getTime()) return { state: "expired" };
+  if (!viewer) return { state: "signed-out" };
+  return normalizeOfferEmail(viewer.email) === normalizeOfferEmail(offer.email) ? { state: "ready" } : { state: "wrong-account" };
+}

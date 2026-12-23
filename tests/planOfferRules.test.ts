@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PRICING } from "@/lib/classCreditPricing";
+import { isManagedChildEmail, managedChildEmail, offerAccess, parsePlanOfferDetails, quotePlanOffer } from "@/lib/planOfferRules";
+
+const slot = (id: string, date = "2027-01-02") => ({ scheduleId: id, chunkIndex: 0, firstClassDate: date });
+
+describe("parsePlanOfferDetails", () => {
+  it("takes one person with a weekly time", () => {
+    expect(parsePlanOfferDetails({ kind: "SOLO", self: slot("a") }, "x@y.com")).toEqual({ kind: "SOLO", self: slot("a") });
+  });
+
+  it("needs a time and a first class", () => {
+    expect(parsePlanOfferDetails({ kind: "SOLO", self: { scheduleId: "a", chunkIndex: 0 } }, "x@y.com")).toEqual({ error: "Pick the first class for them." });
+    expect(parsePlanOfferDetails({ kind: "SOLO" }, "x@y.com")).toEqual({ error: "Pick a weekly time for them." });
+  });
+
+  it("takes siblings who share a surname, with or without an email", () => {
+    const out = parsePlanOfferDetails(
+      { kind: "PARENT", children: [{ name: "Abel  Haile ", email: "", ...slot("a") }, { name: "Sara Haile", email: "Sara@Mail.com", ...slot("b") }], self: null },
+      "dad@mail.com",
+    );
+    expect(out).toEqual({
+      kind: "PARENT",
+      children: [
+        { name: "Abel Haile", email: null, ...slot("a") },
+        { name: "Sara Haile", email: "sara@mail.com", ...slot("b") },
+      ],
+      self: null,
+    });
+  });
+
+  it("refuses a child with one name, the parent's own email, two children on one time, and the same child twice", () => {
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Write Abel's first and last name." });
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", email: "D@m.com", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Abel Haile needs their own email, or none." });
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }, { name: "Sara Haile", ...slot("a") }] }, "d@m.com")).toEqual({
+      error: "Two people have the same weekly time. Each person needs their own.",
+    });
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }, { name: "abel haile", ...slot("b") }] }, "d@m.com")).toEqual({ error: "Two children have the same name." });
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [] }, "d@m.com")).toEqual({ error: "Add at least one child." });
+  });
+
+  it("keeps the parent's own time apart from the children's", () => {
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }], self: slot("a") }, "d@m.com")).toEqual({
+      error: "Two people have the same weekly time. Each person needs their own.",
+    });
+  });
+
+  it("needs everyone else in a group to have an email, and not the payer's", () => {
+    expect(parsePlanOfferDetails({ kind: "GROUP", members: [{ name: "Liya", email: "liya@m.com" }], self: slot("a") }, "p@m.com")).toEqual({
+      kind: "GROUP",
+      members: [{ name: "Liya", email: "liya@m.com" }],
+      self: slot("a"),
+    });
+    expect(parsePlanOfferDetails({ kind: "GROUP", members: [{ name: "Liya", email: "" }], self: slot("a") }, "p@m.com")).toEqual({ error: "Write Liya's email. Everyone in a group needs their own account." });
+    expect(parsePlanOfferDetails({ kind: "GROUP", members: [{ name: "Me", email: "P@m.com" }], self: slot("a") }, "p@m.com")).toEqual({ error: "Me has the same email as the person paying." });
+  });
+
+  it("refuses anything else", () => {
+    expect(parsePlanOfferDetails(null, "x@y.com")).toEqual({ error: "Pick who the plan is for." });
+    expect(parsePlanOfferDetails({ kind: "OTHER" }, "x@y.com")).toEqual({ error: "Pick who the plan is for." });
+  });
+});
+
+describe("quotePlanOffer", () => {
+  it("is the solo price for one person", () => {
+    const q = quotePlanOffer({ kind: "SOLO", self: slot("a") }, "TERM_3", DEFAULT_PRICING);
+    expect(q).toEqual({ perPersonCents: 19999, people: 1, perBillCents: 19999, bills: 3, totalCents: 59997 });
+  });
+
+  it("is the group rate for a parent paying for two children", () => {
+    const details = { kind: "PARENT" as const, children: [{ name: "Abel Haile", email: null, ...slot("a") }, { name: "Sara Haile", email: null, ...slot("b") }], self: null };
+    expect(quotePlanOffer(details, "TERM_3", DEFAULT_PRICING)).toEqual({ perPersonCents: 17999, people: 2, perBillCents: 35998, bills: 3, totalCents: 107994 });
+    expect(quotePlanOffer(details, "TERM_6", DEFAULT_PRICING)).toEqual({ perPersonCents: 16499, people: 2, perBillCents: 32998, bills: 6, totalCents: 197988 });
+  });
+
+  it("is the solo price for a parent paying for one child", () => {
+    const details = { kind: "PARENT" as const, children: [{ name: "Abel Haile", email: null, ...slot("a") }], self: null };
+    expect(quotePlanOffer(details, "TERM_3", DEFAULT_PRICING).perBillCents).toBe(19999);
+  });
+
+  it("counts the payer in a group", () => {
+    const q = quotePlanOffer({ kind: "GROUP", members: [{ name: "Liya", email: "l@m.com" }], self: slot("a") }, "TERM_3", DEFAULT_PRICING);
+    expect(q.people).toBe(2);
+    expect(q.perBillCents).toBe(35998);
+  });
+});
+
+describe("managed child email", () => {
+  it("is never a real address and is recognised", () => {
+    const e = managedChildEmail("ABCDEF0123456789");
+    expect(e).toBe("child-abcdef0123456789@managed.bassnotepiano.invalid");
+    expect(isManagedChildEmail(e)).toBe(true);
+    expect(isManagedChildEmail(e.toUpperCase())).toBe(true);
+    expect(isManagedChildEmail("child@managed.bassnotepiano.com")).toBe(false);
+    expect(isManagedChildEmail(null)).toBe(false);
+  });
+});
+
+describe("offerAccess", () => {
+  const now = new Date("2026-12-23T12:00:00Z");
+  const open = { status: "OPEN" as const, email: "Dad@Mail.com", expiresAt: new Date("2027-01-01T00:00:00Z"), acceptedById: null };
+  it("shows the plan only to the account it was made for", () => {
+    expect(offerAccess(open, null, now)).toEqual({ state: "signed-out" });
+    expect(offerAccess(open, { id: "1", email: "dad@mail.com" }, now)).toEqual({ state: "ready" });
+    expect(offerAccess(open, { id: "2", email: "other@mail.com" }, now)).toEqual({ state: "wrong-account" });
+  });
+  it("is closed once expired, canceled or taken", () => {
+    expect(offerAccess({ ...open, expiresAt: now }, { id: "1", email: "dad@mail.com" }, now)).toEqual({ state: "expired" });
+    expect(offerAccess({ ...open, status: "CANCELED" }, null, now)).toEqual({ state: "canceled" });
+    expect(offerAccess({ ...open, status: "ACCEPTED", acceptedById: "1" }, { id: "1", email: "dad@mail.com" }, now)).toEqual({ state: "accepted" });
+    expect(offerAccess({ ...open, status: "ACCEPTED", acceptedById: "1" }, { id: "2", email: "x@mail.com" }, now)).toEqual({ state: "accepted-by-other" });
+    expect(offerAccess(null, null, now)).toEqual({ state: "gone" });
+  });
+});

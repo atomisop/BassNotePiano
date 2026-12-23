@@ -5,6 +5,7 @@ import { consumeRateLimit, RateLimitError } from "@/lib/rateLimit";
 import { MAX_FAMILY_MEMBERS } from "@/lib/classCreditPricing";
 import { sendRegisterInvite } from "@/lib/registerInvite";
 import { answerHref } from "@/lib/bellAnswers";
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 
 /**
  * Parent mode: a parent links to a child's OWN account (found by the email typed, the same "does this account exist" check the group
@@ -186,8 +187,24 @@ export async function respondToParentLink(childId: string, linkId: string, accep
   }
 }
 
+/**
+ * A child added by a plan link with no email of their own (planOfferRules.ts) has no way to sign in: their parent is the only way in.
+ * Such a link is never ended, and the parent's account is never deleted, while it stands: the child would be left with no one.
+ * The studio first gives the child a real email (Edit details on their page), then the link can end like any other.
+ */
+export const MANAGED_CHILD_LINK_MESSAGE = "This child has no email of their own, so their account lives under the parent's. Message the studio to give them their own email first.";
+
+export async function managedChildrenOf(parentId: string): Promise<{ id: string; name: string | null }[]> {
+  const links = await prisma.parentLink.findMany({ where: { parentId, status: "ACCEPTED" }, select: { child: { select: { id: true, name: true, email: true } } } });
+  return links.filter((l) => isManagedChildEmail(l.child.email)).map((l) => ({ id: l.child.id, name: l.child.name }));
+}
+
 /** Ends a link from either side (the parent removing a child, a child removing a parent) or withdraws a waiting request. */
 export async function endParentLink(userId: string, otherId: string): Promise<void> {
+  const child = await prisma.user.findUnique({ where: { id: otherId }, select: { email: true } });
+  if (child && isManagedChildEmail(child.email) && (await prisma.parentLink.count({ where: { parentId: userId, childId: otherId, status: "ACCEPTED" } })) > 0) {
+    throw new ParentLinkError(MANAGED_CHILD_LINK_MESSAGE);
+  }
   // A child may turn down a request that is still waiting, but once a parent is linked only the parent can end it.
   const accepted = await prisma.parentLink.findFirst({ where: { parentId: otherId, childId: userId, status: "ACCEPTED" }, select: { id: true } });
   if (accepted) throw new ParentLinkError("Only your parent can remove this link.");
@@ -201,6 +218,7 @@ export async function endParentLink(userId: string, otherId: string): Promise<vo
 /** Withdraws the parent's own waiting or accepted request for the account with this email, or a request still waiting for that email to get an account. */
 export async function cancelParentLinkByEmail(parentId: string, rawEmail: string): Promise<void> {
   const email = rawEmail.trim().toLowerCase();
+  if (isManagedChildEmail(email)) throw new ParentLinkError(MANAGED_CHILD_LINK_MESSAGE);
   await prisma.parentLink.deleteMany({ where: { parentId, child: { email }, status: { not: "DECLINED" } } });
   await prisma.parentLinkInvite.deleteMany({ where: { parentId, email } });
 }
