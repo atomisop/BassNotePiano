@@ -18,6 +18,8 @@ export interface QuizModalProps {
   scaleTitle: string;
   scaleSlug: string;
   onSubmit: (seed: number, answers: QuizAnswerSubmission[]) => Promise<{ passed: boolean; score: number; total: number }>;
+  /** A practice round: the same quiz, graded but not recorded. Said at the top so nobody mistakes it for the real one. */
+  practice?: boolean;
   /**
    * 0-1 fraction, e.g. 0.8 for "80% required", threaded in as a prop
    * rather than imported from src/lib/access.ts (QUIZ_PASS_THRESHOLD lives
@@ -59,7 +61,7 @@ const stepVariants = {
   exit: { opacity: 0, x: -16, transition: { duration: 0.15 } },
 };
 
-export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, passThreshold = 0.8 }: QuizModalProps) {
+export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, passThreshold = 0.8, practice = false }: QuizModalProps) {
   const [step, setStep] = useState<Step>("question");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selections, setSelections] = useState<Record<string, number>>({});
@@ -194,7 +196,7 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
             </button>
             <div>
               <p className="text-caption font-medium uppercase tracking-caps text-slate-500">
-                Scale-Spelling Quiz
+                {practice ? "Practice round · not recorded" : "Scale-Spelling Quiz"}
               </p>
               <h2 id="quiz-modal-title" className="mt-1 text-title text-slate-50 font-semibold">
                 {scaleTitle}
@@ -317,8 +319,9 @@ export function QuizModal({ isOpen, onClose, scaleTitle, scaleSlug, onSubmit, pa
                       )}
                     </motion.div>
                     <h3 className="text-title font-semibold text-slate-50">
-                      {result.passed ? "Quiz passed" : "Not quite yet"}
+                      {practice ? (result.passed ? "You would pass" : "Not quite yet") : result.passed ? "Quiz passed" : "Not quite yet"}
                     </h3>
+                    {practice && <p className="mt-1 text-small text-slate-400">Practice round: nothing was recorded. Start the assessment when you are ready.</p>}
                     {/* The score is the one figure; what it needed is a quiet line under it (it used to repeat in a second pill). */}
                     <p className="mt-3 text-headline font-bold tabular-nums text-slate-50">
                       <CountUpNumber value={result.score} /> of {result.total}

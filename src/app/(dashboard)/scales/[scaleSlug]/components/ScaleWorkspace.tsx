@@ -86,6 +86,8 @@ export interface ScaleWorkspaceProps {
   onSavePosition: (lessonId: string, position: number) => Promise<{ ok: true } | { ok: false; error: string }>;
   onMarkLessonComplete: (lessonId: string) => Promise<void>;
   onSubmitQuiz: (seed: number, answers: QuizAnswerSubmission[]) => Promise<{ passed: boolean; score: number; total: number }>;
+  /** The same quiz, graded but not recorded (no first-try result, no checklist tick). */
+  onPracticeQuiz?: (seed: number, answers: QuizAnswerSubmission[]) => Promise<{ passed: boolean; score: number; total: number }>;
   onMarkPracticeCompleted: () => Promise<void>;
   onSaveNote: (body: string) => Promise<{ ok: true; savedAt: string } | { ok: false; error: string }>;
 }
@@ -151,6 +153,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
     initialNote, initialKeys, startInPractice, onSaveKey, onSavePosition,
     onMarkLessonComplete,
     onSubmitQuiz,
+    onPracticeQuiz,
     onMarkPracticeCompleted,
     onSaveNote,
   } = props;
@@ -178,6 +181,7 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
   const [outlineSheet, setOutlineSheet] = useState(false);
   const [tool, setTool] = useState<Tool | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [quizPractice, setQuizPractice] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [markingPractice, setMarkingPractice] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -498,9 +502,16 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
             )}
             <div className="mt-5">
               {assessmentUnlocked ? (
-                <Button variant={quizPassed ? "secondary" : "default"} onClick={() => setQuizOpen(true)}>
-                  {quizPassed ? "Take it again" : "Start the assessment"}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant={quizPassed ? "secondary" : "default"} onClick={() => { setQuizPractice(false); setQuizOpen(true); }}>
+                    {quizPassed ? "Take it again" : "Start the assessment"}
+                  </Button>
+                  {!quizPassed && onPracticeQuiz && (
+                    <Button variant="secondary" onClick={() => { setQuizPractice(true); setQuizOpen(true); }}>
+                      Practice round (not recorded)
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <p className="text-small text-slate-400">{freeTrial ? "Included with a live class plan." : "Finish every lesson to unlock it."}</p>
               )}
@@ -650,7 +661,8 @@ export function ScaleWorkspace(props: ScaleWorkspaceProps) {
         onClose={() => setQuizOpen(false)}
         scaleTitle={scaleGroup.title}
         scaleSlug={scaleSlug}
-        onSubmit={handleQuizSubmit}
+        onSubmit={quizPractice && onPracticeQuiz ? onPracticeQuiz : handleQuizSubmit}
+        practice={quizPractice}
         passThreshold={quizPassThreshold}
       />
     </WideLayout>

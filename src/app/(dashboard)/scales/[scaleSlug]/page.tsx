@@ -15,7 +15,7 @@ import { describeLockedScale } from "@/lib/lockedScale";
 import { getNextApproval } from "@/lib/scaleApproval";
 import { DAILY_GOAL_SECONDS, getFingerPracticeStatus, hasCompletedFingerPracticeToday } from "@/lib/fingerPractice";
 import { getPlayedKeys } from "@/lib/lessonPractice";
-import { savePositionAction, savePlayedKeyAction, markLessonCompleteAction, markPracticeCompletedAction, saveScaleNoteAction, submitQuizAction } from "./actions";
+import { savePositionAction, savePlayedKeyAction, markLessonCompleteAction, markPracticeCompletedAction, saveScaleNoteAction, submitQuizAction, practiceQuizAction } from "./actions";
 
 export const metadata = { title: "Scale" };
 
@@ -112,6 +112,7 @@ export default async function ScalePage(props: { params: Promise<{ scaleSlug: st
       onSaveKey={savePlayedKeyAction.bind(null, scaleGroup.slug)}
       onMarkLessonComplete={markLessonCompleteAction.bind(null, scaleGroup.slug)}
       onSubmitQuiz={submitQuizAction.bind(null, scaleGroup.slug)}
+      onPracticeQuiz={practiceQuizAction.bind(null, scaleGroup.slug)}
       onMarkPracticeCompleted={markPracticeCompletedAction.bind(null, scaleGroup.slug)}
       onSaveNote={saveScaleNoteAction.bind(null, scaleGroup.slug)}
     />

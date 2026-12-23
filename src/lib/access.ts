@@ -222,6 +222,11 @@ export interface QuizSubmission {
  * has curriculum access (or, for legacy accounts, an existing per-scale
  * unlock from before Pay-As-You-Go was retired).
  */
+/** The same access a recorded attempt needs (full access, not the trial), for a practice round that records nothing. */
+export async function assertQuizAccess(userId: string, scaleSlug: string): Promise<void> {
+  await requireFullAccess(userId, scaleSlug);
+}
+
 export async function recordQuizAttempt(userId: string, scaleSlug: string, submission: QuizSubmission) {
   const { scaleGroup } = await requireFullAccess(userId, scaleSlug);
   const passed = submission.score / submission.totalQuestions >= QUIZ_PASS_THRESHOLD;

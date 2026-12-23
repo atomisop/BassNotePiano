@@ -6,7 +6,7 @@ import type { PlayedKey } from "@/lib/keyPracticeRules";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
-import { canAccessScale, markPracticeCompleted, recordQuizAttempt, syncLessonCompletionToModuleRead, AccessDeniedError } from "@/lib/access";
+import { QUIZ_PASS_THRESHOLD, assertQuizAccess, canAccessScale, markPracticeCompleted, recordQuizAttempt, syncLessonCompletionToModuleRead, AccessDeniedError } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getNumberSetting } from "@/lib/siteSettings";
 import { markLessonComplete } from "@/lib/courseContent";
@@ -37,6 +37,15 @@ export async function submitQuizAction(scaleSlug: string, seed: number, answers:
   revalidatePath("/roadmap");
 
   return { passed, score, total };
+}
+
+/** A practice round: graded the same way, but nothing is recorded (no attempt, no first-try result, no checklist tick). */
+export async function practiceQuizAction(scaleSlug: string, seed: number, answers: QuizAnswerSubmission[]) {
+  const session = await getServerAuthSession();
+  if (!session?.user) redirect(`/login?callbackUrl=/scales/${scaleSlug}`);
+  await assertQuizAccess(session.user.id, scaleSlug);
+  const { score, total } = gradeQuiz(scaleSlug, seed, answers);
+  return { passed: total > 0 && score / total >= QUIZ_PASS_THRESHOLD, score, total };
 }
 
 export async function markPracticeCompletedAction(scaleSlug: string) {
