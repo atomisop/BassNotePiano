@@ -189,7 +189,7 @@ export function UserList({
                 {/* Name first and bright, every other fact in one quiet line under it (a role is a word there, not a badge). The one
                     figure that matters, this week's practice, sits on the right, yellow when it is a problem. */}
                 <div className="min-w-0 flex-1">
-                  <p className={`truncate text-body font-semibold ${peekId === row.id ? "text-signal-fg" : "text-slate-50"}`}>{row.name ?? row.email}</p>
+                  <p className={`line-clamp-2 break-words text-body font-semibold ${peekId === row.id ? "text-signal-fg" : "text-slate-50"}`}>{row.name ?? row.email}</p>
                   <Meta
                     className="truncate"
                     items={[

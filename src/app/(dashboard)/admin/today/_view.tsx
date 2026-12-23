@@ -116,7 +116,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                           href={`/admin/users/${s.studentId}`}
                           className="group inline-flex max-w-full items-center gap-1.5 rounded-sm text-body font-semibold text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <span className="truncate">{s.name}</span>
+                          <span className="line-clamp-2 break-words">{s.name}</span>
                           <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
                         </Link>
                         <Meta
@@ -198,7 +198,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                     href={`/admin/users/${r.studentId}`}
                     className="group inline-flex max-w-full items-center gap-1.5 rounded-sm text-body font-semibold text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="truncate">{r.name}</span>
+                    <span className="line-clamp-2 break-words">{r.name}</span>
                     <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
                   </Link>
                   <Meta className="mt-0.5" items={[`${shortDay(r.scheduledAt)}, ${time(r.scheduledAt)}`, r.inPerson ? "In person" : null]} />

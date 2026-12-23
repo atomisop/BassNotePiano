@@ -6,6 +6,17 @@ import { canGoBackInApp } from "@/lib/navHistory";
 import { ChevronLeft } from "@/components/ui/appIcons";
 
 const EDGE_PX = 22;
+
+/** A touch that starts on a row that scrolls sideways (a shelf of cards) belongs to that row, not to Back (friction #126). */
+function inSidewaysScroller(target: EventTarget | null): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const x = getComputedStyle(el).overflowX;
+      if (x === "auto" || x === "scroll") return true;
+    }
+  }
+  return false;
+}
 const COMMIT_PX = 110;
 const COMMIT_VELOCITY = 0.55; // px per ms
 
@@ -62,7 +73,7 @@ export function SwipeBack() {
 
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      tracking = e.touches.length === 1 && t.clientX <= EDGE_PX && canGoBackInApp();
+      tracking = e.touches.length === 1 && t.clientX <= EDGE_PX && !inSidewaysScroller(e.target) && canGoBackInApp();
       engaged = false;
       startX = t.clientX;
       startY = t.clientY;

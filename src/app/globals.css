@@ -4365,3 +4365,12 @@ body:has([data-own-back]) .auth-back-link {
     display: none;
   }
 }
+
+/* The floating Ask AI pill (pages with no top bar): room under the page's last line, so the pill never covers it (friction #133). */
+html.has-atom-launcher body:not(:has([data-surface="app"])) {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+/* Sign-in pages scroll inside their own box (the auth layout), so the room goes there. */
+html.has-atom-launcher .kb-fit[data-surface="app"] {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}

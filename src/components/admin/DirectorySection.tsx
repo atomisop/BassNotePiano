@@ -58,7 +58,7 @@ export function DirectorySection({ people, showKind = true }: { people: Person[]
                 <li key={person.key}>
                   <Link href={person.href} className="group flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-semibold text-slate-50">{person.name}</p>
+                      <p className="line-clamp-2 break-words text-body font-semibold text-slate-50">{person.name}</p>
                       <Meta className="line-clamp-2 [overflow-wrap:anywhere]" items={[showKind ? KIND_LABEL[person.kind] : null, person.reserved, instrument, person.phone, shownEmail(person.email)]} />
                     </div>
                     {(person.nextClass || person.classesTaken > 0) && (

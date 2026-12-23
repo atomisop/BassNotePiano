@@ -380,6 +380,12 @@ export function AssistantWidget() {
   // the floating launcher while it is mounted, and opens
   // this panel on click.
   const [hasTopBarTrigger, setHasTopBarTrigger] = useState(false);
+  // While the pill floats at the bottom (pages with no top bar), the page gets room under its last line so nothing sits under it.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("has-atom-launcher", !hasTopBarTrigger);
+    return () => root.classList.remove("has-atom-launcher");
+  }, [hasTopBarTrigger]);
   // The button that opened the chat, when it asked to be pointed at (the sidebar's Ask AI on a computer): the window then opens just
   // above it with a small pointer, instead of in the bottom right corner.
   const [anchor, setAnchor] = useState<AtomAnchor | null>(null);

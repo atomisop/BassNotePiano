@@ -219,7 +219,7 @@ export function AdminCreditGrantPanel({ initialUsers, recentAdjustments, onSearc
             {/* The balance is what you are about to change, so it is the loud thing; the name is the label for it. */}
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-title font-semibold text-slate-50">{selected.name ?? selected.email}</p>
+                <p className="line-clamp-2 break-words text-title font-semibold text-slate-50">{selected.name ?? selected.email}</p>
                 {selected.name && <p className="mt-0.5 truncate text-small text-slate-500">{shownEmail(selected.email)}</p>}
               </div>
               <div className="shrink-0 text-right">

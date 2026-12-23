@@ -83,7 +83,7 @@ function ClassRows({ occ, onMarkAttendance, onUndoAttendance, onSetInPerson }: {
             <div className="flex min-w-0 items-center gap-2.5">
               <Avatar image={entry.studentImage} label={name} size="sm" className="h-8 w-8" />
               <div className="min-w-0">
-                <p className="truncate text-body font-semibold text-slate-50">{name}</p>
+                <p className="line-clamp-2 break-words text-body font-semibold text-slate-50">{name}</p>
                 <Meta
                   className="truncate"
                   items={[
