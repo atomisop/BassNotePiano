@@ -172,6 +172,10 @@ export async function updateEmailAction(currentPassword: string, newEmail: strin
     }
     throw err;
   }
+  // An open plan link the studio sent to the old address is this person's: it follows them (the link page matches by email).
+  await prisma.planOffer
+    .updateMany({ where: { email: { equals: check.oldEmail, mode: "insensitive" }, status: "OPEN" }, data: { email: check.newEmail.toLowerCase() } })
+    .catch((err) => console.error("Moving plan links to the new email failed (non-blocking):", err));
   await logAudit({ actorId: check.id, actorEmail: check.newEmail, action: "account.email-change", targetType: "User", targetId: check.id, detail: `Sign-in email changed from ${check.oldEmail} to ${check.newEmail}` });
   // The old address is told, so a takeover cannot go unnoticed.
   try {

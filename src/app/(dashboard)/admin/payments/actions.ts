@@ -9,6 +9,7 @@ import { approveZellePayment, cancelOpenBill, deleteZellePayment, getPaymentSumm
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { attachReceiptToStudent, dismissReceipt, ignoreSenderFromReceipt, matchReceiptToPayment, previewReceiptForStudent, ReceiptError, suggestStudentsForReceipt, type ReceiptStudentTarget, type ReceiptSuggestion } from "@/lib/paymentReceipts";
 import { runOnce } from "@/lib/idempotency";
+import { prisma } from "@/lib/prisma";
 
 // The admin layout's redirect only protects rendering, Server Actions are
 // separate RPC endpoints the layout never runs for, so this is the actual
@@ -30,7 +31,14 @@ async function requireOwnerAdmin() {
 export async function approvePaymentAction(paymentId: string, notify = true) {
   return withStudentNotice(notify, async () => {
     const admin = await requireOwnerAdmin();
-    await approveZellePayment(paymentId, admin.id);
+    try {
+      await approveZellePayment(paymentId, admin.id);
+    } catch (err) {
+      // Two admins (or two windows) approving the same payment: the second one finds it already approved, which is what they
+      // wanted, so it is a success, not an error they cannot act on.
+      const now = await prisma.zellePayment.findUnique({ where: { id: paymentId }, select: { status: true } });
+      if (now?.status !== "VERIFIED") throw err;
+    }
     revalidatePath("/", "layout");
   });
 }

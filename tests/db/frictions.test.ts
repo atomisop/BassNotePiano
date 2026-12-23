@@ -8,6 +8,7 @@ import { addKidByName, KidLoginError } from "@/lib/kidLogin";
 import { isManagedChildEmail } from "@/lib/planOfferRules";
 import { acceptPlanOffer, createPlanOffer } from "@/lib/planOffers";
 import { weeklyTimeFacts } from "@/lib/planSetup";
+import { createNotification } from "@/lib/notifications";
 import { makeUser, newTag, prisma } from "./helpers";
 
 const tag = newTag("fr");
@@ -122,6 +123,17 @@ describe("Parent mode: a kid by name", () => {
     await expect(addKidByName(parent.id, "Lily Parent")).rejects.toBeInstanceOf(KidLoginError);
     await expect(addKidByName(parent.id, "Lily")).rejects.toBeInstanceOf(KidLoginError);
     await expect(addKidByName(kid.id, "Tiny Parent")).rejects.toBeInstanceOf(KidLoginError);
+  });
+});
+
+describe("a managed kid's class notices", () => {
+  it("reach the parent once, named, but not when the parent made the change themselves", async () => {
+    const parent = await person("np", "Nia Parent");
+    const kid = await addKidByName(parent.id, "Abel Parent");
+    await createNotification({ userId: kid.id, type: "LESSON_BOOKING_CANCELED", title: "A class was canceled", emailCategory: "classes" });
+    await createNotification({ userId: kid.id, type: "LESSON_BOOKING_CONFIRMED", title: "A class was booked for you", emailCategory: "classes", actorId: parent.id });
+    const toParent = await prisma.notification.findMany({ where: { userId: parent.id }, select: { title: true } });
+    expect(toParent.map((n) => n.title)).toEqual(["Abel: A class was canceled"]);
   });
 });
 

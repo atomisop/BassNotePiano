@@ -25,6 +25,8 @@ export interface CreateNotificationParams {
   cta?: { label: string; path?: string; url?: string };
   /** The exact in-app page tapping this notification opens. Defaults to the button's page, then to the type's default page. */
   href?: string;
+  /** Who made the change. A managed kid's copy is not sent back to the parent who made it (they already know). */
+  actorId?: string;
 }
 
 interface NotificationCta {
@@ -169,10 +171,14 @@ async function copyToManagingParent(params: CreateNotificationParams): Promise<v
   const link = await prisma.parentLink.findFirst({ where: { childId: params.userId, status: "ACCEPTED", parent: { bannedAt: null } }, select: { parentId: true, parent: { select: { email: true } } } });
   // Never a chain: a parent is a grown-up with their own email.
   if (!link || isManagedChildEmail(link.parent.email)) return;
+  // The parent made this change themselves: one less notice, not a copy of their own action.
+  if (params.actorId && params.actorId === link.parentId) return;
   const first = (kid.name ?? "Your kid").split(" ")[0];
   const path = `/parent/${params.userId}`;
+  const { actorId: _actor, ...rest } = params;
+  void _actor;
   await createNotification({
-    ...params,
+    ...rest,
     userId: link.parentId,
     title: `${first}: ${params.title}`,
     href: path,

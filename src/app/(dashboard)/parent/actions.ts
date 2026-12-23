@@ -111,11 +111,11 @@ async function actingFor(childId: string) {
 
 export async function parentCancelClassAction(childId: string, bookingId: string): Promise<{ ok: true } | Fail> {
   try {
-    const { parentName } = await actingFor(childId);
+    const { parent, parentName } = await actingFor(childId);
     const booking = await prisma.classBooking.findUnique({ where: { id: bookingId }, select: { scheduledAt: true, studentId: true } });
     if (!booking || booking.studentId !== childId) return { ok: false, error: "That class was not found." };
     await cancelClassBooking(bookingId, childId);
-    await createNotification({ userId: childId, type: "LESSON_BOOKING_CANCELED", title: "A class was canceled for you", body: `${parentName} canceled your ${formatEtDateTime(booking.scheduledAt)} class.`, emailCategory: "classes" }).catch(() => undefined);
+    await createNotification({ userId: childId, type: "LESSON_BOOKING_CANCELED", title: "A class was canceled for you", body: `${parentName} canceled your ${formatEtDateTime(booking.scheduledAt)} class.`, emailCategory: "classes", actorId: parent.id }).catch(() => undefined);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
@@ -136,9 +136,9 @@ export async function parentMoveClassAction(childId: string, bookingId: string, 
 
 export async function parentBookClassAction(childId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number): Promise<{ ok: true } | Fail> {
   try {
-    const { parentName } = await actingFor(childId);
+    const { parent, parentName } = await actingFor(childId);
     await bookClass(childId, scheduleId, occurrenceDateMs, chunkIndex, undefined, { isAdminAssisted: false });
-    await createNotification({ userId: childId, type: "LESSON_BOOKING_CONFIRMED", title: "A class was booked for you", body: `${parentName} booked a class for you. See it under Lessons.`, emailCategory: "classes", cta: { label: "See your classes", path: "/lessons" } }).catch(() => undefined);
+    await createNotification({ userId: childId, type: "LESSON_BOOKING_CONFIRMED", title: "A class was booked for you", body: `${parentName} booked a class for you. See it under Lessons.`, emailCategory: "classes", actorId: parent.id, cta: { label: "See your classes", path: "/lessons" } }).catch(() => undefined);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
