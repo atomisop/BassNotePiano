@@ -121,6 +121,7 @@ Checked and already handled in the app (no change needed):
 
 | # | Friction | Why it is already handled |
 |---|---|---|
+| 71 | No single "what do I owe and when" view | Billing > Plans leads with the next bill: the amount, the date, and Pay (`MyPlanSummary`); the bill bar shows it on every screen when it is due. |
 | 121 | The dock covers forms while the keyboard is open | The dock and floating buttons hide while the phone keyboard is open (`html[data-keyboard="open"] .kb-hide`). |
 | 162 | A moved weekly time sends a notice per class | Moving a weekly time sends one notice for the whole move (`changeReservedSlot`). |
 | 163 | No "I already paid" on a late bill | The bill's Pay button opens the payment sheet, where "I sent it" is the same step. |
@@ -130,4 +131,4 @@ Checked and already handled in the app (no change needed):
 | 184 | Segmented choices and the keyboard | The shared Tabs control moves with the arrow keys. |
 | 189 | The captcha has no audio option | Cloudflare Turnstile is built to need no puzzle and has its own accessibility support. |
 
-Everything else from 51 to 200 is open. The ones worth doing next, in order: 71 (one "what do I owe" view), 90 and 135 to 141 (fewer taps for the owner's daily jobs), 121 (the dock over forms with the keyboard open), 155 and 162 (one notice for one change, not one per class or person), 165 (family members sharing an email), 180 to 189 (accessibility).
+Everything else from 51 to 200 is open. The ones worth doing next, in order: 90 and 135 to 141 (fewer taps for the owner's daily jobs), 121 (the dock over forms with the keyboard open), 155 and 162 (one notice for one change, not one per class or person), 165 (family members sharing an email), 180 to 189 (accessibility).
