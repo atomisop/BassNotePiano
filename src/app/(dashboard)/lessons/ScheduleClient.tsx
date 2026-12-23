@@ -85,6 +85,8 @@ interface ScheduleClientProps {
   upcomingBookings: UpcomingBooking[];
   /** "self": the student moves their own weekly time here. "team": a group plan's time is moved by the teacher (the server refuses it). */
   timeChange?: "self" | "team";
+  /** A running plan: without one there is no weekly time to move, so the empty band points to choosing a plan instead. */
+  hasPlan?: boolean;
   /** Opened from a notice (?changeTime=): the picker is open on arrival. */
   openTimePicker?: boolean;
   /** "scheduleId:chunkIndex" to have chosen in the picker on arrival, when that time is open. */
@@ -102,6 +104,7 @@ export function ScheduleClient({
   weeklyTime,
   upcomingBookings,
   timeChange = "self",
+  hasPlan = true,
   openTimePicker = false,
   initialTimeKey = null,
   afterHero,
@@ -357,6 +360,20 @@ export function ScheduleClient({
                 : hasClassThisWeek ? "You’ve used this week’s class." : "Your weekly time is still reserved."}
           </p>
         }>
+          {/* No weekly time yet: the picker opens right here, not on another page (friction #109). */}
+          {!weeklyLine && timeChange === "self" && !changingTime && (
+            <CardFoot className="mt-0 border-t-0 pt-3">
+              {hasPlan ? (
+                <button type="button" onClick={() => void openChangeTime()} className={buttonVariants({ variant: "primary", size: "sm" })}>
+                  Pick my weekly time
+                </button>
+              ) : (
+                <Link href="/billing/plans" className={buttonVariants({ variant: "primary", size: "sm" })}>
+                  Choose a plan and a weekly time
+                </Link>
+              )}
+            </CardFoot>
+          )}
           {skipError && (
             <div className="flex flex-wrap items-center gap-3 pb-1" role="alert">
               <p className="text-small text-red-400">{skipError}</p>

@@ -221,6 +221,7 @@ export default async function LessonsPage(props: { searchParams: Promise<{ tab?:
         <ScheduleClient
           initialMs={now}
           timeChange={timeChange}
+          hasPlan={Boolean(activePlan)}
           openTimePicker={wantsTimeChange && timeChange === "self"}
           initialTimeKey={pickedTime ? slotKey(pickedTime.scheduleId, pickedTime.chunkIndex) : null}
           cancellationCutoffHours={cancelCutoffHours}
