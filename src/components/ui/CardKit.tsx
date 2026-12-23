@@ -79,7 +79,8 @@ export function Fact({
   return (
     <div className={cn("flex min-w-0 flex-col-reverse justify-end", className)}>
       <dt className="mt-0.5 text-caption text-slate-500">{label}</dt>
-      <dd className={cn("truncate font-medium tabular-nums", hero ? "text-headline font-semibold" : "text-body", VALUE_TONE[tone])}>{value}</dd>
+      {/* Ordinary values wrap instead of being cut ("Dec 23, 9:52 A…" at 768px, friction #131); a hero figure stays on one line. */}
+      <dd className={cn("font-medium tabular-nums", hero ? "truncate text-headline font-semibold" : "break-words text-body", VALUE_TONE[tone])}>{value}</dd>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { sendEmailChangedEmail } from "@/lib/email";
 import { withStudentNotice } from "@/lib/notifyScope";
 import { etWallTimeToUtc } from "@/lib/classSchedule";
 import { formatCredits, storedToCredits } from "@/lib/classCreditPricing";
+import { isManagedChildEmail } from "@/lib/planOfferRules";
 
 /**
  * Account fixes the studio makes for a student from their page: correct the name, email or phone they typed, send them a password
@@ -87,6 +88,8 @@ export async function sendPasswordResetFor(adminId: string, userId: string): Pro
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, bannedAt: true } });
   if (!user) throw new AccountToolError("That account was not found.");
   if (user.bannedAt) throw new AccountToolError("This account is banned, so it cannot sign in.");
+  // A kid profile has no email of its own, so a code would go nowhere: their parent opens it, or gives them a sign-in on Parent mode.
+  if (isManagedChildEmail(user.email)) throw new AccountToolError("This is a kid profile with no email of its own. Their parent opens it from their account, or gives them their own sign-in in Parent mode.");
   try {
     const sent = await createAndSendCode({ email: user.email, userId, purpose: "PASSWORD_RESET" });
     if (!sent.ok) throw new AccountToolError("The email could not be sent. Try again in a minute.");

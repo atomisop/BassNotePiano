@@ -17,6 +17,7 @@ import { PersonPeekPanel } from "@/components/admin/PersonPeekPanel";
 import { MessageSquare } from "@/components/ui/appIcons";
 import { MAX_MESSAGE_RECIPIENTS, messageComposeHref } from "@/lib/commandRecents";
 import { Meta } from "@/components/ui/CardKit";
+import { shownEmail } from "@/lib/planOfferRules";
 
 export interface UserListRow {
   id: string;
@@ -201,7 +202,7 @@ export function UserList({
                         <span className={`tabular-nums ${row.practiceDays === 0 ? "text-signal-fg" : ""}`}>{row.practiceDays}/7 practice</span>
                       ) : null,
                       // Last, so a long address is what gets cut short on a phone, never the facts before it.
-                      row.name ? row.email : null,
+                      row.name ? shownEmail(row.email) : null,
                     ]}
                   />
                 </div>

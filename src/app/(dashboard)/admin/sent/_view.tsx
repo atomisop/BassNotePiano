@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { groupSentNotices, listSentNotices, NOTICE_PAGE_SIZE, type NoticeAudience, type NoticeChannel } from "@/lib/adminNotices";
 import { buttonVariants } from "@/components/ui/button";
 import { ChevronRight } from "@/components/ui/appIcons";
+import { shownEmail } from "@/lib/planOfferRules";
 
 
 const DAYS = [
@@ -139,7 +140,7 @@ export async function SentView(props: { searchParams: Promise<{ q?: string; chan
                           <span className="truncate">{r.name ?? r.email}</span>
                         </Link>
                       ) : (
-                        <span>{r.email}</span>
+                        <span>{shownEmail(r.email)}</span>
                       )}
                     </p>
                     <p className="shrink-0 text-caption tabular-nums text-slate-500">{when(r.at)}</p>
