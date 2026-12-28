@@ -13,8 +13,8 @@ import { scholarshipOverdueLine } from "@/lib/scholarshipWording";
  * right now. Never twice to the same person for the same reason on the same day. An overdue bill on a group or parent plan is the
  * payer's to pay, so that reminder goes to the payer, for the group's combined bill when there is one.
  */
-export type ReminderKind = "overdue" | "atRisk" | "trial" | "credits" | "discord";
-export const REMINDER_KINDS: ReminderKind[] = ["overdue", "atRisk", "trial", "credits", "discord"];
+export type ReminderKind = "overdue" | "atRisk" | "trial" | "credits" | "unbooked" | "outOfCredits" | "discord";
+export const REMINDER_KINDS: ReminderKind[] = ["overdue", "atRisk", "trial", "credits", "unbooked", "outOfCredits", "discord"];
 
 const DAY = 86_400_000;
 /** "Remind all" goes through at most this many people in one tap. */
@@ -40,6 +40,10 @@ async function stillApplies(kind: ReminderKind, userId: string, now: Date): Prom
       return (await prisma.user.count({ where: { id: userId, trialEndsAt: { gt: now, lt: new Date(t + DAY) }, classBookings: { none: {} } } })) > 0;
     case "discord":
       return (await prisma.user.count({ where: { id: userId, discordId: null, paymentPlans: { some: { status: "ACTIVE" } } } })) > 0;
+    case "unbooked":
+    case "outOfCredits":
+      // These depend on credits held by booked classes, so the list itself is the one rule.
+      return (await getFollowUpPeople(kind, now)).some((p) => p.id === userId);
     case "credits":
       return (await prisma.creditGrant.count({ where: { userId, expiredAt: null, creditsRemaining: { gt: 0 }, expiresAt: { gt: now, lt: new Date(t + 7 * DAY) } } })) > 0;
   }
@@ -147,6 +151,26 @@ export async function sendFollowUpReminder(kind: ReminderKind, userId: string, n
         body: "Book a class before they lapse so none go to waste.",
         emailCategory: "classes",
         cta: { label: "Book a class", path: "/lessons" },
+      });
+      break;
+    case "unbooked":
+      await createNotification({
+        userId,
+        type: "CLASS_REMINDER",
+        title: "You have class credits and no class booked",
+        body: "Pick a time that works for you and your next class is set.",
+        emailCategory: "classes",
+        cta: { label: "Book a class", path: "/lessons" },
+      });
+      break;
+    case "outOfCredits":
+      await createNotification({
+        userId,
+        type: "CLASS_REMINDER",
+        title: "You are out of class credits",
+        body: "Your last class used your last credit. A class plan keeps a weekly time for you, or you can add single classes.",
+        emailCategory: "classes",
+        cta: { label: "See class plans", path: "/billing/plans" },
       });
       break;
     case "discord":

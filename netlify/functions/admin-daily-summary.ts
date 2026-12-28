@@ -100,7 +100,7 @@ export const runAdminDailySummary = () =>
       : null,
     // People to reach out to (overdue bills, students who stopped practicing, trials ending, credits about to lapse).
     ...followUps.map((f) => ({
-      text: `${f.title}: ${f.people.length ? f.people.map((p) => p.name).join(", ") : `${f.total}`}${f.total > f.people.length && f.people.length ? ` and ${f.total - f.people.length} more` : ""}`,
+      text: `${f.title}: ${f.people.length ? f.people.map((p) => (p.note ? `${p.name} (${p.note})` : p.name)).join(", ") : `${f.total}`}${f.total > f.people.length && f.people.length ? ` and ${f.total - f.people.length} more` : ""}`,
       url: getAppUrl(f.href),
     })),
   ].filter((p): p is TodoEmailItem => p !== null);

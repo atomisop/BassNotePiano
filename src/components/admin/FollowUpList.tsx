@@ -35,6 +35,7 @@ export function FollowUpList({ followUps, className }: { followUps: FollowUp[]; 
                 <span className="min-w-0">
                   <span className="block truncate">{p.name}</span>
                   {p.payer && <span className="block truncate text-small font-normal text-slate-500">Paid by {p.payer.name}</span>}
+                  {p.note && <span className="block truncate text-small font-normal tabular-nums text-slate-500">{p.note}</span>}
                 </span>
                 <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
               </Link>

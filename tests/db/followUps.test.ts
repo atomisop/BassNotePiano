@@ -177,4 +177,40 @@ describe("Remind all", () => {
     const again = await sendFollowUpRemindersToAll("overdue");
     expect(again.sent).toHaveLength(0);
   });
+
+  it("lists who has credits and no class booked, and who is out of credits, and reminds them once", async () => {
+    const schedule = await prisma.classSchedule.create({ data: { dayOfWeek: 1, startTime: "10:00", durationMin: 45, creditCost: 2, label: `${tag} watch` } });
+    scheduleIds.push(schedule.id);
+    const klass = (studentId: string, daysFromNow: number, status: "SCHEDULED" | "COMPLETED") => {
+      const at = new Date(Date.now() + daysFromNow * day);
+      return prisma.classBooking.create({ data: { studentId, scheduleId: schedule.id, occurrenceDate: new Date(at.toISOString().slice(0, 10)), scheduledAt: at, creditsSpent: 2, status } });
+    };
+    // Three free credits and nothing booked: on the list, with the number.
+    const idle = await makeUser(tag, "Idle Credits", { classCredits: 6 });
+    // Two credits, both held by a class next week: not idle.
+    const booked = await makeUser(tag, "Booked Already", { classCredits: 2 });
+    await klass(booked.id, 5, "SCHEDULED");
+    // No plan, a class two weeks ago, no credit left: out of credits.
+    const empty = await makeUser(tag, "Ran Out", { classCredits: 0 });
+    await klass(empty.id, -14, "COMPLETED");
+    // Last class was months ago: gone, not a follow-up.
+    const gone = await makeUser(tag, "Long Gone", { classCredits: 0 });
+    await klass(gone.id, -120, "COMPLETED");
+
+    const unbooked = await getFollowUpPeople("unbooked");
+    expect(unbooked.find((p) => p.id === idle.id)?.note).toBe("3 credits free");
+    expect(unbooked.some((p) => p.id === booked.id)).toBe(false);
+    const out = (await getFollowUpPeople("outOfCredits")).map((p) => p.id);
+    expect(out).toContain(empty.id);
+    expect(out).not.toContain(gone.id);
+    expect(out).not.toContain(idle.id);
+    expect((await getFollowUps()).map((f) => f.key)).toEqual(expect.arrayContaining(["unbooked", "outOfCredits"]));
+
+    expect(await sendFollowUpReminder("unbooked", idle.id)).toMatchObject({ ok: true });
+    expect(await sendFollowUpReminder("unbooked", idle.id)).toMatchObject({ ok: false });
+    expect(await sendFollowUpReminder("unbooked", booked.id)).toMatchObject({ ok: false });
+    expect(await sendFollowUpReminder("outOfCredits", empty.id)).toMatchObject({ ok: true });
+    await prisma.classBooking.deleteMany({ where: { scheduleId: schedule.id } });
+    await prisma.notification.deleteMany({ where: { userId: { in: [idle.id, empty.id] } } });
+  });
 });
