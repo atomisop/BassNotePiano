@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/Toaster";
 import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
 import { createPlanLinkAction, planLinkContextAction, planLinkQuoteAction, planLinkSearchAction } from "@/app/(dashboard)/admin/payment-plans/plan-link-actions";
 import type { PlanLinkContext, PlanLinkPerson } from "@/lib/planOffers";
+import { OfferPriceBreakdown } from "@/components/billing/OfferPriceBreakdown";
 import type { PlanSetupSlot } from "@/lib/planSetup";
 import { offerPeoplePriceLine, type OfferQuote } from "@/lib/planOfferRules";
 
@@ -448,6 +449,10 @@ export function PlanLinkBuilder() {
                   {quote.people > 1 ? `${offerPeoplePriceLine(quote)} ` : ""}
                   {quote.bills} {quote.bills === 1 ? "bill" : "bills"}, {usd(quote.totalCents)} in all. Each bill is 4 weekly classes per person. A scholarship or personal discount lowers it for them.
                 </p>
+                <div className="mt-2 border-t border-slate-50/10 pt-3 empty:hidden">
+                  <p className="mb-1 text-caption text-slate-500">What they see on their page</p>
+                  <OfferPriceBreakdown quote={quote} />
+                </div>
               </>
             ) : (
               <p className="text-small text-slate-400">{problem ?? "The price shows here once everything is picked."}</p>

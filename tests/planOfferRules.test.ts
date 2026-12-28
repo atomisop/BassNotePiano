@@ -92,7 +92,7 @@ describe("planLinkSearchTerms", () => {
 describe("quotePlanOffer", () => {
   it("is the solo price for one person", () => {
     const q = quotePlanOffer({ kind: "SOLO", self: slot("a") }, "TERM_3", DEFAULT_PRICING);
-    expect(q).toEqual({ perPersonCents: 19999, people: 1, perBillCents: 19999, bills: 3, totalCents: 59997, sharing: 0, sharedPersonCents: 19999 });
+    expect(q).toEqual({ perPersonCents: 19999, people: 1, perBillCents: 19999, bills: 3, totalCents: 59997, sharing: 0, sharedPersonCents: 19999, breakdown: { regularCents: 21999, discounts: [{ label: "3 Month plan (10% off)", cents: 2000 }] } });
   });
 
   it("is the group rate for a parent paying for two children", () => {
@@ -107,6 +107,16 @@ describe("quotePlanOffer", () => {
     // $164.99 each becomes $147.99 each: $295.98 for the two instead of $329.98.
     expect(two).toMatchObject({ perPersonCents: 16499, sharing: 2, sharedPersonCents: 14799, perBillCents: 29598, totalCents: 177588 });
     expect(offerPeoplePriceLine(two)).toBe("2 people: 2 share a class at $147.99 each ($164.99 each on their own times).");
+    // Every discount is named, and the lines add up to exactly what they pay.
+    expect(two.breakdown).toEqual({
+      regularCents: 43998,
+      discounts: [
+        { label: "6 Month plan (20% off)", cents: 8000 },
+        { label: "Group of 2 (10% off)", cents: 3000 },
+        { label: "Shared class, 2 people together (10% off)", cents: 3400 },
+      ],
+    });
+    expect(two.breakdown.regularCents - two.breakdown.discounts.reduce((sum, d) => sum + d.cents, 0)).toBe(two.perBillCents);
     const three = quotePlanOffer({ kind: "PARENT", children: [kid("Noah", "a"), kid("Lily", "a"), kid("Max", "b")], self: null }, "TERM_6", DEFAULT_PRICING);
     expect(three.sharing).toBe(2);
     expect(three.perBillCents).toBe(three.sharedPersonCents * 2 + three.perPersonCents);

@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { HistoryPayButton } from "@/app/(dashboard)/billing/history/HistoryPayButton";
 import { WrongAccountActions } from "../../wrong-account/WrongAccountActions";
 import { AcceptPlanForm } from "./AcceptPlanForm";
+import { OfferPriceBreakdown } from "@/components/billing/OfferPriceBreakdown";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your plan", robots: { index: false, follow: false } };
@@ -58,6 +59,9 @@ export default async function PlanOfferPage(props: { params: Promise<{ token: st
           {view.quote.people > 1 ? `${view.quote.people} people, ` : ""}
           {view.quote.bills * 4} weekly classes{view.quote.people > 1 ? " each" : ""}, {view.quote.bills} {view.quote.bills === 1 ? "payment" : "payments"}.
         </p>
+        <div className="mt-3 rounded-xl bg-slate-50/5 p-3 empty:hidden">
+          <OfferPriceBreakdown quote={view.quote} />
+        </div>
         <p className="mt-2 text-small text-slate-300">
           The studio set it up for <span className="font-medium text-slate-100">{view.emailHint}</span>.{" "}
           {view.hasAccount ? "Log in with that email to see it and accept." : "Create your account with that email to see it and accept. It takes a minute."}
@@ -119,6 +123,9 @@ export default async function PlanOfferPage(props: { params: Promise<{ token: st
           {quote.people > 1 ? `${offerPeoplePriceLine(quote)} ` : ""}
           Each 28 days is 4 classes, one a week{quote.people > 1 ? " for each person" : ""}. {quote.bills} {quote.bills === 1 ? "bill" : "bills"}, {usd(quote.totalCents)} in all.
         </p>
+        <div className="mt-2 border-t border-slate-50/10 pt-3 empty:hidden">
+          <OfferPriceBreakdown quote={quote} />
+        </div>
       </div>
     </>
   );

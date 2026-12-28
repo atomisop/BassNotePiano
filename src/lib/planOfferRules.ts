@@ -169,6 +169,14 @@ export interface OfferQuote {
   /** People who share a weekly class with someone else on the link (0 when nobody does), and what each of them pays. */
   sharing: number;
   sharedPersonCents: number;
+  /** How the price is reached, for the person who pays: the regular price, then every discount by name. */
+  breakdown: OfferPriceBreakdown;
+}
+
+/** The regular price per 28 days (everyone at the 1 Month price, each on their own), and each discount taken off it, largest reason first. */
+export interface OfferPriceBreakdown {
+  regularCents: number;
+  discounts: { label: string; cents: number }[];
 }
 
 /**
@@ -185,7 +193,16 @@ export function quotePlanOffer(details: PlanOfferDetails, term: PaymentPlanTerm,
   const sharing = details.kind === "PARENT" ? sharesWeeklyTime([...details.children, ...(details.self ? [details.self] : [])]).filter(Boolean).length : 0;
   const sharedPersonCents = sharing > 0 ? sharedClassPriceCents(perPersonCents, pricing.sharedClassDiscountRate) : perPersonCents;
   const perBillCents = perPersonCents * (people - sharing) + sharedPersonCents * sharing;
-  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths, sharing, sharedPersonCents };
+  // Every discount by name, so the person who pays sees where the price comes from. The lines add up to the price exactly.
+  const monthlyCents = calculatePaymentPlanRate(OFFERED_PLAN_CADENCE, "MONTHLY", pricing).installmentAmountCents;
+  const pct = (rateOff: number) => `${Math.round(rateOff * 100)}% off`;
+  const termRate = term === "TERM_3" ? pricing.term3DiscountRate : term === "TERM_6" ? pricing.term6DiscountRate : 0;
+  const discounts = [
+    { label: `${offerPlanName(term)} (${pct(termRate)})`, cents: (monthlyCents - rate.installmentAmountCents) * people },
+    { label: `Group of ${people} (${pct(pricing.familyDiscountRate)})`, cents: (rate.installmentAmountCents - perPersonCents) * people },
+    { label: `Shared class, ${sharing} people together (${pct(pricing.sharedClassDiscountRate)})`, cents: (perPersonCents - sharedPersonCents) * sharing },
+  ].filter((d) => d.cents > 0);
+  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths, sharing, sharedPersonCents, breakdown: { regularCents: monthlyCents * people, discounts } };
 }
 
 const quoteUsd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });

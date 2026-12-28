@@ -478,7 +478,13 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
     try {
       const preview = await previewPlanSetup(soloInput(me.id, offer.term, details.self, now, await nextClassOf(details.self, now)));
       if (preview.mode === "running") blocked = "You already have a plan running. Message the studio and they will change it for you.";
-      else shownQuote = { ...quote, perPersonCents: preview.priceCents, sharedPersonCents: preview.priceCents, perBillCents: preview.priceCents, totalCents: preview.priceCents * quote.bills };
+      else {
+        // Their own scholarship or personal discount is one more named line, so the lines still add up to what they pay.
+        const own = quote.perBillCents - preview.priceCents;
+        const ownLabel = preview.scholarshipPercent > 0 && offer.term === "TERM_6" ? `Your scholarship (${preview.scholarshipPercent}% off)` : "Your personal discount";
+        const discounts = own > 0 ? [...quote.breakdown.discounts, { label: ownLabel, cents: own }] : quote.breakdown.discounts;
+        shownQuote = { ...quote, perPersonCents: preview.priceCents, sharedPersonCents: preview.priceCents, perBillCents: preview.priceCents, totalCents: preview.priceCents * quote.bills, breakdown: own >= 0 ? { ...quote.breakdown, discounts } : { regularCents: preview.priceCents, discounts: [] } };
+      }
     } catch (err) {
       blocked = err instanceof PaymentPlanError ? err.message : "This plan cannot start right now. Message the studio.";
     }
