@@ -110,8 +110,9 @@ export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOff
       if ("error" in parsed) return parsed;
       self = parsed;
     }
+    // Two people on one weekly time is allowed here: the owner builds the link, and people of one family on the same time share one
+    // class (one seat), exactly as a group plan's members do. sharedOfferTimes says who shares, so the screens can show it.
     const slots = [...children, ...(self ? [self] : [])];
-    if (new Set(slots.map(slotKey)).size !== slots.length) return { error: "Two people have the same weekly time. Each person needs their own." };
     if (slots.length > MAX_FAMILY_MEMBERS) return { error: `A plan can have up to ${MAX_FAMILY_MEMBERS} people.` };
     return { kind: "PARENT", children, self };
   }
@@ -134,6 +135,18 @@ export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOff
     return "error" in self ? self : { kind: "GROUP", members, self };
   }
   return { error: "Pick who the plan is for." };
+}
+
+/**
+ * The weekly times of a parent link that more than one person is on, with who shares each ("You" stands for the parent). People on
+ * the same time take one class together.
+ */
+export function sharedOfferTimes(details: PlanOfferDetails): { key: string; names: string[] }[] {
+  if (details.kind !== "PARENT") return [];
+  const byTime = new Map<string, string[]>();
+  for (const c of details.children) byTime.set(slotKey(c), [...(byTime.get(slotKey(c)) ?? []), c.name]);
+  if (details.self) byTime.set(slotKey(details.self), [...(byTime.get(slotKey(details.self)) ?? []), "You"]);
+  return [...byTime.entries()].filter(([, names]) => names.length > 1).map(([key, names]) => ({ key, names }));
 }
 
 /** Everyone who gets a plan of their own from this link. */

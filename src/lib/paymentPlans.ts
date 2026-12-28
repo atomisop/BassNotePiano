@@ -1890,6 +1890,11 @@ export interface CreateParentPlansInput {
   /** The parent's own weekly time. Required when they learn too. */
   selfSlot?: ParentPlanSlot | null;
   expectedFirstPaymentCents?: number;
+  /**
+   * Two people may be put on the same weekly time: they then share one class there (one seat), as a group plan's members do. Only
+   * the owner's plan links set this; a parent choosing times themselves still gives each person their own.
+   */
+  allowSharedTime?: boolean;
 }
 
 /** One weekly time: a class schedule and which 45-minute part of it. */
@@ -1948,7 +1953,7 @@ export async function createParentPlans(input: CreateParentPlansInput) {
   for (const slot of slotFor.values()) {
     if (typeof slot.scheduleId !== "string" || !slot.scheduleId || !Number.isInteger(slot.chunkIndex) || slot.chunkIndex < 0) throw new PaymentPlanError("Pick a weekly time for everyone on the plan.");
   }
-  if (duplicateWeeklyTime([...slotFor.values()])) throw new PaymentPlanError("Two people picked the same weekly time. Each person needs their own.");
+  if (!input.allowSharedTime && duplicateWeeklyTime([...slotFor.values()])) throw new PaymentPlanError("Two people picked the same weekly time. Each person needs their own.");
 
   const pricing = await getPricingConfig();
   // The same rule as a group plan: one price per person, then each person's OWN scholarship takes its percent off THEIR share.

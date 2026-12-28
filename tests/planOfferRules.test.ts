@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRICING } from "@/lib/classCreditPricing";
-import { isManagedChildEmail, managedChildEmail, offerAccess, parsePlanOfferDetails, planLinkSearchTerms, quotePlanOffer } from "@/lib/planOfferRules";
+import { isManagedChildEmail, managedChildEmail, offerAccess, parsePlanOfferDetails, planLinkSearchTerms, quotePlanOffer, sharedOfferTimes } from "@/lib/planOfferRules";
 
 const slot = (id: string, date = "2027-01-02") => ({ scheduleId: id, chunkIndex: 0, firstClassDate: date });
 
@@ -40,21 +40,21 @@ describe("parsePlanOfferDetails", () => {
     });
   });
 
-  it("refuses a child with no name, the parent's own email, two children on one time, and the same child twice", () => {
+  it("refuses a child with no name, the parent's own email, and the same child twice", () => {
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "  ", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Write child 1's name." });
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "123", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Write 123's name." });
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", email: "D@m.com", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Abel Haile needs their own email, or none." });
-    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }, { name: "Sara Haile", ...slot("a") }] }, "d@m.com")).toEqual({
-      error: "Two people have the same weekly time. Each person needs their own.",
-    });
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }, { name: "abel haile", ...slot("b") }] }, "d@m.com")).toEqual({ error: "Two children have the same name." });
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [] }, "d@m.com")).toEqual({ error: "Add at least one child." });
   });
 
-  it("keeps the parent's own time apart from the children's", () => {
-    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }], self: slot("a") }, "d@m.com")).toEqual({
-      error: "Two people have the same weekly time. Each person needs their own.",
-    });
+  it("lets the owner put siblings (and the parent) on one weekly time, and says who shares it", () => {
+    const out = parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Noah", ...slot("a") }, { name: "Lily", ...slot("a") }, { name: "Max", ...slot("b") }], self: slot("a") }, "d@m.com");
+    if ("error" in out) throw new Error(out.error);
+    expect(sharedOfferTimes(out)).toEqual([{ key: "a:0", names: ["Noah", "Lily", "You"] }]);
+    const apart = parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Noah", ...slot("a") }, { name: "Lily", ...slot("b") }] }, "d@m.com");
+    if ("error" in apart) throw new Error(apart.error);
+    expect(sharedOfferTimes(apart)).toEqual([]);
   });
 
   it("needs everyone else in a group to have an email, and not the payer's", () => {

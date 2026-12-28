@@ -59,7 +59,7 @@ function toSlot(pick: SlotPick, slots: PlanSetupSlot[]) {
   return { scheduleId: slot.scheduleId, chunkIndex: slot.chunkIndex, firstClassDate: pick.firstClassDate || slot.dates[0] };
 }
 
-function TimePicker({ label, slots, value, onChange, taken }: { label: string; slots: PlanSetupSlot[]; value: SlotPick; onChange: (v: SlotPick) => void; taken: string[] }) {
+function TimePicker({ label, slots, value, onChange }: { label: string; slots: PlanSetupSlot[]; value: SlotPick; onChange: (v: SlotPick) => void }) {
   const slot = slots.find((s) => s.key === value.key);
   const byDay = useMemo(() => {
     const groups = new Map<number, PlanSetupSlot[]>();
@@ -75,7 +75,7 @@ function TimePicker({ label, slots, value, onChange, taken }: { label: string; s
           {byDay.map((g) => (
             <optgroup key={g.day} label={g.day}>
               {g.items.map((s) => (
-                <option key={s.key} value={s.key} disabled={taken.includes(s.key) && s.key !== value.key}>
+                <option key={s.key} value={s.key}>
                   {s.label}
                   {s.clashes.length > 0 ? ` · ${s.clashes.length} class${s.clashes.length === 1 ? "" : "es"} booked by others` : ""}
                   {s.holds.some((h) => !h.mine) ? ` · held for ${s.holds.find((h) => !h.mine)!.contactName}` : ""}
@@ -194,10 +194,15 @@ export function PlanLinkBuilder() {
     };
   }, [ctx, term, details]);
 
-  const takenKeys = (except: number | "self") => [
-    ...children.filter((_, i) => i !== except).map((c) => c.key),
-    ...(except !== "self" && parentLearns ? [self.key] : []),
-  ].filter(Boolean);
+  // People put on the same weekly time share one class there. Said in words, so a time picked twice is never a silent mistake.
+  const sharing = useMemo(() => {
+    const byTime = new Map<string, string[]>();
+    children.forEach((c, i) => c.key && byTime.set(c.key, [...(byTime.get(c.key) ?? []), c.name.trim() || `Child ${i + 1}`]));
+    if (parentLearns && self.key) byTime.set(self.key, [...(byTime.get(self.key) ?? []), "the parent"]);
+    return [...byTime.entries()]
+      .filter(([, names]) => names.length > 1)
+      .map(([key, names]) => `${names.slice(0, -1).join(", ")} and ${names.at(-1)} share ${slots.find((x) => x.key === key)?.label ?? "one time"}: one class together, each on their own plan.`);
+  }, [children, parentLearns, self, slots]);
 
   async function make() {
     if (!ctx) return;
@@ -354,7 +359,7 @@ export function PlanLinkBuilder() {
             </div>
           </div>
 
-          {kind === "SOLO" && <TimePicker label="Weekly time" slots={slots} value={self} onChange={setSelf} taken={[]} />}
+          {kind === "SOLO" && <TimePicker label="Weekly time" slots={slots} value={self} onChange={setSelf} />}
 
           {kind === "PARENT" && (
             <div className="grid gap-3">
@@ -379,11 +384,11 @@ export function PlanLinkBuilder() {
                       </button>
                     )}
                   </div>
-                  <TimePicker label="Weekly time" slots={slots} value={c} onChange={(v) => setChildren(children.map((x, j) => (j === i ? { ...x, ...v } : x)))} taken={takenKeys(i)} />
+                  <TimePicker label="Weekly time" slots={slots} value={c} onChange={(v) => setChildren(children.map((x, j) => (j === i ? { ...x, ...v } : x)))} />
                 </fieldset>
               ))}
               <p className="text-caption text-slate-500">
-                A kid needs no email and no last name: they get an account their parent manages, and the parent gets everything meant for them. Each kid has their own class, so each keeps their own weekly time: {children.length === 1 ? "1 kid, 1 time" : `${children.length} kids, ${children.length} times`}.
+                A kid needs no email and no last name: they get an account their parent manages, and the parent gets everything meant for them. Give each kid their own weekly time, or pick the same time for kids who take one class together.
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="button" variant="secondary" size="sm" onClick={() => setChildren([...children, emptyChild])}>
@@ -394,13 +399,20 @@ export function PlanLinkBuilder() {
                   The parent is learning too
                 </label>
               </div>
-              {parentLearns && <TimePicker label="Parent's weekly time" slots={slots} value={self} onChange={setSelf} taken={takenKeys("self")} />}
+              {parentLearns && <TimePicker label="Parent's weekly time" slots={slots} value={self} onChange={setSelf} />}
             </div>
           )}
 
+          {kind === "PARENT" &&
+            sharing.map((line) => (
+              <p key={line} className="rounded-xl bg-slate-50/5 px-3.5 py-2.5 text-small text-slate-200" role="status">
+                {line}
+              </p>
+            ))}
+
           {kind === "GROUP" && (
             <div className="grid gap-3">
-              <TimePicker label="Their weekly time" slots={slots} value={self} onChange={setSelf} taken={[]} />
+              <TimePicker label="Their weekly time" slots={slots} value={self} onChange={setSelf} />
               <p className="text-caption text-slate-500">Everyone else needs their own account. Each of them gets an invitation to say yes, and the plan starts once they all have.</p>
               {members.map((m, i) => (
                 <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">

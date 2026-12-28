@@ -174,12 +174,10 @@ describe("plan links", () => {
     expect(childMail.every((m) => m.status === "SKIPPED")).toBe(true);
   });
 
-  it("kids by first name only, with no email: two kids keep two weekly times and both plans start", async () => {
+  it("kids by first name only, with no email: two kids on two weekly times, and both plans start", async () => {
     const parent = await person("mom", "Marta Bekele");
     const a = await slot(4, "15:00");
     const b = await slot(4, "16:00");
-    // One time cannot hold both kids: each has their own class.
-    await expect(createPlanOffer(await owner(), { email: parent.email, term: "TERM_3", details: { kind: "PARENT", children: [{ name: "Noah", ...a }, { name: "Lily", ...a }], self: null } })).rejects.toThrow(/same weekly time/);
     const link = await make(parent.email, "TERM_3", { kind: "PARENT", children: [{ name: "Noah", ...a }, { name: "Lily", ...b }], self: null });
     const res = await acceptPlanOffer(link.token, parent.id, { agreed: true, expectedPerBillCents: link.quote.perBillCents });
     expect(res).toMatchObject({ ok: true });
@@ -190,6 +188,40 @@ describe("plan links", () => {
     expect(new Set(plans.map((p) => p.reservedScheduleId))).toEqual(new Set([a.scheduleId, b.scheduleId]));
     // The kids' accounts never show in the "who pays" search; the parent does, by name, email or phone.
     expect((await searchPlanLinkPeople("Noah")).some((p) => links.some((l) => p.key === `account:${l.child.id}`))).toBe(false);
+  });
+
+  it("siblings on one weekly time share one class there: both are booked on a one-seat time, and nobody else can take it", async () => {
+    const { approveZellePayment, submitZellePaymentReference } = await import("@/lib/payments");
+    const { createParentPlans } = await import("@/lib/paymentPlans");
+    const { OFFERED_PLAN_CADENCE } = await import("@/lib/classCreditPricing");
+    const parent = await person("share", "Selam Tesfaye");
+    const a = await slot(5, "15:00");
+    const link = await make(parent.email, "TERM_3", { kind: "PARENT", children: [{ name: "Noah", ...a }, { name: "Lily", ...a }], self: null });
+    const view = await getPlanOfferView(link.token, parent.id);
+    expect(view?.people.map((p) => p.time)).toEqual([expect.stringContaining("together with Lily"), expect.stringContaining("together with Noah")]);
+    const res = await acceptPlanOffer(link.token, parent.id, { agreed: true, expectedPerBillCents: link.quote.perBillCents });
+    if (!res.ok || !res.paymentId) throw new Error("the link did not start");
+    const kids = (await prisma.parentLink.findMany({ where: { parentId: parent.id }, select: { childId: true, child: { select: { email: true } } } }));
+    const plans = await prisma.paymentPlan.findMany({ where: { userId: { in: kids.map((k) => k.childId) } } });
+    expect(plans.map((p) => p.reservedScheduleId)).toEqual([a.scheduleId, a.scheduleId]);
+    // Each kid still has their own plan at the price for two people.
+    expect(link.quote.perBillCents).toBe(35998);
+
+    await submitZellePaymentReference(parent.id, res.paymentId, { senderName: "Selam Tesfaye" });
+    await approveZellePayment(res.paymentId, null);
+    const classes = await prisma.classBooking.findMany({ where: { studentId: { in: kids.map((k) => k.childId) }, status: "SCHEDULED" }, orderBy: { scheduledAt: "asc" } });
+    // Both kids have a class at each of the same moments.
+    expect(classes.length).toBeGreaterThanOrEqual(2);
+    const first = classes.filter((c) => c.scheduledAt.getTime() === classes[0].scheduledAt.getTime());
+    expect(new Set(first.map((c) => c.studentId)).size).toBe(2);
+    // The family holds the time's one seat: another student's plan link for it is refused.
+    const other = await person("outsider", "Other Student");
+    await expect(createPlanOffer(await owner(), { email: other.email, term: "TERM_3", details: { kind: "SOLO", self: a } })).rejects.toThrow();
+    // A parent choosing times themselves still gives each kid their own.
+    const selfServe = await person("selfserve", "Self Serve");
+    await expect(
+      createParentPlans({ payerId: selfServe.id, cadence: OFFERED_PLAN_CADENCE, term: "TERM_3", zelleHandle: "z", includeSelf: false, children: kids.map((k) => ({ email: k.child.email, ...a })) }),
+    ).rejects.toThrow(/same weekly time/);
   });
 
   it("finds who pays by name, email or phone, and lists a class form sender with no account once", async () => {

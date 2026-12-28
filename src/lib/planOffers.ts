@@ -408,9 +408,12 @@ async function describePeople(details: PlanOfferDetails, payerName: string, now:
     const schedule = schedules.find((s) => s.id === slot.scheduleId);
     const facts = schedule ? weeklyTimeFacts(schedule, slot.chunkIndex, now) : null;
     const groupOther = details.kind === "GROUP" && name !== `${payerName} (you)`;
+    // People of one family on the same weekly time take one class together.
+    const together = details.kind === "PARENT" ? entries.filter((e) => e.name !== name && e.slot.scheduleId === slot.scheduleId && e.slot.chunkIndex === slot.chunkIndex).map((e) => e.name) : [];
+    const label = facts ? `${facts.label}${together.length ? `, together with ${together.join(" and ")}` : ""}` : "No longer offered";
     return {
       name,
-      time: groupOther ? "Books their own class times with their credits" : (facts?.label ?? "No longer offered"),
+      time: groupOther ? "Books their own class times with their credits" : label,
       firstClass: groupOther ? "" : longDate(firstClassNow(slot, facts?.nextClass ?? null)),
     };
   });
@@ -677,6 +680,8 @@ async function acceptParent(
       includeSelf: Boolean(details.self),
       selfSlot: details.self ? { scheduleId: details.self.scheduleId, chunkIndex: details.self.chunkIndex } : null,
       expectedFirstPaymentCents: expected,
+      // The owner built this link, so kids put on one time share one class there.
+      allowSharedTime: true,
     });
   } catch (err) {
     // Nothing started: the accounts this made go (their links with them, by cascade), and the link is open again.
