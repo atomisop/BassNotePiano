@@ -1,4 +1,5 @@
 import type { PaymentPlanTerm } from "@prisma/client";
+import { sharedClassPriceCents, sharesWeeklyTime } from "@/lib/groupShares";
 import {
   calculateFamilyBundleTotal,
   calculatePaymentPlanRate,
@@ -7,7 +8,6 @@ import {
   OFFERED_PLAN_CADENCE,
   type PricingConfig,
 } from "@/lib/classCreditPricing";
-import { hasFirstAndLastName } from "@/lib/studentName";
 
 /**
  * Plan links (Billing > Plans > Plan links): the rules with no database in them. What a link holds, how it is checked, what it
@@ -25,7 +25,10 @@ export interface OfferSlot {
   firstClassDate: string;
 }
 
-/** A child on a parent plan. `email` is null when the parent has none for them: the child then gets an account the parent manages. */
+/**
+ * A child on a parent plan. A first name is enough. `email` is null when the parent has none for them (the usual case): the child
+ * then gets an account the parent manages.
+ */
 export interface OfferChild extends OfferSlot {
   name: string;
   email: string | null;
@@ -89,7 +92,8 @@ export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOff
       const c = (entry ?? {}) as Record<string, unknown>;
       const name = cleanName(c.name);
       const label = name || `child ${i + 1}`;
-      if (!hasFirstAndLastName(name)) return { error: `Write ${label}'s first and last name.` };
+      // A first name is enough: the parent pays, so a kid's name is never matched against a bank email.
+      if (!/[^\d!-\/:-@[-`{-~\s]/.test(name)) return { error: `Write ${label}'s name.` };
       const email = normalizeOfferEmail(c.email) || null;
       if (email && !isOfferEmail(email)) return { error: `${label}'s email does not look right. Leave it empty if they have none.` };
       if (email && email === payer) return { error: `${label} needs their own email, or none.` };
@@ -107,8 +111,9 @@ export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOff
       if ("error" in parsed) return parsed;
       self = parsed;
     }
+    // Two people on one weekly time is allowed here: the owner builds the link, and people of one family on the same time share one
+    // class (one seat), exactly as a group plan's members do. sharedOfferTimes says who shares, so the screens can show it.
     const slots = [...children, ...(self ? [self] : [])];
-    if (new Set(slots.map(slotKey)).size !== slots.length) return { error: "Two people have the same weekly time. Each person needs their own." };
     if (slots.length > MAX_FAMILY_MEMBERS) return { error: `A plan can have up to ${MAX_FAMILY_MEMBERS} people.` };
     return { kind: "PARENT", children, self };
   }
@@ -133,6 +138,18 @@ export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOff
   return { error: "Pick who the plan is for." };
 }
 
+/**
+ * The weekly times of a parent link that more than one person is on, with who shares each ("You" stands for the parent). People on
+ * the same time take one class together.
+ */
+export function sharedOfferTimes(details: PlanOfferDetails): { key: string; names: string[] }[] {
+  if (details.kind !== "PARENT") return [];
+  const byTime = new Map<string, string[]>();
+  for (const c of details.children) byTime.set(slotKey(c), [...(byTime.get(slotKey(c)) ?? []), c.name]);
+  if (details.self) byTime.set(slotKey(details.self), [...(byTime.get(slotKey(details.self)) ?? []), "You"]);
+  return [...byTime.entries()].filter(([, names]) => names.length > 1).map(([key, names]) => ({ key, names }));
+}
+
 /** Everyone who gets a plan of their own from this link. */
 export function offerPeopleCount(details: PlanOfferDetails): number {
   if (details.kind === "SOLO") return 1;
@@ -149,6 +166,17 @@ export interface OfferQuote {
   /** How many 28-day bills the plan has. */
   bills: number;
   totalCents: number;
+  /** People who share a weekly class with someone else on the link (0 when nobody does), and what each of them pays. */
+  sharing: number;
+  sharedPersonCents: number;
+  /** How the price is reached, for the person who pays: the regular price, then every discount by name. */
+  breakdown: OfferPriceBreakdown;
+}
+
+/** The regular price per 28 days (everyone at the 1 Month price, each on their own), and each discount taken off it, largest reason first. */
+export interface OfferPriceBreakdown {
+  regularCents: number;
+  discounts: { label: string; cents: number }[];
 }
 
 /**
@@ -161,8 +189,31 @@ export function quotePlanOffer(details: PlanOfferDetails, term: PaymentPlanTerm,
   const rate = calculatePaymentPlanRate(OFFERED_PLAN_CADENCE, term, pricing);
   const groupRate = details.kind === "GROUP" || (details.kind === "PARENT" && people >= 2);
   const perPersonCents = groupRate ? calculateFamilyBundleTotal(OFFERED_PLAN_CADENCE, term, people, pricing).perStudentMonthlyCents : rate.installmentAmountCents;
-  const perBillCents = perPersonCents * people;
-  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths };
+  // People of one family on the same weekly time take one class together, each with the shared class discount (as createParentPlans charges).
+  const sharing = details.kind === "PARENT" ? sharesWeeklyTime([...details.children, ...(details.self ? [details.self] : [])]).filter(Boolean).length : 0;
+  const sharedPersonCents = sharing > 0 ? sharedClassPriceCents(perPersonCents, pricing.sharedClassDiscountRate) : perPersonCents;
+  const perBillCents = perPersonCents * (people - sharing) + sharedPersonCents * sharing;
+  // Every discount by name, so the person who pays sees where the price comes from. The lines add up to the price exactly.
+  const monthlyCents = calculatePaymentPlanRate(OFFERED_PLAN_CADENCE, "MONTHLY", pricing).installmentAmountCents;
+  const pct = (rateOff: number) => `${Math.round(rateOff * 100)}% off`;
+  const termRate = term === "TERM_3" ? pricing.term3DiscountRate : term === "TERM_6" ? pricing.term6DiscountRate : 0;
+  const discounts = [
+    { label: `${offerPlanName(term)} (${pct(termRate)})`, cents: (monthlyCents - rate.installmentAmountCents) * people },
+    { label: `Group of ${people} (${pct(pricing.familyDiscountRate)})`, cents: (rate.installmentAmountCents - perPersonCents) * people },
+    { label: `Shared class, ${sharing} people together (${pct(pricing.sharedClassDiscountRate)})`, cents: (perPersonCents - sharedPersonCents) * sharing },
+  ].filter((d) => d.cents > 0);
+  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths, sharing, sharedPersonCents, breakdown: { regularCents: monthlyCents * people, discounts } };
+}
+
+const quoteUsd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+/** "2 people at $179.99 each." or, with a shared class, who pays what. Empty for one person. */
+export function offerPeoplePriceLine(quote: OfferQuote): string {
+  if (quote.people <= 1) return "";
+  if (quote.sharing === 0 || quote.sharedPersonCents === quote.perPersonCents) return `${quote.people} people at ${quoteUsd(quote.perPersonCents)} each.`;
+  const rest = quote.people - quote.sharing;
+  const shared = `${quote.sharing} share a class at ${quoteUsd(quote.sharedPersonCents)} each (${quoteUsd(quote.perPersonCents)} each on their own times)`;
+  return rest > 0 ? `${quote.people} people: ${shared}, and ${rest} at ${quoteUsd(quote.perPersonCents)}.` : `${quote.people} people: ${shared}.`;
 }
 
 export function parseOfferTerm(raw: unknown): PaymentPlanTerm | null {
@@ -198,6 +249,18 @@ export function shownEmail(email: string): string;
 export function shownEmail(email: string | null | undefined): string | null | undefined;
 export function shownEmail(email: string | null | undefined): string | null | undefined {
   return isManagedChildEmail(email) ? "No email · managed by parent" : email;
+}
+
+/**
+ * What the owner typed to find the person who pays, split into what to look for: the text as typed (a name or an email), and its
+ * digits when it reads as a phone number (so "(555) 123-4567" finds +15551234567). Null when there is too little to search.
+ */
+export function planLinkSearchTerms(raw: unknown): { text: string; digits: string | null } | null {
+  const text = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+  if (text.length < 2) return null;
+  const digits = text.replace(/\D/g, "");
+  const phoneLike = digits.length >= 3 && /^[\d\s().+-]+$/.test(text);
+  return { text, digits: phoneLike ? digits : null };
 }
 
 /** Where a link stands for the person who opens it. */

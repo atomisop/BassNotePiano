@@ -43,6 +43,7 @@ export async function PricingView() {
     "pricing.term3DiscountPercent": num("pricing.term3DiscountPercent"),
     "pricing.term6DiscountPercent": num("pricing.term6DiscountPercent"),
     "pricing.familyDiscountPercent": num("pricing.familyDiscountPercent"),
+    "pricing.sharedClassDiscountPercent": num("pricing.sharedClassDiscountPercent"),
     "pricing.extraClassPriceDollars": num("pricing.extraClassPriceDollars"),
     "payments.fifthClassPriceDollars": num("payments.fifthClassPriceDollars"),
   };

@@ -15,7 +15,7 @@ import { assertEveryoneAccepted, FamilyInviteError, spendInvites } from "@/lib/f
 import { getPricingConfig } from "@/lib/pricing";
 import { duplicateWeeklyTime, PRICE_CHANGED_MESSAGE } from "@/lib/planCheckout";
 import { getDiscountPercent } from "@/lib/accountDiscounts";
-import { groupShareCents } from "@/lib/groupShares";
+import { groupShareCents, sharedClassPriceCents, sharesWeeklyTime } from "@/lib/groupShares";
 import { scholarshipPercentsFor } from "@/lib/scholarshipPercents";
 import {
   chunksForSchedule,
@@ -671,6 +671,8 @@ export async function changePaymentPlanTerm(userId: string, newTerm: PaymentPlan
       term: newTerm,
       installmentAmountCents: newInstallmentCents,
       listAmountCents: discountPercent > 0 ? rate.installmentAmountCents : null,
+      // A new length takes that length's own price, so a shared class discount is given again by the owner.
+      sharedClassListCents: null,
       creditsPerInstallment: rate.creditsPerInstallment,
       termMonths: rate.termMonths,
     },
@@ -714,7 +716,7 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
     throw new PaymentPlanError("Weekly times can't be changed in the app right now. Message us and we'll help.");
   }
   const cutoffHours = byAdmin ? 0 : await getNumberSetting("cancel.cutoffHours");
-  const { plan } = await prisma.$transaction(
+  const { plan, oldSlot } = await prisma.$transaction(
     async (tx) => {
       const plan = await tx.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" } });
       if (!plan) throw new PaymentPlanError("You don't have an active payment plan.");
@@ -737,7 +739,10 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         throw new PaymentPlanError("That time slot is too short for this cadence.");
       }
 
-      if ((await countLivePlanHolders(tx, newScheduleId, newChunkIndex, { userIds: [userId] })) >= schedule.seats) throw new PaymentPlanError("That slot was just taken. Try again.");
+      // The studio may put a person on the time someone of their own group already keeps: they then take that class together, as one
+      // seat (seatRules.ts). Anyone moving their own time still needs a seat of their own.
+      const mates = byAdmin && plan.familyGroupId ? await tx.paymentPlan.findMany({ where: { familyGroupId: plan.familyGroupId, status: "ACTIVE", id: { not: plan.id } }, select: { id: true, userId: true } }) : [];
+      if ((await countLivePlanHolders(tx, newScheduleId, newChunkIndex, { userIds: [userId], planIds: mates.map((m) => m.id) })) >= schedule.seats) throw new PaymentPlanError("That slot was just taken. Try again.");
 
       const occurrenceDates = nextOccurrenceDates(schedule.dayOfWeek, OCCURRENCES_PER_SLOT);
       const full = await findFullInstant(tx, {
@@ -745,7 +750,8 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         chunkIndex: newChunkIndex,
         seats: schedule.seats,
         instants: occurrenceDates.map((occurrenceDate) => ({ occurrenceDate, scheduledAt: computeScheduledAt(schedule, occurrenceDate, chunk) })),
-        ignoreStudentIds: [userId],
+        ignoreStudentIds: [userId, ...mates.map((m) => m.userId)],
+        ignorePlanIds: mates.map((m) => m.id),
       });
       if (full) {
         throw new PaymentPlanError("Someone already has a booking on one of this slot's upcoming weeks. Pick another time.");
@@ -782,10 +788,13 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         data: { reservedScheduleId: newScheduleId, reservedChunkIndex: newChunkIndex },
       });
 
-      return { plan: updatedPlan };
+      return { plan: updatedPlan, oldSlot: { scheduleId: plan.reservedScheduleId, chunkIndex: plan.reservedChunkIndex } };
     },
     { isolationLevel: "Serializable" },
   );
+
+  // The shared class discount follows the schedule: on for people of one family now on the same time, off for anyone left alone.
+  if (plan.familyGroupId) await (await import("@/lib/sharedClass")).syncSharedClassAfterMove(plan.id, oldSlot);
 
   // The new day's classes are booked by the same rules as the daily job and an approval: only inside the paid period, only while the paid
   // month has classes left and credits cover them, never a second class in a week that already had one (the old day's class this week
@@ -1660,7 +1669,11 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
 
 /** Call after any started family plan stops (cancelled by the person, by an admin, or lapsed). */
 async function afterFamilyPlanEnded(plan: { id: string; userId: string; familyGroupId: string | null; installmentsPaid: number }): Promise<void> {
-  if (!plan.familyGroupId || plan.installmentsPaid < 1) return;
+  if (!plan.familyGroupId) return;
+  // Whoever took their weekly class together with this person now has it alone: their shared class discount ends by itself.
+  const slot = await prisma.paymentPlan.findUnique({ where: { id: plan.id }, select: { reservedScheduleId: true, reservedChunkIndex: true } });
+  if (slot) await (await import("@/lib/sharedClass")).syncSharedClassAfterLeave(plan.familyGroupId, { scheduleId: slot.reservedScheduleId, chunkIndex: slot.reservedChunkIndex }, plan.id);
+  if (plan.installmentsPaid < 1) return;
   const group = await prisma.familyPlanGroup.findUnique({ where: { id: plan.familyGroupId }, select: { payerId: true, kind: true } });
   if (!group) return;
   // In parent mode the parent can leave their own plan and the children's plans carry on (the parent still pays them).
@@ -1890,6 +1903,11 @@ export interface CreateParentPlansInput {
   /** The parent's own weekly time. Required when they learn too. */
   selfSlot?: ParentPlanSlot | null;
   expectedFirstPaymentCents?: number;
+  /**
+   * Two people may be put on the same weekly time: they then share one class there (one seat), as a group plan's members do. Only
+   * the owner's plan links set this; a parent choosing times themselves still gives each person their own.
+   */
+  allowSharedTime?: boolean;
 }
 
 /** One weekly time: a class schedule and which 45-minute part of it. */
@@ -1930,7 +1948,8 @@ export async function createParentPlans(input: CreateParentPlansInput) {
   const orderedKids = typed.map((email) => kids.find((k) => k.email.toLowerCase() === email)!);
   for (const kid of orderedKids) {
     if (kid.bannedAt || kid.role !== "STUDENT") throw new PaymentPlanError(`${kid.email} cannot start a plan.`);
-    if (!hasFirstAndLastName(kid.name)) throw new PaymentPlanError(`${kid.email} needs a first and last name on the account before a plan can start.`);
+    // A first name is enough for a child: the parent pays every bill, so a child's name is never matched against a bank email.
+    if (!(kid.name ?? "").trim()) throw new PaymentPlanError(`${kid.email} needs a name on the account before a plan can start.`);
   }
   const members = includeSelf ? [...orderedKids, payer] : orderedKids;
   for (let i = 0; i < members.length; i++) {
@@ -1947,17 +1966,21 @@ export async function createParentPlans(input: CreateParentPlansInput) {
   for (const slot of slotFor.values()) {
     if (typeof slot.scheduleId !== "string" || !slot.scheduleId || !Number.isInteger(slot.chunkIndex) || slot.chunkIndex < 0) throw new PaymentPlanError("Pick a weekly time for everyone on the plan.");
   }
-  if (duplicateWeeklyTime([...slotFor.values()])) throw new PaymentPlanError("Two people picked the same weekly time. Each person needs their own.");
+  if (!input.allowSharedTime && duplicateWeeklyTime([...slotFor.values()])) throw new PaymentPlanError("Two people picked the same weekly time. Each person needs their own.");
 
   const pricing = await getPricingConfig();
   // The same rule as a group plan: one price per person, then each person's OWN scholarship takes its percent off THEIR share.
   const perMemberCents = parentPlanPerPersonCents(cadence, term, members.length, pricing);
+  // People put on the same weekly time (an owner's plan link only) take one class together, each with the shared class discount.
+  const shares = input.allowSharedTime ? sharesWeeklyTime(members.map((m) => slotFor.get(m.id)!)) : members.map(() => false);
+  const baseOf = new Map(members.map((m, i) => [m.id, shares[i] ? sharedClassPriceCents(perMemberCents, pricing.sharedClassDiscountRate) : perMemberCents]));
   const percents = await scholarshipPercentsFor(members.map((m) => m.id));
-  const shareOf = new Map(members.map((m) => [m.id, groupShareCents(perMemberCents, term, percents.get(m.id) ?? 0)]));
+  const shareOf = new Map(members.map((m) => [m.id, groupShareCents(baseOf.get(m.id)!, term, percents.get(m.id) ?? 0)]));
   const firstPaymentCents = members.reduce((sum, m) => sum + shareOf.get(m.id)!, 0);
+  const plainTotalCents = members.reduce((sum, m) => sum + baseOf.get(m.id)!, 0);
   // Raised inside the transaction after the parent-link check (see createFamilyPlans): a price tied to someone's scholarship is never
   // testable against a person who has not accepted.
-  const priceChanged = input.expectedFirstPaymentCents !== undefined && input.expectedFirstPaymentCents !== firstPaymentCents && input.expectedFirstPaymentCents !== perMemberCents * members.length;
+  const priceChanged = input.expectedFirstPaymentCents !== undefined && input.expectedFirstPaymentCents !== firstPaymentCents && input.expectedFirstPaymentCents !== plainTotalCents;
   await assertNotHoardingTimes(payerId);
   const rate = calculatePaymentPlanRate(cadence, term, pricing);
   const creditsPerWeek = PLAN_CADENCE_CREDITS_PER_WEEK[cadence];
@@ -1991,7 +2014,10 @@ export async function createParentPlans(input: CreateParentPlansInput) {
                 cadence,
                 term,
                 installmentAmountCents: shareOf.get(member.id)!,
-                listAmountCents: shareOf.get(member.id)! < perMemberCents ? perMemberCents : null,
+                // The price before this person's scholarship (the shared class price for someone sharing), so a scholarship change later keeps it.
+                listAmountCents: shareOf.get(member.id)! < baseOf.get(member.id)! ? baseOf.get(member.id)! : null,
+                // Set while the plan has the shared class discount: the price it goes back to when the owner turns it off.
+                sharedClassListCents: baseOf.get(member.id)! < perMemberCents ? perMemberCents : null,
                 creditsPerInstallment: rate.creditsPerInstallment,
                 termMonths: rate.termMonths,
                 nextDueDate: new Date(),

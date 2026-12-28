@@ -90,7 +90,7 @@ export async function separateFromGroup(adminId: string, planId: string): Promis
   const groupId = plan.familyGroupId;
   await prisma.$transaction([
     prisma.zellePayment.updateMany({ where: { paymentPlanId: plan.id, status: "AWAITING_TRANSFER" }, data: { status: "EXPIRED" } }),
-    prisma.paymentPlan.update({ where: { id: plan.id }, data: { familyGroupId: null, installmentAmountCents: price, listAmountCents: discount > 0 ? rate.installmentAmountCents : null } }),
+    prisma.paymentPlan.update({ where: { id: plan.id }, data: { familyGroupId: null, installmentAmountCents: price, listAmountCents: discount > 0 ? rate.installmentAmountCents : null, sharedClassListCents: null } }),
   ]);
   await noticeFamilyShrank(groupId).catch(() => undefined);
   await noticePlanUpdated({

@@ -9,7 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { toast } from "@/components/ui/Toaster";
-import { restartPlanAction, setPlanLengthAction, setPlanPriceAction, waiveNextBillAction } from "@/app/(dashboard)/admin/payment-plans/actions";
+import { restartPlanAction, setPlanLengthAction, setPlanPriceAction, setSharedClassDiscountAction, waiveNextBillAction } from "@/app/(dashboard)/admin/payment-plans/actions";
 import { clearAccountDiscountAction, setAccountDiscountAction } from "@/app/(dashboard)/admin/pricing/actions";
 import { PlanFixPanel } from "@/components/admin/PlanFixPanel";
 import type { PlanFix } from "@/lib/planFixes";
@@ -32,7 +32,7 @@ function useRun(onDone: () => void) {
   async function run(key: string, work: () => Promise<Result>) {
     setBusy(key);
     setRefusal(null);
-    const label = { length: "Changing the plan length", price: "Changing the price", waive: "Giving 28 days free", restart: "Restarting the plan", discount: "Changing the discount" }[key] ?? "Saving";
+    const label = { length: "Changing the plan length", price: "Changing the price", waive: "Giving 28 days free", restart: "Restarting the plan", discount: "Changing the discount", shared: "Changing the shared class discount" }[key] ?? "Saving";
     const hold = await toast.held(label, () => work().catch((): Result => ({ ok: false, error: "That didn't go through. Try again in a moment." })), { mail: true });
     setBusy(null);
     if (hold.undone) return;
@@ -64,6 +64,9 @@ export function AdminPlanSettingsButton(props: {
   discountNote?: string | null;
   /** A group or parent plan keeps the group rate: a personal discount does not change it. */
   groupPlan?: boolean;
+  /** The shared class discount: whether this plan has it now, and the percent it is (Billing > Prices). */
+  sharedClass?: boolean;
+  sharedClassPercent?: number;
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -192,6 +195,24 @@ export function AdminPlanSettingsButton(props: {
               </div>
             </section>
           )}
+
+          <section className="grid gap-2 border-t border-slate-50/10 pt-4">
+            <h3 className="text-body font-semibold text-slate-50">Shared class discount</h3>
+            <p className="text-small text-slate-400">
+              {props.sharedClass
+                ? "On: they take their weekly class together with someone of their family or group. On a family or group plan it ends by itself when their weekly times differ; you can also turn it off here, and the price goes back to what it was."
+                : `${props.sharedClassPercent ?? 0}% off each bill for someone who takes their weekly class together with a family or group member. On a family or group plan it turns on by itself when two people keep the same weekly time. Turn it on here for two people on separate plans.`}
+            </p>
+            <button
+              type="button"
+              disabled={!!busy || (!props.sharedClass && !(props.sharedClassPercent ?? 0))}
+              onClick={() => void run("shared", () => setSharedClassDiscountAction(props.planId, !props.sharedClass, notify))}
+              className={buttonVariants({ variant: "secondary", size: "sm", className: "justify-self-end" })}
+            >
+              {busy === "shared" && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
+              {props.sharedClass ? "Turn off shared class discount" : `Give ${props.sharedClassPercent ?? 0}% shared class discount`}
+            </button>
+          </section>
 
           <section className="grid gap-2 border-t border-slate-50/10 pt-4">
             <h3 className="text-body font-semibold text-slate-50">Price per bill</h3>

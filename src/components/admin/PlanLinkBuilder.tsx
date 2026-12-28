@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
 import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
-import { createPlanLinkAction, planLinkContextAction, planLinkQuoteAction } from "@/app/(dashboard)/admin/payment-plans/plan-link-actions";
-import type { PlanLinkContext } from "@/lib/planOffers";
+import { createPlanLinkAction, planLinkContextAction, planLinkQuoteAction, planLinkSearchAction } from "@/app/(dashboard)/admin/payment-plans/plan-link-actions";
+import type { PlanLinkContext, PlanLinkPerson } from "@/lib/planOffers";
+import { OfferPriceBreakdown } from "@/components/billing/OfferPriceBreakdown";
 import type { PlanSetupSlot } from "@/lib/planSetup";
-import type { OfferQuote } from "@/lib/planOfferRules";
+import { offerPeoplePriceLine, type OfferQuote } from "@/lib/planOfferRules";
 
 /**
- * The owner's plan link builder (Billing > Plans > Plan links): one email, who the plan is for, the length, each person's weekly
+ * The owner's plan link builder (Billing > Plans > Plan links): find who pays by name, email or phone, who the plan is for, the length, each person's weekly
  * time and first class, the price as it adds up, then one link. The person only reviews, agrees and pays.
  */
 
@@ -25,6 +26,8 @@ interface SlotPick {
 interface ChildRow extends SlotPick {
   name: string;
   email: string;
+  /** The email box is tucked away: a kid needs none. */
+  askEmail: boolean;
 }
 interface MemberRow {
   name: string;
@@ -47,6 +50,9 @@ const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "c
 const shortDate = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const emptyPick: SlotPick = { key: "", firstClassDate: "" };
+const emptyChild: ChildRow = { name: "", email: "", askEmail: false, ...emptyPick };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SOURCE: Record<PlanLinkPerson["source"], string> = { ACCOUNT: "Has an account", CLASS_FORM: "Sent the class form", ADDED: "Added by you" };
 
 function toSlot(pick: SlotPick, slots: PlanSetupSlot[]) {
   const slot = slots.find((s) => s.key === pick.key);
@@ -54,7 +60,7 @@ function toSlot(pick: SlotPick, slots: PlanSetupSlot[]) {
   return { scheduleId: slot.scheduleId, chunkIndex: slot.chunkIndex, firstClassDate: pick.firstClassDate || slot.dates[0] };
 }
 
-function TimePicker({ label, slots, value, onChange, taken }: { label: string; slots: PlanSetupSlot[]; value: SlotPick; onChange: (v: SlotPick) => void; taken: string[] }) {
+function TimePicker({ label, slots, value, onChange }: { label: string; slots: PlanSetupSlot[]; value: SlotPick; onChange: (v: SlotPick) => void }) {
   const slot = slots.find((s) => s.key === value.key);
   const byDay = useMemo(() => {
     const groups = new Map<number, PlanSetupSlot[]>();
@@ -70,7 +76,7 @@ function TimePicker({ label, slots, value, onChange, taken }: { label: string; s
           {byDay.map((g) => (
             <optgroup key={g.day} label={g.day}>
               {g.items.map((s) => (
-                <option key={s.key} value={s.key} disabled={taken.includes(s.key) && s.key !== value.key}>
+                <option key={s.key} value={s.key}>
                   {s.label}
                   {s.clashes.length > 0 ? ` · ${s.clashes.length} class${s.clashes.length === 1 ? "" : "es"} booked by others` : ""}
                   {s.holds.some((h) => !h.mine) ? ` · held for ${s.holds.find((h) => !h.mine)!.contactName}` : ""}
@@ -98,14 +104,16 @@ function TimePicker({ label, slots, value, onChange, taken }: { label: string; s
 
 export function PlanLinkBuilder() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<PlanLinkPerson[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [ctx, setCtx] = useState<PlanLinkContext | null>(null);
   const [looking, setLooking] = useState(false);
   const [kind, setKind] = useState<Kind>("SOLO");
   const [term, setTerm] = useState<Term>("TERM_3");
   const [self, setSelf] = useState<SlotPick>(emptyPick);
   const [parentLearns, setParentLearns] = useState(false);
-  const [children, setChildren] = useState<ChildRow[]>([{ name: "", email: "", ...emptyPick }]);
+  const [children, setChildren] = useState<ChildRow[]>([emptyChild]);
   const [members, setMembers] = useState<MemberRow[]>([{ name: "", email: "" }]);
   const [note, setNote] = useState("");
   const [sendEmail, setSendEmail] = useState(true);
@@ -116,14 +124,43 @@ export function PlanLinkBuilder() {
 
   const slots = useMemo(() => ctx?.slots ?? [], [ctx]);
 
-  async function lookUp(value = email) {
-    const typed = value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed) || typed.toLowerCase() === ctx?.email) return;
+  const typed = query.trim();
+  const typedEmail = EMAIL.test(typed) ? typed.toLowerCase() : null;
+
+  // The people who match what is typed (a name, an email or a phone number), listed right under the box.
+  useEffect(() => {
+    if (ctx || typed.length < 2) {
+      setFound(null);
+      setSearching(false);
+      return;
+    }
+    let live = true;
+    setSearching(true);
+    const t = setTimeout(async () => {
+      const rows = await planLinkSearchAction(typed).catch(() => []);
+      if (!live) return;
+      setFound(rows);
+      setSearching(false);
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [typed, ctx]);
+
+  async function pick(email: string) {
+    if (looking) return;
     setLooking(true);
-    const res = await planLinkContextAction(typed);
+    const res = await planLinkContextAction(email);
     setLooking(false);
     if (!res.ok) return toast.error(res.error);
     setCtx(res.context);
+  }
+
+  function changePerson() {
+    setCtx(null);
+    setQuote(null);
+    setProblem(null);
   }
 
   const details = useMemo(() => {
@@ -131,7 +168,7 @@ export function PlanLinkBuilder() {
     if (kind === "PARENT")
       return {
         kind,
-        children: children.map((c) => ({ name: c.name, email: c.email.trim() || null, ...(toSlot(c, slots) ?? {}) })),
+        children: children.map((c) => ({ name: c.name, email: (c.askEmail && c.email.trim()) || null, ...(toSlot(c, slots) ?? {}) })),
         self: parentLearns ? toSlot(self, slots) : null,
       };
     return { kind, members, self: toSlot(self, slots) };
@@ -158,10 +195,15 @@ export function PlanLinkBuilder() {
     };
   }, [ctx, term, details]);
 
-  const takenKeys = (except: number | "self") => [
-    ...children.filter((_, i) => i !== except).map((c) => c.key),
-    ...(except !== "self" && parentLearns ? [self.key] : []),
-  ].filter(Boolean);
+  // People put on the same weekly time share one class there. Said in words, so a time picked twice is never a silent mistake.
+  const sharing = useMemo(() => {
+    const byTime = new Map<string, string[]>();
+    children.forEach((c, i) => c.key && byTime.set(c.key, [...(byTime.get(c.key) ?? []), c.name.trim() || `Child ${i + 1}`]));
+    if (parentLearns && self.key) byTime.set(self.key, [...(byTime.get(self.key) ?? []), "the parent"]);
+    return [...byTime.entries()]
+      .filter(([, names]) => names.length > 1)
+      .map(([key, names]) => `${names.slice(0, -1).join(", ")} and ${names.at(-1)} share ${slots.find((x) => x.key === key)?.label ?? "one time"}: one class together, each on their own plan.`);
+  }, [children, parentLearns, self, slots]);
 
   async function make() {
     if (!ctx) return;
@@ -185,9 +227,9 @@ export function PlanLinkBuilder() {
   function startOver() {
     setMade(null);
     setCtx(null);
-    setEmail("");
+    setQuery("");
     setSelf(emptyPick);
-    setChildren([{ name: "", email: "", ...emptyPick }]);
+    setChildren([emptyChild]);
     setMembers([{ name: "", email: "" }]);
     setParentLearns(false);
     setNote("");
@@ -214,29 +256,85 @@ export function PlanLinkBuilder() {
 
   return (
     <div className="grid gap-5 rounded-2xl bg-neu-base p-4 shadow-raised-low">
-      <label className="block">
-        <span className="mb-1 block text-small font-medium text-slate-200">Email of the person who pays</span>
-        <input
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          onBlur={() => void lookUp()}
-          onKeyDown={(e) => e.key === "Enter" && void lookUp()}
-          placeholder="name@example.com"
-          className={field}
-        />
-        <span className="mt-1 block text-caption text-slate-500" aria-live="polite">
-          {looking
-            ? "Looking it up…"
-            : ctx
-              ? ctx.account
-                ? `Has an account: ${ctx.account.name ?? ctx.email}. They sign in and accept.${ctx.account.runningPlan ? ` They have a ${ctx.account.runningPlan.toLowerCase()}, so a link cannot replace it: use Set up plan on their page.` : ""}`
-                : "No account yet. The link asks them to make one with this email."
-              : "Type it, then press Enter or tab out to see the times."}
-        </span>
-      </label>
+      {ctx ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50/5 p-3">
+          <div className="min-w-0">
+            <p className="truncate text-body font-semibold text-slate-50">{ctx.account?.name ?? ctx.email}</p>
+            <p className="text-small text-slate-400">
+              {ctx.account ? `${ctx.email} · has an account, so they sign in and accept.` : `${ctx.email} · no account yet. The link asks them to make one with this email.`}
+              {ctx.account?.runningPlan ? ` They have a ${ctx.account.runningPlan.toLowerCase()}, so a link cannot replace it: use Set up plan on their page.` : ""}
+            </p>
+          </div>
+          <Button type="button" variant="secondary" size="sm" onClick={changePerson}>
+            Change person
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-2">
+          <label className="block">
+            <span className="mb-1 block text-small font-medium text-slate-200">Who pays</span>
+            <input
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                const only = found?.filter((p) => p.email) ?? [];
+                if (typedEmail) void pick(typedEmail);
+                else if (only.length === 1) void pick(only[0].email!);
+              }}
+              placeholder="Name, email or phone"
+              className={field}
+            />
+          </label>
+          <p className="px-1 text-caption text-slate-500" aria-live="polite">
+            {looking
+              ? "Opening their times…"
+              : typed.length < 2
+                ? "Type a name, an email or a phone number. For someone new, type their email."
+                : searching && !found
+                  ? "Searching…"
+                  : found && found.length === 0 && !typedEmail
+                    ? "Nobody found. For someone new, type their full email."
+                    : found
+                      ? `${found.length} ${found.length === 1 ? "person" : "people"} found. Pick who pays.`
+                      : ""}
+          </p>
+          {(found?.length || typedEmail) && typed.length >= 2 ? (
+            <ul className="grid gap-2" aria-label="People found">
+              {found?.map((p) => (
+                <li key={p.key}>
+                  <button
+                    type="button"
+                    disabled={!p.email || looking}
+                    onClick={() => p.email && void pick(p.email)}
+                    className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-slate-50/5 px-3.5 py-2.5 text-left hover:bg-slate-50/10 disabled:opacity-60 disabled:hover:bg-slate-50/5"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-body font-medium text-slate-50">{p.name}</span>
+                      <span className="block truncate text-small text-slate-400">{[p.email ?? "No email on file, and a link needs one", p.phone].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="text-caption text-slate-400">
+                      {SOURCE[p.source]}
+                      {p.runningPlan ? ` · ${p.runningPlan} running` : ""}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {typedEmail && !found?.some((p) => p.email === typedEmail) && (
+                <li>
+                  <button type="button" disabled={looking} onClick={() => void pick(typedEmail)} className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-slate-50/5 px-3.5 py-2.5 text-left hover:bg-slate-50/10">
+                    <span className="min-w-0 truncate text-body font-medium text-slate-50">Use {typedEmail}</span>
+                    <span className="text-caption text-slate-400">{searching ? "Checking…" : "Someone new"}</span>
+                  </button>
+                </li>
+              )}
+            </ul>
+          ) : null}
+        </div>
+      )}
 
       {ctx && (
         <>
@@ -262,7 +360,7 @@ export function PlanLinkBuilder() {
             </div>
           </div>
 
-          {kind === "SOLO" && <TimePicker label="Weekly time" slots={slots} value={self} onChange={setSelf} taken={[]} />}
+          {kind === "SOLO" && <TimePicker label="Weekly time" slots={slots} value={self} onChange={setSelf} />}
 
           {kind === "PARENT" && (
             <div className="grid gap-3">
@@ -278,15 +376,23 @@ export function PlanLinkBuilder() {
                     )}
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <input value={c.name} onChange={(e) => setChildren(children.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="First and last name" aria-label={`Child ${i + 1} name`} className={field} />
-                    <input type="email" value={c.email} onChange={(e) => setChildren(children.map((x, j) => (j === i ? { ...x, email: e.target.value } : x)))} placeholder="Their email (optional)" aria-label={`Child ${i + 1} email, optional`} className={field} />
+                    <input value={c.name} onChange={(e) => setChildren(children.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Name (a first name is enough)" aria-label={`Child ${i + 1} name`} className={field} />
+                    {c.askEmail ? (
+                      <input type="email" value={c.email} onChange={(e) => setChildren(children.map((x, j) => (j === i ? { ...x, email: e.target.value } : x)))} placeholder="Their own account's email" aria-label={`Child ${i + 1} email, optional`} className={field} />
+                    ) : (
+                      <button type="button" onClick={() => setChildren(children.map((x, j) => (j === i ? { ...x, askEmail: true } : x)))} className="tap inline-flex items-center justify-self-start text-small text-slate-400 underline">
+                        They already have their own account
+                      </button>
+                    )}
                   </div>
-                  <TimePicker label="Weekly time" slots={slots} value={c} onChange={(v) => setChildren(children.map((x, j) => (j === i ? { ...x, ...v } : x)))} taken={takenKeys(i)} />
+                  <TimePicker label="Weekly time" slots={slots} value={c} onChange={(v) => setChildren(children.map((x, j) => (j === i ? { ...x, ...v } : x)))} />
                 </fieldset>
               ))}
-              <p className="text-caption text-slate-500">No email for a child? Leave it empty: they get an account their parent manages, and the parent gets everything meant for them.</p>
+              <p className="text-caption text-slate-500">
+                A kid needs no email and no last name: they get an account their parent manages, and the parent gets everything meant for them. Give each kid their own weekly time, or pick the same time for kids who take one class together.
+              </p>
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="button" variant="secondary" size="sm" onClick={() => setChildren([...children, { name: "", email: "", ...emptyPick }])}>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setChildren([...children, emptyChild])}>
                   Add a child
                 </Button>
                 <label className="flex items-center gap-2 text-small text-slate-200">
@@ -294,13 +400,20 @@ export function PlanLinkBuilder() {
                   The parent is learning too
                 </label>
               </div>
-              {parentLearns && <TimePicker label="Parent's weekly time" slots={slots} value={self} onChange={setSelf} taken={takenKeys("self")} />}
+              {parentLearns && <TimePicker label="Parent's weekly time" slots={slots} value={self} onChange={setSelf} />}
             </div>
           )}
 
+          {kind === "PARENT" &&
+            sharing.map((line) => (
+              <p key={line} className="rounded-xl bg-slate-50/5 px-3.5 py-2.5 text-small text-slate-200" role="status">
+                {line}
+              </p>
+            ))}
+
           {kind === "GROUP" && (
             <div className="grid gap-3">
-              <TimePicker label="Their weekly time" slots={slots} value={self} onChange={setSelf} taken={[]} />
+              <TimePicker label="Their weekly time" slots={slots} value={self} onChange={setSelf} />
               <p className="text-caption text-slate-500">Everyone else needs their own account. Each of them gets an invitation to say yes, and the plan starts once they all have.</p>
               {members.map((m, i) => (
                 <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -333,9 +446,13 @@ export function PlanLinkBuilder() {
                   {usd(quote.perBillCents)} <span className="text-small font-normal text-slate-400">every 28 days</span>
                 </p>
                 <p className="text-small text-slate-400">
-                  {quote.people > 1 ? `${quote.people} people at ${usd(quote.perPersonCents)} each. ` : ""}
+                  {quote.people > 1 ? `${offerPeoplePriceLine(quote)} ` : ""}
                   {quote.bills} {quote.bills === 1 ? "bill" : "bills"}, {usd(quote.totalCents)} in all. Each bill is 4 weekly classes per person. A scholarship or personal discount lowers it for them.
                 </p>
+                <div className="mt-2 border-t border-slate-50/10 pt-3 empty:hidden">
+                  <p className="mb-1 text-caption text-slate-500">What they see on their page</p>
+                  <OfferPriceBreakdown quote={quote} />
+                </div>
               </>
             ) : (
               <p className="text-small text-slate-400">{problem ?? "The price shows here once everything is picked."}</p>

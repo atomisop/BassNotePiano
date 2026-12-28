@@ -33,6 +33,8 @@ export interface WeeklyTimeChoice {
   /** Contacts this time is kept for; `mine` when the contact is this same person (same email). */
   holds: { contactName: string; mine: boolean }[];
   waiting: string[];
+  /** People of this person's own group or parent plan who keep this time: moving here means they take the class together. */
+  sharedWith: string[];
 }
 
 async function loadPlan(planId: string) {
@@ -41,7 +43,20 @@ async function loadPlan(planId: string) {
   return plan;
 }
 
-function toChoice(o: WeeklyTimeOption, email: string): WeeklyTimeChoice {
+/**
+ * The other running plans of the same group or parent plan. The studio may put a person on a time one of them keeps: they then take
+ * that class together as one seat, so those plans and their classes are not "in the way".
+ */
+async function groupMates(plan: { id: string; familyGroupId: string | null }): Promise<{ id: string; userId: string; key: string; name: string }[]> {
+  if (!plan.familyGroupId) return [];
+  const rows = await prisma.paymentPlan.findMany({
+    where: { familyGroupId: plan.familyGroupId, status: "ACTIVE", id: { not: plan.id } },
+    select: { id: true, userId: true, reservedScheduleId: true, reservedChunkIndex: true, user: { select: { name: true } } },
+  });
+  return rows.map((r) => ({ id: r.id, userId: r.userId, key: `${r.reservedScheduleId}:${r.reservedChunkIndex}`, name: (r.user.name ?? "A family member").split(" ")[0] }));
+}
+
+function toChoice(o: WeeklyTimeOption, email: string, mates: { key: string; name: string }[] = []): WeeklyTimeChoice {
   return {
     key: o.key,
     scheduleId: o.scheduleId ?? "",
@@ -52,32 +67,35 @@ function toChoice(o: WeeklyTimeOption, email: string): WeeklyTimeChoice {
     clashes: o.clashes,
     holds: o.holds.map((h) => ({ contactName: h.contactName, mine: sameInboxEmail(h.email, email) })),
     waiting: o.waiting.map((w) => w.name),
+    sharedWith: mates.filter((m) => m.key === o.key).map((m) => m.name),
   };
 }
 
 /** The plan's current weekly time (null when it has none yet) and every time it could move to. */
 export async function getWeeklyTimeChoices(planId: string): Promise<{ current: WeeklyTimeChoice | null; choices: WeeklyTimeChoice[] }> {
   const plan = await loadPlan(planId);
-  const options = await getWeeklyTimeOptions({ creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence], ignoreUserIds: [plan.userId], ignorePlanIds: [plan.id] });
+  const mates = await groupMates(plan);
+  const options = await getWeeklyTimeOptions({ creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence], ignoreUserIds: [plan.userId, ...mates.map((m) => m.userId)], ignorePlanIds: [plan.id, ...mates.map((m) => m.id)] });
   let current: WeeklyTimeChoice | null = null;
   if (plan.reservedScheduleId && plan.reservedChunkIndex !== null) {
     const schedule = await prisma.classSchedule.findUnique({ where: { id: plan.reservedScheduleId } });
     const chunk = schedule ? chunksForSchedule(schedule)[plan.reservedChunkIndex] : undefined;
     if (schedule && chunk) {
       const start = addMinutesToHHmm(schedule.startTime, chunk.offsetMin);
-      current = { key: `${schedule.id}:${plan.reservedChunkIndex}`, scheduleId: schedule.id, chunkIndex: plan.reservedChunkIndex, dayOfWeek: schedule.dayOfWeek, label: weeklyTimeLabel(schedule.dayOfWeek, start), newTime: null, clashes: [], holds: [], waiting: [] };
+      current = { key: `${schedule.id}:${plan.reservedChunkIndex}`, scheduleId: schedule.id, chunkIndex: plan.reservedChunkIndex, dayOfWeek: schedule.dayOfWeek, label: weeklyTimeLabel(schedule.dayOfWeek, start), newTime: null, clashes: [], holds: [], waiting: [], sharedWith: [] };
     }
   }
-  const choices = options.filter((o) => o.key !== current?.key).map((o) => toChoice(o, plan.user.email));
+  const choices = options.filter((o) => o.key !== current?.key).map((o) => toChoice(o, plan.user.email, mates));
   return { current, choices };
 }
 
 /** "Another time…": the typed day and start time as a choice for this plan, or a plain reason it cannot be. */
 export async function typedWeeklyTimeChoice(planId: string, time: { dayOfWeek: unknown; startTime: unknown }): Promise<WeeklyTimeChoice> {
   const plan = await loadPlan(planId);
-  const option = await checkTypedWeeklyTime(time, { creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence], ignoreUserIds: [plan.userId], ignorePlanIds: [plan.id] });
+  const mates = await groupMates(plan);
+  const option = await checkTypedWeeklyTime(time, { creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[plan.cadence], ignoreUserIds: [plan.userId, ...mates.map((m) => m.userId)], ignorePlanIds: [plan.id, ...mates.map((m) => m.id)] });
   if (option.key === `${plan.reservedScheduleId}:${plan.reservedChunkIndex}`) throw new PaymentPlanError("That is already their weekly time.");
-  return toChoice(option, plan.user.email);
+  return toChoice(option, plan.user.email, mates);
 }
 
 /**
@@ -117,7 +135,7 @@ export async function moveWeeklyTime(
     // The same check as the dialog, against the window itself: nobody else's class runs into the new time from today on.
     const schedule = await prisma.classSchedule.findUniqueOrThrow({ where: { id: scheduleId } });
     const start = addMinutesToHHmm(schedule.startTime, chunksForSchedule(schedule)[chunkIndex]?.offsetMin ?? 0);
-    const clashes = await findClashes(prisma, { scheduleId, dayOfWeek: schedule.dayOfWeek, startTime: start }, { ignoreUserIds: [plan.userId] });
+    const clashes = await findClashes(prisma, { scheduleId, dayOfWeek: schedule.dayOfWeek, startTime: start }, { ignoreUserIds: [plan.userId, ...(await groupMates(plan)).map((m) => m.userId)] });
     if (clashes.length > 0) throw new PaymentPlanError(clashRefusal(clashes, false));
     await changeReservedSlot(plan.userId, scheduleId, chunkIndex, { byAdmin: true });
   } catch (err) {

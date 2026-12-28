@@ -19,6 +19,7 @@ import { PRICE_CHANGED_MESSAGE } from "@/lib/planCheckout";
 import { LATEST_ENTRY } from "@/lib/changelog";
 import {
   isOfferEmail,
+  MANAGED_CHILD_EMAIL_DOMAIN,
   managedChildEmail,
   normalizeOfferEmail,
   offerAccess,
@@ -27,6 +28,7 @@ import {
   parseOfferTerm,
   parsePlanOfferDetails,
   PLAN_OFFER_DAYS,
+  planLinkSearchTerms,
   quotePlanOffer,
   type OfferAccess,
   type OfferQuote,
@@ -102,6 +104,78 @@ export async function getPlanLinkContext(rawEmail: string): Promise<PlanLinkCont
     account: user ? { id: user.id, name: user.name, runningPlan: running ? `${offerPlanName(running.term)}, running` : null } : null,
     slots,
   };
+}
+
+/** Someone the owner can make a link for, found by name, email or phone. */
+export interface PlanLinkPerson {
+  key: string;
+  name: string;
+  /** Null when we only have a phone number for them: a link needs an email, so they cannot be picked yet. */
+  email: string | null;
+  phone: string | null;
+  /** Where we know them from. */
+  source: "ACCOUNT" | "CLASS_FORM" | "ADDED";
+  /** A plan running now, for an account ("3 Month plan"). */
+  runningPlan: string | null;
+}
+
+const SEARCH_LIMIT = 8;
+
+/**
+ * The builder's "who pays" search: accounts first, then people who sent the class form and people added by hand, by any part of a
+ * name, an email or a phone number. One row per email. Kids' accounts a parent manages, admins and banned accounts never show.
+ */
+export async function searchPlanLinkPeople(rawQuery: unknown): Promise<PlanLinkPerson[]> {
+  const terms = planLinkSearchTerms(rawQuery);
+  if (!terms) return [];
+  const like = { contains: terms.text, mode: "insensitive" as const };
+  const phone = terms.digits ? [{ phone: { contains: terms.digits } }, { phone: { contains: terms.text } }] : [];
+  const [users, forms, contacts] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: "STUDENT", bannedAt: null, NOT: { email: { endsWith: `@${MANAGED_CHILD_EMAIL_DOMAIN}` } }, OR: [{ name: like }, { email: like }, ...phone] },
+      select: { id: true, name: true, email: true, phone: true, paymentPlans: { where: { status: "ACTIVE", installmentsPaid: { gt: 0 } }, select: { term: true }, take: 1 } },
+      orderBy: { createdAt: "desc" },
+      take: SEARCH_LIMIT,
+    }),
+    prisma.classRegistration.findMany({
+      where: { status: { not: "REJECTED" }, OR: [{ fullName: like }, { email: like }, ...phone] },
+      select: { id: true, fullName: true, email: true, phone: true },
+      orderBy: { createdAt: "desc" },
+      take: SEARCH_LIMIT,
+    }),
+    prisma.contact.findMany({
+      where: { OR: [{ name: like }, { email: like }, ...phone] },
+      select: { id: true, name: true, email: true, phone: true },
+      orderBy: { createdAt: "desc" },
+      take: SEARCH_LIMIT,
+    }),
+  ]);
+  const out: PlanLinkPerson[] = users.map((u) => ({
+    key: `account:${u.id}`,
+    name: u.name ?? u.email,
+    email: u.email.toLowerCase(),
+    phone: u.phone,
+    source: "ACCOUNT",
+    runningPlan: u.paymentPlans[0] ? offerPlanName(u.paymentPlans[0].term) : null,
+  }));
+  // Someone who sent the form or was added by hand and has an account since is listed once, as the account.
+  const others = [
+    ...forms.map((f) => ({ key: `form:${f.id}`, name: f.fullName, email: f.email, phone: f.phone as string | null, source: "CLASS_FORM" as const })),
+    ...contacts.map((c) => ({ key: `contact:${c.id}`, name: c.name, email: c.email, phone: c.phone, source: "ADDED" as const })),
+  ].map((o) => ({ ...o, email: isOfferEmail(normalizeOfferEmail(o.email)) ? normalizeOfferEmail(o.email) : null }));
+  const otherEmails = others.map((o) => o.email).filter((e): e is string => Boolean(e));
+  const withAccount = otherEmails.length
+    ? await prisma.user.findMany({ where: { email: { in: otherEmails, mode: "insensitive" } }, select: { email: true } })
+    : [];
+  const seen = new Set([...out.map((p) => p.email!), ...withAccount.map((u) => u.email.toLowerCase())]);
+  for (const o of others) {
+    if (o.email) {
+      if (seen.has(o.email)) continue;
+      seen.add(o.email);
+    }
+    out.push({ ...o, runningPlan: null });
+  }
+  return out.slice(0, SEARCH_LIMIT);
 }
 
 /** Checks every weekly time and first class a link names: offered, long enough, and a first class on that weekday that has not passed. */
@@ -334,9 +408,12 @@ async function describePeople(details: PlanOfferDetails, payerName: string, now:
     const schedule = schedules.find((s) => s.id === slot.scheduleId);
     const facts = schedule ? weeklyTimeFacts(schedule, slot.chunkIndex, now) : null;
     const groupOther = details.kind === "GROUP" && name !== `${payerName} (you)`;
+    // People of one family on the same weekly time take one class together.
+    const together = details.kind === "PARENT" ? entries.filter((e) => e.name !== name && e.slot.scheduleId === slot.scheduleId && e.slot.chunkIndex === slot.chunkIndex).map((e) => e.name) : [];
+    const label = facts ? `${facts.label}${together.length ? `, together with ${together.join(" and ")}` : ""}` : "No longer offered";
     return {
       name,
-      time: groupOther ? "Books their own class times with their credits" : (facts?.label ?? "No longer offered"),
+      time: groupOther ? "Books their own class times with their credits" : label,
       firstClass: groupOther ? "" : longDate(firstClassNow(slot, facts?.nextClass ?? null)),
     };
   });
@@ -390,7 +467,7 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
     return { ...base, note: null, people: [], waitingFor: [], quote, blocked: null, payment: null };
   }
   if (access.state !== "ready" && access.state !== "accepted") {
-    return { ...base, note: null, people: [], waitingFor: [], quote: { ...quote, perPersonCents: 0, perBillCents: 0, totalCents: 0 }, blocked: null, payment: null };
+    return { ...base, note: null, people: [], waitingFor: [], quote: { ...quote, perPersonCents: 0, sharedPersonCents: 0, perBillCents: 0, totalCents: 0 }, blocked: null, payment: null };
   }
   const me = user!;
   const people = await describePeople(details, me.name ?? "You", now);
@@ -401,7 +478,13 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
     try {
       const preview = await previewPlanSetup(soloInput(me.id, offer.term, details.self, now, await nextClassOf(details.self, now)));
       if (preview.mode === "running") blocked = "You already have a plan running. Message the studio and they will change it for you.";
-      else shownQuote = { ...quote, perPersonCents: preview.priceCents, perBillCents: preview.priceCents, totalCents: preview.priceCents * quote.bills };
+      else {
+        // Their own scholarship or personal discount is one more named line, so the lines still add up to what they pay.
+        const own = quote.perBillCents - preview.priceCents;
+        const ownLabel = preview.scholarshipPercent > 0 && offer.term === "TERM_6" ? `Your scholarship (${preview.scholarshipPercent}% off)` : "Your personal discount";
+        const discounts = own > 0 ? [...quote.breakdown.discounts, { label: ownLabel, cents: own }] : quote.breakdown.discounts;
+        shownQuote = { ...quote, perPersonCents: preview.priceCents, sharedPersonCents: preview.priceCents, perBillCents: preview.priceCents, totalCents: preview.priceCents * quote.bills, breakdown: own >= 0 ? { ...quote.breakdown, discounts } : { regularCents: preview.priceCents, discounts: [] } };
+      }
     } catch (err) {
       blocked = err instanceof PaymentPlanError ? err.message : "This plan cannot start right now. Message the studio.";
     }
@@ -603,6 +686,8 @@ async function acceptParent(
       includeSelf: Boolean(details.self),
       selfSlot: details.self ? { scheduleId: details.self.scheduleId, chunkIndex: details.self.chunkIndex } : null,
       expectedFirstPaymentCents: expected,
+      // The owner built this link, so kids put on one time share one class there.
+      allowSharedTime: true,
     });
   } catch (err) {
     // Nothing started: the accounts this made go (their links with them, by cascade), and the link is open again.

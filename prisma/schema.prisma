@@ -106,6 +106,9 @@ model PaymentPlan {
   // The price before a personal discount (see AccountDiscount); null while no discount is applied. Lets the owner change or remove the
   // discount later without recomputing from today's list prices, so the plan's locked price stays a promise.
   listAmountCents        Int?
+  // Set while the plan has the shared class discount (people who take one weekly class together): the price before it, which the plan
+  // goes back to when the owner turns the discount off. Null for a plan without it.
+  sharedClassListCents   Int?
   creditsPerInstallment  Int
   termMonths             Int
 
