@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
+import { heldCreditsByUser } from "@/lib/creditHeld";
 
 /**
  * People to follow up with, for People > Accounts, the Overview's "Needs you" and the morning email. Plain queries on purpose (the
@@ -10,6 +12,8 @@ export interface FollowUpPerson {
   name: string;
   /** Someone else pays this person's bill (a group or parent plan): a reminder about the bill goes to them. */
   payer?: { id: string; name: string };
+  /** One short fact shown under the name ("3 credits free"). */
+  note?: string;
 }
 
 export interface FollowUp {
@@ -25,13 +29,15 @@ export interface FollowUp {
 }
 
 /** The reasons to follow up on, each naming its people. */
-export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "credits" | "discord" | "noSchedule";
+export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "credits" | "unbooked" | "outOfCredits" | "discord" | "noSchedule";
 
 /** The Accounts list filters that show exactly one follow-up reason's people (`/admin/users?filter=...`). */
 export const ACCOUNT_FOLLOW_UP_FILTERS = ["trial", "credits", "discord"] as const;
 export type AccountFollowUpFilter = (typeof ACCOUNT_FOLLOW_UP_FILTERS)[number];
 
 const DAY = 86_400_000;
+/** "Out of credits" is for people who took a class this recently: someone who left months ago is not a follow-up. */
+const RECENT_CLASS_DAYS = 45;
 const SHOWN = 5;
 const MORE_CAP = 200;
 
@@ -90,6 +96,43 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
       });
       return unique(grants.map((g) => person(g.user)));
     }
+    case "unbooked": {
+      // Credits they could use today (what they have, less what their booked classes hold) and no class coming up. A paused plan is
+      // left out: nothing is meant to be booked for it.
+      const users = await prisma.user.findMany({
+        where: {
+          role: "STUDENT",
+          bannedAt: null,
+          classCredits: { gte: CREDITS_PER_CLASS },
+          classBookings: { none: { status: "SCHEDULED", scheduledAt: { gt: now } } },
+          paymentPlans: { none: { status: "ACTIVE", pausedAt: { not: null }, pauseUntil: { gt: now } } },
+        },
+        orderBy: { classCredits: "desc" },
+        select: { id: true, name: true, email: true, classCredits: true },
+      });
+      const held = await heldCreditsByUser(users.map((u) => u.id));
+      return users
+        .map((u) => ({ u, free: u.classCredits - (held.get(u.id) ?? 0) }))
+        .filter((r) => r.free >= CREDITS_PER_CLASS)
+        .map((r) => ({ ...person(r.u), note: `${creditsLabelFromStored(r.free)} free` }));
+    }
+    case "outOfCredits": {
+      // Paying per class (no running plan), took a class lately, and now has no credit left and nothing booked: time to buy more.
+      const users = await prisma.user.findMany({
+        where: {
+          role: "STUDENT",
+          bannedAt: null,
+          paymentPlans: { none: { status: "ACTIVE" } },
+          AND: [
+            { classBookings: { some: { status: { not: "CANCELED" }, scheduledAt: { lt: now, gt: new Date(t - RECENT_CLASS_DAYS * DAY) } } } },
+            { classBookings: { none: { status: "SCHEDULED", scheduledAt: { gt: now } } } },
+          ],
+        },
+        select: { id: true, name: true, email: true, classCredits: true },
+      });
+      const held = await heldCreditsByUser(users.map((u) => u.id));
+      return users.filter((u) => u.classCredits - (held.get(u.id) ?? 0) < CREDITS_PER_CLASS).map(person);
+    }
     case "discord": {
       const users = await prisma.user.findMany({
         where: { role: "STUDENT", bannedAt: null, discordId: null, paymentPlans: { some: { status: "ACTIVE" } } },
@@ -120,6 +163,8 @@ const REASONS: { key: FollowUpPeopleKind; title: string; hint: string; href: str
   { key: "atRisk", title: "Not practicing", hint: "Paying, but no full practice day in 7 days. A short check-in helps.", href: "/admin/users?filter=idle" },
   { key: "trial", title: "Trial ends within a day", hint: "No class booked yet.", href: "/admin/users?filter=trial" },
   { key: "credits", title: "Credits expire this week", hint: "They still have unused credits that lapse within 7 days.", href: "/admin/users?filter=credits" },
+  { key: "unbooked", title: "Credits but no class booked", hint: "They have credits they could use and no class coming up.", href: "/admin/users" },
+  { key: "outOfCredits", title: "Out of credits", hint: "No plan, took a class in the last 45 days, and has no credit left and nothing booked.", href: "/admin/users" },
   { key: "discord", title: "Discord not connected", hint: "Paying, but not linked to Discord, where classes are held.", href: "/admin/users?filter=discord" },
   { key: "noSchedule", title: "Child has no weekly class", hint: "On a group or parent plan their parent manages, but no weekly time is set, so no class is ever booked for them. Set it with Weekly time.", href: "/admin/users" },
 ];
