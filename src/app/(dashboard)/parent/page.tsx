@@ -10,6 +10,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { getServerAuthSession } from "@/lib/auth";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { ParentLinksPanel } from "@/components/parent/ParentLinksPanel";
+import { SecondParentPanel } from "@/components/parent/SecondParentPanel";
 import { ZelleUnlockGate } from "@/components/billing/ZelleUnlockGate";
 import { buttonVariants } from "@/components/ui/button";
 import { listChildSummaries, listParentBills } from "@/lib/parentChildren";
@@ -121,6 +122,12 @@ export default async function ParentPage() {
         )}
       </div>
 
+      {/* Someone asked to be a second parent sees the request here before they have any kid linked. */}
+      {children.length === 0 && (
+        <div className="max-w-xl">
+          <SecondParentPanel />
+        </div>
+      )}
       {children.length === 0 ? (
         // No child yet: the link form IS the page, one card in one column (audit G13: a 140px empty card beside the form looked broken).
         <section className="mt-6 max-w-xl rounded-card bg-neu-base p-5 shadow-raised-low md:p-6" aria-label="Add a child">
@@ -179,6 +186,9 @@ export default async function ParentPage() {
         <h2 className="mb-4 text-title font-semibold text-slate-50">Link an account</h2>
         <ParentLinksPanel />
       </section>
+      <div className="lg:col-start-2">
+        <SecondParentPanel />
+      </div>
       </div>
       )}
     </WideLayout>

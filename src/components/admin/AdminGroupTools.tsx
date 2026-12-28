@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/Toaster";
 import {
   changeGroupPayerAction,
   groupViewAction,
+  addCoParentAction,
   linkParentAction,
   listParentLinksAction,
   separateFromGroupAction,
@@ -213,7 +214,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [links, setLinks] = useState<AdminLinkRow[] | null>(null);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"parent" | "child">("parent");
+  const [role, setRole] = useState<"parent" | "child" | "second">("parent");
   const [agreed, setAgreed] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [notify, setNotify] = useNotifyStudent("student-changes");
@@ -284,8 +285,8 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
 
           <div className="grid gap-3">
             <p className="text-small font-medium text-slate-200">Link another account</p>
-            <div className="flex gap-2" role="radiogroup" aria-label="This account is the">
-              {(["parent", "child"] as const).map((r) => (
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="This account is the">
+              {(["parent", "child", "second"] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
@@ -294,22 +295,24 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
                   onClick={() => setRole(r)}
                   className={buttonVariants({ variant: role === r ? "secondary" : "ghost", size: "sm", className: role === r ? "text-signal-fg hover:text-signal-fg" : "" })}
                 >
-                  This account is the {r}
+                  {r === "second" ? "Add a second parent for their kids" : `This account is the ${r}`}
                 </button>
               ))}
             </div>
             <label className="grid gap-1.5">
-              <span className="text-small font-medium text-slate-200">{role === "parent" ? "Child's" : "Parent's"} account email</span>
+              <span className="text-small font-medium text-slate-200">{role === "parent" ? "Child's" : role === "child" ? "Parent's" : "Second parent's"} account email</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={field} />
             </label>
             <label className="flex items-start gap-2.5 text-small text-slate-300">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-signal" />
-              Both people asked for this. The parent will see the child&apos;s progress, practice and classes, and can change their class times.
+              {role === "second"
+                ? "Both parents asked for this. The second parent is linked to every kid this account has, sees their progress, practice and classes, and can change their class times. This account keeps paying the bills."
+                : "Both people asked for this. The parent will see the child's progress, practice and classes, and can change their class times."}
             </label>
             <button
               type="button"
               disabled={busy !== null || !agreed || !email.trim()}
-              onClick={() => void run("link", () => linkParentAction(userId, email, role, notify), async () => {
+              onClick={() => void run("link", () => (role === "second" ? addCoParentAction(userId, email, notify) : linkParentAction(userId, email, role, notify)), async () => {
                 setEmail("");
                 setAgreed(false);
                 await load();
