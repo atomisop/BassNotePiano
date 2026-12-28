@@ -213,4 +213,51 @@ describe("Remind all", () => {
     await prisma.classBooking.deleteMany({ where: { scheduleId: schedule.id } });
     await prisma.notification.deleteMany({ where: { userId: { in: [idle.id, empty.id] } } });
   });
+
+  it("a call-out keeps the credit as a makeup, lists the person until they book it, counts it, and reminds them by itself", async () => {
+    const { adminCancelClassBooking } = await import("@/lib/classScheduleAdmin");
+    const { listMakeupPeople, sendMakeupNudges, isCalledOut } = await import("@/lib/callOuts");
+    const schedule = await prisma.classSchedule.create({ data: { dayOfWeek: 2, startTime: "11:00", durationMin: 45, creditCost: 2, label: `${tag} callout` } });
+    scheduleIds.push(schedule.id);
+    const student = await makeUser(tag, "Calls Out", { classCredits: 4 });
+    // Two credits in a plan grant that would run out with the cycle.
+    await prisma.creditGrant.create({ data: { userId: student.id, source: "PAYMENT_PLAN_INSTALLMENT", creditsGranted: 4, creditsRemaining: 4, expiresAt: new Date(Date.now() + 10 * day) } });
+    const at = new Date(Date.now() + 2 * day);
+    const booking = await prisma.classBooking.create({ data: { studentId: student.id, scheduleId: schedule.id, occurrenceDate: new Date(at.toISOString().slice(0, 10)), scheduledAt: at, creditsSpent: 2, status: "SCHEDULED" } });
+
+    await adminCancelClassBooking(booking.id, "sick", { calledOut: true });
+    const canceled = await prisma.classBooking.findUniqueOrThrow({ where: { id: booking.id } });
+    expect(canceled.status).toBe("CANCELED");
+    expect(canceled.canceledReason).toBe("Called out: sick");
+    expect(isCalledOut(canceled.canceledReason)).toBe(true);
+    // The credit it held no longer expires.
+    expect(await prisma.creditGrant.count({ where: { userId: student.id, source: "STUDIO_MAKEUP", creditsRemaining: 2, expiresAt: null } })).toBe(1);
+
+    const listed = (await listMakeupPeople()).find((p) => p.id === student.id);
+    expect(listed).toMatchObject({ makeups: 1, callOuts: 1 });
+    expect((await getFollowUpPeople("makeup")).find((p) => p.id === student.id)?.note).toBe("1 makeup class");
+    // Listed once: not also under "Credits but no class booked".
+    expect((await getFollowUpPeople("unbooked")).some((p) => p.id === student.id)).toBe(false);
+
+    // No reminder before 3 days after the missed class; one on day 3, one on day 10, never twice.
+    expect(await sendMakeupNudges(new Date(at.getTime() + 1 * day))).toBe(0);
+    const count = () => prisma.notification.count({ where: { userId: student.id, title: "You have a makeup class to book" } }).then(async (n) => n + (await prisma.mailMessage.count({ where: { userId: student.id, title: "You have a makeup class to book" } })));
+    await sendMakeupNudges(new Date(at.getTime() + 4 * day));
+    await sendMakeupNudges(new Date(at.getTime() + 5 * day));
+    expect(await count()).toBe(1);
+    await sendMakeupNudges(new Date(at.getTime() + 11 * day));
+    expect(await count()).toBe(2);
+
+    // Booking a class takes them off the list, and the reminders stop.
+    const later = new Date(Date.now() + 6 * day);
+    await prisma.classBooking.create({ data: { studentId: student.id, scheduleId: schedule.id, occurrenceDate: new Date(later.toISOString().slice(0, 10)), scheduledAt: later, creditsSpent: 2, status: "SCHEDULED" } });
+    expect((await listMakeupPeople()).some((p) => p.id === student.id)).toBe(false);
+
+    await prisma.appSetting.deleteMany({ where: { key: { startsWith: `makeup-nudge:${booking.id}` } } });
+    await prisma.classBooking.deleteMany({ where: { scheduleId: schedule.id } });
+    await prisma.creditGrant.deleteMany({ where: { userId: student.id } });
+    await prisma.notification.deleteMany({ where: { userId: student.id } });
+    await prisma.mailMessage.deleteMany({ where: { userId: student.id } }).catch(() => undefined);
+  });
 });
+

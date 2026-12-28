@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { CREDITS_PER_CLASS, creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { heldCreditsByUser } from "@/lib/creditHeld";
+import { listMakeupPeople, makeupNote } from "@/lib/callOuts";
 
 /**
  * People to follow up with, for People > Accounts, the Overview's "Needs you" and the morning email. Plain queries on purpose (the
@@ -29,7 +30,7 @@ export interface FollowUp {
 }
 
 /** The reasons to follow up on, each naming its people. */
-export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "credits" | "unbooked" | "outOfCredits" | "discord" | "noSchedule";
+export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "discord" | "noSchedule";
 
 /** The Accounts list filters that show exactly one follow-up reason's people (`/admin/users?filter=...`). */
 export const ACCOUNT_FOLLOW_UP_FILTERS = ["trial", "credits", "discord"] as const;
@@ -96,6 +97,9 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
       });
       return unique(grants.map((g) => person(g.user)));
     }
+    case "makeup":
+      // A class the studio canceled or the student called out of, whose kept credit has no class booked for it yet (callOuts.ts).
+      return (await listMakeupPeople(now)).map((p) => ({ ...person(p), note: makeupNote(p) }));
     case "unbooked": {
       // Credits they could use today (what they have, less what their booked classes hold) and no class coming up. A paused plan is
       // left out: nothing is meant to be booked for it.
@@ -111,7 +115,10 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
         select: { id: true, name: true, email: true, classCredits: true },
       });
       const held = await heldCreditsByUser(users.map((u) => u.id));
+      // Someone whose free credit is a makeup is under "Makeup to book", once.
+      const makeup = new Set((await listMakeupPeople(now)).map((p) => p.id));
       return users
+        .filter((u) => !makeup.has(u.id))
         .map((u) => ({ u, free: u.classCredits - (held.get(u.id) ?? 0) }))
         .filter((r) => r.free >= CREDITS_PER_CLASS)
         .map((r) => ({ ...person(r.u), note: `${creditsLabelFromStored(r.free)} free` }));
@@ -163,6 +170,7 @@ const REASONS: { key: FollowUpPeopleKind; title: string; hint: string; href: str
   { key: "atRisk", title: "Not practicing", hint: "Paying, but no full practice day in 7 days. A short check-in helps.", href: "/admin/users?filter=idle" },
   { key: "trial", title: "Trial ends within a day", hint: "No class booked yet.", href: "/admin/users?filter=trial" },
   { key: "credits", title: "Credits expire this week", hint: "They still have unused credits that lapse within 7 days.", href: "/admin/users?filter=credits" },
+  { key: "makeup", title: "Makeup to book", hint: "A class was canceled or they called out, and the makeup is not booked yet. They are reminded after 3 and 10 days.", href: "/admin/users" },
   { key: "unbooked", title: "Credits but no class booked", hint: "They have credits they could use and no class coming up.", href: "/admin/users" },
   { key: "outOfCredits", title: "Out of credits", hint: "No plan, took a class in the last 45 days, and has no credit left and nothing booked.", href: "/admin/users" },
   { key: "discord", title: "Discord not connected", hint: "Paying, but not linked to Discord, where classes are held.", href: "/admin/users?filter=discord" },

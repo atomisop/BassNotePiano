@@ -8,6 +8,7 @@ import { creditsLabelFromStored } from "@/lib/classCreditPricing";
 import { formatEtDateTime } from "@/lib/classScheduleLabels";
 import type { AttendanceStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { calledOutReason } from "@/lib/callOuts";
 import { createNotification } from "@/lib/notifications";
 import { getRoadmap, type ScaleAccessState } from "@/lib/access";
 import { resolveNextStep } from "@/lib/next-step";
@@ -366,7 +367,7 @@ export async function undoAttendance(bookingId: string): Promise<void> {
  * booking that's still SCHEDULED was never actually charged in the first
  * place, there's nothing to refund.
  */
-export async function adminCancelClassBooking(bookingId: string, reason?: string): Promise<void> {
+export async function adminCancelClassBooking(bookingId: string, reason?: string, options: { calledOut?: boolean } = {}): Promise<void> {
   const booking = await prisma.classBooking.findUniqueOrThrow({ where: { id: bookingId } });
   if (booking.status !== "SCHEDULED") throw new ClassBookingError("This booking isn't active.");
 
@@ -377,7 +378,8 @@ export async function adminCancelClassBooking(bookingId: string, reason?: string
   const canceled = await prisma.classBooking.updateMany({
     where: { id: bookingId, status: "SCHEDULED" },
     // Always a reason, so a weekly-slot job never brings a class the studio canceled back.
-    data: { status: "CANCELED", refunded: true, canceledReason: trimmedReason ?? "Canceled by the studio" },
+    // A call-out (the student told the teacher they cannot come) is recorded as one, so it can be counted and followed up (callOuts.ts).
+    data: { status: "CANCELED", refunded: true, canceledReason: options.calledOut ? calledOutReason(trimmedReason) : (trimmedReason ?? "Canceled by the studio") },
   });
   if (canceled.count !== 1) throw new ClassBookingError("This class was just marked. Undo the mark first if you meant to cancel it.");
   // The studio canceled it: the credit it held never runs out with the cycle (studioMakeup.ts).
@@ -387,9 +389,11 @@ export async function adminCancelClassBooking(bookingId: string, reason?: string
     userId: booking.studentId,
     type: "LESSON_BOOKING_CANCELED",
     title: "Class canceled",
-    body: trimmedReason
-      ? `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio (${trimmedReason}). No credits were charged. ${MAKEUP_SENTENCE}`
-      : `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio. No credits were charged. ${MAKEUP_SENTENCE}`,
+    body: options.calledOut
+      ? `You let us know you cannot make your ${formatEtDateTime(booking.scheduledAt)} class, so it was canceled. No credits were charged. ${MAKEUP_SENTENCE}`
+      : trimmedReason
+        ? `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio (${trimmedReason}). No credits were charged. ${MAKEUP_SENTENCE}`
+        : `Your ${formatEtDateTime(booking.scheduledAt)} class was canceled by the studio. No credits were charged. ${MAKEUP_SENTENCE}`,
     emailCategory: "classes",
     cta: { label: "Book a makeup", path: "/lessons" },
   });
