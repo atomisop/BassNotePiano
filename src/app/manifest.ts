@@ -12,8 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#000000",
     theme_color: "#000000",
+    // Drawn from the brand mark at full size (2026-12-28): 192 and 512 are what Android and Chrome ask for, and the maskable one keeps
+    // the mark inside the middle of the square so a round or squircle crop never cuts it.
     icons: [
-      { src: "/icon.png", sizes: "256x256", type: "image/png" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
     ],
   };

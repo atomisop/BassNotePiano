@@ -2,6 +2,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Which commit this build is, so /api/health can say what is live (Netlify sets COMMIT_REF while it builds). Short, and not a secret.
+  env: { BUILD_COMMIT: (process.env.COMMIT_REF || "").slice(0, 7) },
   // The floating dev button sits directly over the first tab in the phone dock.
   devIndicators: false,
   // Editing the app must leave the last production build available for next start.
