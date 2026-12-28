@@ -3,6 +3,7 @@ import { createNotification } from "@/lib/notifications";
 import { claimNoticeMarker } from "@/lib/studentNotices";
 import { etDayKey } from "@/lib/fingerPractice";
 import { getFollowUpPeople } from "@/lib/adminFollowUps";
+import { sendMakeupReminder } from "@/lib/callOuts";
 import { planBillTarget, type PlanBillTarget } from "@/lib/planBillPayer";
 import { describeBillScholarship } from "@/lib/scholarshipPlans";
 import { scholarshipOverdueLine } from "@/lib/scholarshipWording";
@@ -13,8 +14,8 @@ import { scholarshipOverdueLine } from "@/lib/scholarshipWording";
  * right now. Never twice to the same person for the same reason on the same day. An overdue bill on a group or parent plan is the
  * payer's to pay, so that reminder goes to the payer, for the group's combined bill when there is one.
  */
-export type ReminderKind = "overdue" | "atRisk" | "trial" | "credits" | "unbooked" | "outOfCredits" | "discord";
-export const REMINDER_KINDS: ReminderKind[] = ["overdue", "atRisk", "trial", "credits", "unbooked", "outOfCredits", "discord"];
+export type ReminderKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "discord";
+export const REMINDER_KINDS: ReminderKind[] = ["overdue", "atRisk", "trial", "makeup", "credits", "unbooked", "outOfCredits", "discord"];
 
 const DAY = 86_400_000;
 /** "Remind all" goes through at most this many people in one tap. */
@@ -40,6 +41,7 @@ async function stillApplies(kind: ReminderKind, userId: string, now: Date): Prom
       return (await prisma.user.count({ where: { id: userId, trialEndsAt: { gt: now, lt: new Date(t + DAY) }, classBookings: { none: {} } } })) > 0;
     case "discord":
       return (await prisma.user.count({ where: { id: userId, discordId: null, paymentPlans: { some: { status: "ACTIVE" } } } })) > 0;
+    case "makeup":
     case "unbooked":
     case "outOfCredits":
       // These depend on credits held by booked classes, so the list itself is the one rule.
@@ -152,6 +154,9 @@ export async function sendFollowUpReminder(kind: ReminderKind, userId: string, n
         emailCategory: "classes",
         cta: { label: "Book a class", path: "/lessons" },
       });
+      break;
+    case "makeup":
+      await sendMakeupReminder(userId);
       break;
     case "unbooked":
       await createNotification({
