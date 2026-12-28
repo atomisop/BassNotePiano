@@ -20,7 +20,8 @@ describe("GET /api/health", () => {
     const res = await GET();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(await res.json()).toMatchObject({ status: "ok", database: "ok" });
+    // `version` is the build's commit (empty off Netlify), so a deploy can be confirmed from outside.
+    expect(await res.json()).toMatchObject({ status: "ok", database: "ok", version: null });
   });
 
   it("answers 503 when the database is unreachable, without leaking the error", async () => {

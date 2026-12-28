@@ -121,7 +121,7 @@ export function Hero() {
             Start with five notes of Tizita Major on piano, guitar or bass.
           </p>
           <div className="studio-actions rise-in" style={{ ["--rise-delay" as string]: ".2s" }}>
-            <PillCTA href={isLoggedIn ? "/dashboard" : "#try-it"}>{isLoggedIn ? "Go to Home" : "Try a lesson"}</PillCTA>
+            <PillCTA href={isLoggedIn ? "/dashboard" : "#try-it"}>{isLoggedIn ? "Go to Home" : "Get started"}</PillCTA>
             <Link href={isLoggedIn ? "#try-it" : "/pricing"} className="tap group">
               {isLoggedIn ? "Try a lesson" : "See pricing"}
               <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

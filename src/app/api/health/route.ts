@@ -17,13 +17,15 @@ import { reportError } from "@/lib/reportError";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+// The commit this build was made from (first 7 characters), so "is my change live?" has an answer from outside. Empty off Netlify.
+const version = process.env.BUILD_COMMIT || null;
 
 export async function GET() {
   const checkedAt = new Date().toISOString();
 
   try {
     await prisma.$queryRaw`SELECT 1`;
-    return NextResponse.json({ status: "ok", database: "ok", checkedAt }, { headers: NO_STORE });
+    return NextResponse.json({ status: "ok", database: "ok", version, checkedAt }, { headers: NO_STORE });
   } catch (err) {
     // No error detail in the response body, this endpoint is meant to be
     // hit by external monitors and isn't authenticated, so it's public by
@@ -32,6 +34,6 @@ export async function GET() {
     // (reportError), an operator investigating has that, an anonymous prober
     // doesn't need it.
     reportError(err, "Health check: database unreachable");
-    return NextResponse.json({ status: "error", database: "unreachable", checkedAt }, { status: 503, headers: NO_STORE });
+    return NextResponse.json({ status: "error", database: "unreachable", version, checkedAt }, { status: 503, headers: NO_STORE });
   }
 }
