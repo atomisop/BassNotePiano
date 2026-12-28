@@ -200,8 +200,8 @@ export function AdminPlanSettingsButton(props: {
             <h3 className="text-body font-semibold text-slate-50">Shared class discount</h3>
             <p className="text-small text-slate-400">
               {props.sharedClass
-                ? "On: they take their weekly class together with someone of their family or group. Turn it off when they go back to a class of their own, and the price goes back to what it was."
-                : `For someone who takes their weekly class together with a family or group member, same day and same time. ${props.sharedClassPercent ?? 0}% off each bill from the next one on. Turn it on for each person who shares.`}
+                ? "On: they take their weekly class together with someone of their family or group. On a family or group plan it ends by itself when their weekly times differ; you can also turn it off here, and the price goes back to what it was."
+                : `${props.sharedClassPercent ?? 0}% off each bill for someone who takes their weekly class together with a family or group member. On a family or group plan it turns on by itself when two people keep the same weekly time. Turn it on here for two people on separate plans.`}
             </p>
             <button
               type="button"

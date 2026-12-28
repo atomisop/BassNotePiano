@@ -159,7 +159,7 @@ export function AdminWeeklyTimeButton({ planId, compact = false }: { planId: str
               {chosen && !asking && <TimeFacts holds={chosen.holds} waiting={chosen.waiting} isNew={Boolean(chosen.newTime)} />}
               {chosen && !asking && chosen.sharedWith.length > 0 && (
                 <p className="text-small text-slate-300">
-                  {chosen.sharedWith.join(" and ")} {chosen.sharedWith.length === 1 ? "keeps" : "keep"} this time: they will take the class together. The price does not change by itself. Turn on the shared class discount for each of them in Plan settings.
+                  {chosen.sharedWith.join(" and ")} {chosen.sharedWith.length === 1 ? "keeps" : "keep"} this time: they will take the class together, and each gets the shared class discount from their next bill.
                 </p>
               )}
               {chosen && !asking && heldForOther && (

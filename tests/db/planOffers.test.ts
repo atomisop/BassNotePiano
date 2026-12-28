@@ -219,25 +219,27 @@ describe("plan links", () => {
     // The family holds the time's one seat: another student's plan link for it is refused.
     const other = await person("outsider", "Other Student");
     await expect(createPlanOffer(await owner(), { email: other.email, term: "TERM_3", details: { kind: "SOLO", self: a } })).rejects.toThrow();
-    // The owner's switch: the kids fight, so one goes to another day and both go back to the ordinary price; later they share again.
+    // The kids fight, so one goes to another day: both go back to the ordinary price by themselves, and the parent is told.
     const { setSharedClassDiscount } = await import("@/lib/adminPlanTools");
     const { moveWeeklyTime } = await import("@/lib/adminWeeklyTime");
-    const { changeReservedSlot } = await import("@/lib/paymentPlans");
     const [noah, lily] = plans;
     const b = await slot(6, "15:00");
-    // The parent cannot move a shared class by themselves: the studio does, and decides the price with it.
-    await expect(changeReservedSlot(lily.userId, b.scheduleId, 0)).rejects.toThrow(/shared/);
     await moveWeeklyTime(lily.id, await owner(), { scheduleId: b.scheduleId, chunkIndex: 0 });
-    for (const p of plans) await setSharedClassDiscount(await owner(), p.id, false);
     const apart = await prisma.paymentPlan.findMany({ where: { id: { in: plans.map((p) => p.id) } } });
     expect(apart.map((p) => [p.installmentAmountCents, p.sharedClassListCents])).toEqual([[17999, null], [17999, null]]);
+    expect((await prisma.notification.count({ where: { userId: parent.id, title: "Shared class discount ended" } })) + (await prisma.mailMessage.count({ where: { userId: parent.id, title: "Shared class discount ended" } }))).toBe(2);
     await expect(setSharedClassDiscount(await owner(), noah.id, false)).rejects.toThrow(/does not have/);
-    // Back together: the studio may put Lily on the time her brother keeps (one seat for the family), and turns the discount on again.
+    // Back together: the studio puts Lily on the time her brother keeps (one seat for the family) and the discount returns by itself.
     await moveWeeklyTime(lily.id, await owner(), { scheduleId: a.scheduleId, chunkIndex: 0 });
-    for (const p of plans) await setSharedClassDiscount(await owner(), p.id, true);
     const together = await prisma.paymentPlan.findMany({ where: { id: { in: plans.map((p) => p.id) } } });
     expect(together.map((p) => [p.reservedScheduleId, p.installmentAmountCents, p.sharedClassListCents])).toEqual([[a.scheduleId, 16199, 17999], [a.scheduleId, 16199, 17999]]);
+    expect((await prisma.notification.count({ where: { userId: parent.id, title: "Shared class discount added" } })) + (await prisma.mailMessage.count({ where: { userId: parent.id, title: "Shared class discount added" } }))).toBe(2);
     await expect(setSharedClassDiscount(await owner(), noah.id, true)).rejects.toThrow(/already/);
+    // One kid's plan ends: the other has the class alone, so their discount ends too.
+    const { cancelPaymentPlanBySelf } = await import("@/lib/paymentPlans");
+    await cancelPaymentPlanBySelf(lily.userId, "SCHEDULE_CONFLICT", null, { byParentId: parent.id });
+    const alone = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: noah.id } });
+    expect(alone.sharedClassListCents).toBeNull();
 
     // A parent choosing times themselves still gives each kid their own.
     const selfServe = await person("selfserve", "Self Serve");

@@ -716,7 +716,7 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
     throw new PaymentPlanError("Weekly times can't be changed in the app right now. Message us and we'll help.");
   }
   const cutoffHours = byAdmin ? 0 : await getNumberSetting("cancel.cutoffHours");
-  const { plan } = await prisma.$transaction(
+  const { plan, oldSlot } = await prisma.$transaction(
     async (tx) => {
       const plan = await tx.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" } });
       if (!plan) throw new PaymentPlanError("You don't have an active payment plan.");
@@ -724,8 +724,6 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         // A parent-paid plan's child (or their parent, acting for them) can move their own weekly time; a group plan's is moved by the teacher so everyone stays together.
         const kind = (await tx.familyPlanGroup.findUnique({ where: { id: plan.familyGroupId }, select: { kind: true } }))?.kind;
         if (kind !== "PARENT") throw new PaymentPlanError("A group plan's weekly time is moved by the teacher so everyone stays together. Message us and we will help.");
-        // A class taken together comes with the shared class discount, so the studio moves it (and decides the price with it).
-        if (plan.sharedClassListCents !== null) throw new PaymentPlanError("This weekly class is shared with a family member at the shared class price, so the studio moves it. Message us and we will help.");
       }
       // A plan with no weekly time yet (a child on a parent's plan, say) can be given one here: every class in the paid period is then booked.
       if (plan.reservedScheduleId === newScheduleId && plan.reservedChunkIndex === newChunkIndex) {
@@ -790,10 +788,13 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         data: { reservedScheduleId: newScheduleId, reservedChunkIndex: newChunkIndex },
       });
 
-      return { plan: updatedPlan };
+      return { plan: updatedPlan, oldSlot: { scheduleId: plan.reservedScheduleId, chunkIndex: plan.reservedChunkIndex } };
     },
     { isolationLevel: "Serializable" },
   );
+
+  // The shared class discount follows the schedule: on for people of one family now on the same time, off for anyone left alone.
+  if (plan.familyGroupId) await (await import("@/lib/sharedClass")).syncSharedClassAfterMove(plan.id, oldSlot);
 
   // The new day's classes are booked by the same rules as the daily job and an approval: only inside the paid period, only while the paid
   // month has classes left and credits cover them, never a second class in a week that already had one (the old day's class this week
@@ -1668,7 +1669,11 @@ async function endFamilyWhenPayerLeaves(groupId: string, leavingPlanId: string):
 
 /** Call after any started family plan stops (cancelled by the person, by an admin, or lapsed). */
 async function afterFamilyPlanEnded(plan: { id: string; userId: string; familyGroupId: string | null; installmentsPaid: number }): Promise<void> {
-  if (!plan.familyGroupId || plan.installmentsPaid < 1) return;
+  if (!plan.familyGroupId) return;
+  // Whoever took their weekly class together with this person now has it alone: their shared class discount ends by itself.
+  const slot = await prisma.paymentPlan.findUnique({ where: { id: plan.id }, select: { reservedScheduleId: true, reservedChunkIndex: true } });
+  if (slot) await (await import("@/lib/sharedClass")).syncSharedClassAfterLeave(plan.familyGroupId, { scheduleId: slot.reservedScheduleId, chunkIndex: slot.reservedChunkIndex }, plan.id);
+  if (plan.installmentsPaid < 1) return;
   const group = await prisma.familyPlanGroup.findUnique({ where: { id: plan.familyGroupId }, select: { payerId: true, kind: true } });
   if (!group) return;
   // In parent mode the parent can leave their own plan and the children's plans carry on (the parent still pays them).
