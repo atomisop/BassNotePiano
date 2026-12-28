@@ -200,7 +200,8 @@ export async function adminUnlinkParent(adminId: string, userId: string, linkId:
     select: { id: true, parentId: true, childId: true, status: true, parent: { select: { name: true, email: true } }, child: { select: { name: true, email: true } } },
   });
   if (!link) throw new PaymentPlanError("That link no longer exists.");
-  if (link.status === "ACCEPTED" && isManagedChildEmail(link.child.email)) {
+  const otherParents = await prisma.parentLink.count({ where: { childId: link.childId, status: "ACCEPTED", id: { not: link.id } } });
+  if (link.status === "ACCEPTED" && isManagedChildEmail(link.child.email) && otherParents === 0) {
     throw new PaymentPlanError(`${nameOf(link.child)} has no email of their own, so they can only use the app through this parent. Give them their own email first (Edit details on their page), then end the link.`);
   }
   await prisma.parentLink.delete({ where: { id: link.id } });

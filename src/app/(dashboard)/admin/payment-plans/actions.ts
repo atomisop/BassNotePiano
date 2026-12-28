@@ -13,6 +13,7 @@ import { getLateSettlementPreview, settleLatePayment, type LateSettlementInput, 
 import { runOnce } from "@/lib/idempotency";
 import { restartPlan, setPlanLength, setPlanPrice, setPlanProgress, setSharedClassDiscount, waiveNextBill } from "@/lib/adminPlanTools";
 import type { PaymentPlanTerm } from "@prisma/client";
+import { adminAddCoParent, CoParentError } from "@/lib/coParents";
 import { adminLinkParent, adminUnlinkParent, changeGroupPayer, getGroupView, listLinksFor, separateFromGroup, type AdminLinkRow, type GroupView } from "@/lib/adminGroupTools";
 import { getWeeklyTimeChoices, moveWeeklyTime, type WeeklyTimeChoice } from "@/lib/adminWeeklyTime";
 import { applyPlanBuilder, getPlanBuilderContext, previewPlanBuilder, type PlanBuilderContext, type PlanBuilderInput, type PlanBuilderPreview, type PlanBuilderResult } from "@/lib/planBuilder";
@@ -394,6 +395,19 @@ export async function listParentLinksAction(userId: string): Promise<AdminLinkRo
 export async function linkParentAction(userId: string, otherEmail: string, userIs: "parent" | "child", notify = true): Promise<PlanToolResult> {
   if (userIs !== "parent" && userIs !== "child") return { ok: false, error: "Pick parent or child." };
   return ownerPlanTool(notify, async (adminId) => `Linked to ${await adminLinkParent(adminId, String(userId), String(otherEmail), userIs)}`);
+}
+
+export async function addCoParentAction(userId: string, email: string, notify = true): Promise<PlanToolResult> {
+  return ownerPlanTool(notify, async (adminId) => {
+    try {
+      const { name, linked } = await adminAddCoParent(adminId, String(userId), String(email));
+      return `${name} is now a second parent of ${linked} ${linked === 1 ? "kid" : "kids"}`;
+    } catch (err) {
+      // The plan tools report a PaymentPlanError in plain words; a second parent refusal reads the same way.
+      if (err instanceof CoParentError) throw new PaymentPlanError(err.message);
+      throw err;
+    }
+  });
 }
 
 export async function unlinkParentAction(userId: string, linkId: string, notify = true): Promise<PlanToolResult> {

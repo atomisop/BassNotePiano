@@ -1071,6 +1071,8 @@ model User {
   planOffersMade        PlanOffer[]        @relation("PlanOfferCreatedBy")
   planOffersAccepted    PlanOffer[]        @relation("PlanOfferAcceptedBy")
   parentLinkInvites     ParentLinkInvite[] @relation("ParentLinkInviteParent")
+  coParentInvitesSent   CoParentInvite[]   @relation("CoParentInviteParent")
+  coParentInvitesTaken  CoParentInvite[]   @relation("CoParentInviteAcceptedBy")
   paymentPlansCanceled  PaymentPlan[]      @relation("PaymentPlanCanceledBy") // admin side of an admin-canceled plan
 
   creditGrants CreditGrant[]
@@ -2414,6 +2416,30 @@ model ParentLinkInvite {
 
   @@unique([parentId, email])
   @@index([email])
+}
+
+enum CoParentInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+// A parent asks a second grown-up, by email, to be a parent of their kids too (src/lib/coParents.ts). Nothing is shared until the
+// person with that email says yes; then they are linked (ParentLink, ACCEPTED) to the kids the asking parent has. The accepted row
+// stays as the record of who added whom: only the parent who asked can remove the second parent again.
+model CoParentInvite {
+  id           String               @id @default(cuid())
+  parentId     String
+  parent       User                 @relation("CoParentInviteParent", fields: [parentId], references: [id], onDelete: Cascade)
+  email        String
+  status       CoParentInviteStatus @default(PENDING)
+  acceptedById String?
+  acceptedBy   User?                @relation("CoParentInviteAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime             @default(now())
+  respondedAt  DateTime?
+
+  @@unique([parentId, email])
+  @@index([email, status])
 }
 
 // One row per "do this once" request: the browser makes a key when a form opens and sends it with the submit, so a double tap, a

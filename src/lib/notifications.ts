@@ -168,22 +168,25 @@ export async function createNotification(params: CreateNotificationParams) {
 async function copyToManagingParent(params: CreateNotificationParams): Promise<void> {
   const kid = await prisma.user.findUnique({ where: { id: params.userId }, select: { email: true, name: true } });
   if (!kid || !isManagedChildEmail(kid.email)) return;
-  const link = await prisma.parentLink.findFirst({ where: { childId: params.userId, status: "ACCEPTED", parent: { bannedAt: null } }, select: { parentId: true, parent: { select: { email: true } } } });
-  // Never a chain: a parent is a grown-up with their own email.
-  if (!link || isManagedChildEmail(link.parent.email)) return;
-  // The parent made this change themselves: one less notice, not a copy of their own action.
-  if (params.actorId && params.actorId === link.parentId) return;
+  // Every parent who manages them (a kid can have two), each under their own switches.
+  const links = await prisma.parentLink.findMany({ where: { childId: params.userId, status: "ACCEPTED", parent: { bannedAt: null } }, select: { parentId: true, parent: { select: { email: true } } } });
   const first = (kid.name ?? "Your kid").split(" ")[0];
   const path = `/parent/${params.userId}`;
   const { actorId: _actor, ...rest } = params;
   void _actor;
-  await createNotification({
-    ...rest,
-    userId: link.parentId,
-    title: `${first}: ${params.title}`,
-    href: path,
-    cta: { label: `Open ${first}`, path },
-  });
+  for (const link of links) {
+    // Never a chain: a parent is a grown-up with their own email.
+    if (isManagedChildEmail(link.parent.email)) continue;
+    // The parent made this change themselves: one less notice, not a copy of their own action.
+    if (params.actorId && params.actorId === link.parentId) continue;
+    await createNotification({
+      ...rest,
+      userId: link.parentId,
+      title: `${first}: ${params.title}`,
+      href: path,
+      cta: { label: `Open ${first}`, path },
+    });
+  }
 }
 
 async function maybePush(userId: string, category: EmailCategory, title: string, body: string | undefined, path: string | undefined) {

@@ -154,7 +154,7 @@ export async function claimParentInvites(userId: string, rawEmail: string | null
   return reached;
 }
 
-export const HAS_PARENT_MESSAGE = "This account already has a parent linked, and only one can be. Message us if that needs to change.";
+export const HAS_PARENT_MESSAGE = "This account already has a parent linked. That parent can add you as a second parent from Parent mode.";
 
 /** True when this child already has an accepted link to a parent other than `parentId`. */
 async function hasOtherParent(childId: string, parentId: string): Promise<boolean> {
@@ -195,14 +195,24 @@ export async function respondToParentLink(childId: string, linkId: string, accep
 export const MANAGED_CHILD_LINK_MESSAGE = "This child has no email of their own, so their account lives under the parent's. Message the studio to give them their own email first.";
 
 export async function managedChildrenOf(parentId: string): Promise<{ id: string; name: string | null }[]> {
-  const links = await prisma.parentLink.findMany({ where: { parentId, status: "ACCEPTED" }, select: { child: { select: { id: true, name: true, email: true } } } });
-  return links.filter((l) => isManagedChildEmail(l.child.email)).map((l) => ({ id: l.child.id, name: l.child.name }));
+  // A kid with a second parent still has someone: only a kid this parent is the LAST way in for counts.
+  const links = await prisma.parentLink.findMany({
+    where: { parentId, status: "ACCEPTED" },
+    select: { child: { select: { id: true, name: true, email: true, parentLinksAsChild: { where: { status: "ACCEPTED", parentId: { not: parentId } }, select: { id: true }, take: 1 } } } },
+  });
+  return links.filter((l) => isManagedChildEmail(l.child.email) && l.child.parentLinksAsChild.length === 0).map((l) => ({ id: l.child.id, name: l.child.name }));
 }
 
 /** Ends a link from either side (the parent removing a child, a child removing a parent) or withdraws a waiting request. */
 export async function endParentLink(userId: string, otherId: string): Promise<void> {
   const child = await prisma.user.findUnique({ where: { id: otherId }, select: { email: true } });
-  if (child && isManagedChildEmail(child.email) && (await prisma.parentLink.count({ where: { parentId: userId, childId: otherId, status: "ACCEPTED" } })) > 0) {
+  if (
+    child &&
+    isManagedChildEmail(child.email) &&
+    (await prisma.parentLink.count({ where: { parentId: userId, childId: otherId, status: "ACCEPTED" } })) > 0 &&
+    // With a second parent the child still has someone, so one of the two may leave.
+    (await prisma.parentLink.count({ where: { childId: otherId, status: "ACCEPTED", parentId: { not: userId } } })) === 0
+  ) {
     throw new ParentLinkError(MANAGED_CHILD_LINK_MESSAGE);
   }
   // A child may turn down a request that is still waiting, but once a parent is linked only the parent can end it.
