@@ -7,7 +7,6 @@ import {
   OFFERED_PLAN_CADENCE,
   type PricingConfig,
 } from "@/lib/classCreditPricing";
-import { hasFirstAndLastName } from "@/lib/studentName";
 
 /**
  * Plan links (Billing > Plans > Plan links): the rules with no database in them. What a link holds, how it is checked, what it
@@ -25,7 +24,10 @@ export interface OfferSlot {
   firstClassDate: string;
 }
 
-/** A child on a parent plan. `email` is null when the parent has none for them: the child then gets an account the parent manages. */
+/**
+ * A child on a parent plan. A first name is enough. `email` is null when the parent has none for them (the usual case): the child
+ * then gets an account the parent manages.
+ */
 export interface OfferChild extends OfferSlot {
   name: string;
   email: string | null;
@@ -89,7 +91,8 @@ export function parsePlanOfferDetails(raw: unknown, payerEmail: string): PlanOff
       const c = (entry ?? {}) as Record<string, unknown>;
       const name = cleanName(c.name);
       const label = name || `child ${i + 1}`;
-      if (!hasFirstAndLastName(name)) return { error: `Write ${label}'s first and last name.` };
+      // A first name is enough: the parent pays, so a kid's name is never matched against a bank email.
+      if (!/[^\d!-\/:-@[-`{-~\s]/.test(name)) return { error: `Write ${label}'s name.` };
       const email = normalizeOfferEmail(c.email) || null;
       if (email && !isOfferEmail(email)) return { error: `${label}'s email does not look right. Leave it empty if they have none.` };
       if (email && email === payer) return { error: `${label} needs their own email, or none.` };
@@ -198,6 +201,18 @@ export function shownEmail(email: string): string;
 export function shownEmail(email: string | null | undefined): string | null | undefined;
 export function shownEmail(email: string | null | undefined): string | null | undefined {
   return isManagedChildEmail(email) ? "No email · managed by parent" : email;
+}
+
+/**
+ * What the owner typed to find the person who pays, split into what to look for: the text as typed (a name or an email), and its
+ * digits when it reads as a phone number (so "(555) 123-4567" finds +15551234567). Null when there is too little to search.
+ */
+export function planLinkSearchTerms(raw: unknown): { text: string; digits: string | null } | null {
+  const text = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+  if (text.length < 2) return null;
+  const digits = text.replace(/\D/g, "");
+  const phoneLike = digits.length >= 3 && /^[\d\s().+-]+$/.test(text);
+  return { text, digits: phoneLike ? digits : null };
 }
 
 /** Where a link stands for the person who opens it. */

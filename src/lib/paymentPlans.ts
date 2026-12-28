@@ -1930,7 +1930,8 @@ export async function createParentPlans(input: CreateParentPlansInput) {
   const orderedKids = typed.map((email) => kids.find((k) => k.email.toLowerCase() === email)!);
   for (const kid of orderedKids) {
     if (kid.bannedAt || kid.role !== "STUDENT") throw new PaymentPlanError(`${kid.email} cannot start a plan.`);
-    if (!hasFirstAndLastName(kid.name)) throw new PaymentPlanError(`${kid.email} needs a first and last name on the account before a plan can start.`);
+    // A first name is enough for a child: the parent pays every bill, so a child's name is never matched against a bank email.
+    if (!(kid.name ?? "").trim()) throw new PaymentPlanError(`${kid.email} needs a name on the account before a plan can start.`);
   }
   const members = includeSelf ? [...orderedKids, payer] : orderedKids;
   for (let i = 0; i < members.length; i++) {

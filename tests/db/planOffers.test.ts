@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ getServerSession: async () => null, getServerAuthSession: async () => null, authOptions: {} }));
-import { acceptPlanOffer, cancelPlanOffer, createPlanOffer, getPlanLinkContext, getPlanOfferView, renewPlanOfferLink } from "@/lib/planOffers";
+import { acceptPlanOffer, cancelPlanOffer, createPlanOffer, getPlanLinkContext, getPlanOfferView, renewPlanOfferLink, searchPlanLinkPeople } from "@/lib/planOffers";
 import { respondToFamilyInvite } from "@/lib/familyInvites";
 import { isManagedChildEmail } from "@/lib/planOfferRules";
 import { weeklyTimeFacts } from "@/lib/planSetup";
@@ -172,6 +172,45 @@ describe("plan links", () => {
     // Nothing meant for a managed child is emailed anywhere.
     const childMail = await prisma.emailLog.findMany({ where: { to: { in: links.map((l) => l.child.email) } } });
     expect(childMail.every((m) => m.status === "SKIPPED")).toBe(true);
+  });
+
+  it("kids by first name only, with no email: two kids keep two weekly times and both plans start", async () => {
+    const parent = await person("mom", "Marta Bekele");
+    const a = await slot(4, "15:00");
+    const b = await slot(4, "16:00");
+    // One time cannot hold both kids: each has their own class.
+    await expect(createPlanOffer(await owner(), { email: parent.email, term: "TERM_3", details: { kind: "PARENT", children: [{ name: "Noah", ...a }, { name: "Lily", ...a }], self: null } })).rejects.toThrow(/same weekly time/);
+    const link = await make(parent.email, "TERM_3", { kind: "PARENT", children: [{ name: "Noah", ...a }, { name: "Lily", ...b }], self: null });
+    const res = await acceptPlanOffer(link.token, parent.id, { agreed: true, expectedPerBillCents: link.quote.perBillCents });
+    expect(res).toMatchObject({ ok: true });
+    const links = await prisma.parentLink.findMany({ where: { parentId: parent.id }, include: { child: { select: { id: true, email: true, name: true } } } });
+    expect(links.map((l) => l.child.name).sort()).toEqual(["Lily", "Noah"]);
+    expect(links.every((l) => l.status === "ACCEPTED" && isManagedChildEmail(l.child.email))).toBe(true);
+    const plans = await prisma.paymentPlan.findMany({ where: { userId: { in: links.map((l) => l.child.id) } } });
+    expect(new Set(plans.map((p) => p.reservedScheduleId))).toEqual(new Set([a.scheduleId, b.scheduleId]));
+    // The kids' accounts never show in the "who pays" search; the parent does, by name, email or phone.
+    expect((await searchPlanLinkPeople("Noah")).some((p) => links.some((l) => p.key === `account:${l.child.id}`))).toBe(false);
+  });
+
+  it("finds who pays by name, email or phone, and lists a class form sender with no account once", async () => {
+    const digits = `555${String(Date.now()).slice(-7)}`;
+    const payer = await person("find", `Zerihun ${tag}`, { phone: `+1${digits}` });
+    const key = `account:${payer.id}`;
+    expect((await searchPlanLinkPeople(`zerihun ${tag}`)).map((p) => p.key)).toContain(key);
+    expect((await searchPlanLinkPeople(payer.email.slice(0, 12))).map((p) => p.key)).toContain(key);
+    const byPhone = await searchPlanLinkPeople(`(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`);
+    expect(byPhone.find((p) => p.key === key)).toMatchObject({ email: payer.email.toLowerCase(), source: "ACCOUNT", runningPlan: null });
+    const contact = await prisma.contact.create({ data: { name: `Walkin ${tag}`, phone: "555 000 1111", email: null } });
+    const again = await prisma.contact.create({ data: { name: `Zerihun ${tag} again`, email: payer.email } });
+    try {
+      // No email on file: listed, but a link cannot be made for them yet.
+      expect((await searchPlanLinkPeople(`walkin ${tag}`)).find((p) => p.key === `contact:${contact.id}`)).toMatchObject({ email: null, source: "ADDED" });
+      // The same person as their account: listed once.
+      expect((await searchPlanLinkPeople(`zerihun ${tag}`)).filter((p) => p.email === payer.email.toLowerCase())).toHaveLength(1);
+    } finally {
+      await prisma.contact.deleteMany({ where: { id: { in: [contact.id, again.id] } } });
+    }
+    expect(await searchPlanLinkPeople("z")).toEqual([]);
   });
 
   it("takes back the child accounts it made when the plan cannot start, and the link stays open", async () => {

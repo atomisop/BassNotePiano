@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRICING } from "@/lib/classCreditPricing";
-import { isManagedChildEmail, managedChildEmail, offerAccess, parsePlanOfferDetails, quotePlanOffer } from "@/lib/planOfferRules";
+import { isManagedChildEmail, managedChildEmail, offerAccess, parsePlanOfferDetails, planLinkSearchTerms, quotePlanOffer } from "@/lib/planOfferRules";
 
 const slot = (id: string, date = "2027-01-02") => ({ scheduleId: id, chunkIndex: 0, firstClassDate: date });
 
@@ -29,8 +29,20 @@ describe("parsePlanOfferDetails", () => {
     });
   });
 
-  it("refuses a child with one name, the parent's own email, two children on one time, and the same child twice", () => {
-    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Write Abel's first and last name." });
+  it("takes a child by first name alone, with no email", () => {
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: " Abel ", ...slot("a") }, { name: "Sara", email: null, ...slot("b") }] }, "d@m.com")).toEqual({
+      kind: "PARENT",
+      children: [
+        { name: "Abel", email: null, ...slot("a") },
+        { name: "Sara", email: null, ...slot("b") },
+      ],
+      self: null,
+    });
+  });
+
+  it("refuses a child with no name, the parent's own email, two children on one time, and the same child twice", () => {
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "  ", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Write child 1's name." });
+    expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "123", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Write 123's name." });
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", email: "D@m.com", ...slot("a") }] }, "d@m.com")).toEqual({ error: "Abel Haile needs their own email, or none." });
     expect(parsePlanOfferDetails({ kind: "PARENT", children: [{ name: "Abel Haile", ...slot("a") }, { name: "Sara Haile", ...slot("a") }] }, "d@m.com")).toEqual({
       error: "Two people have the same weekly time. Each person needs their own.",
@@ -58,6 +70,22 @@ describe("parsePlanOfferDetails", () => {
   it("refuses anything else", () => {
     expect(parsePlanOfferDetails(null, "x@y.com")).toEqual({ error: "Pick who the plan is for." });
     expect(parsePlanOfferDetails({ kind: "OTHER" }, "x@y.com")).toEqual({ error: "Pick who the plan is for." });
+  });
+});
+
+describe("planLinkSearchTerms", () => {
+  it("searches a name or an email as typed, and a phone number by its digits", () => {
+    expect(planLinkSearchTerms("  Abel   Haile ")).toEqual({ text: "Abel Haile", digits: null });
+    expect(planLinkSearchTerms("dad@mail.com")).toEqual({ text: "dad@mail.com", digits: null });
+    expect(planLinkSearchTerms("(555) 123-4567")).toEqual({ text: "(555) 123-4567", digits: "5551234567" });
+    expect(planLinkSearchTerms("+1 555 123")).toEqual({ text: "+1 555 123", digits: "1555123" });
+    // A name with a number in it is not a phone number.
+    expect(planLinkSearchTerms("abel99")).toEqual({ text: "abel99", digits: null });
+  });
+
+  it("waits for two characters", () => {
+    expect(planLinkSearchTerms("a")).toBeNull();
+    expect(planLinkSearchTerms(null)).toBeNull();
   });
 });
 

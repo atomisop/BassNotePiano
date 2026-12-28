@@ -6,7 +6,7 @@ import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { getPricingConfig } from "@/lib/pricing";
 import { knownOrReported } from "@/lib/actionErrors";
-import { cancelPlanOffer, createPlanOffer, getPlanLinkContext, PlanOfferError, renewPlanOfferLink, type CreatedPlanOffer, type PlanLinkContext } from "@/lib/planOffers";
+import { cancelPlanOffer, createPlanOffer, getPlanLinkContext, PlanOfferError, renewPlanOfferLink, searchPlanLinkPeople, type CreatedPlanOffer, type PlanLinkContext, type PlanLinkPerson } from "@/lib/planOffers";
 import { parseOfferTerm, parsePlanOfferDetails, quotePlanOffer, type OfferQuote } from "@/lib/planOfferRules";
 
 // Server Actions are their own endpoints: the owner check here is the real one, not the page's.
@@ -25,6 +25,17 @@ export async function planLinkContextAction(email: string): Promise<Result<{ con
     return { ok: true, context: await getPlanLinkContext(email) };
   } catch (err) {
     return { ok: false, error: knownOrReported(err, err instanceof PlanOfferError, "plan links", "Could not look that up.") };
+  }
+}
+
+/** The builder's "who pays" search, by name, email or phone. Owner only, like everything here. */
+export async function planLinkSearchAction(query: string): Promise<PlanLinkPerson[]> {
+  await requireOwner();
+  try {
+    return await searchPlanLinkPeople(query);
+  } catch (err) {
+    knownOrReported(err, false, "plan links", "Could not search.");
+    return [];
   }
 }
 
