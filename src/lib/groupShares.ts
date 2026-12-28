@@ -18,3 +18,18 @@ export function groupShares(baseCents: number, term: string, percents: number[])
   const shares = percents.map((p) => groupShareCents(baseCents, term, p));
   return { shares, totalCents: shares.reduce((sum, s) => sum + s, 0) };
 }
+
+/**
+ * The shared class discount (Admin > Pricing, "Shared class discount"): people who take one weekly class together (same day, same
+ * time) each pay their per-person price less this percent, with the same ".99" ending as every price. 0 (or less) changes nothing.
+ * Given by an owner-built plan link with people on one time, or switched on for a plan by the owner (sharedClass.ts).
+ */
+export function sharedClassPriceCents(perPersonCents: number, sharedClassDiscountRate: number): number {
+  return discountedPlanPriceCents(perPersonCents, Math.round((sharedClassDiscountRate || 0) * 100));
+}
+
+/** For each weekly time in order, whether another person on the list has the same one (they share that class). */
+export function sharesWeeklyTime(slots: { scheduleId: string; chunkIndex: number }[]): boolean[] {
+  const keys = slots.map((s) => `${s.scheduleId}:${s.chunkIndex}`);
+  return keys.map((k, i) => keys.some((other, j) => j !== i && other === k));
+}

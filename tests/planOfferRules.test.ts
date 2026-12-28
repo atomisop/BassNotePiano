@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRICING } from "@/lib/classCreditPricing";
-import { isManagedChildEmail, managedChildEmail, offerAccess, parsePlanOfferDetails, planLinkSearchTerms, quotePlanOffer, sharedOfferTimes } from "@/lib/planOfferRules";
+import { isManagedChildEmail, managedChildEmail, offerAccess, offerPeoplePriceLine, parsePlanOfferDetails, planLinkSearchTerms, quotePlanOffer, sharedOfferTimes } from "@/lib/planOfferRules";
 
 const slot = (id: string, date = "2027-01-02") => ({ scheduleId: id, chunkIndex: 0, firstClassDate: date });
 
@@ -92,13 +92,29 @@ describe("planLinkSearchTerms", () => {
 describe("quotePlanOffer", () => {
   it("is the solo price for one person", () => {
     const q = quotePlanOffer({ kind: "SOLO", self: slot("a") }, "TERM_3", DEFAULT_PRICING);
-    expect(q).toEqual({ perPersonCents: 19999, people: 1, perBillCents: 19999, bills: 3, totalCents: 59997 });
+    expect(q).toEqual({ perPersonCents: 19999, people: 1, perBillCents: 19999, bills: 3, totalCents: 59997, sharing: 0, sharedPersonCents: 19999 });
   });
 
   it("is the group rate for a parent paying for two children", () => {
     const details = { kind: "PARENT" as const, children: [{ name: "Abel Haile", email: null, ...slot("a") }, { name: "Sara Haile", email: null, ...slot("b") }], self: null };
-    expect(quotePlanOffer(details, "TERM_3", DEFAULT_PRICING)).toEqual({ perPersonCents: 17999, people: 2, perBillCents: 35998, bills: 3, totalCents: 107994 });
-    expect(quotePlanOffer(details, "TERM_6", DEFAULT_PRICING)).toEqual({ perPersonCents: 16499, people: 2, perBillCents: 32998, bills: 6, totalCents: 197988 });
+    expect(quotePlanOffer(details, "TERM_3", DEFAULT_PRICING)).toMatchObject({ perPersonCents: 17999, people: 2, perBillCents: 35998, bills: 3, totalCents: 107994, sharing: 0 });
+    expect(quotePlanOffer(details, "TERM_6", DEFAULT_PRICING)).toMatchObject({ perPersonCents: 16499, people: 2, perBillCents: 32998, bills: 6, totalCents: 197988, sharing: 0 });
+  });
+
+  it("takes the shared class discount off each person who shares a weekly time, and says who pays what", () => {
+    const kid = (name: string, id: string) => ({ name, email: null, ...slot(id) });
+    const two = quotePlanOffer({ kind: "PARENT", children: [kid("Noah", "a"), kid("Lily", "a")], self: null }, "TERM_6", DEFAULT_PRICING);
+    // $164.99 each becomes $147.99 each: $295.98 for the two instead of $329.98.
+    expect(two).toMatchObject({ perPersonCents: 16499, sharing: 2, sharedPersonCents: 14799, perBillCents: 29598, totalCents: 177588 });
+    expect(offerPeoplePriceLine(two)).toBe("2 people: 2 share a class at $147.99 each ($164.99 each on their own times).");
+    const three = quotePlanOffer({ kind: "PARENT", children: [kid("Noah", "a"), kid("Lily", "a"), kid("Max", "b")], self: null }, "TERM_6", DEFAULT_PRICING);
+    expect(three.sharing).toBe(2);
+    expect(three.perBillCents).toBe(three.sharedPersonCents * 2 + three.perPersonCents);
+    expect(offerPeoplePriceLine(three)).toContain("and 1 at ");
+    // Switched off in Billing > Prices: sharing a time changes no price.
+    const off = quotePlanOffer({ kind: "PARENT", children: [kid("Noah", "a"), kid("Lily", "a")], self: null }, "TERM_6", { ...DEFAULT_PRICING, sharedClassDiscountRate: 0 });
+    expect(off.perBillCents).toBe(32998);
+    expect(offerPeoplePriceLine(off)).toBe("2 people at $164.99 each.");
   });
 
   it("is the solo price for a parent paying for one child", () => {

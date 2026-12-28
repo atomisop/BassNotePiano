@@ -15,7 +15,7 @@ import { assertEveryoneAccepted, FamilyInviteError, spendInvites } from "@/lib/f
 import { getPricingConfig } from "@/lib/pricing";
 import { duplicateWeeklyTime, PRICE_CHANGED_MESSAGE } from "@/lib/planCheckout";
 import { getDiscountPercent } from "@/lib/accountDiscounts";
-import { groupShareCents } from "@/lib/groupShares";
+import { groupShareCents, sharedClassPriceCents, sharesWeeklyTime } from "@/lib/groupShares";
 import { scholarshipPercentsFor } from "@/lib/scholarshipPercents";
 import {
   chunksForSchedule,
@@ -671,6 +671,8 @@ export async function changePaymentPlanTerm(userId: string, newTerm: PaymentPlan
       term: newTerm,
       installmentAmountCents: newInstallmentCents,
       listAmountCents: discountPercent > 0 ? rate.installmentAmountCents : null,
+      // A new length takes that length's own price, so a shared class discount is given again by the owner.
+      sharedClassListCents: null,
       creditsPerInstallment: rate.creditsPerInstallment,
       termMonths: rate.termMonths,
     },
@@ -722,6 +724,8 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         // A parent-paid plan's child (or their parent, acting for them) can move their own weekly time; a group plan's is moved by the teacher so everyone stays together.
         const kind = (await tx.familyPlanGroup.findUnique({ where: { id: plan.familyGroupId }, select: { kind: true } }))?.kind;
         if (kind !== "PARENT") throw new PaymentPlanError("A group plan's weekly time is moved by the teacher so everyone stays together. Message us and we will help.");
+        // A class taken together comes with the shared class discount, so the studio moves it (and decides the price with it).
+        if (plan.sharedClassListCents !== null) throw new PaymentPlanError("This weekly class is shared with a family member at the shared class price, so the studio moves it. Message us and we will help.");
       }
       // A plan with no weekly time yet (a child on a parent's plan, say) can be given one here: every class in the paid period is then booked.
       if (plan.reservedScheduleId === newScheduleId && plan.reservedChunkIndex === newChunkIndex) {
@@ -737,7 +741,10 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         throw new PaymentPlanError("That time slot is too short for this cadence.");
       }
 
-      if ((await countLivePlanHolders(tx, newScheduleId, newChunkIndex, { userIds: [userId] })) >= schedule.seats) throw new PaymentPlanError("That slot was just taken. Try again.");
+      // The studio may put a person on the time someone of their own group already keeps: they then take that class together, as one
+      // seat (seatRules.ts). Anyone moving their own time still needs a seat of their own.
+      const mates = byAdmin && plan.familyGroupId ? await tx.paymentPlan.findMany({ where: { familyGroupId: plan.familyGroupId, status: "ACTIVE", id: { not: plan.id } }, select: { id: true, userId: true } }) : [];
+      if ((await countLivePlanHolders(tx, newScheduleId, newChunkIndex, { userIds: [userId], planIds: mates.map((m) => m.id) })) >= schedule.seats) throw new PaymentPlanError("That slot was just taken. Try again.");
 
       const occurrenceDates = nextOccurrenceDates(schedule.dayOfWeek, OCCURRENCES_PER_SLOT);
       const full = await findFullInstant(tx, {
@@ -745,7 +752,8 @@ export async function changeReservedSlot(userId: string, newScheduleId: string, 
         chunkIndex: newChunkIndex,
         seats: schedule.seats,
         instants: occurrenceDates.map((occurrenceDate) => ({ occurrenceDate, scheduledAt: computeScheduledAt(schedule, occurrenceDate, chunk) })),
-        ignoreStudentIds: [userId],
+        ignoreStudentIds: [userId, ...mates.map((m) => m.userId)],
+        ignorePlanIds: mates.map((m) => m.id),
       });
       if (full) {
         throw new PaymentPlanError("Someone already has a booking on one of this slot's upcoming weeks. Pick another time.");
@@ -1958,12 +1966,16 @@ export async function createParentPlans(input: CreateParentPlansInput) {
   const pricing = await getPricingConfig();
   // The same rule as a group plan: one price per person, then each person's OWN scholarship takes its percent off THEIR share.
   const perMemberCents = parentPlanPerPersonCents(cadence, term, members.length, pricing);
+  // People put on the same weekly time (an owner's plan link only) take one class together, each with the shared class discount.
+  const shares = input.allowSharedTime ? sharesWeeklyTime(members.map((m) => slotFor.get(m.id)!)) : members.map(() => false);
+  const baseOf = new Map(members.map((m, i) => [m.id, shares[i] ? sharedClassPriceCents(perMemberCents, pricing.sharedClassDiscountRate) : perMemberCents]));
   const percents = await scholarshipPercentsFor(members.map((m) => m.id));
-  const shareOf = new Map(members.map((m) => [m.id, groupShareCents(perMemberCents, term, percents.get(m.id) ?? 0)]));
+  const shareOf = new Map(members.map((m) => [m.id, groupShareCents(baseOf.get(m.id)!, term, percents.get(m.id) ?? 0)]));
   const firstPaymentCents = members.reduce((sum, m) => sum + shareOf.get(m.id)!, 0);
+  const plainTotalCents = members.reduce((sum, m) => sum + baseOf.get(m.id)!, 0);
   // Raised inside the transaction after the parent-link check (see createFamilyPlans): a price tied to someone's scholarship is never
   // testable against a person who has not accepted.
-  const priceChanged = input.expectedFirstPaymentCents !== undefined && input.expectedFirstPaymentCents !== firstPaymentCents && input.expectedFirstPaymentCents !== perMemberCents * members.length;
+  const priceChanged = input.expectedFirstPaymentCents !== undefined && input.expectedFirstPaymentCents !== firstPaymentCents && input.expectedFirstPaymentCents !== plainTotalCents;
   await assertNotHoardingTimes(payerId);
   const rate = calculatePaymentPlanRate(cadence, term, pricing);
   const creditsPerWeek = PLAN_CADENCE_CREDITS_PER_WEEK[cadence];
@@ -1997,7 +2009,10 @@ export async function createParentPlans(input: CreateParentPlansInput) {
                 cadence,
                 term,
                 installmentAmountCents: shareOf.get(member.id)!,
-                listAmountCents: shareOf.get(member.id)! < perMemberCents ? perMemberCents : null,
+                // The price before this person's scholarship (the shared class price for someone sharing), so a scholarship change later keeps it.
+                listAmountCents: shareOf.get(member.id)! < baseOf.get(member.id)! ? baseOf.get(member.id)! : null,
+                // Set while the plan has the shared class discount: the price it goes back to when the owner turns it off.
+                sharedClassListCents: baseOf.get(member.id)! < perMemberCents ? perMemberCents : null,
                 creditsPerInstallment: rate.creditsPerInstallment,
                 termMonths: rate.termMonths,
                 nextDueDate: new Date(),

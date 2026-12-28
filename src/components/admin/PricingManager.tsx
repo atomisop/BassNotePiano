@@ -47,6 +47,7 @@ const FIELDS: { key: keyof PricingFormValues; label: string; unit: "$" | "%"; mi
   { key: "pricing.term3DiscountPercent", label: "3 Months discount", unit: "%", min: 0, max: 60, help: "Off the 1 Month price when someone commits to 3 months (3 payments)." },
   { key: "pricing.term6DiscountPercent", label: "6 Months discount", unit: "%", min: 0, max: 70, help: "Off the 1 Month price when someone commits to 6 months (6 payments)." },
   { key: "pricing.familyDiscountPercent", label: "Group plan extra discount", unit: "%", min: 0, max: 50, help: "Extra off, per person, on a group plan." },
+  { key: "pricing.sharedClassDiscountPercent", label: "Shared class discount", unit: "%", min: 0, max: 90, help: "Off for each person who shares one weekly class (same day, same time) with someone of their family or group. Given by a plan link with people on one time, or turned on in a person's Plan settings." },
   { key: "pricing.extraClassPriceDollars", label: "Extra class price", unit: "$", min: 1, max: 500, help: "One extra 45 minute class, on top of a weekly class or for someone without a plan." },
 ];
 
@@ -57,6 +58,7 @@ function toConfig(v: PricingFormValues): PricingConfig {
     term6DiscountRate: v["pricing.term6DiscountPercent"] / 100,
     familyDiscountRate: v["pricing.familyDiscountPercent"] / 100,
     extraClassCents: Math.round(v["pricing.extraClassPriceDollars"] * 100),
+    sharedClassDiscountRate: v["pricing.sharedClassDiscountPercent"] / 100,
   };
 }
 

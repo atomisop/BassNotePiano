@@ -22,6 +22,7 @@ export type PricingFormValues = {
   "pricing.term3DiscountPercent": number;
   "pricing.term6DiscountPercent": number;
   "pricing.familyDiscountPercent": number;
+  "pricing.sharedClassDiscountPercent": number;
   "pricing.extraClassPriceDollars": number;
   "payments.fifthClassPriceDollars": number;
 };
@@ -30,6 +31,7 @@ const PRICING_KEYS = [
   "pricing.term3DiscountPercent",
   "pricing.term6DiscountPercent",
   "pricing.familyDiscountPercent",
+  "pricing.sharedClassDiscountPercent",
   "pricing.extraClassPriceDollars",
   "payments.fifthClassPriceDollars",
 ] as const;

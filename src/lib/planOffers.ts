@@ -467,7 +467,7 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
     return { ...base, note: null, people: [], waitingFor: [], quote, blocked: null, payment: null };
   }
   if (access.state !== "ready" && access.state !== "accepted") {
-    return { ...base, note: null, people: [], waitingFor: [], quote: { ...quote, perPersonCents: 0, perBillCents: 0, totalCents: 0 }, blocked: null, payment: null };
+    return { ...base, note: null, people: [], waitingFor: [], quote: { ...quote, perPersonCents: 0, sharedPersonCents: 0, perBillCents: 0, totalCents: 0 }, blocked: null, payment: null };
   }
   const me = user!;
   const people = await describePeople(details, me.name ?? "You", now);
@@ -478,7 +478,7 @@ export async function getPlanOfferView(token: string, viewerId: string | null): 
     try {
       const preview = await previewPlanSetup(soloInput(me.id, offer.term, details.self, now, await nextClassOf(details.self, now)));
       if (preview.mode === "running") blocked = "You already have a plan running. Message the studio and they will change it for you.";
-      else shownQuote = { ...quote, perPersonCents: preview.priceCents, perBillCents: preview.priceCents, totalCents: preview.priceCents * quote.bills };
+      else shownQuote = { ...quote, perPersonCents: preview.priceCents, sharedPersonCents: preview.priceCents, perBillCents: preview.priceCents, totalCents: preview.priceCents * quote.bills };
     } catch (err) {
       blocked = err instanceof PaymentPlanError ? err.message : "This plan cannot start right now. Message the studio.";
     }

@@ -44,7 +44,7 @@ export const SETTING_SECTIONS: Record<SettingCategory, Section[]> = {
     { title: "Existing students", keys: ["phone.promptExisting", "phone.promptSeconds"] },
   ],
   payments: [
-    { title: "Prices & discounts", keys: ["pricing.monthlyPlanDollars", "pricing.extraClassPriceDollars", "pricing.term3DiscountPercent", "pricing.term6DiscountPercent", "pricing.familyDiscountPercent"], pair: true },
+    { title: "Prices & discounts", keys: ["pricing.monthlyPlanDollars", "pricing.extraClassPriceDollars", "pricing.term3DiscountPercent", "pricing.term6DiscountPercent", "pricing.familyDiscountPercent", "pricing.sharedClassDiscountPercent"], pair: true },
     { title: "Payment matching", keys: ["payments.emailAutoApprove", "payments.matchByAmount", "payments.amountMismatchNotice", "payments.askPhone", "payments.ignoreSenderNames"], folded: true },
     { title: "Due dates & overdue plans", keys: ["payments.installmentLeadDays", "payments.firstBillLapseDays", "payments.lapseAfterDays", "payments.overdueCreditGrace"], folded: true },
     { title: "Attendance & group changes", keys: ["attendance.autoChargeHours", "family.changeCooldownDays"], folded: true },

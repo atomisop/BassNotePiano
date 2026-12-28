@@ -26,6 +26,7 @@ const LABELS: Record<string, string> = {
   "studio.close-day": "Closed the studio for a day",
   "plan.length": "Changed a plan's length",
   "plan.price": "Set a plan's price per bill",
+  "plan.shared-class": "Turned a plan's shared class discount on or off",
   "plan.waive": "Gave a plan's next 28 days free",
   "plan.restart": "Restarted a canceled plan",
   "plan.scholarship-renew": "A full scholarship plan went on for another 6 payments by itself",

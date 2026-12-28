@@ -204,8 +204,10 @@ describe("plan links", () => {
     const kids = (await prisma.parentLink.findMany({ where: { parentId: parent.id }, select: { childId: true, child: { select: { email: true } } } }));
     const plans = await prisma.paymentPlan.findMany({ where: { userId: { in: kids.map((k) => k.childId) } } });
     expect(plans.map((p) => p.reservedScheduleId)).toEqual([a.scheduleId, a.scheduleId]);
-    // Each kid still has their own plan at the price for two people.
-    expect(link.quote.perBillCents).toBe(35998);
+    // Each kid has their own plan, at the price for two people less the shared class discount (10%): $161.99 each, not $179.99.
+    expect(link.quote).toMatchObject({ perPersonCents: 17999, sharing: 2, sharedPersonCents: 16199, perBillCents: 32398 });
+    expect(plans.map((p) => [p.installmentAmountCents, p.sharedClassListCents])).toEqual([[16199, 17999], [16199, 17999]]);
+    expect((await prisma.zellePayment.findUniqueOrThrow({ where: { id: res.paymentId } })).amountCents).toBe(32398);
 
     await submitZellePaymentReference(parent.id, res.paymentId, { senderName: "Selam Tesfaye" });
     await approveZellePayment(res.paymentId, null);
@@ -217,11 +219,49 @@ describe("plan links", () => {
     // The family holds the time's one seat: another student's plan link for it is refused.
     const other = await person("outsider", "Other Student");
     await expect(createPlanOffer(await owner(), { email: other.email, term: "TERM_3", details: { kind: "SOLO", self: a } })).rejects.toThrow();
+    // The owner's switch: the kids fight, so one goes to another day and both go back to the ordinary price; later they share again.
+    const { setSharedClassDiscount } = await import("@/lib/adminPlanTools");
+    const { moveWeeklyTime } = await import("@/lib/adminWeeklyTime");
+    const { changeReservedSlot } = await import("@/lib/paymentPlans");
+    const [noah, lily] = plans;
+    const b = await slot(6, "15:00");
+    // The parent cannot move a shared class by themselves: the studio does, and decides the price with it.
+    await expect(changeReservedSlot(lily.userId, b.scheduleId, 0)).rejects.toThrow(/shared/);
+    await moveWeeklyTime(lily.id, await owner(), { scheduleId: b.scheduleId, chunkIndex: 0 });
+    for (const p of plans) await setSharedClassDiscount(await owner(), p.id, false);
+    const apart = await prisma.paymentPlan.findMany({ where: { id: { in: plans.map((p) => p.id) } } });
+    expect(apart.map((p) => [p.installmentAmountCents, p.sharedClassListCents])).toEqual([[17999, null], [17999, null]]);
+    await expect(setSharedClassDiscount(await owner(), noah.id, false)).rejects.toThrow(/does not have/);
+    // Back together: the studio may put Lily on the time her brother keeps (one seat for the family), and turns the discount on again.
+    await moveWeeklyTime(lily.id, await owner(), { scheduleId: a.scheduleId, chunkIndex: 0 });
+    for (const p of plans) await setSharedClassDiscount(await owner(), p.id, true);
+    const together = await prisma.paymentPlan.findMany({ where: { id: { in: plans.map((p) => p.id) } } });
+    expect(together.map((p) => [p.reservedScheduleId, p.installmentAmountCents, p.sharedClassListCents])).toEqual([[a.scheduleId, 16199, 17999], [a.scheduleId, 16199, 17999]]);
+    await expect(setSharedClassDiscount(await owner(), noah.id, true)).rejects.toThrow(/already/);
+
     // A parent choosing times themselves still gives each kid their own.
     const selfServe = await person("selfserve", "Self Serve");
     await expect(
       createParentPlans({ payerId: selfServe.id, cadence: OFFERED_PLAN_CADENCE, term: "TERM_3", zelleHandle: "z", includeSelf: false, children: kids.map((k) => ({ email: k.child.email, ...a })) }),
     ).rejects.toThrow(/same weekly time/);
+  });
+
+  it("the shared class discount can be turned on and off for someone on a plan of their own, and the price comes back exactly", async () => {
+    const { setSharedClassDiscount } = await import("@/lib/adminPlanTools");
+    const dad = await person("soloshare", "Kaleb Father");
+    const link = await make(dad.email, "TERM_3", { kind: "SOLO", self: await slot(7, "15:00") });
+    const res = await acceptPlanOffer(link.token, dad.id, { agreed: true });
+    expect(res).toMatchObject({ ok: true });
+    const plan = await prisma.paymentPlan.findFirstOrThrow({ where: { userId: dad.id } });
+    expect(plan.installmentAmountCents).toBe(19999);
+    expect(await setSharedClassDiscount(await owner(), plan.id, true)).toBe("$179.99");
+    const on = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: plan.id } });
+    expect([on.installmentAmountCents, on.sharedClassListCents]).toEqual([17999, 19999]);
+    // The unpaid bill at the old price is closed, so the next one is made at the new price.
+    expect(await prisma.zellePayment.count({ where: { paymentPlanId: plan.id, status: "AWAITING_TRANSFER" } })).toBe(0);
+    expect(await setSharedClassDiscount(await owner(), plan.id, false)).toBe("$199.99");
+    const off = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: plan.id } });
+    expect([off.installmentAmountCents, off.listAmountCents, off.sharedClassListCents]).toEqual([19999, null, null]);
   });
 
   it("finds who pays by name, email or phone, and lists a class form sender with no account once", async () => {

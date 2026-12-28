@@ -60,8 +60,9 @@ describe("managing each person on a parent plan", () => {
     const { current, choices } = await getWeeklyTimeChoices(s.parentPlan.id);
     expect(current?.label).toBe("Monday 7:00 PM to 7:45 PM");
     expect(choices.some((c) => c.scheduleId === s.six.id)).toBe(true);
-    // The daughter's time is hers, so it is not offered to the parent.
-    expect(choices.some((c) => c.scheduleId === s.sevenB.id)).toBe(false);
+    // The daughter's time is offered to the studio, named as hers: on it the two take one class together.
+    expect(choices.find((c) => c.scheduleId === s.sevenB.id)?.sharedWith).toHaveLength(1);
+    expect(choices.find((c) => c.scheduleId === s.six.id)?.sharedWith).toEqual([]);
 
     expect(await moveWeeklyTime(s.parentPlan.id, s.admin.id, s.six.id, 0)).toBe("Monday 6:00 PM to 6:45 PM");
     const moved = await prisma.paymentPlan.findUniqueOrThrow({ where: { id: s.parentPlan.id } });

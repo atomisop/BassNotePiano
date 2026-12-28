@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getServerAuthSession } from "@/lib/auth";
 import { getPlanOfferView, planOfferPath } from "@/lib/planOffers";
+import { offerPeoplePriceLine } from "@/lib/planOfferRules";
 import { zelleHandle } from "@/lib/zelleHandle";
 import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/button";
@@ -115,7 +116,7 @@ export default async function PlanOfferPage(props: { params: Promise<{ token: st
           {usd(quote.perBillCents)} <span className="text-small font-normal text-slate-400">every 28 days</span>
         </p>
         <p className="text-small text-slate-300">
-          {quote.people > 1 ? `${quote.people} people at ${usd(quote.perPersonCents)} each. ` : ""}
+          {quote.people > 1 ? `${offerPeoplePriceLine(quote)} ` : ""}
           Each 28 days is 4 classes, one a week{quote.people > 1 ? " for each person" : ""}. {quote.bills} {quote.bills === 1 ? "bill" : "bills"}, {usd(quote.totalCents)} in all.
         </p>
       </div>

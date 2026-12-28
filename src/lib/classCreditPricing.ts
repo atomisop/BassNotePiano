@@ -69,6 +69,8 @@ export interface PricingConfig {
   familyDiscountRate: number;
   /** What an extra class costs, in cents. */
   extraClassCents: number;
+  /** The fraction off for each person who shares one weekly class with someone else of their family or group (0.1 = 10%). 0 is off. */
+  sharedClassDiscountRate: number;
 }
 
 export const DEFAULT_PRICING: PricingConfig = {
@@ -77,6 +79,7 @@ export const DEFAULT_PRICING: PricingConfig = {
   term6DiscountRate: 0.2,
   familyDiscountRate: 0.1,
   extraClassCents: EXTRA_CLASS_PRICE_CENTS,
+  sharedClassDiscountRate: 0.1,
 };
 
 /** Pre-discount per-credit price, kept only so marketing pages can show a struck-through "was" price and a % off badge. */

@@ -11,7 +11,7 @@ import { logAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { getLateSettlementPreview, settleLatePayment, type LateSettlementInput, type LateSettlementPreview } from "@/lib/lateSettlement";
 import { runOnce } from "@/lib/idempotency";
-import { restartPlan, setPlanLength, setPlanPrice, setPlanProgress, waiveNextBill } from "@/lib/adminPlanTools";
+import { restartPlan, setPlanLength, setPlanPrice, setPlanProgress, setSharedClassDiscount, waiveNextBill } from "@/lib/adminPlanTools";
 import type { PaymentPlanTerm } from "@prisma/client";
 import { adminLinkParent, adminUnlinkParent, changeGroupPayer, getGroupView, listLinksFor, separateFromGroup, type AdminLinkRow, type GroupView } from "@/lib/adminGroupTools";
 import { getWeeklyTimeChoices, moveWeeklyTime, type WeeklyTimeChoice } from "@/lib/adminWeeklyTime";
@@ -345,6 +345,10 @@ export async function setPlanLengthAction(planId: string, term: PaymentPlanTerm,
 
 export async function setPlanPriceAction(planId: string, dollars: number, notify = true): Promise<PlanToolResult> {
   return ownerPlanTool(notify, async (adminId) => `Each bill is now ${await setPlanPrice(adminId, String(planId), Math.round(Number(dollars) * 100))}`);
+}
+
+export async function setSharedClassDiscountAction(planId: string, on: boolean, notify = true): Promise<PlanToolResult> {
+  return ownerPlanTool(notify, async (adminId) => `Shared class discount ${on ? "on" : "off"}. Each bill is now ${await setSharedClassDiscount(adminId, String(planId), Boolean(on))}`);
 }
 
 export async function waiveNextBillAction(planId: string, notify = true): Promise<PlanToolResult> {

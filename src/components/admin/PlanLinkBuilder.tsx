@@ -8,7 +8,7 @@ import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
 import { createPlanLinkAction, planLinkContextAction, planLinkQuoteAction, planLinkSearchAction } from "@/app/(dashboard)/admin/payment-plans/plan-link-actions";
 import type { PlanLinkContext, PlanLinkPerson } from "@/lib/planOffers";
 import type { PlanSetupSlot } from "@/lib/planSetup";
-import type { OfferQuote } from "@/lib/planOfferRules";
+import { offerPeoplePriceLine, type OfferQuote } from "@/lib/planOfferRules";
 
 /**
  * The owner's plan link builder (Billing > Plans > Plan links): find who pays by name, email or phone, who the plan is for, the length, each person's weekly
@@ -445,7 +445,7 @@ export function PlanLinkBuilder() {
                   {usd(quote.perBillCents)} <span className="text-small font-normal text-slate-400">every 28 days</span>
                 </p>
                 <p className="text-small text-slate-400">
-                  {quote.people > 1 ? `${quote.people} people at ${usd(quote.perPersonCents)} each. ` : ""}
+                  {quote.people > 1 ? `${offerPeoplePriceLine(quote)} ` : ""}
                   {quote.bills} {quote.bills === 1 ? "bill" : "bills"}, {usd(quote.totalCents)} in all. Each bill is 4 weekly classes per person. A scholarship or personal discount lowers it for them.
                 </p>
               </>

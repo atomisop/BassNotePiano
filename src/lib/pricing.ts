@@ -9,12 +9,13 @@ import { DEFAULT_PRICING, type PricingConfig } from "@/lib/classCreditPricing";
  * failed read can never turn into a bill at the built-in price (P0-BIZ-01). A page that only shows prices uses getPricingForDisplay().
  */
 export async function getPricingConfig(): Promise<PricingConfig> {
-  const [monthly, term3, term6, family, extra] = await Promise.all([
+  const [monthly, term3, term6, family, extra, shared] = await Promise.all([
     getNumberSetting("pricing.monthlyPlanDollars"),
     getNumberSetting("pricing.term3DiscountPercent"),
     getNumberSetting("pricing.term6DiscountPercent"),
     getNumberSetting("pricing.familyDiscountPercent"),
     getNumberSetting("pricing.extraClassPriceDollars"),
+    getNumberSetting("pricing.sharedClassDiscountPercent"),
   ]);
   return {
     monthlyBaseCents: Math.round(monthly * 100),
@@ -22,6 +23,7 @@ export async function getPricingConfig(): Promise<PricingConfig> {
     term6DiscountRate: term6 / 100,
     familyDiscountRate: family / 100,
     extraClassCents: Math.round(extra * 100),
+    sharedClassDiscountRate: shared / 100,
   };
 }
 

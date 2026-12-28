@@ -1,4 +1,5 @@
 import type { PaymentPlanTerm } from "@prisma/client";
+import { sharedClassPriceCents, sharesWeeklyTime } from "@/lib/groupShares";
 import {
   calculateFamilyBundleTotal,
   calculatePaymentPlanRate,
@@ -165,6 +166,9 @@ export interface OfferQuote {
   /** How many 28-day bills the plan has. */
   bills: number;
   totalCents: number;
+  /** People who share a weekly class with someone else on the link (0 when nobody does), and what each of them pays. */
+  sharing: number;
+  sharedPersonCents: number;
 }
 
 /**
@@ -177,8 +181,22 @@ export function quotePlanOffer(details: PlanOfferDetails, term: PaymentPlanTerm,
   const rate = calculatePaymentPlanRate(OFFERED_PLAN_CADENCE, term, pricing);
   const groupRate = details.kind === "GROUP" || (details.kind === "PARENT" && people >= 2);
   const perPersonCents = groupRate ? calculateFamilyBundleTotal(OFFERED_PLAN_CADENCE, term, people, pricing).perStudentMonthlyCents : rate.installmentAmountCents;
-  const perBillCents = perPersonCents * people;
-  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths };
+  // People of one family on the same weekly time take one class together, each with the shared class discount (as createParentPlans charges).
+  const sharing = details.kind === "PARENT" ? sharesWeeklyTime([...details.children, ...(details.self ? [details.self] : [])]).filter(Boolean).length : 0;
+  const sharedPersonCents = sharing > 0 ? sharedClassPriceCents(perPersonCents, pricing.sharedClassDiscountRate) : perPersonCents;
+  const perBillCents = perPersonCents * (people - sharing) + sharedPersonCents * sharing;
+  return { perPersonCents, people, perBillCents, bills: rate.termMonths, totalCents: perBillCents * rate.termMonths, sharing, sharedPersonCents };
+}
+
+const quoteUsd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+/** "2 people at $179.99 each." or, with a shared class, who pays what. Empty for one person. */
+export function offerPeoplePriceLine(quote: OfferQuote): string {
+  if (quote.people <= 1) return "";
+  if (quote.sharing === 0 || quote.sharedPersonCents === quote.perPersonCents) return `${quote.people} people at ${quoteUsd(quote.perPersonCents)} each.`;
+  const rest = quote.people - quote.sharing;
+  const shared = `${quote.sharing} share a class at ${quoteUsd(quote.sharedPersonCents)} each (${quoteUsd(quote.perPersonCents)} each on their own times)`;
+  return rest > 0 ? `${quote.people} people: ${shared}, and ${rest} at ${quoteUsd(quote.perPersonCents)}.` : `${quote.people} people: ${shared}.`;
 }
 
 export function parseOfferTerm(raw: unknown): PaymentPlanTerm | null {

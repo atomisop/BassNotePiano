@@ -157,6 +157,11 @@ export function AdminWeeklyTimeButton({ planId, compact = false }: { planId: str
               </label>
               {(asking || all.length === 0) && <AnotherTimeFields onUse={(t) => void pickTyped(t)} busy={typingBusy} />}
               {chosen && !asking && <TimeFacts holds={chosen.holds} waiting={chosen.waiting} isNew={Boolean(chosen.newTime)} />}
+              {chosen && !asking && chosen.sharedWith.length > 0 && (
+                <p className="text-small text-slate-300">
+                  {chosen.sharedWith.join(" and ")} {chosen.sharedWith.length === 1 ? "keeps" : "keep"} this time: they will take the class together. The price does not change by itself. Turn on the shared class discount for each of them in Plan settings.
+                </p>
+              )}
               {chosen && !asking && heldForOther && (
                 <label className="mt-1.5 flex items-center gap-2 text-small text-slate-200">
                   <input type="checkbox" checked={takeHeld} onChange={(e) => setTakeHeld(e.target.checked)} className="h-4 w-4 accent-signal" />

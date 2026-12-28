@@ -20,6 +20,7 @@ describe("pricing settings outage (P0-BIZ-01)", () => {
       "pricing.term6DiscountPercent": 10,
       "pricing.familyDiscountPercent": 20,
       "pricing.extraClassPriceDollars": 70,
+      "pricing.sharedClassDiscountPercent": 10,
     };
     read.mockImplementation(async (key: string) => live[key]);
     const config = await getPricingConfig();

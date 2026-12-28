@@ -8,6 +8,7 @@ import { adminCancelBookingAction, adminMoveBookingAction, adminMoveBookingToTim
 import { StudentScheduler } from "@/components/admin/StudentScheduler";
 import { adminClearPhoneAction, adminForceSignOutAction, banUserAction, forgetPayerNameAction, liftPaymentLockAction, unbanUserAction } from "./actions";
 import { BackLink, PageBack } from "@/components/ui/BackLink";
+import { getNumberSetting } from "@/lib/siteSettings";
 import { prisma } from "@/lib/prisma";
 import { accountAuditWhere } from "@/lib/accountAudit";
 import { Suspense, type ReactNode } from "react";
@@ -72,13 +73,13 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
   const params = await props.params;
   // T12: the top of the page (name, the facts strip and the quick actions with the Plan menu) waits only for these small reads, all
   // at once; the sections below (classes, money, learning, support, change log) stream in under it from ProfileSections.
-  const [account, viewer, plan, lastCanceled, discountRow, scholarship, openBill, paidGroups, scheduled, overdue] = await Promise.all([
+  const [account, viewer, plan, lastCanceled, discountRow, scholarship, openBill, paidGroups, scheduled, overdue, sharedClassPercent] = await Promise.all([
     prisma.user.findUnique({
       where: { id: params.userId },
       select: { name: true, email: true, role: true, classCredits: true, discordId: true, discordUsername: true, lastActivityDate: true, knownDevices: { select: { lastSeenAt: true }, orderBy: { lastSeenAt: "desc" }, take: 1 } },
     }),
     getServerAuthSession(),
-    prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, familyGroupId: true, pausedAt: true, pauseUntil: true, reservedScheduleId: true, installmentAmountCents: true, installmentsPaid: true, termMonths: true, startsAt: true } }),
+    prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, familyGroupId: true, sharedClassListCents: true, pausedAt: true, pauseUntil: true, reservedScheduleId: true, installmentAmountCents: true, installmentsPaid: true, termMonths: true, startsAt: true } }),
     prisma.paymentPlan.findFirst({ where: { userId: params.userId, status: "CANCELED" }, orderBy: { canceledAt: "desc" }, select: { id: true, cadence: true, term: true } }),
     prisma.accountDiscount.findUnique({ where: { userId: params.userId }, select: { percent: true, note: true } }),
     prisma.scholarshipCode.aggregate({ where: { claimedById: params.userId, claimedAt: { not: null }, revokedAt: null }, _max: { percent: true } }),
@@ -88,6 +89,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
     // Booked classes only: the next one, how many are coming, and the credits they hold.
     prisma.classBooking.findMany({ where: { studentId: params.userId, status: "SCHEDULED" }, select: { scheduledAt: true, creditsSpent: true } }),
     getOverdueBill(params.userId),
+    getNumberSetting("pricing.sharedClassDiscountPercent").catch(() => 0),
   ]);
   if (!account) notFound();
   const scholarshipPercent = scholarship._max.percent ?? 0;
@@ -137,6 +139,8 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
             discountPercent={discountRow?.percent ?? 0}
             discountNote={discountRow?.note ?? null}
             groupPlan={!!plan.familyGroupId}
+            sharedClass={plan.sharedClassListCents !== null}
+            sharedClassPercent={sharedClassPercent}
             compact
           />
         )}
