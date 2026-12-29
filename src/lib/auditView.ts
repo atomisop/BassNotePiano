@@ -48,6 +48,7 @@ const LABELS: Record<string, string> = {
   "booking.move-over-plan-hold": "Moved a class into a time another plan keeps",
   "plan.build": "Built or re-anchored a plan from a start date",
   "plan.setup": "Set up a plan (weekly time, first class, scholarship)",
+  "plan.enroll": "Enrolled a student and activated their plan",
   "plan-offer.create": "Made a plan link",
   "plan-offer.renew": "Made a new plan link",
   "plan-offer.cancel": "Canceled a plan link",
