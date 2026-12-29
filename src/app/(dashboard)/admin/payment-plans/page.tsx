@@ -10,6 +10,8 @@ import { SectionPills } from "@/components/admin/SectionPills";
 import { PricingView } from "../pricing/_view";
 import { ScholarshipsView } from "../scholarships/_view";
 import { PlanLinksView } from "./links/_view";
+import { OwnerEnrollment } from "@/components/admin/OwnerEnrollment";
+import { prisma } from "@/lib/prisma";
 import { FigureLead } from "@/components/admin/AdminLead";
 import { AlertCircle, Check, List, PlayCircle, X } from "@/components/ui/appIcons";
 import { cancelPaymentPlanAction, recordPlanPaymentAction, resendBillAction } from "./actions";
@@ -104,12 +106,35 @@ async function PlansView(props: { searchParams: Promise<{ status?: string }> }) 
   );
 }
 
-/** Plans, Prices, Plan links and Scholarships are one page (2026-11-10; Plan links 2026-12-23): what students are on, and what they pay. */
-export default async function AdminPaymentPlansPage(props: { searchParams: Promise<{ status?: string; section?: string }> }) {
+type PlanParams = { status?: string; section?: string; student?: string; contact?: string; application?: string };
+
+async function EnrollView({ student, contact, application }: PlanParams) {
+  // Keep personal details out of the admin URL. A missing record must not silently enroll someone else.
+  let person: { email: string | null; name: string | null } | null = null;
+  if (typeof student === "string") {
+    person = await prisma.user.findUnique({ where: { id: student }, select: { email: true, name: true } });
+  } else if (typeof contact === "string") {
+    person = await prisma.contact.findUnique({ where: { id: contact }, select: { email: true, name: true } });
+  } else if (typeof application === "string") {
+    const form = await prisma.classRegistration.findUnique({ where: { id: application }, select: { email: true, fullName: true } });
+    if (form) person = { email: form.email, name: form.fullName };
+  }
+  return (
+    <section className="mt-4 grid max-w-3xl gap-3">
+      <div className="grid gap-1 px-1">
+        <h1 className="text-title font-semibold text-slate-50">Enroll a student</h1>
+        <p className="text-small text-slate-400">Use a new or existing account to start an individual plan without an approval link.</p>
+      </div>
+      <OwnerEnrollment key={person?.email} initialEmail={person?.email ?? ""} initialName={person?.name ?? ""} />
+    </section>
+  );
+}
+
+export default async function AdminPaymentPlansPage(props: { searchParams: Promise<PlanParams> }) {
   const sp = await props.searchParams;
   const session = await getServerAuthSession();
-  const owner = isOwnerEmail(session?.user.email);
-  const section = owner && sp.section === "prices" ? "prices" : owner && sp.section === "scholarships" ? "scholarships" : owner && sp.section === "links" ? "links" : null;
+  const owner = session?.user.role === "ADMIN" && isOwnerEmail(session.user.email);
+  const section = owner && sp.section && ["enroll", "prices", "scholarships", "links"].includes(sp.section) ? sp.section : null;
   return (
     <div>
       {owner && (
@@ -117,10 +142,10 @@ export default async function AdminPaymentPlansPage(props: { searchParams: Promi
           base="/admin/payment-plans"
           label="Plan views"
           active={section}
-          items={[{ label: "Running", value: null }, { label: "Prices", value: "prices" }, { label: "Plan links", value: "links" }, { label: "Scholarships", value: "scholarships" }]}
+          items={[{ label: "Running", value: null }, { label: "Enroll", value: "enroll" }, { label: "Prices", value: "prices" }, { label: "Plan links", value: "links" }, { label: "Scholarships", value: "scholarships" }]}
         />
       )}
-      {section === "prices" ? <PricingView /> : section === "scholarships" ? <ScholarshipsView /> : section === "links" ? <PlanLinksView /> : <PlansView searchParams={Promise.resolve(sp)} />}
+      {section === "enroll" ? <EnrollView {...sp} /> : section === "prices" ? <PricingView /> : section === "scholarships" ? <ScholarshipsView /> : section === "links" ? <PlanLinksView /> : <PlansView searchParams={Promise.resolve(sp)} />}
     </div>
   );
 }
