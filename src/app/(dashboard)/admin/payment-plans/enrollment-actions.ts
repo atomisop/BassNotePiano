@@ -23,16 +23,16 @@ async function ownerOnly<T extends object>(work: (ownerId: string) => Promise<Re
   }
 }
 
-export async function enrollmentContextAction(email: string) {
-  return ownerOnly<{ context: EnrollmentContext }>(async () => ({ ok: true, context: await getEnrollmentContext(email) }));
+export async function enrollmentContextAction(email: string): Promise<Result<{ context: EnrollmentContext }>> {
+  return ownerOnly(async () => ({ ok: true, context: await getEnrollmentContext(email) }));
 }
 
-export async function enrollmentSlotAction(email: string, time: TypedWeeklyTime) {
-  return ownerOnly<{ slot: PlanSetupSlot }>(async () => ({ ok: true, slot: await getEnrollmentSlot(email, time) }));
+export async function enrollmentSlotAction(email: string, time: TypedWeeklyTime): Promise<Result<{ slot: PlanSetupSlot }>> {
+  return ownerOnly(async () => ({ ok: true, slot: await getEnrollmentSlot(email, time) }));
 }
 
-export async function enrollStudentAction(input: EnrollmentInput, key: string, notify: boolean) {
-  return ownerOnly<{ result: EnrollmentResult }>(async (ownerId) => {
+export async function enrollStudentAction(input: EnrollmentInput, key: string, notify: boolean): Promise<Result<{ result: EnrollmentResult }>> {
+  return ownerOnly(async (ownerId) => {
     if (!isValidIdempotencyKey(key)) return { ok: false, error: "Refresh the page and try again." };
     const response = await runOnce<Result<{ result: EnrollmentResult }>>(
       ownerId, "plan.enroll", key,
