@@ -228,6 +228,10 @@ export async function changeSignupEmailAction(oldEmail: string, password: string
           data: { email: to, emailCanonical: canonicalEmail(to) },
         });
         if (moved.count !== 1) throw new AccountNoLongerMovable();
+        // The studio can enroll a student before email verification. A signup password alone must never
+        // transfer their classes or billing history. Check after taking the user row lock so a concurrent
+        // activation either sees the new address or commits first and causes this move to roll back.
+        if (await tx.paymentPlan.findFirst({ where: { userId: user.id }, select: { id: true } })) throw new AccountNoLongerMovable();
         // EVERY open code for this account or its old address is closed, whatever it was for. A reset code asked for before the move
         // would otherwise still work: it is checked against the old address but would sign in to the account at the new one.
         await tx.verificationCode.updateMany({ where: { OR: [{ userId: user.id }, { email: from }], consumedAt: null }, data: { consumedAt: new Date() } });
