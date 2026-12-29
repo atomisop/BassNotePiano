@@ -232,8 +232,13 @@ export async function planSetupTypedSlot(userId: string, time: { dayOfWeek: unkn
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   if (!user) throw new PaymentPlanError("That account was not found.");
   const own = await prisma.paymentPlan.findMany({ where: { userId, status: { in: ["ACTIVE", "COMPLETED"] } }, select: { id: true } });
-  const option = await checkTypedWeeklyTime(time, { creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[OFFERED_PLAN_CADENCE], ignoreUserIds: [userId], ignorePlanIds: own.map((p) => p.id) });
-  const slot = toSlot(option, user.email, new Date());
+  return planSetupTypedSlotFor({ email: user.email, userIds: [userId], planIds: own.map((p) => p.id) }, time);
+}
+
+/** Also works before the owner has created the student's account. */
+export async function planSetupTypedSlotFor(ignore: { email: string; userIds: string[]; planIds: string[] }, time: { dayOfWeek: unknown; startTime: unknown }): Promise<PlanSetupSlot> {
+  const option = await checkTypedWeeklyTime(time, { creditsPerWeek: PLAN_CADENCE_CREDITS_PER_WEEK[OFFERED_PLAN_CADENCE], ignoreUserIds: ignore.userIds, ignorePlanIds: ignore.planIds });
+  const slot = toSlot(option, ignore.email, new Date());
   if (!slot) throw new PaymentPlanError("That time has no class coming up. Pick another.");
   return slot;
 }

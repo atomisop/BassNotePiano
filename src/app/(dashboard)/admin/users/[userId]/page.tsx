@@ -32,6 +32,7 @@ import { AdminPlanSettingsButton, AdminRestartPlanButton } from "@/components/ad
 import { etDayKey } from "@/lib/fingerPractice";
 import { AdminPlanBuilderButton } from "@/components/admin/AdminPlanBuilderButton";
 import { AdminPlanSetupButton } from "@/components/admin/AdminPlanSetupButton";
+import { buttonVariants } from "@/components/ui/button";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { getServerAuthSession } from "@/lib/auth";
 import { isIndefinitePause, isPausedNow } from "@/lib/planPause";
@@ -113,6 +114,11 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
     plan || isOwner || nextBooking ? (
       <ActionMenu key="plan-menu" label="Plan" openEvent="bnp-open-plan-menu" sheetOnPhone icon={<Wrench aria-hidden className="mr-1.5 h-4 w-4" />}>
         {/* The everyday way to put someone on a plan or move its start: weekly time, first class and scholarship in one step. */}
+        {isOwner && account.role === "STUDENT" && (!plan || (!plan.familyGroupId && plan.installmentsPaid === 0)) && (
+          <Link href={`/admin/payment-plans?section=enroll&student=${params.userId}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            {plan ? "Activate plan" : "Enroll student"}
+          </Link>
+        )}
         {isOwner && <AdminPlanSetupButton userId={params.userId} compact />}
         {/* Group and parent plans too: each person on one has their own plan, paused, moved and rebuilt on its own. */}
         {plan && <AdminPausePlanButton planId={plan.id} state={{ paused: planPaused, until: plan.pauseUntil && !isIndefinitePause(plan) ? plan.pauseUntil.toISOString() : null }} compact />}

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { getServerAuthSession } from "@/lib/auth";
+import { isOwnerEmail } from "@/lib/adminNotifications";
 import { findContactAccount, getContact, getHoldChoices } from "@/lib/contacts";
 import { Card } from "@/components/ui/Card";
 import { BackToContacts, ContactAccountCard, ContactForm, ContactHolds, ContactSessions, type HoldRow, type SessionRow } from "@/components/admin/ContactPanels";
@@ -15,7 +17,7 @@ function utcDay(date: Date): string {
 
 export default async function AdminContactPage(props: { params: Promise<{ contactId: string }> }) {
   const { contactId } = await props.params;
-  const [contact, choices] = await Promise.all([getContact(contactId), getHoldChoices()]);
+  const [contact, choices, session] = await Promise.all([getContact(contactId), getHoldChoices(), getServerAuthSession()]);
   if (!contact) notFound();
   const account = await findContactAccount(contact.email);
 
@@ -41,7 +43,7 @@ export default async function AdminContactPage(props: { params: Promise<{ contac
       <BackToContacts />
       <h1 className="mt-3 px-1 text-headline font-semibold text-balance text-slate-50">{contact.name}</h1>
       <div className="mt-6 grid gap-4">
-        <ContactAccountCard contactId={contact.id} email={contact.email} account={account} heldTimes={heldTimes} onSendSignUp={sendContactSignUpAction} />
+        <ContactAccountCard contactId={contact.id} email={contact.email} account={account} heldTimes={heldTimes} canEnroll={isOwnerEmail(session?.user.email)} onSendSignUp={sendContactSignUpAction} />
         <Card>
           <h2 className="mb-4 text-title font-semibold text-slate-50">Details</h2>
           <ContactForm

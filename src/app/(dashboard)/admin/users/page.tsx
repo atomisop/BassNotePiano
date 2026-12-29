@@ -1,4 +1,5 @@
 import { searchUsers, getAdminProgressOverview } from "@/lib/admin";
+import Link from "next/link";
 import { UserList, type UserListRow } from "@/components/admin/UserList";
 import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
 import { getServerAuthSession } from "@/lib/auth";
@@ -135,6 +136,11 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
             Export CSV
           </a>
         )}
+        {isOwner && (
+          <Link href="/admin/payment-plans?section=enroll" className={buttonVariants({ size: "sm" })}>
+            <UserPlus className="mr-1.5 h-4 w-4" aria-hidden /> Enroll student
+          </Link>
+        )}
         <details className="group text-right open:w-full">
           <summary className="press inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-control bg-neu-base px-3.5 text-small font-semibold text-slate-100 shadow-raised-low [&::-webkit-details-marker]:hidden">
             <Plus className="h-4 w-4" aria-hidden /> Add person
@@ -185,7 +191,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
             </div>
           )}
           <div className={contactsOnly ? "mt-4" : "mt-3"}>
-            <DirectorySection people={noAccount} />
+            <DirectorySection people={noAccount} canEnroll={isOwner} />
           </div>
         </section>
       )}

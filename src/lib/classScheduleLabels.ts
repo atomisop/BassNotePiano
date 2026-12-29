@@ -20,6 +20,37 @@ export function formatEtDateTime(date: Date): string {
 
 const ET = "America/New_York";
 
+function getEtOffsetMinutes(utcInstant: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: ET,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(utcInstant);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const hour = get("hour") % 24; // some engines report midnight as "24"
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), hour, get("minute"), get("second"));
+  return (asUtc - utcInstant.getTime()) / 60_000;
+}
+
+/** Converts an ET wall-clock date+time to the UTC instant it represents. */
+export function etWallTimeToUtc(year: number, month: number, day: number, hour: number, minute: number): Date {
+  const guess = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  const offsetMinutes = getEtOffsetMinutes(guess); // negative for ET (e.g. -300 EST, -240 EDT)
+  const first = new Date(guess.getTime() - offsetMinutes * 60_000);
+  // The offset was read at the guess (the wall time read as UTC), which is 4 or 5 hours off the real instant. On the two clock-change
+  // Sundays that lands on the other side of the change for times between about 2:00 and 7:00 ET, so read it again at the answer.
+  const second = getEtOffsetMinutes(first);
+  if (second === offsetMinutes) return first;
+  const retry = new Date(guess.getTime() - second * 60_000);
+  // A wall time the spring change skips (2:30 AM) has no instant of its own: keep the first answer, an hour later.
+  return getEtOffsetMinutes(retry) === second ? retry : first;
+}
+
 /** "Sat, Oct 31, 2:00 PM": a class time in Eastern, wherever the screen or server runs. Admin screens use this so one class never reads as two times. */
 export function formatEtShort(when: string | Date, opts: { weekday?: boolean } = { weekday: true }): string {
   // Labelled "ET" like every class time (DESIGN.md "Times"; audit P5-1: parent mode showed Eastern times with no zone).

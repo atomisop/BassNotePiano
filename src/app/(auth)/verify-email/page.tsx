@@ -30,18 +30,33 @@ const cardVariants = {
   visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", bounce: 0, duration: 0.4 } },
 };
 
-function VerifyEmailForm() {
-  const router = useRouter();
+function VerifyEmailEntry() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const setup = searchParams.get("setup") === "1";
+  // Opening a different student's link starts a fresh request. Regular sign-up keeps its own email correction state.
+  return (
+    <VerifyEmailForm
+      key={setup ? `setup:${email}` : "signup"}
+      email={email}
+      setup={setup}
+      callbackUrl={searchParams.get("callbackUrl") || "/dashboard"}
+      sendFailed={!setup && searchParams.get("sendFailed") === "1"}
+    />
+  );
+}
+
+function VerifyEmailForm({ email, setup, callbackUrl, sendFailed }: { email: string; setup: boolean; callbackUrl: string; sendFailed: boolean }) {
+  const router = useRouter();
 
   const [code, setCode] = useState("");
   // Sign-up could not email the first code: say so up front and let them tap Resend, rather than wait for mail that was never sent.
   const [error, setError] = useState<string | null>(
-    searchParams.get("sendFailed") === "1" ? "We couldn't email your code just now. Tap Resend below to try again." : null,
+    sendFailed ? "We couldn't email your code just now. Tap Resend below to try again." : null,
   );
   const [submitting, setSubmitting] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [needsCode, setNeedsCode] = useState(setup);
   const [resent, setResent] = useState(false);
   // "Wrong email?": fix a typo here instead of starting the whole form again.
   const [changing, setChanging] = useState(false);
@@ -109,7 +124,8 @@ function VerifyEmailForm() {
   const cooldown = useResendCooldown();
 
   async function handleResend(): Promise<boolean> {
-    if (cooldown.secondsLeft > 0) return false;
+    if (sending || cooldown.secondsLeft > 0) return false;
+    setSending(true);
     setError(null);
     setResent(false);
     try {
@@ -121,8 +137,12 @@ function VerifyEmailForm() {
     } catch {
       setError("That didn't go through. Check your connection and try again.");
       return false;
+    } finally {
+      setSending(false);
     }
-    setResent(true);
+    setResent(!needsCode);
+    setNeedsCode(false);
+    if (setup) setCode("");
     cooldown.start();
     return true;
   }
@@ -164,7 +184,7 @@ function VerifyEmailForm() {
       <motion.div variants={cardVariants} initial="hidden" animate="visible" data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7">
         <AuthHeading title="Email confirmed">You are signed in.</AuthHeading>
         <p className="mt-4 text-small text-slate-300">
-          We could not tell which password you chose for this account, so for your safety it was cleared. Next time, tap &ldquo;Email me a code instead&rdquo; on the log in
+          {!setup && "We could not tell which password you chose for this account, so for your safety it was cleared. "}Next time, tap &ldquo;Email me a code instead&rdquo; on the log in
           screen, or tap &ldquo;Forgot?&rdquo; beside the password to choose a new one.
         </p>
         <Button type="button" onClick={afterConfirm} className="cta-sheen mt-6 w-full">
@@ -184,10 +204,37 @@ function VerifyEmailForm() {
       >
         {/* A heading, one sentence and one button (audit G17: "Missing email. Start over." alone looked like a broken page). */}
         <h1 className="text-title font-semibold text-slate-50">This link is missing your email</h1>
-        <p className="mt-2 text-small text-slate-400">Open the newest email we sent you, or start again from sign up.</p>
-        <Link href="/register" className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-4" })}>
-          Back to sign up
+        <p className="mt-2 text-small text-slate-400">{setup ? "Ask the studio for a new link." : "Open the newest email we sent you, or start again from sign up."}</p>
+        <Link href={setup ? "/login" : "/register"} className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-4" })}>
+          {setup ? "Log in" : "Back to sign up"}
         </Link>
+      </motion.div>
+    );
+  }
+
+  const loginLink = setup && (
+    <p className="mt-5 text-center text-small text-slate-400">
+      Already verified?{" "}
+      <Link href={`/login?${new URLSearchParams({ email, callbackUrl: safeCallbackPath(callbackUrl) })}`} className="font-medium text-slate-200 underline underline-offset-4">
+        Log in
+      </Link>
+    </p>
+  );
+
+  if (needsCode) {
+    return (
+      <motion.div variants={cardVariants} initial="hidden" animate="visible" data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7">
+        <AuthHeading title="Access your lessons">
+          We’ll send a six-digit code to <span className="break-all text-slate-200">{email}</span> so you can sign in.
+        </AuthHeading>
+        {error && <p role="alert" className="mt-4 text-small text-red-400">{error}</p>}
+        <Button type="button" onClick={handleResend} loading={sending} className="cta-sheen mt-6 w-full">
+          {sending ? "Sending…" : "Send my code"}
+        </Button>
+        <Button type="button" variant="ghost" disabled={sending} onClick={() => { setError(null); setNeedsCode(false); }} className="mt-2 w-full">
+          I already have a code
+        </Button>
+        {loginLink}
       </motion.div>
     );
   }
@@ -199,17 +246,16 @@ function VerifyEmailForm() {
       animate="visible"
       data-auth-card data-glass className="w-full rounded-[32px] text-slate-50 p-7"
     >
-      {/* Matches the "missing email" branch's own escape hatch below:
-          register, not login, since there's no verified account to log
-          into yet at this step. */}
-      <BackLink href="/register" data-own-back="" className="tap w-fit mb-4 flex items-center gap-1.5 text-small text-slate-500 transition hover:text-slate-300">
-        <ArrowLeftIcon size={16} />
-        Back
-      </BackLink>
+      {!setup && (
+        <BackLink href="/register" data-own-back="" className="tap w-fit mb-4 flex items-center gap-1.5 text-small text-slate-500 transition hover:text-slate-300">
+          <ArrowLeftIcon size={16} />
+          Back
+        </BackLink>
+      )}
       <AuthHeading title="Verify your email">
-        Code sent to <span className="text-slate-200">{email}</span>.
+        {setup ? "Enter the code for " : "Code sent to "}<span className="break-all text-slate-200">{email}</span>.
       </AuthHeading>
-      {!changing && (
+      {!setup && !changing && (
         <button
           type="button"
           onClick={() => setChanging(true)}
@@ -301,7 +347,7 @@ function VerifyEmailForm() {
           </p>
         )}
 
-        <Button type="submit" disabled={code.length !== 6} loading={submitting} className="cta-sheen w-full">
+        <Button type="submit" disabled={sending || code.length !== 6} loading={submitting} className="cta-sheen w-full">
           {submitting ? "Verifying…" : "Verify"}
         </Button>
       </form>
@@ -309,12 +355,13 @@ function VerifyEmailForm() {
       <button
         type="button"
         onClick={handleResend}
-        disabled={cooldown.secondsLeft > 0}
+        disabled={sending || submitting || cooldown.secondsLeft > 0}
         className="tap mt-4 block w-full text-center text-small text-slate-400 transition hover:text-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {cooldown.secondsLeft > 0 ? `You can ask again in ${cooldown.secondsLeft}s` : "Didn't get a code? Resend"}
       </button>
       <p className="mt-2 text-center text-small text-slate-500">Not there after a minute? Look in Spam or Promotions too.</p>
+      {loginLink}
       {cooldown.clicks >= RESEND_CLICKS_BEFORE_HELP && (
         <p className="mt-3 text-center text-small text-slate-500">
           Still nothing? Email <a href="mailto:music@bassnotepiano.com" className="font-medium text-slate-300 underline decoration-slate-500 underline-offset-4 transition hover:text-slate-50">music@bassnotepiano.com</a> and we&apos;ll sort it out by hand.
@@ -327,7 +374,7 @@ function VerifyEmailForm() {
 export default function VerifyEmailPage() {
   return (
     <Suspense fallback={null}>
-      <VerifyEmailForm />
+      <VerifyEmailEntry />
     </Suspense>
   );
 }

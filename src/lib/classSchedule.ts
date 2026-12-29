@@ -5,7 +5,7 @@ import { loadSeatLoad } from "@/lib/seatLoad";
 import { countSeatUnits, holderUnit, seatsLeftOf, seatsNeededByParty } from "@/lib/seatRules";
 import { findOwnerReservation, OWNER_RESERVED_MESSAGE, reservationCovers, reservationIsFor } from "@/lib/ownerReservations";
 import { getAdminRecipients } from "@/lib/adminNotifications";
-import { addMinutesToHHmm, formatEtDateTime, labelForDay } from "@/lib/classScheduleLabels";
+import { addMinutesToHHmm, etWallTimeToUtc, formatEtDateTime, labelForDay } from "@/lib/classScheduleLabels";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
@@ -80,34 +80,7 @@ export const CANCELLATION_CUTOFF_HOURS = 6;
 // schedule further ahead than that.
 export const OCCURRENCES_PER_SLOT = 8;
 const ET_ZONE = "America/New_York";
-
-// ---------------------------------------------------------------------------
-// ET wall-clock <-> UTC conversion
-//
-// The weekly schedule is authored in ET wall-clock time (e.g. "Monday
-// 11:00") and must resolve to the correct UTC instant on any given date,
-// correctly crossing DST (EST is UTC-5, EDT is UTC-4), a fixed offset
-// would be wrong for roughly half the year. No date library needed: this
-// uses the standard Intl.DateTimeFormat round-trip trick, which is exact
-// for a fixed IANA zone like America/New_York.
-// ---------------------------------------------------------------------------
-
-function getEtOffsetMinutes(utcInstant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: ET_ZONE,
-    hour12: false,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(utcInstant);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const hour = get("hour") % 24; // some engines report midnight as "24"
-  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), hour, get("minute"), get("second"));
-  return (asUtc - utcInstant.getTime()) / 60_000;
-}
+export { etWallTimeToUtc };
 
 /**
  * The admin's booking switches (Settings → Booking), checked for a student making
@@ -154,20 +127,6 @@ export async function resolveRequestedHour(scheduleId: string, occurrenceDateMs:
   if (scheduledAt.getTime() <= Date.now()) throw new ClassBookingError("That class has already started or passed.");
   await assertBookingAllowed(scheduledAt, { forRequest: true });
   return { schedule, chunk, occurrenceDate, scheduledAt, credits: chunk.creditCost };
-}
-
-/** Converts an ET wall-clock date+time to the UTC instant it represents. */
-export function etWallTimeToUtc(year: number, month: number, day: number, hour: number, minute: number): Date {
-  const guess = new Date(Date.UTC(year, month - 1, day, hour, minute));
-  const offsetMinutes = getEtOffsetMinutes(guess); // negative for ET (e.g. -300 EST, -240 EDT)
-  const first = new Date(guess.getTime() - offsetMinutes * 60_000);
-  // The offset was read at the guess (the wall time read as UTC), which is 4 or 5 hours off the real instant. On the two clock-change
-  // Sundays that lands on the other side of the change for times between about 2:00 and 7:00 ET, so read it again at the answer.
-  const second = getEtOffsetMinutes(first);
-  if (second === offsetMinutes) return first;
-  const retry = new Date(guess.getTime() - second * 60_000);
-  // A wall time the spring change skips (2:30 AM) has no instant of its own: keep the first answer, an hour later.
-  return getEtOffsetMinutes(retry) === second ? retry : first;
 }
 
 /** Today's calendar date as seen in ET, regardless of the server's own timezone. */
