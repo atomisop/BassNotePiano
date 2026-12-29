@@ -32,7 +32,7 @@ function runs(people: Person[]): { form: boolean; people: Person[] }[] {
  * the accounts. Rows read like account rows (name, one quiet line of facts, the next class on the right); someone who sent the class
  * form is its own card, because it carries what they typed and the buttons to reach them. Order is kept.
  */
-export function DirectorySection({ people, showKind = true }: { people: Person[]; showKind?: boolean }) {
+export function DirectorySection({ people, showKind = true, canEnroll = false }: { people: Person[]; showKind?: boolean; canEnroll?: boolean }) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2">
       {runs(people).map((run) =>
@@ -48,6 +48,7 @@ export function DirectorySection({ people, showKind = true }: { people: Person[]
             notes={run.people[0].form!.notes}
             sent={day(run.people[0].form!.sentAt)}
             onRemove={removeClassFormAction}
+            canEnroll={canEnroll}
             onSendSignUp={sendClassFormSignUpAction}
           />
         ) : (

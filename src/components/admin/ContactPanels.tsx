@@ -259,12 +259,14 @@ function setupHref(userId: string, slotKey: string): string {
  */
 export function ContactAccountCard({
   contactId,
+  canEnroll = false,
   email,
   account,
   heldTimes,
   onSendSignUp,
 }: {
   contactId: string;
+  canEnroll?: boolean;
   email: string | null;
   account: { id: string; name: string } | null;
   heldTimes: { key: string; label: string }[];
@@ -319,10 +321,15 @@ export function ContactAccountCard({
       ) : (
         <div className="mt-2 grid gap-3">
           <p className="text-small text-slate-400">
-            {email ? `No account with ${email} yet. Send them a link to make one with that email, then set up their plan here.` : "Add their email in Details to send them a sign-up link."}
+            {email ? `No account with ${email} yet.` : "Add their email in Details first."}
           </p>
           {email && (
             <div>
+              {canEnroll && (
+                <Link href={`/admin/payment-plans?section=enroll&contact=${contactId}`} className={buttonVariants({ size: "sm", className: "mr-2" })}>
+                  Enroll student
+                </Link>
+              )}
               <Button type="button" size="sm" variant="secondary" loading={pending} disabled={pending || Boolean(sent)} onClick={send}>
                 <Send aria-hidden className="mr-1.5 h-3.5 w-3.5" />
                 {sent ? "Sign-up link sent" : "Send sign-up link"}
@@ -436,6 +443,7 @@ export function ContactSessions({
  */
 export function ClassFormEntry({
   id,
+  canEnroll = false,
   name,
   email,
   phone,
@@ -455,6 +463,7 @@ export function ClassFormEntry({
   notes: string | null;
   sent: string;
   onRemove: (registrationId: string) => Promise<Result>;
+  canEnroll?: boolean;
   /** "Send sign-up link": the studio's own invitation to make an account with the address on the form. */
   onSendSignUp?: (registrationId: string) => Promise<SignUpLinkResult>;
 }) {
@@ -524,6 +533,11 @@ export function ClassFormEntry({
             <button type="button" className={menuItem} onClick={sendSignUp} disabled={sending || linkSent}>
               <Send className="h-4 w-4" aria-hidden /> {linkSent ? "Sign-up link sent" : sending ? "Sending…" : "Send sign-up link"}
             </button>
+          )}
+          {canEnroll && (
+            <Link href={`/admin/payment-plans?section=enroll&application=${id}`} className={menuItem}>
+              <CalendarPlus className="h-4 w-4" aria-hidden /> Enroll student
+            </Link>
           )}
           <Link href={holdHref} className={menuItem}>
             <CalendarPlus className="h-4 w-4" aria-hidden /> Hold a time
