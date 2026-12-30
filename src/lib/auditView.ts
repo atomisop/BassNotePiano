@@ -53,6 +53,7 @@ const LABELS: Record<string, string> = {
   "plan-offer.renew": "Made a new plan link",
   "plan-offer.cancel": "Canceled a plan link",
   "parent.kid-add": "Added a kid profile",
+  "account.make-kid": "Moved an account's history to a kid's profile",
   "parent.kid-login": "Gave a kid their own sign-in",
   "plan-offer.accept": "Accepted a plan link",
   "plan.settle-late": "Settled a late payment (payment recorded, class charged, next bill 28 days out)",
