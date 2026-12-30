@@ -982,3 +982,10 @@ The owner asked for all 100 ideas from the admin audit, built in batches ("build
 - **Expected in the next 28 days** on the Overview's Payments step (`DueWeek.next28Cents` / `next28Count` in `adminDue.ts`, tested): every running plan's bill due in the window plus the late ones; a paused plan's far date leaves it out.
 - **"Open the next scale by itself"** (Setup > Settings > Studio > Next scale, `scales.autoApprove`, OFF by default): the daily `credit-expiry` job runs `autoApproveReadyScales`, which calls the ordinary `approveNextScale` (nothing forced) for every student who is READY, so the checklist and the week still decide. Audited as `scale.release` with no actor. Tested in `tests/db/scaleApproval.test.ts`.
 - **Plain questions in the command menu**: "Who owes me", "Who needs a makeup", "Who is not practicing", "Who is ready for the next scale", "Today's classes", "Enroll a student", "Make a plan link".
+
+## Batch 4 of the admin ideas (added 2026-12-30)
+
+- **The makeup is offered on the spot** (`MakeupOffer.tsx`): after a call-out in the attendance window or the name sheet, the student's next three open times show as buttons (`getOpenSlotsAction`, times held for a contact left out), and one tap books it (`adminBookAtSlotAction`, once-only key). The same component, worded for a class, sits in Schedule > Requests under Decline: "Or book them at another open time instead", which books and closes the request saying so.
+- **A plan tool refused for a payment in review shows that payment** (`reviewFix` in `payment-plans/actions.ts`): Pause and Bill date now return `fix` and draw `PlanFixPanel` in their own box, like Plan settings.
+- **Enroll moves the class in the way** (`ClashMover` in `OwnerEnrollment.tsx`), as Set up plan and Weekly time do.
+- **Two more insights** (`adminInsightsRules.ts`, tested; inputs from `busiestHours` and `retentionFigures` in `adminData.ts`): the busiest and quietest weekly times from classes held in 8 weeks (at least 3 times and 12 classes before it speaks), and how long plans that ended had run (a warning when half ended within two cycles).

@@ -17,6 +17,7 @@ import { RescheduleDialog } from "@/components/admin/ClassRowActions";
 import { AdminWeeklyTimeButton } from "@/components/admin/AdminWeeklyTimeButton";
 import { AdminPausePlanButton } from "@/components/admin/AdminPausePlanButton";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { MakeupOffer } from "@/components/admin/MakeupOffer";
 import { personPeekAction, type PersonPeek } from "@/app/(dashboard)/admin/person-peek-actions";
 import { adminCancelBookingAction } from "@/app/(dashboard)/admin/schedule/actions";
 import { giveMakeupClassAction } from "@/app/(dashboard)/admin/payments/credit-actions";
@@ -66,6 +67,8 @@ export function PersonSheetHost() {
   const [moving, setMoving] = useState(false);
   const [asking, setAsking] = useState<"callout" | "credit" | null>(null);
   const [busy, setBusy] = useState(false);
+  // Set once this person called out from the sheet: the next open times are offered for the makeup.
+  const [offerMakeup, setOfferMakeup] = useState(false);
   const [notify] = useNotifyStudent("student-changes");
 
   const load = useCallback((id: string) => {
@@ -82,6 +85,7 @@ export function PersonSheetHost() {
       setData(null);
       setView("main");
       setAsking(null);
+      setOfferMakeup(false);
       setUserId(id);
       load(id);
     };
@@ -105,6 +109,7 @@ export function PersonSheetHost() {
     setBusy(false);
     if (!result.ok) return void toast.error(result.error);
     toast.success(`${first} called out. Their makeup is kept.`);
+    setOfferMakeup(true);
     load(data.id);
     router.refresh();
   }
@@ -163,6 +168,11 @@ export function PersonSheetHost() {
             </Facts>
             {data.overdue && <OverdueBillLine bill={data.overdue} userId={data.id} name={first} canMarkPaid={data.canMarkPaid} showLabel={false} onChanged={() => load(data.id)} />}
 
+            {offerMakeup && (
+              <div className="rounded-xl bg-neu-base p-3.5">
+                <MakeupOffer studentId={data.id} first={first} notify={notify} onBooked={() => load(data.id)} />
+              </div>
+            )}
             {data.nextClass && (
               <div className="rounded-xl bg-neu-base p-3.5">
                 <p className="text-small text-slate-400">Next class</p>

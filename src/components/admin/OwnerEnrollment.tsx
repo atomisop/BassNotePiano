@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { enrollmentContextAction, enrollmentSlotAction, enrollStudentAction } from "@/app/(dashboard)/admin/payment-plans/enrollment-actions";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
-import { ANOTHER_TIME, AnotherTimeFields, TimeFacts, fieldClass } from "@/components/admin/WeeklyTimeParts";
+import { ANOTHER_TIME, AnotherTimeFields, ClashMover, TimeFacts, fieldClass } from "@/components/admin/WeeklyTimeParts";
 import { CalendarCheck } from "@/components/ui/appIcons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -143,6 +143,19 @@ function EnrollmentFields({ context, contactName, reset }: { context: Enrollment
     }
   }
 
+  // A clash was moved: read the times again so the one picked shows as free, keeping the choice.
+  async function afterClassMoved() {
+    const picked = slots.find((x) => x.key === slotKey);
+    try {
+      if (picked?.newTime) return void (await checkTime(picked.newTime));
+      const response = await enrollmentContextAction(email);
+      if (!response.ok) return;
+      setSlots(response.context.slots);
+      const again = response.context.slots.find((x) => x.key === slotKey);
+      if (again) selectTime(again.key, again);
+    } catch {}
+  }
+
   async function activate() {
     if (!ready || !slot || !firstBill) return;
     setBusy("saving");
@@ -240,6 +253,14 @@ function EnrollmentFields({ context, contactName, reset }: { context: Enrollment
           <p className={`mt-2 text-small ${conflicts ? "text-yellow-300" : "text-slate-400"}`}>
             {clashSummary(slot.clashes)}. {clear ? `This time is free from ${weekdayDay(clear)}.` : "Choose another time."}
           </p>
+        )}
+        {/* The class in the way is moved right here, the way Set up plan does it, and the time then reads as free. */}
+        {slot && conflicts && slot.clashes.length > 0 && (
+          <ul className="mt-2 grid gap-2">
+            {slot.clashes.map((c) => (
+              <ClashMover key={c.bookingId} clash={c} notify={notify} onMoved={() => void afterClassMoved()} />
+            ))}
+          </ul>
         )}
         {held && (
           <label className="mt-2 flex min-h-11 items-center gap-2 text-small text-slate-200">

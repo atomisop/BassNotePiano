@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/Toaster";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { RescheduleDialog } from "@/components/admin/ClassRowActions";
 import { openPersonSheet } from "@/components/admin/PersonSheet";
+import { MakeupOffer } from "@/components/admin/MakeupOffer";
 import { StudentNotesEditor } from "@/components/admin/StudentNotesEditor";
 import { personActionHref } from "@/lib/commandRecents";
 import { adminCancelBookingAction, getBookingFeedAction, markAttendanceAction, undoAttendanceAction } from "@/app/(dashboard)/admin/schedule/actions";
@@ -52,6 +53,8 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
   // The row asking "called out?", the rows already called out in this window, and the student whose notes are open.
   const [calling, setCalling] = useState<string | null>(null);
   const [calledOut, setCalledOut] = useState<Set<string>>(new Set());
+  // The people who called out in this window, so their makeup can be booked right here.
+  const [makeups, setMakeups] = useState<Row[]>([]);
   const [noting, setNoting] = useState<Row | null>(null);
   const [allBusy, setAllBusy] = useState(false);
   const [notify] = useNotifyStudent("attendance");
@@ -95,9 +98,10 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
     setBusy(null);
     if (!result.ok) return void toast.error(result.error);
     setCalledOut((prev) => new Set(prev).add(row.bookingId));
+    setMakeups((prev) => [...prev.filter((r) => r.studentId !== row.studentId), row]);
     if (row.at <= Date.now()) setToMark((n) => Math.max(0, n - 1));
     const first = row.name.split(" ")[0];
-    toast.success(`${first} called out. Their makeup is kept.`, { action: { label: "Book the makeup", onClick: () => router.push(personActionHref(row.studentId, "book")) } });
+    toast.success(`${first} called out. Their makeup is kept.`);
     router.refresh();
   }
   function endMove() {
@@ -281,7 +285,7 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
           <div className="flex justify-center py-6">
             <MorphingSquare size={20} />
           </div>
-        ) : due.length === 0 && later.length === 0 ? (
+        ) : due.length === 0 && later.length === 0 && makeups.length === 0 ? (
           <p className="text-body text-slate-300">Nothing to mark, and no more classes today.</p>
         ) : (
           <div className="grid gap-4">
@@ -307,6 +311,15 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
                     ))}
                 </div>
                 <ul className="grid gap-2">{due.map((r) => line(r, true))}</ul>
+              </section>
+            )}
+            {makeups.length > 0 && (
+              <section aria-label="Makeups to book" className="grid gap-3">
+                {makeups.map((r) => (
+                  <div key={r.bookingId} className="rounded-xl bg-neu-base px-3.5 py-3">
+                    <MakeupOffer studentId={r.studentId} first={r.name.split(" ")[0]} notify={notify} />
+                  </div>
+                ))}
               </section>
             )}
             {later.length > 0 && (

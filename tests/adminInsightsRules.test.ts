@@ -85,4 +85,25 @@ describe("buildInsights", () => {
     const found = buildInsights({ ...quiet, classes: { held: 10, present: 2, noShow: 2, unmarked: 6, canceledByStudent: 0 } });
     expect(found.map((f) => f.id)).toEqual(["classes:no-show", "classes:unmarked"]);
   });
+
+  it("names the busiest and quietest times once there are enough classes to say", () => {
+    const few = buildInsights({ ...quiet, hours: [{ label: "Tuesdays at 5 PM", classes: 2 }, { label: "Fridays at 4 PM", classes: 1 }] });
+    expect(few.some((f) => f.id === "hours:busiest")).toBe(false);
+    const found = buildInsights({ ...quiet, hours: [{ label: "Tuesdays at 5 PM", classes: 9 }, { label: "Fridays at 4 PM", classes: 2 }, { label: "Mondays at 6 PM", classes: 4 }] });
+    const hours = found.find((f) => f.id === "hours:busiest")!;
+    expect(hours.title).toBe("Your busiest time is Tuesdays at 5 PM");
+    expect(hours.evidence).toContain("against 2 on Fridays at 4 PM");
+    expect(hours.tryThis).toContain("Fridays at 4 PM");
+  });
+
+  it("says how long students stay, and warns when they leave within two cycles", () => {
+    expect(buildInsights({ ...quiet, retention: { ended: 2, medianDays: 30 } }).some((f) => f.id === "retention:median")).toBe(false);
+    const early = buildInsights({ ...quiet, retention: { ended: 5, medianDays: 30 } }).find((f) => f.id === "retention:median")!;
+    expect(early.tone).toBe("watch");
+    expect(early.tryThis).toBeTruthy();
+    const long = buildInsights({ ...quiet, retention: { ended: 5, medianDays: 170 } }).find((f) => f.id === "retention:median")!;
+    expect(long.tone).toBe("good");
+    expect(long.title).toBe("Students who leave stay about 6 cycles");
+  });
 });
+

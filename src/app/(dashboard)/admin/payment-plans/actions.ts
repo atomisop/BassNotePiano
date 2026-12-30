@@ -21,7 +21,7 @@ import { getWeeklyTimeChoices, moveWeeklyTime, type WeeklyTimeChoice } from "@/l
 import { applyPlanBuilder, getPlanBuilderContext, previewPlanBuilder, type PlanBuilderContext, type PlanBuilderInput, type PlanBuilderPreview, type PlanBuilderResult } from "@/lib/planBuilder";
 import { applyPlanSetup, getPlanSetupContext, previewPlanSetup, type PlanSetupContext, type PlanSetupInput, type PlanSetupPreview, type PlanSetupResult } from "@/lib/planSetup";
 import type { ScholarshipChoice } from "@/lib/planSetupRules";
-import { refuseIfPaidThroughGroup, resolvePlanFix, type PlanFix } from "@/lib/planFixes";
+import { findPlanPaymentInReview, refuseIfPaidThroughGroup, resolvePlanFix, type PlanFix } from "@/lib/planFixes";
 
 // The admin layout's redirect only protects rendering, Server Actions are
 // separate RPC endpoints the layout never runs for, so this is the actual
@@ -90,7 +90,13 @@ export async function resendBillAction(planId: string): Promise<{ ok: boolean; m
 }
 
 /** Pause a running plan to a date (`until`, end of that day, Eastern) or indefinitely. */
-export async function pausePlanAdminAction(planId: string, when: { kind: "until"; date: string } | { kind: "indefinite" }, notify = true): Promise<{ ok: boolean; error: string | null }> {
+/** The fix for a plan tool refused because a payment is waiting: that payment, to approve or reject in place. Null otherwise. */
+async function reviewFix(planId: string): Promise<PlanFix | null> {
+  const paymentId = await findPlanPaymentInReview(planId).catch(() => null);
+  return paymentId ? { kind: "payment", paymentId } : null;
+}
+
+export async function pausePlanAdminAction(planId: string, when: { kind: "until"; date: string } | { kind: "indefinite" }, notify = true): Promise<{ ok: boolean; error: string | null; fix?: PlanFix | null }> {
   return withStudentNotice(notify, async () => {
     const admin = await requireAdmin();
     try {
@@ -102,7 +108,8 @@ export async function pausePlanAdminAction(planId: string, when: { kind: "until"
       }
       await adminPausePlan(String(planId), admin.id, until);
     } catch (err) {
-      if (err instanceof PaymentPlanError) return { ok: false, error: err.message };
+      // A payment waiting for review is the usual reason: hand back the payment so it is settled in the same box.
+      if (err instanceof PaymentPlanError) return { ok: false, error: err.message, fix: await reviewFix(String(planId)) };
       throw err;
     }
     revalidatePath("/", "layout");
@@ -125,14 +132,14 @@ export async function resumePlanAdminAction(planId: string, notify = true): Prom
 }
 
 /** Owner only: move a running plan's next bill to another day (YYYY-MM-DD, Eastern). */
-export async function changeBillDateAction(planId: string, day: string, notify = true): Promise<{ ok: boolean; error: string | null }> {
+export async function changeBillDateAction(planId: string, day: string, notify = true): Promise<{ ok: boolean; error: string | null; fix?: PlanFix | null }> {
   return withStudentNotice(notify, async () => {
     const admin = await requireAdmin();
     if (!isOwnerEmail(admin.email)) return { ok: false, error: "Only the owner can change a bill date." };
     try {
       await changePlanBillDate(String(planId), admin.id, String(day));
     } catch (err) {
-      if (err instanceof PaymentPlanError) return { ok: false, error: err.message };
+      if (err instanceof PaymentPlanError) return { ok: false, error: err.message, fix: await reviewFix(String(planId)) };
       throw err;
     }
     revalidatePath("/", "layout");
