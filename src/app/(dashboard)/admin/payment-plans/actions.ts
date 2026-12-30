@@ -14,6 +14,7 @@ import { runOnce } from "@/lib/idempotency";
 import { restartPlan, setPlanLength, setPlanPrice, setPlanProgress, setSharedClassDiscount, waiveNextBill } from "@/lib/adminPlanTools";
 import type { PaymentPlanTerm } from "@prisma/client";
 import { adminAddCoParent, CoParentError } from "@/lib/coParents";
+import { adminAddKidByName, KidLoginError } from "@/lib/kidLogin";
 import { adminLinkParent, adminUnlinkParent, changeGroupPayer, getGroupView, listLinksFor, separateFromGroup, type AdminLinkRow, type GroupView } from "@/lib/adminGroupTools";
 import { getWeeklyTimeChoices, moveWeeklyTime, type WeeklyTimeChoice } from "@/lib/adminWeeklyTime";
 import { applyPlanBuilder, getPlanBuilderContext, previewPlanBuilder, type PlanBuilderContext, type PlanBuilderInput, type PlanBuilderPreview, type PlanBuilderResult } from "@/lib/planBuilder";
@@ -400,7 +401,8 @@ export async function linkParentAction(userId: string, otherEmail: string, userI
 export async function addCoParentAction(userId: string, email: string, notify = true): Promise<PlanToolResult> {
   return ownerPlanTool(notify, async (adminId) => {
     try {
-      const { name, linked } = await adminAddCoParent(adminId, String(userId), String(email));
+      const { name, linked, invited } = await adminAddCoParent(adminId, String(userId), String(email));
+      if (invited) return `${name} has no account yet, so we emailed them the steps to make one. They become a second parent when they accept`;
       return `${name} is now a second parent of ${linked} ${linked === 1 ? "kid" : "kids"}`;
     } catch (err) {
       // The plan tools report a PaymentPlanError in plain words; a second parent refusal reads the same way.
@@ -408,6 +410,22 @@ export async function addCoParentAction(userId: string, email: string, notify = 
       throw err;
     }
   });
+}
+
+/** Owner only: a kid with no email, made by name under this (parent's) account. Answers with the kid's page so the owner can go on there. */
+export async function addKidByNameAction(userId: string, name: string, notify = true): Promise<PlanToolResult & { kidId?: string }> {
+  let kidId: string | undefined;
+  const result = await ownerPlanTool(notify, async (adminId) => {
+    try {
+      const kid = await adminAddKidByName(adminId, String(userId), String(name));
+      kidId = kid.id;
+      return `${kid.name} added as ${kid.parentName}'s kid`;
+    } catch (err) {
+      if (err instanceof KidLoginError) throw new PaymentPlanError(err.message);
+      throw err;
+    }
+  });
+  return result.ok ? { ...result, kidId } : result;
 }
 
 export async function unlinkParentAction(userId: string, linkId: string, notify = true): Promise<PlanToolResult> {

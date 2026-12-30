@@ -6,7 +6,8 @@ import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { getPricingConfig } from "@/lib/pricing";
 import { knownOrReported } from "@/lib/actionErrors";
-import { cancelPlanOffer, createPlanOffer, getPlanLinkContext, PlanOfferError, renewPlanOfferLink, searchPlanLinkPeople, type CreatedPlanOffer, type PlanLinkContext, type PlanLinkPerson } from "@/lib/planOffers";
+import { ClassScheduleError } from "@/lib/classScheduleManage";
+import { addPlanLinkTime, cancelPlanOffer, createPlanOffer, getPlanLinkContext, PlanOfferError, renewPlanOfferLink, searchPlanLinkPeople, type CreatedPlanOffer, type PlanLinkContext, type PlanLinkPerson } from "@/lib/planOffers";
 import { parseOfferTerm, parsePlanOfferDetails, quotePlanOffer, type OfferQuote } from "@/lib/planOfferRules";
 
 // Server Actions are their own endpoints: the owner check here is the real one, not the page's.
@@ -79,5 +80,17 @@ export async function cancelPlanLinkAction(offerId: string): Promise<{ ok: true 
     return { ok: true };
   } catch (err) {
     return { ok: false, error: knownOrReported(err, err instanceof PlanOfferError, "plan links", "Could not cancel the link.") };
+  }
+}
+
+/** "Another time…" in the builder: make (or find) that weekly time now and hand back the refreshed choices with it picked. */
+export async function planLinkAddTimeAction(email: string, time: { dayOfWeek: number; startTime: string }): Promise<Result<{ context: PlanLinkContext; key: string | null; created: boolean }>> {
+  const owner = await requireOwner();
+  try {
+    const made = await addPlanLinkTime(owner.id, String(email), { dayOfWeek: Number(time?.dayOfWeek), startTime: String(time?.startTime ?? "") });
+    if (made.created) revalidatePath("/", "layout");
+    return { ok: true, ...made };
+  } catch (err) {
+    return { ok: false, error: knownOrReported(err, err instanceof PlanOfferError || err instanceof ClassScheduleError, "plan links", "Could not add that time.") };
   }
 }

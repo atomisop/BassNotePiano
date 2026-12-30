@@ -12,6 +12,7 @@ import { ViewMore } from "@/components/ui/ViewMore";
 import { SlotCalendarPicker, type BookedTime } from "@/components/admin/SlotCalendarPicker";
 import { toast } from "@/components/ui/Toaster";
 import { BookingAttendance } from "@/components/admin/BookingAttendance";
+import { CancelWhoChoice } from "@/components/admin/ClassRowActions";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { adminBookAtSlotAction, adminBookClassAtTimeAction } from "@/app/(dashboard)/admin/schedule/actions";
 import { addCreditLabel, etTodayKey, nextBookingAsk, offDayQuestion, typedTimeFacts, typedTimeLabel, type BookingAsk } from "@/lib/adminBookingRules";
@@ -55,7 +56,7 @@ export interface StudentSchedulerProps {
   loadOpenSlots: (studentId?: string) => Promise<OpenTimes>;
   onMove: (bookingId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, notify?: boolean, overridePlanHold?: boolean, allowSecondClass?: boolean) => Promise<Result>;
   onMoveToTime: (bookingId: string, date: string, time: string, notify?: boolean, overridePlanHold?: boolean, allowSecondClass?: boolean) => Promise<Result>;
-  onCancel: (bookingId: string, reason?: string, notify?: boolean) => Promise<Result>;
+  onCancel: (bookingId: string, reason?: string, notify?: boolean, calledOut?: boolean) => Promise<Result>;
   /** No longer used: Book runs through adminBookAtSlotAction and adminBookClassAtTimeAction (any time, walk-ins, adding a credit). */
   onBook?: (studentId: string, scheduleId: string, occurrenceDateMs: number, chunkIndex: number, credits: number, notify?: boolean) => Promise<Result>;
   onMark: (bookingId: string, attendance: "PRESENT" | "NO_SHOW", notify?: boolean) => Promise<void>;
@@ -209,18 +210,23 @@ export function StudentScheduler(props: StudentSchedulerProps) {
   }
 
   // The dialog closes at once; the Undo toast carries the rest, and a refusal arrives as its own toast.
+  // Who is canceling: the studio, or the student who called out.
+  const [calledOut, setCalledOut] = useState(false);
+
   async function doCancel() {
     if (!canceling) return;
     const target = canceling;
     const why = notify ? reason.trim() || undefined : undefined;
+    const wasCallOut = calledOut;
+    setCalledOut(false);
     setCanceling(null);
     setReason("");
     setError(null);
     try {
-      const hold = await toast.held("Canceling the class", () => onCancel(target.id, why, notify), { mail: notify });
+      const hold = await toast.held("Canceling the class", () => onCancel(target.id, why, notify, wasCallOut), { mail: notify });
       if (hold.undone) return;
       if (!hold.value.ok) return void toast.error(hold.value.error);
-      toast.success("Class canceled. 1 credit back.");
+      toast.success(wasCallOut ? `${first} called out. Book the makeup with Book a class, or leave it on your Follow up list.` : "Class canceled. 1 credit back.");
       setTimes(null);
       router.refresh();
     } catch {
@@ -559,6 +565,7 @@ export function StudentScheduler(props: StudentSchedulerProps) {
           </div>
         }
       >
+        <CancelWhoChoice calledOut={calledOut} onChange={setCalledOut} />
         {/* A reason only means something when the student is told. */}
         {notify ? (
           <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} aria-label="Reason" placeholder="Reason (optional, shown to the student)" className="w-full glass-surface-subtle px-3 py-2 text-body text-slate-100 outline-none" />

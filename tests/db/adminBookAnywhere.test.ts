@@ -7,7 +7,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
 import { bookClass, getUpcomingOccurrences, nextOccurrenceDates, ONE_OFF_LABEL } from "@/lib/classSchedule";
-import { createOwnerReservation, listOwnerReservations } from "@/lib/ownerReservationsAdmin";
+import { createOwnerReservation, listOwnerReservations, releaseOwnerReservation } from "@/lib/ownerReservationsAdmin";
 import { adminBookForStudent, bookReservedHour } from "@/lib/adminBooking";
 import { OWNER_EMAIL } from "@/lib/adminNotifications";
 import { OFFERED_PLAN_CADENCE } from "@/lib/classCreditPricing";
@@ -211,7 +211,11 @@ describe("a day the studio does not usually teach", () => {
   it("can be kept for a customer at a typed time, which blocks others, and Book it books the customer there", async () => {
     const day = offDays()[2];
     await expect(createOwnerReservation(owner.id, { ...contact(customer.email), date: day, hours: null })).rejects.toThrow(/Type a start time/);
-    await expect(createOwnerReservation(owner.id, { ...contact(customer.email), date: iso(tuesdays[6]), hours: null, time: "13:00" })).rejects.toThrow(/has weekly times/);
+    // On a teaching day, a typed time that touches a class time is refused (that hour is picked from the day's hours); one that does not is kept.
+    await expect(createOwnerReservation(owner.id, { ...contact(customer.email), date: iso(tuesdays[6]), hours: null, time: "09:30" })).rejects.toThrow(/runs into the/);
+    const between = await createOwnerReservation(owner.id, { ...contact(customer.email), date: iso(tuesdays[6]), hours: null, time: "22:10" });
+    expect(between.rows).toBe(1);
+    await releaseOwnerReservation(between.groupId);
     const kept = await createOwnerReservation(owner.id, { ...contact(customer.email), date: day, hours: null, time: "13:00" });
     expect(kept.when).toMatch(/at 1:00 PM$/);
     await expect(createOwnerReservation(owner.id, { ...contact(customer.email), date: day, hours: null, time: "13:30" })).rejects.toThrow(/already kept/);

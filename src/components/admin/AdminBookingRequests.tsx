@@ -82,7 +82,7 @@ export function AdminBookingRequests({
         className={requestMode ? "bg-signal/10" : undefined}
         action={
           showSettingsLink ? (
-            <Link href="/admin/settings" className="tap inline-flex items-center text-small font-medium text-signal-fg underline-offset-4 hover:underline">
+            <Link href="/admin/settings?area=booking" className="tap inline-flex items-center text-small font-medium text-signal-fg underline-offset-4 hover:underline">
               Change in Settings
             </Link>
           ) : undefined

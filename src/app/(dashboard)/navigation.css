@@ -129,11 +129,11 @@ html [data-surface="app"] .topbar-shell, html[data-sidebar="collapsed"] [data-su
   border-radius: .7rem;
 }
 .toolbar-search button > span:last-child { margin-left: auto; }
-.toolbar-tools :is(.toolbar-theme,.toolbar-bell,.toolbar-notes,.toolbar-progress,.toolbar-alerts) button[aria-label]:not([aria-expanded=true]) {
+.toolbar-tools :is(.toolbar-theme,.toolbar-bell,.toolbar-notes,.toolbar-attendance,.toolbar-progress,.toolbar-alerts) button[aria-label]:not([aria-expanded=true]) {
   background: transparent !important;
   box-shadow: none !important;
 }
-.toolbar-tools :is(.toolbar-theme,.toolbar-bell,.toolbar-notes,.toolbar-progress,.toolbar-alerts) button[aria-label]:hover {
+.toolbar-tools :is(.toolbar-theme,.toolbar-bell,.toolbar-notes,.toolbar-attendance,.toolbar-progress,.toolbar-alerts) button[aria-label]:hover {
   background: var(--card-shade) !important;
 }
 .toolbar-assistant, .toolbar-find, .mobile-brand { display: none; }
@@ -354,6 +354,12 @@ html[data-atom-top] .toolbar-assistant { display: flex; }
   font-weight: 675;
 }
 .mobile-tabs > :active { transform: scale(.94); background-color: var(--card-shade); }
+/* The liquid selector (DockLiquid): the highlight is a drop that runs from tab to tab, so the tab itself carries no fill. */
+.mobile-tabs .tab-liquid { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden; opacity: 0; transition: opacity .2s; }
+.mobile-tabs[data-liquid] .tab-liquid { opacity: 1; }
+.mobile-tabs .tab-liquid-drops { position: absolute; inset: 0; filter: url(#tab-goo); opacity: .11; }
+.mobile-tabs .tab-liquid-drops > i { position: absolute; left: 0; top: 0; border-radius: 999px; corner-shape: round; background: rgb(var(--c-ink)); will-change: transform, width, height; }
+.mobile-tabs[data-liquid] > :is([aria-current],[aria-expanded="true"]) { background-color: transparent; }
 .mobile-tabs .tab-attention { position: absolute; top: .32rem; left: calc(50% + .66rem); width: .43rem; height: .43rem; border-radius: 50%; background: rgb(var(--signal-fg)); }
 @media (forced-colors: active) {
   .mobile-tabs { border: 1px solid ButtonText; }
@@ -378,9 +384,9 @@ html[data-atom-top] .toolbar-assistant { display: flex; }
 }
 
 .app-crumbs .trail-mobile { display: none; }
+/* The owner's view switch: one round button, arrows around a letter (A or S). */
 .toolbar-tools .view-mode {
-  gap: .5rem; min-height: 2.25rem; padding-inline: .8rem;
-  font-size: .84rem; font-weight: 580;
+  width: 2.25rem; height: 2.25rem; min-height: 2.25rem; padding: 0;
   background: rgb(var(--neu-base)); border: 1px solid var(--neu-edge);
 }
 .toolbar-tools .view-mode:hover { background-color: rgb(var(--neu-lift)); }
@@ -396,7 +402,8 @@ html[data-atom-top] .toolbar-assistant { display: flex; }
 @media (max-width: 767.98px) {
   .topbar-shell:not([data-scrolled]) .trail-mobile { display: inline; letter-spacing: -.035em; }
   .topbar-shell:not([data-scrolled]) .trail-name { display: none; }
-  .toolbar-tools .view-mode { min-height: 2.75rem; font-size: .8rem; gap: .375rem; padding-inline: .75rem; }
+  .toolbar-tools .view-mode { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; }
+  .toolbar-tools .toolbar-attendance button { width: 2.75rem; height: 2.75rem; }
   .app-wallpaper:has(#bar-admin-slot nav) .admin-page-title {
     position: absolute;
     width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: -1px;
@@ -409,7 +416,6 @@ html[data-atom-top] .toolbar-assistant { display: flex; }
     height: 44px;
     min-width: 44px;
   }
-  .toolbar-tools .view-mode { padding-inline: min(.75rem, 3vw); gap: min(.375rem, 1.5vw); }
 }
 @media (max-width: 359px) {
   .toolbar-place:not(:has(.toolbar-back)) .app-crumbs:not([data-large-title]) .trail-mobile { font-size: .8rem; }

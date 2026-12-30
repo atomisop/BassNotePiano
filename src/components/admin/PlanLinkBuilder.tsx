@@ -2,13 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { personActionHref } from "@/lib/commandRecents";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/Toaster";
 import { TAB_TRACK, tabItem } from "@/components/ui/tabStyles";
-import { createPlanLinkAction, planLinkContextAction, planLinkQuoteAction, planLinkSearchAction } from "@/app/(dashboard)/admin/payment-plans/plan-link-actions";
+import { createPlanLinkAction, planLinkAddTimeAction, planLinkContextAction, planLinkQuoteAction, planLinkSearchAction } from "@/app/(dashboard)/admin/payment-plans/plan-link-actions";
 import type { PlanLinkContext, PlanLinkPerson } from "@/lib/planOffers";
 import { OfferPriceBreakdown } from "@/components/billing/OfferPriceBreakdown";
 import type { PlanSetupSlot } from "@/lib/planSetup";
+import { ANOTHER_TIME, AnotherTimeFields } from "@/components/admin/WeeklyTimeParts";
+import type { TypedWeeklyTime } from "@/lib/weeklyTimeRules";
 import { offerPeoplePriceLine, type OfferQuote } from "@/lib/planOfferRules";
 
 /**
@@ -60,8 +64,11 @@ function toSlot(pick: SlotPick, slots: PlanSetupSlot[]) {
   return { scheduleId: slot.scheduleId, chunkIndex: slot.chunkIndex, firstClassDate: pick.firstClassDate || slot.dates[0] };
 }
 
-function TimePicker({ label, slots, value, onChange }: { label: string; slots: PlanSetupSlot[]; value: SlotPick; onChange: (v: SlotPick) => void }) {
+function TimePicker({ label, slots, value, onChange, onAddTime }: { label: string; slots: PlanSetupSlot[]; value: SlotPick; onChange: (v: SlotPick) => void; onAddTime: (time: TypedWeeklyTime) => Promise<SlotPick | null> }) {
   const slot = slots.find((s) => s.key === value.key);
+  // "Another time…": a day and start time that is not on the schedule yet, made right here.
+  const [typing, setTyping] = useState(false);
+  const [adding, setAdding] = useState(false);
   const byDay = useMemo(() => {
     const groups = new Map<number, PlanSetupSlot[]>();
     for (const s of slots) groups.set(s.dayOfWeek, [...(groups.get(s.dayOfWeek) ?? []), s]);
@@ -69,9 +76,18 @@ function TimePicker({ label, slots, value, onChange }: { label: string; slots: P
   }, [slots]);
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      <label className="block">
+      <div>
+        <label className="block">
         <span className="mb-1 block text-small font-medium text-slate-200">{label}</span>
-        <select value={value.key} onChange={(e) => onChange({ key: e.target.value, firstClassDate: slots.find((s) => s.key === e.target.value)?.dates[0] ?? "" })} className={field}>
+        <select
+          value={typing ? ANOTHER_TIME : value.key}
+          onChange={(e) => {
+            if (e.target.value === ANOTHER_TIME) return setTyping(true);
+            setTyping(false);
+            onChange({ key: e.target.value, firstClassDate: slots.find((s) => s.key === e.target.value)?.dates[0] ?? "" });
+          }}
+          className={field}
+        >
           <option value="">Pick a weekly time</option>
           {byDay.map((g) => (
             <optgroup key={g.day} label={g.day}>
@@ -84,8 +100,26 @@ function TimePicker({ label, slots, value, onChange }: { label: string; slots: P
               ))}
             </optgroup>
           ))}
+          <option value={ANOTHER_TIME}>Another time…</option>
         </select>
-      </label>
+        </label>
+        {/* Outside the label above: a field inside another field's label would steal its taps. */}
+        {typing && (
+          <AnotherTimeFields
+            busy={adding}
+            hint="A new 45 minute weekly time is added to your schedule now, unless that time is already a class."
+            onUse={async (time) => {
+              setAdding(true);
+              const made = await onAddTime(time);
+              setAdding(false);
+              if (!made) return;
+              // The new time is picked for this person at once, with its next class as the first one.
+              setTyping(false);
+              onChange(made);
+            }}
+          />
+        )}
+      </div>
       <label className="block">
         <span className="mb-1 block text-small font-medium text-slate-200">First class</span>
         <select value={value.firstClassDate} disabled={!slot} onChange={(e) => onChange({ ...value, firstClassDate: e.target.value })} className={field}>
@@ -123,6 +157,23 @@ export function PlanLinkBuilder() {
   const [made, setMade] = useState<{ url: string; emailed: boolean } | null>(null);
 
   const slots = useMemo(() => ctx?.slots ?? [], [ctx]);
+
+  // "Another time…" in any of the pickers: the time is made on the schedule now and the choices reload with it.
+  async function addTime(time: TypedWeeklyTime): Promise<SlotPick | null> {
+    if (!ctx) return null;
+    const res = await planLinkAddTimeAction(ctx.email, time);
+    if (!res.ok) {
+      toast.error(res.error);
+      return null;
+    }
+    setCtx(res.context);
+    if (!res.key) {
+      toast.error("That time is on your schedule, but someone else keeps it. Pick another.");
+      return null;
+    }
+    toast.success(res.created ? "Time added to your schedule and picked." : "That time is already on your schedule. Picked it.");
+    return { key: res.key, firstClassDate: res.context.slots.find((x) => x.key === res.key)?.dates[0] ?? "" };
+  }
 
   const typed = query.trim();
   const typedEmail = EMAIL.test(typed) ? typed.toLowerCase() : null;
@@ -262,7 +313,15 @@ export function PlanLinkBuilder() {
             <p className="truncate text-body font-semibold text-slate-50">{ctx.account?.name ?? ctx.email}</p>
             <p className="text-small text-slate-400">
               {ctx.account ? `${ctx.email} · has an account, so they sign in and accept.` : `${ctx.email} · no account yet. The link asks them to make one with this email.`}
-              {ctx.account?.runningPlan ? ` They have a ${ctx.account.runningPlan.toLowerCase()}, so a link cannot replace it: use Set up plan on their page.` : ""}
+              {ctx.account?.runningPlan ? ` They have a ${ctx.account.runningPlan.toLowerCase()}, so a link cannot replace it.` : ""}
+              {ctx.account?.runningPlan ? (
+                <>
+                  {" "}
+                  <Link href={personActionHref(ctx.account.id, "setup")} className="underline">
+                    Open Set up plan for them
+                  </Link>
+                </>
+              ) : null}
             </p>
           </div>
           <Button type="button" variant="secondary" size="sm" onClick={changePerson}>
@@ -360,7 +419,7 @@ export function PlanLinkBuilder() {
             </div>
           </div>
 
-          {kind === "SOLO" && <TimePicker label="Weekly time" slots={slots} value={self} onChange={setSelf} />}
+          {kind === "SOLO" && <TimePicker label="Weekly time" slots={slots} onAddTime={addTime} value={self} onChange={setSelf} />}
 
           {kind === "PARENT" && (
             <div className="grid gap-3">
@@ -385,7 +444,7 @@ export function PlanLinkBuilder() {
                       </button>
                     )}
                   </div>
-                  <TimePicker label="Weekly time" slots={slots} value={c} onChange={(v) => setChildren(children.map((x, j) => (j === i ? { ...x, ...v } : x)))} />
+                  <TimePicker label="Weekly time" slots={slots} onAddTime={addTime} value={c} onChange={(v) => setChildren(children.map((x, j) => (j === i ? { ...x, ...v } : x)))} />
                 </fieldset>
               ))}
               <p className="text-caption text-slate-500">
@@ -400,7 +459,7 @@ export function PlanLinkBuilder() {
                   The parent is learning too
                 </label>
               </div>
-              {parentLearns && <TimePicker label="Parent's weekly time" slots={slots} value={self} onChange={setSelf} />}
+              {parentLearns && <TimePicker label="Parent's weekly time" slots={slots} onAddTime={addTime} value={self} onChange={setSelf} />}
             </div>
           )}
 
@@ -413,7 +472,7 @@ export function PlanLinkBuilder() {
 
           {kind === "GROUP" && (
             <div className="grid gap-3">
-              <TimePicker label="Their weekly time" slots={slots} value={self} onChange={setSelf} />
+              <TimePicker label="Their weekly time" slots={slots} onAddTime={addTime} value={self} onChange={setSelf} />
               <p className="text-caption text-slate-500">Everyone else needs their own account. Each of them gets an invitation to say yes, and the plan starts once they all have.</p>
               {members.map((m, i) => (
                 <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">

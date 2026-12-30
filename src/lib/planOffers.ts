@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "crypto";
 import type { PaymentPlanTerm, PlanOffer, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
+import { ensureWeeklyWindow } from "@/lib/classScheduleManage";
 import { sendPersonalEmail } from "@/lib/email";
 import { getPricingConfig } from "@/lib/pricing";
 import { zelleHandle } from "@/lib/zelleHandle";
@@ -749,4 +750,17 @@ async function acceptGroup(offer: PlanOffer, payerId: string, details: Extract<P
   }
   const firstClass = new Map([[payerId, firstClassNow(details.self, await nextClassOf(details.self, new Date()).catch(() => null))]]);
   return finishStarted(offer, payerId, { plans: created.plans.filter((p) => p.userId === payerId), startPayment: created.startPayment }, firstClass, `Group ${offerTermName(offer.term)} with ${details.members.length} other(s)`);
+}
+
+/**
+ * "Another time…" in the plan link builder: the typed day and start time becomes a real weekly time right away (a link names a time
+ * the customer accepts later, so it has to exist), or is found if it already is one. Answers with the builder's refreshed choices and
+ * the key of that time, so it is picked where the owner was. A time that runs into another class time is refused in plain words.
+ */
+export async function addPlanLinkTime(adminId: string, rawEmail: string, time: { dayOfWeek: unknown; startTime: unknown }): Promise<{ context: PlanLinkContext; key: string | null; created: boolean }> {
+  const made = await prisma.$transaction((tx) => ensureWeeklyWindow(tx, { dayOfWeek: Number(time.dayOfWeek), startTime: String(time.startTime ?? "") }));
+  if (made.created) await logAudit({ actorId: adminId, action: "schedule.add-time", targetType: "ClassSchedule", targetId: made.scheduleId, detail: "Added a weekly time while making a plan link" }).catch(() => undefined);
+  const context = await getPlanLinkContext(rawEmail);
+  const key = context.slots.find((s) => s.scheduleId === made.scheduleId && s.chunkIndex === made.chunkIndex)?.key ?? null;
+  return { context, key, created: made.created };
 }

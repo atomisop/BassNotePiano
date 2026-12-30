@@ -1,5 +1,6 @@
 "use client";
 
+import { personActionHref } from "@/lib/commandRecents";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -255,7 +256,12 @@ export function SupportAccountPanel({ userId }: { userId: string }) {
       <div className={section}>
         <p className={label}>Next classes</p>
         {data.classes.length === 0 ? (
-          <p className="mt-1 text-small text-slate-500">None booked.</p>
+          <p className="mt-1 text-small text-slate-500">
+            None booked.{" "}
+            <a href={personActionHref(userId, "book")} className="underline">
+              Book a class
+            </a>
+          </p>
         ) : (
           <ul className="mt-2 space-y-1.5">
             {data.classes.map((c) => (

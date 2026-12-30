@@ -112,3 +112,37 @@ export async function addKidByName(parentId: string, rawName: string): Promise<{
   await logAudit({ actorId: parentId, action: "parent.kid-add", targetType: "User", targetId: kid.id, detail: `Added ${name} by name (no email)` }).catch(() => undefined);
   return { id: kid.id, name };
 }
+
+/**
+ * The studio's side of "add a kid by name" (owner only, Parent links on the parent's page): a kid with no email of their own, made
+ * under an account the studio already knows, such as a parent who signed up with their own email for a kid who had none. A first
+ * name is enough (the parent pays, so a kid's name is never matched against a bank email). Same account as addKidByName makes:
+ * managed, linked and accepted at once, opened from the parent's profile menu.
+ */
+export async function adminAddKidByName(adminId: string, parentId: string, rawName: string): Promise<{ id: string; name: string; parentName: string }> {
+  const name = String(rawName ?? "").trim().replace(/\s+/g, " ").slice(0, MAX_PERSON_NAME_LENGTH);
+  if (!/\p{L}/u.test(name)) throw new KidLoginError("Write the kid's name.");
+  const parent = await prisma.user.findUnique({ where: { id: parentId }, select: { role: true, bannedAt: true, email: true, name: true } });
+  if (!parent || parent.bannedAt || parent.role !== "STUDENT") throw new KidLoginError("This account cannot have kids added.");
+  if (isManagedChildEmail(parent.email)) throw new KidLoginError("This is a kid's profile. Add the kid on the parent's page.");
+  if (await prisma.parentLink.findFirst({ where: { childId: parentId, status: "ACCEPTED" }, select: { id: true } })) throw new KidLoginError("This is a child account. Add the kid on the parent's page.");
+  const links = await prisma.parentLink.findMany({ where: { parentId, status: { in: ["PENDING", "ACCEPTED"] } }, select: { child: { select: { name: true } } } });
+  if (links.length >= MAX_LINKED_CHILDREN) throw new KidLoginError(`An account can have up to ${MAX_LINKED_CHILDREN} kids linked.`);
+  if (links.some((l) => (l.child.name ?? "").toLowerCase() === name.toLowerCase())) throw new KidLoginError(`${name} is already one of their kids.`);
+  const now = new Date();
+  const kid = await prisma.user.create({
+    data: {
+      email: managedChildEmail(randomBytes(8).toString("hex")),
+      name,
+      role: "STUDENT",
+      emailVerified: now,
+      onboardedAt: now,
+      onboardingTourSeenAt: now,
+      lastSeenPatchVersion: LATEST_ENTRY.version,
+      parentLinksAsChild: { create: { parentId, status: "ACCEPTED", respondedAt: now } },
+    },
+    select: { id: true },
+  });
+  await logAudit({ actorId: adminId, action: "parent.kid-add", targetType: "User", targetId: kid.id, detail: `The studio added ${name} by name (no email) under ${parent.email}` }).catch(() => undefined);
+  return { id: kid.id, name, parentName: parent.name ?? parent.email };
+}

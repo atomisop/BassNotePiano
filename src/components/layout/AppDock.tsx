@@ -9,6 +9,7 @@ import { ADMIN_HUBS, hubWaiting, isAdminPath, locateAdminPage, type AdminNavBadg
 import { HUB_ICON } from "@/components/admin/AdminNav";
 import { ArrowUpRight, ChevronRight, EllipsisVertical, ShieldCheck } from "@/components/ui/appIcons";
 import { Dialog } from "@/components/ui/Dialog";
+import { DockLiquid } from "./DockLiquid";
 import { useLinkedChildren } from "@/components/parent/useLinkedChildren";
 import {
   accountLinks, communityLinks, currentSection, learningLinks, parentLink, profileLink, websiteLink, type StudentLink,
@@ -78,6 +79,7 @@ export function AppDock({ isAdmin = false, badges = {} }: AppDockProps) {
     <>
       <div aria-hidden className="mobile-tab-fade kb-hide" />
       <nav className="mobile-tabs kb-hide" data-teacher={adminMode} aria-label={adminMode ? "Admin sections" : "Tabs"}>
+        <DockLiquid watch={`${adminMode}:${adminMode ? (hub?.id ?? "") : at}:${moreOpen}`} />
         {adminMode ? ADMIN_HUBS.map((section) => {
           const href = section.pages[0].href;
           const Icon = HUB_ICON[section.id];

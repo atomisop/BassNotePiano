@@ -731,3 +731,24 @@ Checks: tsc, lint, 987 tests, build, axe serious/critical 0, the guard and Selec
 - Light theme: page #F4F4F5 with white panels (the content grey #F2F2F7 was too close to the new page and made the panels disappear).
 - Kept by the owner's earlier decisions: the glass dock and top bar, the piano-key progress, the soft red highlight (now tinted toward the new panel colour), Eastern times.
 - Checks: tsc, lint, 987 tests, build, axe serious/critical 0 on every signed-in screen; screens at 390 and 1280 in both themes (Home, Lessons, Settings, admin Overview, a person's page, the public home page).
+
+## Admin detour pass (2026-12-30, the owner: "group it better ... I should be able to create the schedule while I'm changing their dates")
+
+Scope the owner named: the admin (Overview, Billing, People, Classes, Inbox, Setup), looking for one thing: a job that sends the owner somewhere else first. This pass was a code sweep of every admin screen, dialog and refusal message, not the full every-skill rendered audit of `UI-AUDIT-RULE.md` (design skills: not run in this pass; the findings are about flow, not look). 25 detours were found.
+
+Fixed in this pass:
+
+| # | Where | Detour | Now |
+|---|---|---|---|
+| 1 | Plan link builder, every time picker | Only listed existing weekly times; a new one meant Schedule > Times first | "Another time…" adds the weekly time and picks it in place |
+| 2 | Plan link builder, a person with a running plan | "use Set up plan on their page" as text | A link that opens Set up plan for them |
+| 3 | Schedule > Reserved, a teaching day | A typed start time only worked on a day with no classes | "Another time…" beside the day's hours keeps 45 minutes that day (refused only if it runs into a class time) |
+| 4 | Student page, Cancel a class | No "They called out" (only Today, Attendance and the chat panel had it) | Same choice in every cancel dialog (`CancelWhoChoice`) |
+| 5 | After "They called out" | "It is on your Follow up list" | The toast has "Book the makeup" |
+| 6 | Overview > Follow up | Rows only had Remind and a plain link | Book (makeup, credits unbooked), Add credits (out of credits), Plan (no weekly class) open the person's page with that job ready |
+| 7 | Inbox > chat's account panel | "None booked." | "Book a class" link |
+| 8 | Schedule > Requests | Settings link opened the top of Settings | Opens the Booking area |
+| 9 | Parent links | Kids could only be linked by an existing account's email | "Add a kid by name (no email)", and each linked name opens that person's page |
+
+Left for the next pass, most painful first (needs more than a link): a booking request that is full can only be declined (offer another time); refusals that say "move or cancel it first" on Reserved, on editing a time with reservations, on lowering seats and on turning a time off (show the people with their move buttons); Pause and Weekly time missing from Billing > Plans rows; "Settle it first" on Pause and Bill date (use `PlanFixPanel`); Enroll's refusals and clashes (link to the person, `ClashMover`); Weekly time and Plan settings vanish while a plan is paused; changing a parent plan's payer needs a second parent linked elsewhere; scholarships and staff for someone with no account (send the sign-up link there); "still on an older price" rows (set the price on the row).
+Needs the owner: adding a person to a running group (a billing rule); renaming "Hold a time" (two different things share the name); moving pages between sections (Enroll under People, Discord and Staff under Setup, Close a day on Today, Schedule opening on Today).

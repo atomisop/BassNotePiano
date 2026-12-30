@@ -357,4 +357,24 @@ describe("plan links", () => {
     const time = await slot(6, "20:00");
     await expect(createPlanOffer(await owner(), { email: payer.email, term: "TERM_3", details: { kind: "GROUP", members: [{ name: "Nobody", email: `${tag}nobody@example.com` }], self: time } })).rejects.toThrow(/no account yet/);
   });
+
+  it("'Another time' in the builder puts a new weekly time on the schedule and hands it back ready to pick", async () => {
+    const { addPlanLinkTime } = await import("@/lib/planOffers");
+    const payer = await person("newtime", "New Time Person");
+    const time = { dayOfWeek: 0, startTime: "02:35" };
+    const first = await addPlanLinkTime(await owner(), payer.email, time);
+    const made = first.context.slots.find((x) => x.key === first.key)!;
+    slotIds.push(made.scheduleId);
+    expect(first.created).toBe(true);
+    expect(made).toMatchObject({ dayOfWeek: 0, chunkIndex: 0 });
+    expect(made.dates.length).toBeGreaterThan(0);
+    // Asking for the same time again finds it: no second window.
+    const again = await addPlanLinkTime(await owner(), payer.email, time);
+    expect(again).toMatchObject({ created: false, key: first.key });
+    expect(await prisma.classSchedule.count({ where: { dayOfWeek: 0, startTime: "02:35", active: true } })).toBe(1);
+    // The link can be made on it straight away.
+    const link = await make(payer.email, "TERM_3", { kind: "SOLO", self: { scheduleId: made.scheduleId, chunkIndex: 0, firstClassDate: made.dates[0] } });
+    expect(link.url).toContain("/plan/");
+  });
 });
+

@@ -1,42 +1,204 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ATTENDANCE_READY_COUNT, OPEN_ATTENDANCE, announce, listen } from "@/lib/topBarEvents";
-import { ClipboardCheck } from "@/components/ui/appIcons";
+import { Check, ClipboardCheck, Undo2, X } from "@/components/ui/appIcons";
+import { Dialog } from "@/components/ui/Dialog";
+import { buttonVariants } from "@/components/ui/button";
+import { MorphingSquare } from "@/components/ui/morphing-square";
+import { toast } from "@/components/ui/Toaster";
+import { useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { getBookingFeedAction, markAttendanceAction, undoAttendanceAction } from "@/app/(dashboard)/admin/schedule/actions";
+
+interface Row {
+  bookingId: string;
+  studentId: string;
+  name: string;
+  /** Start, in ms. */
+  at: number;
+  /** A plan waiting for its first payment: shown, nothing to mark. */
+  waiting: boolean;
+}
+
+const ET = "America/New_York";
+const dayKey = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: ET });
+const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" });
+const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric" });
 
 /**
- * The top bar's attendance button, owner only: a shortcut into Today, where classes are marked (G19). It used to be a third full marking
- * screen beside Today and Attendance, with its own words and its own count of every active booking. Its badge is now Needs you's
- * "classes to mark" (T4): the server's count when the page is drawn, then whatever the alerts list last read (SidebarSpotlight
- * announces it), so the badge, the alerts and the Overview say the same number. It polls nothing of its own.
+ * The top bar's attendance button, owner only, at every width (2026-12-30, the owner: "I click it and it opens a little window and lists
+ * all the people ... I can just check them right from that window on my phone"). The window lists the classes still waiting for a mark and
+ * the rest of today's, each with Present and No-show; a marked row stays with Undo until the window closes. It reads the same rows and
+ * runs the same actions as Today and Schedule > Attendance, and follows their Notify switch (place "attendance"). The badge is Needs
+ * you's "classes to mark", so the badge, the alerts and the Overview say the same number; it polls nothing of its own.
  */
 export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark?: number }) {
   const [toMark, setToMark] = useState(initialToMark);
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [marked, setMarked] = useState<Record<string, "PRESENT" | "NO_SHOW">>({});
+  const [notify] = useNotifyStudent("attendance");
   const router = useRouter();
 
   useEffect(() => setToMark(initialToMark), [initialToMark]);
   useEffect(() => listen(ATTENDANCE_READY_COUNT, (n) => setToMark(typeof n === "number" ? n : 0)), []);
-  // The profile menu (the way in on phones) shows the same count, and its row opens Today through this event.
-  useEffect(() => listen(OPEN_ATTENDANCE, () => router.push("/admin/today")), [router]);
+  // The profile menu's row opens the same window.
+  useEffect(() => listen(OPEN_ATTENDANCE, () => setOpen(true)), []);
   useEffect(() => announce(ATTENDANCE_READY_COUNT, toMark), [toMark]);
 
-  const label = toMark > 0 ? `Today's classes, ${toMark} ${toMark === 1 ? "class" : "classes"} to mark` : "Today's classes";
-  return (
-    <Link
-      href="/admin/today"
-      prefetch={false}
-      aria-label={label}
-      title="Today's classes"
-      className="tap press relative flex h-9 w-9 items-center justify-center rounded-full bg-neu-base text-slate-400 shadow-raised-low hover:text-slate-200 hover:shadow-raised-mid active:shadow-pressed-low"
-    >
-      <ClipboardCheck className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
-      {toMark > 0 && (
-        <span aria-hidden className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-50 px-1 text-caption font-bold leading-none text-slate-950">
-          {toMark > 9 ? "9+" : toMark}
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const feed = await getBookingFeedAction();
+      setRows(feed.map((b) => ({ bookingId: b.bookingId, studentId: b.studentId, name: b.studentName ?? b.studentEmail, at: new Date(b.scheduledAt).getTime(), waiting: Boolean(b.awaitingPayment) })));
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setMarked({});
+    setRows(null);
+    void load();
+  }, [open, load]);
+
+  async function mark(row: Row, attendance: "PRESENT" | "NO_SHOW") {
+    setBusy(row.bookingId);
+    try {
+      await markAttendanceAction(row.bookingId, attendance, notify);
+      setMarked((m) => ({ ...m, [row.bookingId]: attendance }));
+      setToMark((n) => Math.max(0, n - 1));
+      router.refresh();
+    } catch {
+      toast.error("Could not save attendance. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function undo(row: Row) {
+    setBusy(row.bookingId);
+    const result = await undoAttendanceAction(row.bookingId, notify).catch(() => ({ ok: false as const, error: "Could not undo that. Try again." }));
+    setBusy(null);
+    if (!result.ok) return void toast.error(result.error);
+    setMarked((m) => {
+      const next = { ...m };
+      delete next[row.bookingId];
+      return next;
+    });
+    setToMark((n) => n + 1);
+    router.refresh();
+  }
+
+  const now = Date.now();
+  const today = dayKey(now);
+  const due = (rows ?? []).filter((r) => !r.waiting && r.at <= now);
+  const later = (rows ?? []).filter((r) => !r.waiting && r.at > now && dayKey(r.at) === today);
+
+  const line = (row: Row, canMark: boolean) => {
+    const done = marked[row.bookingId];
+    const working = busy === row.bookingId;
+    return (
+      <li key={row.bookingId} className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-neu-base px-3.5 py-2.5">
+        <span className="min-w-0">
+          <Link href={`/admin/users/${row.studentId}`} onClick={() => setOpen(false)} className="block truncate text-body font-medium text-slate-50">
+            {row.name}
+          </Link>
+          <span className="block text-small tabular-nums text-slate-400">
+            {dayKey(row.at) === today ? clock(row.at) : `${dayLabel(row.at)}, ${clock(row.at)}`} ET
+          </span>
         </span>
-      )}
-    </Link>
+        {working ? (
+          <MorphingSquare size={16} className="shrink-0" />
+        ) : done ? (
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="text-small font-medium text-slate-200">{done === "PRESENT" ? "Present" : "No-show"}</span>
+            <button type="button" onClick={() => void undo(row)} aria-label={`Undo ${row.name}'s mark`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <Undo2 aria-hidden className="mr-1 h-3.5 w-3.5" />
+              Undo
+            </button>
+          </span>
+        ) : canMark ? (
+          <span className="flex shrink-0 gap-2">
+            <button type="button" disabled={busy !== null} onClick={() => void mark(row, "PRESENT")} aria-label={`Mark ${row.name} present`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              <Check aria-hidden className="mr-1 h-3.5 w-3.5" />
+              Present
+            </button>
+            <button type="button" disabled={busy !== null} onClick={() => void mark(row, "NO_SHOW")} aria-label={`Mark ${row.name} no-show`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <X aria-hidden className="mr-1 h-3.5 w-3.5" />
+              No-show
+            </button>
+          </span>
+        ) : (
+          <span className="shrink-0 text-small text-slate-500">Not started</span>
+        )}
+      </li>
+    );
+  };
+
+  const label = toMark > 0 ? `Attendance, ${toMark} ${toMark === 1 ? "class" : "classes"} to mark` : "Attendance";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={label}
+        title="Attendance"
+        className="tap press relative flex h-9 w-9 items-center justify-center rounded-full bg-neu-base text-slate-400 shadow-raised-low hover:text-slate-200 hover:shadow-raised-mid active:shadow-pressed-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ClipboardCheck className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
+        {toMark > 0 && (
+          <span aria-hidden className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-50 px-1 text-caption font-bold leading-none text-slate-950">
+            {toMark > 9 ? "9+" : toMark}
+          </span>
+        )}
+      </button>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Attendance"
+        description={notify ? "Students are told when you mark a class." : "Students are not told (Notify is off)."}
+        footer={
+          <Link href="/admin/today" onClick={() => setOpen(false)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            Open Today
+          </Link>
+        }
+      >
+        {failed ? (
+          <p className="text-small text-slate-300">
+            Could not load the classes.{" "}
+            <button type="button" onClick={() => void load()} className="underline">
+              Try again
+            </button>
+          </p>
+        ) : rows === null ? (
+          <div className="flex justify-center py-6">
+            <MorphingSquare size={20} />
+          </div>
+        ) : due.length === 0 && later.length === 0 ? (
+          <p className="text-body text-slate-300">Nothing to mark, and no more classes today.</p>
+        ) : (
+          <div className="grid gap-4">
+            {due.length > 0 && (
+              <section aria-label="To mark">
+                <p className="mb-2 text-small font-medium text-slate-400">To mark</p>
+                <ul className="grid gap-2">{due.map((r) => line(r, true))}</ul>
+              </section>
+            )}
+            {later.length > 0 && (
+              <section aria-label="Later today">
+                <p className="mb-2 text-small font-medium text-slate-400">Later today</p>
+                <ul className="grid gap-2">{later.map((r) => line(r, false))}</ul>
+              </section>
+            )}
+          </div>
+        )}
+      </Dialog>
+    </>
   );
 }
