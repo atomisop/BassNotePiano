@@ -32,11 +32,20 @@ export interface DueWeek {
   overdue: (DuePlan & { daysLate: number })[];
   totalCents: number;
   overdueCents: number;
+  /** Every bill expected over the next 28 days, late ones included: what the coming cycle should bring in. */
+  next28Cents: number;
+  next28Count: number;
 }
 
 /** The Eastern calendar day (YYYY-MM-DD) an instant falls on. */
 export function easternDayKey(d: Date): string {
   return d.toLocaleDateString("en-CA", { timeZone: ZONE });
+}
+
+/** What the next 28 days should bring in: every running plan's bill that falls in them, plus the ones already late. */
+function expected28(plans: DuePlan[], now: Date): { next28Cents: number; next28Count: number } {
+  const inWindow = plans.filter((p) => p.nextDueDate.getTime() <= now.getTime() + 28 * DAY_MS);
+  return { next28Cents: inWindow.reduce((s, p) => s + p.amountCents, 0), next28Count: inWindow.length };
 }
 
 /** Pure, so it is tested: seven day buckets from today, the bills inside them with who and when, and the ones already late. */
@@ -77,6 +86,7 @@ export function buildDueWeek(plans: DuePlan[], now: Date = new Date()): DueWeek 
     overdue,
     totalCents: items.reduce((s, i) => s + i.amountCents, 0),
     overdueCents: overdue.reduce((s, o) => s + o.amountCents, 0),
+    ...expected28(plans, now),
   };
 }
 

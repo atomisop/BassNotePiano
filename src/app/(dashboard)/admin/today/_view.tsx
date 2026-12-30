@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { ClassTimer } from "@/components/admin/ClassTimer";
+import { countCallOutsOn } from "@/lib/callOuts";
+import { daySummaryLine, easternDayStart } from "@/lib/teachingDayRules";
 import { PersonLink } from "@/components/admin/PersonSheet";
 import Link from "next/link";
 import { NotifyPlaceToggle } from "@/components/admin/NotifyToggle";
@@ -41,6 +44,8 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
   const isToday = day === today;
   const [{ slots }, stillToMark] = await Promise.all([getTeachingDay(now, day), isToday ? getStillToMark(day) : Promise.resolve(null)]);
   const total = slots.reduce((n, s) => n + s.students.length, 0);
+  const calledOut = await countCallOutsOn(easternDayStart(day), easternDayStart(shiftDay(day, 1))).catch(() => 0);
+  const summary = daySummaryLine(slots.flatMap((s) => s.students.map((st) => ({ attendance: st.attendance, startsAt: s.startsAt }))), calledOut, now);
   const word = dayWord(day, today);
 
   return (
@@ -57,6 +62,8 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
           <p className="text-small text-slate-500">
             {total > 0 ? `${total} student${total === 1 ? "" : "s"} in ${slots.length} class${slots.length === 1 ? "" : "es"}` : "No classes"}
           </p>
+          {/* The day at a glance: who came, who did not, what is left. */}
+          {summary && <p className="text-small tabular-nums text-slate-300">{summary}</p>}
         </div>
         <Link href={todayHref(shiftDay(day, 1), today)} aria-label="The day after" className={arrow}>
           <ChevronRight aria-hidden className="h-4 w-4" />
@@ -92,6 +99,7 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                   {/* The time is the group's heading and its focal point; the label and the head count step back beside it. */}
                   <h2 className="flex flex-wrap items-baseline gap-x-3 px-1 text-title font-semibold tabular-nums text-slate-50">
                     {time(slot.startsAt)}
+                    {isToday && <ClassTimer startsAt={slot.startsAt.toISOString()} />}
                     <span className="text-small font-normal text-slate-500">
                       {/* "Over" in words, not a dimmed section: these are the rows still to mark, and dimming took them under AA (audit A5-3). */}
                       {[past ? "Over" : null, `${slot.students.length} ${slot.students.length === 1 ? "student" : "students"}`].filter(Boolean).join(" · ")}

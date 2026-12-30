@@ -59,6 +59,7 @@ export const SETTING_SECTIONS: Record<SettingCategory, Section[]> = {
   teacher: [
     { title: "About you", keys: ["teacher.name", "teacher.introduction", "teacher.performance"] },
     { title: "Visibility", keys: ["teacher.visible"] },
+    { title: "Next scale", keys: ["scales.autoApprove"] },
   ],
   atom: [
     { title: "Student chat", keys: ["atom.enabled", "atom.handoffEnabled", "atom.maxConversationMessages"] },

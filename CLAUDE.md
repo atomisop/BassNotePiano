@@ -973,3 +973,12 @@ The owner asked for all 100 ideas from the admin audit, built in batches ("build
 - **"+" on every admin screen** (`AdminNewButton`, `.admin-new` in navigation.css): a quiet round button above the dock (bottom corner on a computer) listing what the studio creates: Enroll a student and Plan link (owner), Add a person (`/admin/users?add=1` opens the form), Weekly class time, Reserve a time, Message or announcement. Hidden on a person's page.
 - **Message templates** (`src/lib/messageTemplates.ts`, pure and tested): chips in the message sheet (`QuickMessageButton`) fill the title and words (Running late, Class starts soon, Book your makeup, Great work, Practice nudge); the teacher still reads and sends.
 - **Recent** (`RecentPeople.tsx`): the last six students opened on this device are chips above the People list (localStorage `bnp-recent-people`, name and id only).
+
+## Batch 3 of the admin ideas (added 2026-12-30)
+
+- **The name sheet does the plan's jobs too**: `personPeekAction` now returns `plan` (id, paused, until) and `canEnroll`; the sheet shows Weekly time (`AdminWeeklyTimeButton`, which can make a new time) and Pause or Resume (`AdminPausePlanButton`) for a running plan, and "Enroll them" for the owner when there is no plan yet.
+- **The day in one line on Today** (`daySummaryLine` in `teachingDayRules.ts`, pure and tested; call-outs counted by `countCallOutsOn`): "2 came · 1 absent · 1 called out · 1 to mark · 1 still to come" under the day's title.
+- **A countdown on the class in progress** (`ClassTimer`, Today only): "32 min left", in the accent for the last five minutes; ticks twice a minute while the tab is visible.
+- **Expected in the next 28 days** on the Overview's Payments step (`DueWeek.next28Cents` / `next28Count` in `adminDue.ts`, tested): every running plan's bill due in the window plus the late ones; a paused plan's far date leaves it out.
+- **"Open the next scale by itself"** (Setup > Settings > Studio > Next scale, `scales.autoApprove`, OFF by default): the daily `credit-expiry` job runs `autoApproveReadyScales`, which calls the ordinary `approveNextScale` (nothing forced) for every student who is READY, so the checklist and the week still decide. Audited as `scale.release` with no actor. Tested in `tests/db/scaleApproval.test.ts`.
+- **Plain questions in the command menu**: "Who owes me", "Who needs a makeup", "Who is not practicing", "Who is ready for the next scale", "Today's classes", "Enroll a student", "Make a plan link".

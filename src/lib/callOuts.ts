@@ -104,3 +104,8 @@ export async function sendMakeupNudges(now = new Date()): Promise<number> {
   }
   return sent;
 }
+
+/** How many classes on this Eastern day were canceled as call-outs (for the day's one-line summary on Today). */
+export async function countCallOutsOn(from: Date, to: Date): Promise<number> {
+  return prisma.classBooking.count({ where: { status: "CANCELED", canceledReason: { startsWith: CALLED_OUT_REASON }, scheduledAt: { gte: from, lt: to } } });
+}

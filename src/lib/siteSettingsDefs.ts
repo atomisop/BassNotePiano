@@ -148,6 +148,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { key: "teacher.introduction", category: "teacher", type: "text", default: "", allowEmpty: true, maxLength: 360, multiline: true, label: "Introduction", help: "Tell students what you play and what you’ll work on together in a first lesson." },
   { key: "teacher.performance", category: "teacher", type: "text", default: "", allowEmpty: true, maxLength: 500, label: "YouTube video", help: "Optional. Link to a performance or lesson you have permission to share publicly." },
   { key: "teacher.visible", category: "teacher", type: "toggle", default: false, label: "Show on the website", help: "When on, your saved profile and any changes are visible on Home and Classes. Turn this off to edit privately." },
+  { key: "scales.autoApprove", category: "teacher", type: "toggle", default: false, label: "Open the next scale by itself", help: "When a student has finished a scale's checklist and a week has passed since their last one opened, the next scale opens without waiting for you. Off, you approve each one." },
   { key: "atom.maxConversationMessages", category: "atom", type: "number", default: 20, min: 4, max: 40, unit: "messages", label: "Recent messages per answer", help: "How many messages Atom reads for context. Fewer messages cost less." },
   { key: "atom.handoffEnabled", category: "atom", type: "toggle", default: true, label: "Let students ask for a person", help: "Allow students to start a conversation with staff from Atom." },
 

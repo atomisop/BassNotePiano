@@ -100,3 +100,23 @@ export function teachingWeek(today: string, bookings: readonly { scheduledAt: Da
   }
   return days;
 }
+
+/**
+ * The day in one line for the top of Today (2026-12-30): who came, who was absent, who called out, what is still to mark and what is
+ * still to come. Parts with nothing in them are left out; a day with no classes says nothing.
+ */
+export function daySummaryLine(students: { attendance: "PRESENT" | "NO_SHOW" | null; startsAt: Date }[], calledOut: number, now: Date): string | null {
+  const came = students.filter((s) => s.attendance === "PRESENT").length;
+  const absent = students.filter((s) => s.attendance === "NO_SHOW").length;
+  const open = students.filter((s) => s.attendance === null);
+  const toMark = open.filter((s) => s.startsAt.getTime() <= now.getTime()).length;
+  const toCome = open.length - toMark;
+  const parts = [
+    came ? `${came} came` : null,
+    absent ? `${absent} absent` : null,
+    calledOut ? `${calledOut} called out` : null,
+    toMark ? `${toMark} to mark` : null,
+    toCome ? `${toCome} still to come` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}

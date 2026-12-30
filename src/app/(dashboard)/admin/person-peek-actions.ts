@@ -1,5 +1,6 @@
 "use server";
 
+import { isIndefinitePause, isPausedNow } from "@/lib/planPause";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { describePaymentPlan } from "@/lib/classCreditPricing";
@@ -21,6 +22,10 @@ export interface PersonPeek {
   canMarkPaid: boolean;
   /** Their next class, so it can be moved or called out from the sheet. */
   nextClass: { bookingId: string; scheduledAt: string } | null;
+  /** Their running plan, so its weekly time can be moved and it can be paused or resumed from the sheet. */
+  plan: { id: string; paused: boolean; until: string | null } | null;
+  /** No plan yet (or one still waiting for its first payment): the owner can enroll them from the sheet. */
+  canEnroll: boolean;
 }
 
 const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
@@ -32,7 +37,7 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
   if (typeof userId !== "string" || userId.length > 64) return null;
   const [user, plan, next, held, overdue] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, bannedAt: true, classCredits: true, currentStreak: true, discordId: true, lastActivityDate: true } }),
-    prisma.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { cadence: true, term: true, nextDueDate: true } }),
+    prisma.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, pausedAt: true, pauseUntil: true, familyGroupId: true, installmentsPaid: true } }),
     prisma.classBooking.findFirst({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { id: true, scheduledAt: true } }),
     heldCreditsByUser([userId]),
     getOverdueBill(userId),
@@ -57,6 +62,8 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
     ],
     overdue,
     canMarkPaid: isOwnerEmail(session.user.email),
+    plan: plan ? { id: plan.id, paused: isPausedNow(plan, new Date()), until: plan.pauseUntil && !isIndefinitePause(plan) ? plan.pauseUntil.toISOString() : null } : null,
+    canEnroll: isOwnerEmail(session.user.email) && (!plan || (!plan.familyGroupId && plan.installmentsPaid === 0)),
     nextClass: next ? { bookingId: next.id, scheduledAt: next.scheduledAt.toISOString() } : null,
   };
 }
