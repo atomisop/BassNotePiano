@@ -31,4 +31,11 @@ describe("buildDueWeek", () => {
     const week = buildDueWeek([plan("a", "Night Owl", "2026-10-29T02:30:00Z")], NOW);
     expect(week.days[0].count).toBe(1);
   });
+
+  it("adds up what the next 28 days should bring in, late bills included and far ones left out", () => {
+    const week = buildDueWeek([plan("late", "Late One", "2026-10-20T15:00:00Z", 10000), plan("soon", "Soon One", "2026-11-10T15:00:00Z", 20000), plan("paused", "Far One", "2027-03-01T15:00:00Z", 99999)], NOW);
+    expect(week.next28Cents).toBe(30000);
+    expect(week.next28Count).toBe(2);
+  });
 });
+

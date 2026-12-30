@@ -14,6 +14,8 @@ import { QuickMessageButton } from "@/components/admin/QuickMessageButton";
 import { OverdueBillLine } from "@/components/admin/OverdueBillLine";
 import { StudentNotesEditor } from "@/components/admin/StudentNotesEditor";
 import { RescheduleDialog } from "@/components/admin/ClassRowActions";
+import { AdminWeeklyTimeButton } from "@/components/admin/AdminWeeklyTimeButton";
+import { AdminPausePlanButton } from "@/components/admin/AdminPausePlanButton";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { personPeekAction, type PersonPeek } from "@/app/(dashboard)/admin/person-peek-actions";
 import { adminCancelBookingAction } from "@/app/(dashboard)/admin/schedule/actions";
@@ -190,7 +192,22 @@ export function PersonSheetHost() {
               </div>
             )}
 
+            {/* The plan's own tools, where they are needed: move the weekly time (a new time can be made there), pause or resume. */}
+            {data.plan && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-neu-base p-3.5" role="group" aria-label="Their plan">
+                <span className="mr-auto text-small text-slate-400">{data.plan.paused ? "Plan paused" : "Their plan"}</span>
+                {!data.plan.paused && <AdminWeeklyTimeButton planId={data.plan.id} compact />}
+                <AdminPausePlanButton planId={data.plan.id} state={{ paused: data.plan.paused, until: data.plan.until }} compact />
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Jobs for ${first}`}>
+              {data.canEnroll && (
+                <Link href={`/admin/payment-plans?section=enroll&student=${data.id}`} onClick={close} className={buttonVariants({ variant: "primary", size: "sm", className: "col-span-2 justify-start" })}>
+                  <CalendarPlus aria-hidden className="h-4 w-4" />
+                  {data.plan ? "Activate their plan" : "Enroll them"}
+                </Link>
+              )}
               <Link href={personActionHref(data.id, "book")} onClick={close} className={job}>
                 <CalendarPlus aria-hidden className="h-4 w-4" />
                 Book a class

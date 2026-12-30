@@ -65,4 +65,25 @@ describe("approveNextScale", () => {
     await approveNextScale(u.id, { force: true });
     expect(await unlocked(u.id, 1)).toBe(true);
   });
+
+  it("opens ready scales by itself only when the owner's setting is on", async () => {
+    const { autoApproveReadyScales } = await import("@/lib/scaleApproval");
+    const { saveSetting, resetSetting } = await import("@/lib/siteSettings");
+    const u = await student();
+    await progress(u.id, 0, { status: "COMPLETED", unlockedAt: new Date(Date.now() - 9 * 86_400_000) });
+    // Off (the default): nothing opens.
+    await resetSetting("scales.autoApprove");
+    expect(await autoApproveReadyScales()).toBe(0);
+    expect(await unlocked(u.id, 1)).toBe(false);
+    // On: the ready student gets their next scale, once.
+    await saveSetting("scales.autoApprove", true);
+    try {
+      expect(await autoApproveReadyScales()).toBeGreaterThanOrEqual(1);
+      expect(await unlocked(u.id, 1)).toBe(true);
+      expect(await unlocked(u.id, 2)).toBe(false);
+    } finally {
+      await resetSetting("scales.autoApprove");
+    }
+  });
 });
+

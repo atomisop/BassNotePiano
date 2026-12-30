@@ -11,6 +11,7 @@ import { purgeStaleRows } from "../../src/lib/cleanup";
 import { hasQueuedEmails, sendQueuedEmails } from "../../src/lib/emailOutbox";
 import { sendTrialNotices } from "../../src/lib/trialNotices";
 import { sendMakeupNudges } from "../../src/lib/callOuts";
+import { autoApproveReadyScales } from "../../src/lib/scaleApproval";
 import { CREDITS_PER_CLASS, creditsLabelFromStored } from "../../src/lib/classCreditPricing";
 
 // Runs daily at 09:00 UTC, off-hours, and deliberately ahead of
@@ -94,6 +95,13 @@ export const runCreditExpiry = () =>
     return 0;
   });
   console.log(`Makeup reminders sent: ${makeupNudges}.`);
+
+  // "Open the next scale by itself" (off unless the owner turned it on): students who are ready get their next scale.
+  const scalesOpened = await autoApproveReadyScales().catch((err) => {
+    console.error("Opening ready scales failed:", err);
+    return 0;
+  });
+  console.log(`Next scales opened automatically: ${scalesOpened}.`);
 
   const totalExpired = expired.reduce((sum, s) => sum + s.creditsExpired, 0);
   console.log(

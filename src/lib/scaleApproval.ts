@@ -1,3 +1,4 @@
+import { logAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { unlockScaleForUser } from "@/lib/access";
 import { getCurriculumEntitlement } from "@/lib/entitlement";
@@ -73,4 +74,28 @@ export async function sendScaleUnlockedNotice(userId: string, slug: string): Pro
     body: scale ? `${scale.code}: ${scale.title} is ready for you.` : "Your next scale is ready for you.",
     emailCategory: "roleUpdates",
   }).catch((err) => console.error(`Failed to notify user ${userId} of a scale unlock (non-blocking):`, err));
+}
+
+/**
+ * "Open the next scale by itself" (owner setting `scales.autoApprove`, off by default; run by the daily job). Every student who is
+ * READY by the ordinary rules (checklist complete, a week since the last unlock, an active plan) gets their next scale exactly as if
+ * the teacher had tapped Approve: the same function, the same notice, nothing forced. Returns how many were opened.
+ */
+export async function autoApproveReadyScales(): Promise<number> {
+  const { getBoolSetting } = await import("@/lib/siteSettings");
+  if (!(await getBoolSetting("scales.autoApprove"))) return 0;
+  const { getAdminProgressOverview } = await import("@/lib/admin");
+  const progress = await getAdminProgressOverview("", { all: true });
+  const ready = progress.filter((p) => p.hasCurriculumAccess && p.accessKind !== "ADMIN" && p.nextApproval.state === "READY");
+  let opened = 0;
+  for (const student of ready) {
+    try {
+      await approveNextScale(student.id, { force: false });
+      opened++;
+    } catch (err) {
+      if (!(err instanceof ScaleApprovalError)) console.error("Opening a ready scale failed (non-blocking):", err);
+    }
+  }
+  if (opened > 0) await logAudit({ actorId: null, action: "scale.release", targetType: "Setting", targetId: "scales.autoApprove", detail: `Opened the next scale for ${opened} student(s) by the automatic setting` }).catch(() => undefined);
+  return opened;
 }

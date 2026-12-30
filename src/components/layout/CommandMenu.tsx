@@ -213,7 +213,29 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               <CommandItem value="assignments practice exercise review feedback homework" onSelect={() => go("/admin/lessons?section=assignments", "Assignments")}>
                 Assign and review practice
               </CommandItem>
-              <CommandItem value="add person contact student new" onSelect={() => go("/admin/users", "Add a person")}>
+              {/* Questions asked in plain words land on the list that answers them (2026-12-30). */}
+              <CommandItem value="who owes me money late overdue unpaid bills behind" onSelect={() => go("/admin/payment-plans?status=OVERDUE", "Who owes me")}>
+                Who owes me
+              </CommandItem>
+              <CommandItem value="who needs a makeup called out missed class owed rebook" onSelect={() => go("/admin", "Who needs a makeup")}>
+                Who needs a makeup
+              </CommandItem>
+              <CommandItem value="who is not practicing quiet idle stuck check in" onSelect={() => go("/admin/users?filter=idle", "Who is not practicing")}>
+                Who is not practicing
+              </CommandItem>
+              <CommandItem value="who is ready for the next scale approve release" onSelect={() => go("/admin/users?filter=approval", "Who is ready for the next scale")}>
+                Who is ready for the next scale
+              </CommandItem>
+              <CommandItem value="today classes who do I teach next up schedule day" onSelect={() => go("/admin/schedule?view=TODAY", "Today's classes")}>
+                Today&apos;s classes
+              </CommandItem>
+              <CommandItem value="enroll new student start plan sign up" onSelect={() => go("/admin/payment-plans?section=enroll", "Enroll a student")}>
+                Enroll a student
+              </CommandItem>
+              <CommandItem value="plan link send family parent kids offer" onSelect={() => go("/admin/payment-plans?section=links", "Make a plan link")}>
+                Make a plan link
+              </CommandItem>
+              <CommandItem value="add person contact student new" onSelect={() => go("/admin/users?add=1", "Add a person")}>
                 Add a person
               </CommandItem>
               <CommandItem value="close a day reserve day off holiday" onSelect={() => go("/admin/schedule?view=RESERVED", "Keep a day free")}>

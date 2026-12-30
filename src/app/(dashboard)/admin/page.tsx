@@ -232,7 +232,7 @@ export default async function AdminOverviewPage() {
           {/* Payments to approve are listed once, in Needs you above (G18); this step keeps what is coming due and who is late, and a
               step with nothing left is one check line (T26). */}
           {step1Done ? (
-            <StepSection step={1} title="Payments" done={dueWeek.totalCents > 0 ? `No one is late. ${formatUsd(dueWeek.totalCents)} due in 7 days.` : "Up to date."} />
+            <StepSection step={1} title="Payments" done={`${dueWeek.totalCents > 0 ? `No one is late. ${formatUsd(dueWeek.totalCents)} due in 7 days.` : "Up to date."}${dueWeek.next28Count > 0 ? ` ${formatUsd(dueWeek.next28Cents)} expected in the next 28 days.` : ""}`} />
           ) : (
             <StepSection step={1} title="Payments" aside={waiting("payments") > 0 ? `${waiting("payments")} to approve` : undefined}>
               {dueWeek.totalCents > 0 || dueWeek.overdue.length > 0 ? (
@@ -253,6 +253,15 @@ export default async function AdminOverviewPage() {
                       }
                     />
                   </li>
+                  {dueWeek.next28Count > 0 && (
+                    <li>
+                      <FigureRow
+                        href="/admin/payment-plans"
+                        value={formatUsd(dueWeek.next28Cents)}
+                        label={`Expected in the next 28 days, ${dueWeek.next28Count} ${dueWeek.next28Count === 1 ? "bill" : "bills"}`}
+                      />
+                    </li>
+                  )}
                 </ul>
               ) : (
                 <p className="text-small text-slate-400">No bills due in the next 7 days. Open Needs review above to check submitted payments.</p>

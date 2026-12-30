@@ -68,3 +68,22 @@ describe("the Today screen's days", () => {
     expect(todayHref("2026-11-12", "2026-11-09")).toBe("/admin/schedule?view=TODAY&day=2026-11-12");
   });
 });
+
+describe("the day in one line", () => {
+  it("counts who came, who was absent, call-outs, what is left to mark and what is still to come", async () => {
+    const { daySummaryLine } = await import("@/lib/teachingDayRules");
+    const now = new Date("2026-12-30T20:00:00Z");
+    const at = (h: number) => new Date(`2026-12-30T${String(h).padStart(2, "0")}:00:00Z`);
+    const day = [
+      { attendance: "PRESENT" as const, startsAt: at(15) },
+      { attendance: "PRESENT" as const, startsAt: at(16) },
+      { attendance: "NO_SHOW" as const, startsAt: at(17) },
+      { attendance: null, startsAt: at(19) },
+      { attendance: null, startsAt: at(22) },
+    ];
+    expect(daySummaryLine(day, 1, now)).toBe("2 came · 1 absent · 1 called out · 1 to mark · 1 still to come");
+    expect(daySummaryLine([{ attendance: null, startsAt: at(22) }], 0, now)).toBe("1 still to come");
+    expect(daySummaryLine([], 0, now)).toBeNull();
+  });
+});
+
