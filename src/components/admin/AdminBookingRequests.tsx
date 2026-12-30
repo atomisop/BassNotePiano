@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonLink } from "@/components/admin/PersonSheet";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -118,13 +119,13 @@ export function AdminBookingRequests({
                     <p className="flex min-w-0 items-center text-body font-semibold text-slate-50">
                       {first && group.requests.length > 1 && <span className="mr-2 shrink-0 text-small font-medium text-signal-fg">First</span>}
                       {/* The name opens their page (credits, plan, classes) without leaving the job half done. */}
-                      <Link
-                        href={`/admin/users/${request.studentId}`}
+                      <PersonLink
+                        id={request.studentId}
                         className="group inline-flex min-w-0 items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="truncate">{request.studentName}</span>
                         <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
-                      </Link>
+                      </PersonLink>
                     </p>
                     <p className="truncate text-small text-slate-500">
                       {request.email} · asked {ago(request.createdAt)}

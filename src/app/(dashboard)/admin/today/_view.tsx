@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PersonLink } from "@/components/admin/PersonSheet";
 import Link from "next/link";
 import { NotifyPlaceToggle } from "@/components/admin/NotifyToggle";
 import { getStillToMark, getTeachingDay } from "@/lib/teachingToday";
@@ -112,13 +113,13 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
                     return (
                     <li key={s.bookingId} className={`${LIFT} flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between`}>
                       <div className="min-w-0">
-                        <Link
-                          href={`/admin/users/${s.studentId}`}
+                        <PersonLink
+                          id={s.studentId}
                           className="group inline-flex max-w-full items-center gap-1.5 rounded-sm text-body font-semibold text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span className="line-clamp-2 break-words">{s.name}</span>
                           <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
-                        </Link>
+                        </PersonLink>
                         <Meta
                           className="mt-0.5"
                           items={(
@@ -194,13 +195,13 @@ export async function TodayView(props: { searchParams: Promise<{ day?: string | 
             {stillToMark.rows.map((r) => (
               <li key={r.bookingId} className={`${LIFT} flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between`}>
                 <div className="min-w-0">
-                  <Link
-                    href={`/admin/users/${r.studentId}`}
+                  <PersonLink
+                    id={r.studentId}
                     className="group inline-flex max-w-full items-center gap-1.5 rounded-sm text-body font-semibold text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="line-clamp-2 break-words">{r.name}</span>
                     <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
-                  </Link>
+                  </PersonLink>
                   <Meta className="mt-0.5" items={[`${shortDay(r.scheduledAt)}, ${time(r.scheduledAt)}`, r.inPerson ? "In person" : null]} />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">

@@ -19,6 +19,8 @@ export interface PersonPeek {
   overdue: OverdueBill | null;
   /** Mark paid is the owner's. */
   canMarkPaid: boolean;
+  /** Their next class, so it can be moved or called out from the sheet. */
+  nextClass: { bookingId: string; scheduledAt: string } | null;
 }
 
 const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
@@ -31,7 +33,7 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
   const [user, plan, next, held, overdue] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, bannedAt: true, classCredits: true, currentStreak: true, discordId: true, lastActivityDate: true } }),
     prisma.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { cadence: true, term: true, nextDueDate: true } }),
-    prisma.classBooking.findFirst({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { scheduledAt: true } }),
+    prisma.classBooking.findFirst({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { id: true, scheduledAt: true } }),
     heldCreditsByUser([userId]),
     getOverdueBill(userId),
   ]);
@@ -55,5 +57,6 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
     ],
     overdue,
     canMarkPaid: isOwnerEmail(session.user.email),
+    nextClass: next ? { bookingId: next.id, scheduledAt: next.scheduledAt.toISOString() } : null,
   };
 }

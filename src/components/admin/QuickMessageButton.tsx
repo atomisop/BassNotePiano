@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { MessageSquare } from "@/components/ui/appIcons";
 import { toast } from "@/components/ui/Toaster";
+import { messageTemplates } from "@/lib/messageTemplates";
 import { sendMessageAction } from "@/app/(dashboard)/admin/messages/actions";
 
 /** A window event (detail `{ userId }`) that opens the message sheet for that person. */
@@ -71,6 +72,22 @@ export function QuickMessageButton({ userId, name }: { userId: string; name: str
         }
       >
         <div className="space-y-3">
+          {/* The things said most often: a tap fills the title and the words, ready to read over and send. */}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ready messages">
+            {messageTemplates(name.split(" ")[0]).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTitle(t.title);
+                  setBody(t.body);
+                }}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title, e.g. About your next class" aria-label="Title" className={field} maxLength={120} />
           <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message" aria-label="Message" rows={5} className={field} maxLength={4000} />
           <label className="flex cursor-pointer items-center gap-2.5 text-small text-slate-300">

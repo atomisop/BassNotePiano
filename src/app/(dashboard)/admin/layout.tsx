@@ -1,4 +1,7 @@
 import "./studio.css";
+import { AdminNewButton } from "@/components/admin/AdminNewButton";
+import { isOwnerEmail } from "@/lib/adminNotifications";
+import { PersonSheetHost } from "@/components/admin/PersonSheet";
 import { redirect } from "next/navigation";
 import { getServerAuthSession } from "@/lib/auth";
 import { AdminQuietButtons } from "@/components/admin/AdminQuietButtons";
@@ -22,6 +25,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </AdminBarSlot>
         <div data-admin-page>{children}</div>
         <AdminQuietButtons />
+        {/* The sheet behind every student name on an admin screen (PersonLink). */}
+        <PersonSheetHost />
+        <AdminNewButton isOwner={isOwnerEmail(session.user.email)} />
       </div>
     </WideLayout>
   );

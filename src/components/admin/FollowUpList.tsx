@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PersonLink } from "@/components/admin/PersonSheet";
 import type { FollowUp, FollowUpPerson } from "@/lib/adminFollowUps";
 import { REMINDER_KINDS } from "@/lib/followUpReminders";
 import { bulkReminderQuestion } from "@/lib/followUpRules";
@@ -38,8 +39,8 @@ export function FollowUpList({ followUps, className }: { followUps: FollowUp[]; 
           const canRemind = (REMINDER_KINDS as string[]).includes(f.key);
           const row = (p: FollowUpPerson) => (
             <li key={p.id} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
-              <Link
-                href={`/admin/users/${p.id}`}
+              <PersonLink
+                id={p.id}
                 className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-body font-medium text-slate-100 hover:text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="min-w-0">
@@ -48,7 +49,7 @@ export function FollowUpList({ followUps, className }: { followUps: FollowUp[]; 
                   {p.note && <span className="block truncate text-small font-normal tabular-nums text-slate-500">{p.note}</span>}
                 </span>
                 <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
-              </Link>
+              </PersonLink>
               {JOB[f.key] && (
                 <Link href={personActionHref(p.id, JOB[f.key]!.action)} className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0" })}>
                   {JOB[f.key]!.label}
