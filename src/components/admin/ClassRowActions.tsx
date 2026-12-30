@@ -51,7 +51,7 @@ const CLASS_MS = 45 * 60_000;
  * Reschedule for one class, the same box as the student page's Scheduler: any open weekly time or a typed start time, past days too,
  * with the same "this time does not exist yet" and "a plan keeps this time" questions.
  */
-function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassActionRow; open: boolean; onClose: () => void; notify: boolean; onDone: () => void }) {
+export function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassActionRow; open: boolean; onClose: () => void; notify: boolean; onDone: () => void }) {
   const [times, setTimes] = useState<Times | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickerSlot | null>(null);

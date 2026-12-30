@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ATTENDANCE_READY_COUNT, OPEN_ATTENDANCE, announce, listen } from "@/lib/topBarEvents";
-import { Check, ClipboardCheck, Undo2, X } from "@/components/ui/appIcons";
+import { ArrowRightLeft, Check, ClipboardCheck, Undo2, X } from "@/components/ui/appIcons";
 import { Dialog } from "@/components/ui/Dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { toast } from "@/components/ui/Toaster";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
+import { RescheduleDialog } from "@/components/admin/ClassRowActions";
 import { getBookingFeedAction, markAttendanceAction, undoAttendanceAction } from "@/app/(dashboard)/admin/schedule/actions";
 
 interface Row {
@@ -30,7 +31,7 @@ const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { time
 /**
  * The top bar's attendance button, owner only, at every width (2026-12-30, the owner: "I click it and it opens a little window and lists
  * all the people ... I can just check them right from that window on my phone"). The window lists the classes still waiting for a mark and
- * the rest of today's, each with Present and No-show; a marked row stays with Undo until the window closes. It reads the same rows and
+ * the rest of today's, each with Present, Absent and Move (reschedule to any day, the studio's own Reschedule); a marked row stays with Undo until the window closes. "Absent" records a no-show, as the No-show button does elsewhere. It reads the same rows and
  * runs the same actions as Today and Schedule > Attendance, and follows their Notify switch (place "attendance"). The badge is Needs
  * you's "classes to mark", so the badge, the alerts and the Overview say the same number; it polls nothing of its own.
  */
@@ -41,6 +42,8 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [marked, setMarked] = useState<Record<string, "PRESENT" | "NO_SHOW">>({});
+  // The class being moved to another day. The attendance window steps aside for the calendar and comes back after it.
+  const [moving, setMoving] = useState<Row | null>(null);
   const [notify] = useNotifyStudent("attendance");
   const router = useRouter();
 
@@ -62,10 +65,18 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
 
   useEffect(() => {
     if (!open) return;
-    setMarked({});
     setRows(null);
     void load();
   }, [open, load]);
+
+  function startMove(row: Row) {
+    setMoving(row);
+    setOpen(false);
+  }
+  function endMove() {
+    setMoving(null);
+    setOpen(true);
+  }
 
   async function mark(row: Row, attendance: "PRESENT" | "NO_SHOW") {
     setBusy(row.bookingId);
@@ -104,39 +115,40 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
     const done = marked[row.bookingId];
     const working = busy === row.bookingId;
     return (
-      <li key={row.bookingId} className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-neu-base px-3.5 py-2.5">
-        <span className="min-w-0">
-          <Link href={`/admin/users/${row.studentId}`} onClick={() => setOpen(false)} className="block truncate text-body font-medium text-slate-50">
+      <li key={row.bookingId} className="grid gap-2.5 rounded-xl bg-neu-base px-3.5 py-3">
+        <span className="flex min-w-0 items-baseline justify-between gap-3">
+          <Link href={`/admin/users/${row.studentId}`} onClick={() => setOpen(false)} className="min-w-0 truncate text-body font-medium text-slate-50">
             {row.name}
           </Link>
-          <span className="block text-small tabular-nums text-slate-400">
-            {dayKey(row.at) === today ? clock(row.at) : `${dayLabel(row.at)}, ${clock(row.at)}`} ET
-          </span>
+          <span className="shrink-0 text-small tabular-nums text-slate-400">{dayKey(row.at) === today ? clock(row.at) : `${dayLabel(row.at)}, ${clock(row.at)}`} ET</span>
         </span>
         {working ? (
           <MorphingSquare size={16} className="shrink-0" />
         ) : done ? (
-          <span className="flex shrink-0 items-center gap-2">
-            <span className="text-small font-medium text-slate-200">{done === "PRESENT" ? "Present" : "No-show"}</span>
+          <span className="flex items-center gap-2">
+            <span className="text-small font-medium text-slate-200">{done === "PRESENT" ? "Present" : "Absent"}</span>
             <button type="button" onClick={() => void undo(row)} aria-label={`Undo ${row.name}'s mark`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
               <Undo2 aria-hidden className="mr-1 h-3.5 w-3.5" />
               Undo
             </button>
           </span>
-        ) : canMark ? (
-          <span className="flex shrink-0 gap-2">
-            <button type="button" disabled={busy !== null} onClick={() => void mark(row, "PRESENT")} aria-label={`Mark ${row.name} present`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        ) : (
+          <span className="grid grid-cols-3 gap-2">
+            <button type="button" disabled={busy !== null || !canMark} onClick={() => void mark(row, "PRESENT")} aria-label={`Mark ${row.name} present`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
               <Check aria-hidden className="mr-1 h-3.5 w-3.5" />
               Present
             </button>
-            <button type="button" disabled={busy !== null} onClick={() => void mark(row, "NO_SHOW")} aria-label={`Mark ${row.name} no-show`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <button type="button" disabled={busy !== null || !canMark} onClick={() => void mark(row, "NO_SHOW")} aria-label={`Mark ${row.name} absent`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
               <X aria-hidden className="mr-1 h-3.5 w-3.5" />
-              No-show
+              Absent
+            </button>
+            <button type="button" disabled={busy !== null} onClick={() => startMove(row)} aria-label={`Move ${row.name}'s class to another day`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              <ArrowRightLeft aria-hidden className="mr-1 h-3.5 w-3.5" />
+              Move
             </button>
           </span>
-        ) : (
-          <span className="shrink-0 text-small text-slate-500">Not started</span>
         )}
+        {!canMark && !done && !working && <span className="text-caption text-slate-500">Not started yet. You can move it now and mark it once it starts.</span>}
       </li>
     );
   };
@@ -199,6 +211,18 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
           </div>
         )}
       </Dialog>
+      {moving && (
+        <RescheduleDialog
+          row={{ bookingId: moving.bookingId, studentId: moving.studentId, name: moving.name, scheduledAt: new Date(moving.at).toISOString(), active: true }}
+          open
+          onClose={endMove}
+          notify={notify}
+          onDone={() => {
+            endMove();
+            router.refresh();
+          }}
+        />
+      )}
     </>
   );
 }
