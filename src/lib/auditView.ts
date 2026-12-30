@@ -80,6 +80,8 @@ const LABELS: Record<string, string> = {
   "followup.reminder": "Sent a follow-up reminder",
   "email.unsubscribe": "Unsubscribed from emails",
   "pricing.update": "Changed plan prices",
+  "data.export-students": "Downloaded the student list",
+  "data.export-income": "Downloaded a year of payments",
   "roadmap.create": "Added a roadmap",
   "roadmap.update": "Changed a roadmap",
   "roadmap.move": "Moved a roadmap",

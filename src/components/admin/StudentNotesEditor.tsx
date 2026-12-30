@@ -1,5 +1,6 @@
 "use client";
 
+import { NOTE_STARTERS, addNoteStarter } from "@/lib/messageTemplates";
 import Link from "next/link";
 import { assignmentInbox } from "@/lib/assignmentCatalog";
 import { useEffect, useState } from "react";
@@ -91,6 +92,16 @@ export function StudentNotesEditor({ studentId }: { studentId: string }) {
       <Link className="tap inline-flex items-center font-semibold text-small text-signal" href={assignmentInbox + "&student=" + encodeURIComponent(studentId) + "&new=1"}>
         Assign an exercise
       </Link>
+      {/* The usual openings, one tap each; the teacher finishes the line. */}
+      {!editingId && (
+        <div className="mb-2 mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Start a note with">
+          {NOTE_STARTERS.map((n) => (
+            <button key={n.label} type="button" onClick={() => setDraft((d) => addNoteStarter(d, n.text))} className="tap inline-flex items-center rounded-full bg-slate-50/8 px-3 py-1 text-small text-slate-200 hover:bg-slate-50/12">
+              {n.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="rounded-xl bg-neu-base p-2.5 shadow-pressed-low">
         <textarea
           value={draft}

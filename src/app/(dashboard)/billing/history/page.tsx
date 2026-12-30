@@ -238,6 +238,12 @@ export default async function BillingHistoryPage(props: { searchParams: Promise<
         />
       ) : (
         <div className="mt-6 flex flex-col gap-6">
+          {payments.some((p) => p.status === "VERIFIED" && p.amountCents > 0) && (
+            <Link href="/billing/statement" className="tap -mb-2 inline-flex w-fit items-center gap-1 self-end text-small font-medium text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
+              Yearly statement
+              <ChevronRight aria-hidden className="h-4 w-4" />
+            </Link>
+          )}
           {hero && heroText && (
             <HeroBand
               eyebrow={toPay ? (toPay.status === "REJECTED" ? "Payment problem" : "To pay") : checking ? "Checking your payment" : freeCycle(hero) ? "Last 28 days" : "Last payment"}

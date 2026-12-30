@@ -1,5 +1,7 @@
 "use client";
 
+import { messageTemplates } from "@/lib/messageTemplates";
+import { sendMessageAction } from "@/app/(dashboard)/admin/messages/actions";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -58,6 +60,10 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
   const [noting, setNoting] = useState<Row | null>(null);
   const [allBusy, setAllBusy] = useState(false);
   const [notify] = useNotifyStudent("attendance");
+  // "I am running late": asked, sending, sent (for this opening of the window).
+  const [lateAsk, setLateAsk] = useState(false);
+  const [lateBusy, setLateBusy] = useState(false);
+  const [lateSent, setLateSent] = useState(false);
   const router = useRouter();
 
   useEffect(() => setToMark(initialToMark), [initialToMark]);
@@ -161,6 +167,25 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
   const today = dayKey(now);
   const due = (rows ?? []).filter((r) => !r.waiting && r.at <= now && !calledOut.has(r.bookingId));
   const later = (rows ?? []).filter((r) => !r.waiting && r.at > now && dayKey(r.at) === today && !calledOut.has(r.bookingId));
+  const lateIds = [...new Set(later.map((r) => r.studentId))];
+
+  // Each student still to come today gets the "running late" message, in the app and by email, with their own name on it.
+  async function tellRunningLate() {
+    setLateBusy(true);
+    const results = await Promise.all(
+      lateIds.map((id) => {
+        const t = messageTemplates(later.find((r) => r.studentId === id)!.name.split(" ")[0]).find((x) => x.id === "late")!;
+        return sendMessageAction([id], t.title, t.body, true, false).catch(() => ({ ok: false as const, error: "" }));
+      }),
+    );
+    setLateBusy(false);
+    setLateAsk(false);
+    const failed = results.filter((r) => !r.ok).length;
+    if (failed === results.length) return void toast.error("That didn't send. Try again in a moment.");
+    setLateSent(true);
+    if (failed > 0) toast.warning(`${failed} of ${results.length} messages did not send.`);
+    else toast.success(results.length === 1 ? "Told them you are running late." : `Told ${results.length} students you are running late.`);
+  }
   // Still waiting for a mark right now (a row marked in this window stays listed with its Undo).
   const left = due.filter((r) => !marked[r.bookingId]);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -324,7 +349,27 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
             )}
             {later.length > 0 && (
               <section aria-label="Later today">
-                <p className="mb-2 text-small font-medium text-slate-400">Later today</p>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-small font-medium text-slate-400">Later today</p>
+                  {/* One tap tells everyone still to come; the second tap sends, because it goes to several people. */}
+                  {lateSent ? (
+                    <span className="text-small text-slate-400">Told them you are running late.</span>
+                  ) : lateAsk ? (
+                    <span className="flex items-center gap-2">
+                      <button type="button" onClick={() => setLateAsk(false)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                        No
+                      </button>
+                      <button type="button" disabled={lateBusy} onClick={() => void tellRunningLate()} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                        {lateBusy && <MorphingSquare size={12} className="mr-1.5 shrink-0" />}
+                        Yes, tell {lateIds.length === 1 ? later[0].name.split(" ")[0] : `all ${lateIds.length}`}
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => setLateAsk(true)} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                      I am running late
+                    </button>
+                  )}
+                </div>
                 <ul className="grid gap-2">{later.map((r) => line(r, false))}</ul>
               </section>
             )}
