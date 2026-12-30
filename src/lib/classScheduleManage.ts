@@ -273,15 +273,15 @@ async function assertSeatsStillHoldEveryone(current: { id: string; dayOfWeek: nu
 }
 
 /** Who keeps each class of these windows with a live plan, for the Times list (each name links to the person's page). */
-export async function getWindowHolders(scheduleIds: string[]): Promise<Map<string, { userId: string; name: string; chunkIndex: number }[]>> {
+export async function getWindowHolders(scheduleIds: string[]): Promise<Map<string, { userId: string; planId: string; name: string; chunkIndex: number }[]>> {
   const rows = scheduleIds.length
     ? await prisma.paymentPlan.findMany({
         where: { reservedScheduleId: { in: scheduleIds }, OR: livePaymentPlanConditions() },
-        select: { userId: true, reservedScheduleId: true, reservedChunkIndex: true, user: { select: { name: true, email: true } } },
+        select: { id: true, userId: true, reservedScheduleId: true, reservedChunkIndex: true, user: { select: { name: true, email: true } } },
       })
     : [];
-  const out = new Map<string, { userId: string; name: string; chunkIndex: number }[]>();
-  for (const r of rows) out.set(r.reservedScheduleId!, [...(out.get(r.reservedScheduleId!) ?? []), { userId: r.userId, name: r.user.name ?? r.user.email, chunkIndex: r.reservedChunkIndex ?? 0 }]);
+  const out = new Map<string, { userId: string; planId: string; name: string; chunkIndex: number }[]>();
+  for (const r of rows) out.set(r.reservedScheduleId!, [...(out.get(r.reservedScheduleId!) ?? []), { userId: r.userId, planId: r.id, name: r.user.name ?? r.user.email, chunkIndex: r.reservedChunkIndex ?? 0 }]);
   return out;
 }
 

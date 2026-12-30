@@ -989,3 +989,9 @@ The owner asked for all 100 ideas from the admin audit, built in batches ("build
 - **A plan tool refused for a payment in review shows that payment** (`reviewFix` in `payment-plans/actions.ts`): Pause and Bill date now return `fix` and draw `PlanFixPanel` in their own box, like Plan settings.
 - **Enroll moves the class in the way** (`ClashMover` in `OwnerEnrollment.tsx`), as Set up plan and Weekly time do.
 - **Two more insights** (`adminInsightsRules.ts`, tested; inputs from `busiestHours` and `retentionFigures` in `adminData.ts`): the busiest and quietest weekly times from classes held in 8 weeks (at least 3 times and 12 classes before it speaks), and how long plans that ended had run (a warning when half ended within two cycles).
+
+## Batch 5 of the admin ideas (added 2026-12-30)
+
+- **"Send them a sign-up link" where an email has no account** (`SendSignUpLink.tsx`, `sendSignUpLinkToEmailAction` in `contacts/actions.ts`, the studio's own invitation, once a day per address): on Billing > Scholarships when the typed email has no account, and in Add staff. When the email cannot go out the link is offered to copy.
+- **Turning a class time off gives each holder a new time in place**: `getWindowHolders` now returns `planId`, and the confirm box lists each person who keeps the time with a Weekly time button.
+- The Overview's "Due in 7 days" row opens the Overdue list when someone is late.

@@ -1,5 +1,6 @@
 "use client";
 
+import { SendSignUpLink } from "@/components/admin/SendSignUpLink";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
@@ -153,7 +154,12 @@ export function ScholarshipManager({ rows }: { rows: ScholarshipRow[] }) {
                   <span>Account found: {lookup.name ?? lookup.email}{lookup.verified ? "" : " (email not verified yet, they must verify before claiming)"}</span>
                 </span>
               )}
-              {lookup.state === "missing" && <span className="text-red-400">No student account has this email.</span>}
+              {lookup.state === "missing" && (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="text-red-400">No student account has this email yet.</span>
+                  <SendSignUpLink email={email} />
+                </span>
+              )}
             </p>
           </div>
           <div>

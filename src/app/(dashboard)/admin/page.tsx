@@ -239,7 +239,7 @@ export default async function AdminOverviewPage() {
                 <ul className={PANEL}>
                   <li>
                     <FigureRow
-                      href="/admin/payment-plans"
+                      href={dueWeek.overdue.length > 0 ? "/admin/payment-plans?status=OVERDUE" : "/admin/payment-plans"}
                       value={formatUsd(dueWeek.totalCents)}
                       label={
                         <>

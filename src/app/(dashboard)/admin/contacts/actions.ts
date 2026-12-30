@@ -155,3 +155,14 @@ export async function deleteSessionAction(sessionId: string): Promise<Result> {
     return {};
   });
 }
+
+/**
+ * "Send them a sign-up link" wherever the studio typed an email that has no account yet (a scholarship, adding staff): the same
+ * invitation as a contact's, to that address. Never to one that already has an account, at most once a day per address.
+ */
+export async function sendSignUpLinkToEmailAction(rawEmail: string): Promise<SignUpLinkResult> {
+  const admin = await requireAdmin();
+  const email = String(rawEmail ?? "").trim().toLowerCase().slice(0, 254);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "That email does not look right." };
+  return sendStudioSignUp(admin.id, email, null);
+}
