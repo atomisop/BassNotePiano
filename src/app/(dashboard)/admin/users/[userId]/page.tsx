@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { RememberPerson } from "@/components/admin/RecentPeople";
 import Link from "next/link";
 import { getCustomerProfile } from "@/lib/adminCustomer";
 import { CustomerProfile } from "@/components/admin/CustomerProfile";
@@ -230,6 +231,7 @@ export default async function AdminCustomerPage(props: { params: Promise<{ userI
       {/* Only the admin menu pins; a student's name and Back scroll with their page. */}
       <div>
         <PageBack href="/admin/users" />
+        {account.role !== "ADMIN" && <RememberPerson id={params.userId} name={account.name ?? account.email} />}
         {/* The name is an ordinary heading in the page: the phone's top card holds the admin menu, so a title there is jammed under the logo. */}
         <h1 className="mt-3 px-1 text-headline font-semibold text-balance text-slate-50">{account.name ?? account.email}</h1>
       </div>

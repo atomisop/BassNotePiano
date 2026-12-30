@@ -438,3 +438,15 @@ html[data-atom-top] .toolbar-assistant { display: flex; }
     white-space: nowrap;
   }
 }
+
+/* The admin's "+" (AdminNewButton): a quiet round button clear of the dock and of the page's own buttons. */
+.admin-new {
+  position: fixed; z-index: 39;
+  right: max(1rem, env(safe-area-inset-right)); bottom: calc(max(.75rem, env(safe-area-inset-bottom)) + 4.6rem);
+  display: flex; align-items: center; justify-content: center;
+  width: 2.9rem; height: 2.9rem; border-radius: 999px; corner-shape: round;
+  color: rgb(var(--c-s-50)); background: rgb(var(--neu-lift));
+  box-shadow: 0 0 0 1px var(--neu-edge), 0 6px 20px rgb(0 0 0 / .22);
+}
+.admin-new:hover { background: rgb(var(--neu-base)); }
+@media (min-width: 768px) { .admin-new { bottom: 1.5rem; right: 1.5rem; } }

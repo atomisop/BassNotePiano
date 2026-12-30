@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonLink } from "@/components/admin/PersonSheet";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import Link from "next/link";
 import { AdminListSearch, matchesQuery } from "@/components/admin/AdminListSearch";
@@ -262,9 +263,9 @@ export function PaymentPlanList({ plans, onCancel, onRecordPayment, onResendBill
           <div className="flex min-h-16 items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <Link href={`/admin/users/${plan.user.id}`} className="tap inline-flex min-w-0 items-center truncate rounded-sm text-body font-semibold text-slate-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <PersonLink id={plan.user.id} className="tap inline-flex min-w-0 items-center truncate rounded-sm text-body font-semibold text-slate-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {name}
-                </Link>
+                </PersonLink>
                 {status}
               </div>
               <p className="mt-0.5 truncate text-small text-slate-500">

@@ -11,6 +11,7 @@ import { MorphingSquare } from "@/components/ui/morphing-square";
 import { toast } from "@/components/ui/Toaster";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { RescheduleDialog } from "@/components/admin/ClassRowActions";
+import { openPersonSheet } from "@/components/admin/PersonSheet";
 import { StudentNotesEditor } from "@/components/admin/StudentNotesEditor";
 import { personActionHref } from "@/lib/commandRecents";
 import { adminCancelBookingAction, getBookingFeedAction, markAttendanceAction, undoAttendanceAction } from "@/app/(dashboard)/admin/schedule/actions";
@@ -166,7 +167,15 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
     return (
       <li key={row.bookingId} className="grid gap-2.5 rounded-xl bg-neu-base px-3.5 py-3">
         <span className="flex min-w-0 items-baseline justify-between gap-3">
-          <Link href={`/admin/users/${row.studentId}`} onClick={() => setOpen(false)} className="min-w-0 truncate text-body font-medium text-slate-50">
+          {/* On an admin screen the name opens the person's sheet (this window steps aside for it); elsewhere it is their page. */}
+          <Link
+            href={`/admin/users/${row.studentId}`}
+            onClick={(e) => {
+              setOpen(false);
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0 && openPersonSheet(row.studentId)) e.preventDefault();
+            }}
+            className="min-w-0 truncate text-body font-medium text-slate-50"
+          >
             {row.name}
           </Link>
           <span className="shrink-0 text-small tabular-nums text-slate-400">{dayKey(row.at) === today ? clock(row.at) : `${dayLabel(row.at)}, ${clock(row.at)}`} ET</span>

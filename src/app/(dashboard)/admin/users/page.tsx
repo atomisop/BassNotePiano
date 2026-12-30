@@ -1,4 +1,5 @@
 import { searchUsers, getAdminProgressOverview } from "@/lib/admin";
+import { RecentPeople } from "@/components/admin/RecentPeople";
 import { prisma } from "@/lib/prisma";
 import { groupFamilies } from "@/lib/familyRows";
 import Link from "next/link";
@@ -32,7 +33,7 @@ const FOLLOW_UP_TABS: Record<AccountFollowUpFilter, { label: string; title: stri
 
 export const metadata = { title: "Admin: People" };
 
-export default async function AdminUsersPage(props: { searchParams: Promise<{ q?: string; filter?: string }> }) {
+export default async function AdminUsersPage(props: { searchParams: Promise<{ q?: string; filter?: string; add?: string }> }) {
   const searchParams = await props.searchParams;
   const query = searchParams.q ?? "";
   const session = await getServerAuthSession();
@@ -147,7 +148,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
             <UserPlus className="mr-1.5 h-4 w-4" aria-hidden /> Enroll student
           </Link>
         )}
-        <details className="group text-right open:w-full">
+        <details className="group text-right open:w-full" open={searchParams.add === "1"}>
           <summary className="press inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-control bg-neu-base px-3.5 text-small font-semibold text-slate-100 shadow-raised-low [&::-webkit-details-marker]:hidden">
             <Plus className="h-4 w-4" aria-hidden /> Add person
           </summary>
@@ -183,6 +184,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
 
       {!contactsOnly && !staff && (
         <div className="mt-4">
+          {everyone && !query.trim() && <RecentPeople />}
           <UserList rows={rows} initialQuery={query} onApproveNext={approveNextScaleAction} onGiveMakeup={isOwner ? giveMakeupClassAction : undefined} />
         </div>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonLink } from "@/components/admin/PersonSheet";
 import { MarkPaidConfirmation, useMarkPaidFocus } from "./MarkPaidConfirmation";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { creditsLabelFromStored } from "@/lib/classCreditPricing";
@@ -489,9 +490,9 @@ export function PaymentQueue({
                 ) : (
                   <>
                     <h2 className="truncate text-title font-semibold text-slate-50">
-                      <Link href={`/admin/users/${payment.user.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <PersonLink id={payment.user.id} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         {name}
-                      </Link>
+                      </PersonLink>
                     </h2>
                     <p className="mt-0.5 line-clamp-2 text-small text-slate-400">{title === name ? eyebrow : `${eyebrow} · ${title}`}</p>
                   </>
