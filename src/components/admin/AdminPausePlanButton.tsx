@@ -1,5 +1,7 @@
 "use client";
 
+import { PlanFixPanel } from "@/components/admin/PlanFixPanel";
+import type { PlanFix } from "@/lib/planFixes";
 import { NotifyNote, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,6 +37,7 @@ export function AdminPausePlanButton({ planId, state, compact = false }: { planI
   const [busy, setBusy] = useState<"date" | "indefinite" | "resume" | null>(null);
   // The same "Notify" choice as the student page and the Plans list this button sits on.
   const [notify] = useNotifyStudent("student-changes");
+  const [refusal, setRefusal] = useState<{ error: string; fix: PlanFix } | null>(null);
 
   async function run(kind: "date" | "indefinite" | "resume") {
     setBusy(kind);
@@ -54,9 +57,17 @@ export function AdminPausePlanButton({ planId, state, compact = false }: { planI
     const result = hold.value;
     setBusy(null);
     if (!result.ok) {
+      // A payment waiting for review is settled right here, then the pause is tried again.
+      const fix = (result as { fix?: PlanFix | null }).fix;
+      if (fix) {
+        setRefusal({ error: result.error ?? "Could not do that.", fix });
+        setOpen(true);
+        return;
+      }
       toast.warning(result.error ?? "Could not do that.");
       return;
     }
+    setRefusal(null);
     toast.success(kind === "resume" ? "Plan resumed" : "Plan paused");
     setOpen(false);
     router.refresh();
@@ -95,6 +106,12 @@ export function AdminPausePlanButton({ planId, state, compact = false }: { planI
       </button>
       <Dialog open={open} onOpenChange={(next) => busy === null && setOpen(next)} title="Pause until when?">
         <NotifyNote on={notify} className="mb-3" />
+        {refusal && (
+          <div className="mb-3 space-y-2">
+            <p className="text-small text-slate-200">{refusal.error}</p>
+            <PlanFixPanel fix={refusal.fix} notify={notify} onDone={() => setRefusal(null)} />
+          </div>
+        )}
         {/* What a pause does, before the button that does it (T16). */}
         <p className="mb-3 text-small text-slate-300">
           Their weekly time stays theirs. The next bill and their credits&apos; expiry move out by the length of the pause, and classes

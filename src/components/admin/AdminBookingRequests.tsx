@@ -1,5 +1,6 @@
 "use client";
 
+import { MakeupOffer } from "@/components/admin/MakeupOffer";
 import { PersonLink } from "@/components/admin/PersonSheet";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -148,6 +149,15 @@ export function AdminBookingRequests({
                 </div>
                 {decliningId === request.id && (
                   <div className="mt-3 grid gap-2">
+                    {/* Not just a no: book them into another open time right here, and the request closes with that said. */}
+                    <MakeupOffer
+                      studentId={request.studentId}
+                      first={request.studentName.split(" ")[0]}
+                      notify
+                      what="class"
+                      heading="Or book them at another open time instead:"
+                      onBooked={(at) => run(request.id, () => onDecline(request.id, `We booked you for ${formatDateTime(at)} instead.`))}
+                    />
                     <input
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}

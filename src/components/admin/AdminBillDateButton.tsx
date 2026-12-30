@@ -1,5 +1,7 @@
 "use client";
 
+import { PlanFixPanel } from "@/components/admin/PlanFixPanel";
+import type { PlanFix } from "@/lib/planFixes";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,6 +23,7 @@ export function AdminBillDateButton({ planId, currentDay, compact = false }: { p
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(currentDay);
   const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<{ error: string; fix: PlanFix } | null>(null);
   const [notify, setNotify] = useNotifyStudent("student-changes");
   const pretty = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -31,9 +34,12 @@ export function AdminBillDateButton({ planId, currentDay, compact = false }: { p
     if (hold.undone) return;
     const result = hold.value;
     if (!result.ok) {
+      const fix = (result as { fix?: PlanFix | null }).fix;
+      if (fix) return void setRefusal({ error: result.error ?? "Could not change the date.", fix });
       toast.warning(result.error ?? "Could not change the date.");
       return;
     }
+    setRefusal(null);
     toast.success(`Next bill is now ${pretty(day)}`);
     setOpen(false);
     router.refresh();
@@ -55,6 +61,12 @@ export function AdminBillDateButton({ planId, currentDay, compact = false }: { p
       </button>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)} title="Move the next bill">
         <NotifyToggle on={notify} onChange={setNotify} className="mb-3" />
+        {refusal && (
+          <div className="mb-3 space-y-2">
+            <p className="text-small text-slate-200">{refusal.error}</p>
+            <PlanFixPanel fix={refusal.fix} notify={notify} onDone={() => setRefusal(null)} />
+          </div>
+        )}
         <div className="grid gap-4">
           <p className="text-small text-slate-400">
             Now due {pretty(currentDay)}. Only the bill date changes: credits, classes and the weekly time stay as they are. The student is told only if Notify is on.

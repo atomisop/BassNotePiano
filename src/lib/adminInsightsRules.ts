@@ -39,6 +39,10 @@ export interface InsightInputs {
   atom: { up: number; down: number; handoffs: number };
   trials: { started: number; startedPlan: number };
   plans: { active: number; overdue: number };
+  /** Classes held in the last 8 weeks, counted by weekday and hour (Eastern), e.g. "Tuesdays at 5 PM". Optional: older callers have none. */
+  hours?: { label: string; classes: number }[];
+  /** How long students stay: plans that ended, and the middle length in days from first payment to the end. */
+  retention?: { ended: number; medianDays: number };
 }
 
 export type InsightTone = "fix" | "watch" | "good";
@@ -238,6 +242,36 @@ export function buildInsights(input: InsightInputs): Insight[] {
       tryThis: "Check recent payments before sending a reminder.",
       link: { href: "/admin/payment-plans", label: "View payment plans" },
       remind: { kind: "overdue", title: "Payment overdue" },
+    });
+  }
+
+  // When the studio is busiest and quietest, from the classes actually held.
+  const hours = (input.hours ?? []).filter((h) => h.classes > 0).sort((a, b) => b.classes - a.classes);
+  const heldInHours = hours.reduce((n, h) => n + h.classes, 0);
+  if (hours.length >= MIN_SAMPLE && heldInHours >= 12) {
+    const busiest = hours[0];
+    const quietest = hours[hours.length - 1];
+    out.push({
+      id: "hours:busiest",
+      tone: "good",
+      title: `Your busiest time is ${busiest.label}`,
+      evidence: `${busiest.classes} classes there in the last 8 weeks, against ${quietest.classes} on ${quietest.label}, your quietest time with any class.`,
+      tryThis: busiest.classes >= quietest.classes * 3 ? `Offer new students ${quietest.label} first, so the busy time keeps room for makeups.` : undefined,
+      link: { href: "/admin/schedule?view=TIMES", label: "View weekly times" },
+    });
+  }
+
+  // How long students stay.
+  const stay = input.retention;
+  if (stay && stay.ended >= MIN_SAMPLE) {
+    const months = Math.max(1, Math.round(stay.medianDays / 28));
+    out.push({
+      id: "retention:median",
+      tone: stay.medianDays < 56 ? "watch" : "good",
+      title: stay.medianDays < 56 ? "Students who leave tend to leave early" : `Students who leave stay about ${months} ${months === 1 ? "cycle" : "cycles"}`,
+      evidence: `Of ${stay.ended} plans that ended, half lasted ${stay.medianDays} days or less from the first payment.`,
+      tryThis: stay.medianDays < 56 ? "Check in before the second bill: a short message after the third class is when most decide to stay." : undefined,
+      link: { href: "/admin/payment-plans", label: "View plans" },
     });
   }
 

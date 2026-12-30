@@ -348,6 +348,32 @@ export async function getCollectedInventory(): Promise<CollectedGroup[]> {
 // Counts for the "what could get better" checks
 // ---------------------------------------------------------------------------
 
+/** Classes held in the last 8 weeks, counted by Eastern weekday and hour ("Tuesdays at 5 PM"). */
+async function busiestHours(): Promise<{ label: string; classes: number }[]> {
+  const rows = await prisma.classBooking.findMany({
+    where: { status: "COMPLETED", attendance: "PRESENT", scheduledAt: { gte: new Date(Date.now() - 56 * DAY) } },
+    select: { scheduledAt: true },
+  });
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const day = r.scheduledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" });
+    const hour = r.scheduledAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric" });
+    const label = `${day}s at ${hour}`;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([label, classes]) => ({ label, classes }));
+}
+
+/** How long plans that ended had run, in days from their first approved payment (the middle one of them all). */
+async function retentionFigures(): Promise<{ ended: number; medianDays: number }> {
+  const plans = await prisma.paymentPlan.findMany({
+    where: { status: { in: ["CANCELED", "COMPLETED"] }, installmentsPaid: { gte: 1 } },
+    select: { createdAt: true, updatedAt: true, canceledAt: true },
+  });
+  const days = plans.map((p) => Math.max(0, Math.round(((p.canceledAt ?? p.updatedAt).getTime() - p.createdAt.getTime()) / DAY))).sort((a, b) => a - b);
+  return { ended: days.length, medianDays: days.length ? days[Math.floor((days.length - 1) / 2)] : 0 };
+}
+
 export async function getInsightInputs(report: ScaleReport): Promise<InsightInputs> {
   const since30 = new Date(Date.now() - 30 * DAY);
   const since90 = new Date(Date.now() - 90 * DAY);
@@ -410,6 +436,8 @@ export async function getInsightInputs(report: ScaleReport): Promise<InsightInpu
       started: trials.length,
       startedPlan: trials.filter((t) => t.paymentPlans[0] && t.trialEndsAt && t.paymentPlans[0].createdAt.getTime() >= t.trialEndsAt.getTime() - 4 * DAY).length,
     },
+    hours: await busiestHours(),
+    retention: await retentionFigures(),
     plans: {
       active: activePlans.length,
       // The same rule as Billing > Plans' Overdue and the follow-ups (T4): a renewal bill (one already paid), with money in it, past its date.
