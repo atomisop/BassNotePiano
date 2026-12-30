@@ -35,7 +35,7 @@ export async function findStaffCandidate(rawEmail: string): Promise<StaffLookup>
   const email = String(rawEmail ?? "").trim().toLowerCase().slice(0, 254);
   if (!EMAIL_SHAPE.test(email)) return { ok: false, error: "Type their full email address." };
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: SELECT });
-  if (!user) return { ok: false, error: "No account uses that email. Ask them to sign up first, then add them here." };
+  if (!user) return { ok: false, error: "No account uses that email yet. Send them a sign-up link, then add them here once they have signed up." };
   const why = refusal(user);
   if (why) return { ok: false, error: why };
   return { ok: true, account: { id: user.id, name: user.name, email: user.email, image: user.image, onPlan: user._count.paymentPlans > 0 } };

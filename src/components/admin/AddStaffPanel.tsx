@@ -1,5 +1,6 @@
 "use client";
 
+import { SendSignUpLink } from "@/components/admin/SendSignUpLink";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { StaffCandidate, StaffLookup } from "@/lib/staffAdd";
@@ -143,6 +144,8 @@ export function AddStaffPanel({
           {error}
         </p>
       )}
+      {/* No account for that email: send the sign-up link from here instead of asking them some other way. */}
+      {error?.startsWith("No account uses that email") && <SendSignUpLink email={email.trim()} />}
     </div>
   );
 }

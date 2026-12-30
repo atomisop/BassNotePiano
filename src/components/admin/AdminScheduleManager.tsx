@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminWeeklyTimeButton } from "@/components/admin/AdminWeeklyTimeButton";
 import { addMinutesToHHmm, classesInWindow, formatEtShort } from "@/lib/classScheduleLabels";
 import { Fragment, useState } from "react";
 import Link from "next/link";
@@ -29,7 +30,7 @@ interface ScheduleRow {
   /** Future classes already booked on this slot. */
   upcomingBookings: number;
   /** Who keeps one of its classes with a live plan (each links to their page). */
-  holders: { userId: string; name: string; chunkIndex: number }[];
+  holders: { userId: string; planId?: string; name: string; chunkIndex: number }[];
   /** Students waiting for one of its classes to open (each links to Set up plan with that time picked). */
   waiting: { userId: string; name: string; chunkIndex: number; setupHref: string }[];
 }
@@ -546,6 +547,17 @@ export function AdminScheduleManager({ schedules, onCreate, onUpdate, onSetActiv
                           {row.holders.length === 1 ? "keeps" : "keep"} this time with a weekly plan. Turned off, nobody is booked here until you give each a new time.
                           To keep them together, use Edit and Move everyone with it instead.
                         </p>
+                      )}
+                      {/* Or give each of them a new weekly time right here, before turning this one off. */}
+                      {row.holders.some((h) => h.planId) && (
+                        <ul className="mb-2 grid gap-1.5">
+                          {row.holders.filter((h) => h.planId).map((h) => (
+                            <li key={`${h.userId}:${h.chunkIndex}`} className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-slate-200">{h.name}</span>
+                              <AdminWeeklyTimeButton planId={h.planId!} compact />
+                            </li>
+                          ))}
+                        </ul>
                       )}
                       <p>
                         {row.upcomingBookings > 0
