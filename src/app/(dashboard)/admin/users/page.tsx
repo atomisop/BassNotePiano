@@ -1,4 +1,6 @@
 import { searchUsers, getAdminProgressOverview } from "@/lib/admin";
+import { prisma } from "@/lib/prisma";
+import { groupFamilies } from "@/lib/familyRows";
 import Link from "next/link";
 import { UserList, type UserListRow } from "@/components/admin/UserList";
 import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
@@ -62,7 +64,7 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
   const doneByUser = await getDoneLast7ByUser(users.filter((u) => expectedToPractice(u.id)).map((u) => u.id));
 
   // Students only, by name (T34): the admins are listed under Staff, and a list in no stated order was hard to scan.
-  const rows: UserListRow[] = users
+  const plainRows: UserListRow[] = users
     .filter((u) => u.role !== "ADMIN")
     .sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email, "en", { sensitivity: "base" }))
     .map((u) => {
@@ -81,6 +83,10 @@ export default async function AdminUsersPage(props: { searchParams: Promise<{ q?
     })
     .filter((r) => !needsApproval || r.readyScale !== null)
     .filter((r) => !notPracticing || r.practiceDays === 0);
+  // Families sit together: parents, then the kids they manage, joined by one rail (familyRows.ts).
+  const shownIds = plainRows.map((r) => r.id);
+  const familyLinks = shownIds.length > 1 ? await prisma.parentLink.findMany({ where: { status: "ACCEPTED", parentId: { in: shownIds }, childId: { in: shownIds } }, select: { parentId: true, childId: true } }) : [];
+  const rows: UserListRow[] = groupFamilies(plainRows.map((r) => ({ ...r, label: r.name ?? r.email })), familyLinks);
 
   const q = query.trim() ? `&q=${encodeURIComponent(query.trim())}` : "";
 

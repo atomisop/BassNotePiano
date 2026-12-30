@@ -1,10 +1,12 @@
 "use client";
 
+import { isManagedChildEmail } from "@/lib/planOfferRules";
+import type { FamilyMark } from "@/lib/familyRows";
 import { NotifyToggle, useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight } from "@/components/ui/appIcons";
+import { ChevronRight, Link2 } from "@/components/ui/appIcons";
 import { AdminListSearch } from "@/components/admin/AdminListSearch";
 import { MorphingSquare } from "@/components/ui/morphing-square";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,6 +35,8 @@ export interface UserListRow {
   readyScale: string | null;
   /** Days of the last 7 with the full 10 minutes of finger practice; null when practice is not expected of them. */
   practiceDays: number | null;
+  /** Set when this person is listed with their family: where they sit in the block, and "Parent of ..." or "Kid of ...". */
+  family?: FamilyMark;
 }
 
 /**
@@ -174,7 +178,20 @@ export function UserList({
         <ul data-stagger="" className="glass-surface divide-y divide-slate-50/10 px-4">
           <ViewMore inList items={rows} initial={15} step={20}>
           {(row) => (
-            <li key={row.id} className="flex items-center gap-2">
+            <li key={row.id} className={`flex items-center gap-2 ${row.family ? "relative pl-7" : ""}`}>
+              {row.family && (
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 flex w-5 justify-center">
+                  {/* One rail down the family, from the chain on its first row to the middle of its last. */}
+                  <span className={`absolute w-px bg-slate-50/25 ${row.family.position === "first" ? "bottom-0 top-1/2" : row.family.position === "last" ? "bottom-1/2 top-0" : "inset-y-0"}`} />
+                  {row.family.position === "first" ? (
+                    <span className="relative z-10 my-auto flex h-5 w-5 items-center justify-center rounded-full bg-neu-base text-slate-300">
+                      <Link2 className="h-3.5 w-3.5" />
+                    </span>
+                  ) : (
+                    <span className="relative z-10 my-auto h-1.5 w-1.5 rounded-full bg-slate-50/45" />
+                  )}
+                </span>
+              )}
               {selecting && <RowCheck checked={picked.has(row.id)} onChange={(on) => toggle(row.id, on)} label={`Select ${row.name ?? row.email}`} />}
               <Link
                 href={`/admin/users/${row.id}`}
@@ -194,6 +211,7 @@ export function UserList({
                   <Meta
                     className="truncate"
                     items={[
+                      row.family ? row.family.line : null,
                       row.roleLabel ? <span className={row.roleLabel === "Banned" ? "text-red-300" : undefined}>{row.roleLabel}</span> : null,
                       row.complimentary ? "Complimentary" : null,
                       row.progress ? <span className="tabular-nums">{row.progress} scales</span> : null,
@@ -202,7 +220,8 @@ export function UserList({
                         <span className={`tabular-nums ${row.practiceDays === 0 ? "text-signal-fg" : ""}`}>{row.practiceDays}/7 practice</span>
                       ) : null,
                       // Last, so a long address is what gets cut short on a phone, never the facts before it.
-                      row.name ? shownEmail(row.email) : null,
+                      // A kid with no email of their own has a placeholder address, which is nobody's business on a list.
+                      row.name && !isManagedChildEmail(row.email) ? shownEmail(row.email) : null,
                     ]}
                   />
                 </div>
