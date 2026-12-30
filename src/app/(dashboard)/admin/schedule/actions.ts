@@ -104,11 +104,11 @@ export async function getBookingFeedAction(): Promise<BookingFeedRow[]> {
   return getBookingFeed();
 }
 
-export async function adminCancelBookingAction(bookingId: string, reason?: string, notify = true) {
+export async function adminCancelBookingAction(bookingId: string, reason?: string, notify = true, calledOut = false) {
   return withStudentNotice(notify, async () => {
     await requireAdmin();
     try {
-      await adminCancelClassBooking(bookingId, reason);
+      await adminCancelClassBooking(bookingId, reason, { calledOut: calledOut === true });
       revalidatePath("/", "layout");
       return { ok: true as const };
     } catch (err) {

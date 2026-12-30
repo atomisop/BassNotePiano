@@ -62,7 +62,14 @@ export async function createOwnerReservation(adminId: string, input: CreateReser
 
   const schedules = await prisma.classSchedule.findMany({ where: { active: true, dayOfWeek: day.getUTCDay() } });
   if (input.time) {
-    if (schedules.length > 0) throw new ClassBookingError("That day has weekly times. Pick from its hours.");
+    // A typed time on a teaching day is fine when it sits between that day's class times (an hour that IS a class time is picked
+    // from the day's hours instead, where the checks for its class and its plan run).
+    const at = parseCustomTime(input.date, input.time);
+    if (!at) throw new ClassBookingError("Type a real start time.");
+    for (const s of schedules) {
+      const hit = chunksForSchedule(s).find((c) => classesOverlap(computeScheduledAt(s, at.occurrenceDate, c), at.scheduledAt));
+      if (hit) throw new ClassBookingError(`That runs into the ${time12(addMinutesToHHmm(s.startTime, hit.offsetMin))} class time. Pick that hour from the day's hours, or type a time that does not touch it.`);
+    }
     return createOffDayReservation(adminId, input, input.time);
   }
   if (schedules.length === 0) throw new ClassBookingError(`There are no classes on ${DAY_NAMES[day.getUTCDay()]}s. Type a start time to keep one anyway.`);

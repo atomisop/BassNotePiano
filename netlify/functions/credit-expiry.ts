@@ -10,6 +10,7 @@ import { purgeOldEmailLogs } from "../../src/lib/emailLog";
 import { purgeStaleRows } from "../../src/lib/cleanup";
 import { hasQueuedEmails, sendQueuedEmails } from "../../src/lib/emailOutbox";
 import { sendTrialNotices } from "../../src/lib/trialNotices";
+import { sendMakeupNudges } from "../../src/lib/callOuts";
 import { CREDITS_PER_CLASS, creditsLabelFromStored } from "../../src/lib/classCreditPricing";
 
 // Runs daily at 09:00 UTC, off-hours, and deliberately ahead of
@@ -86,6 +87,13 @@ export const runCreditExpiry = () =>
 
   const trials = await sendTrialNotices(now);
   console.log(`Trial notices: ${trials.ending} ending soon, ${trials.ended} ended.`);
+
+  // Makeups still to book (a class the studio canceled, or a call-out): reminded 3 and 10 days after the missed class.
+  const makeupNudges = await sendMakeupNudges(now).catch((err) => {
+    console.error("Makeup reminders failed:", err);
+    return 0;
+  });
+  console.log(`Makeup reminders sent: ${makeupNudges}.`);
 
   const totalExpired = expired.reduce((sum, s) => sum + s.creditsExpired, 0);
   console.log(

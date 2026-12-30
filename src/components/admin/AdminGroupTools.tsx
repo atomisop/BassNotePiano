@@ -12,6 +12,7 @@ import {
   changeGroupPayerAction,
   groupViewAction,
   addCoParentAction,
+  addKidByNameAction,
   linkParentAction,
   listParentLinksAction,
   separateFromGroupAction,
@@ -214,7 +215,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const [links, setLinks] = useState<AdminLinkRow[] | null>(null);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"parent" | "child" | "second">("parent");
+  const [role, setRole] = useState<"parent" | "child" | "second" | "kid">("parent");
   const [agreed, setAgreed] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [notify, setNotify] = useNotifyStudent("student-changes");
@@ -255,7 +256,9 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
                 <li key={l.linkId} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-small">
                   <span className="min-w-0 text-slate-200">
                     {l.role === "child" ? "Parent of " : "Child of "}
-                    <span className="font-medium">{l.name}</span>
+                    <a href={`/admin/users/${l.otherId}`} className="font-medium underline">
+                      {l.name}
+                    </a>
                     {l.status === "PENDING" ? <span className="text-slate-500"> (waiting for a yes)</span> : null}
                   </span>
                   {removing === l.linkId ? (
@@ -286,7 +289,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
           <div className="grid gap-3">
             <p className="text-small font-medium text-slate-200">Link another account</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="This account is the">
-              {(["parent", "child", "second"] as const).map((r) => (
+              {(["parent", "child", "second", "kid"] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
@@ -295,24 +298,26 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
                   onClick={() => setRole(r)}
                   className={buttonVariants({ variant: role === r ? "secondary" : "ghost", size: "sm", className: role === r ? "text-signal-fg hover:text-signal-fg" : "" })}
                 >
-                  {r === "second" ? "Add a second parent for their kids" : `This account is the ${r}`}
+                  {r === "second" ? "Add a second parent for their kids" : r === "kid" ? "Add a kid by name (no email)" : `This account is the ${r}`}
                 </button>
               ))}
             </div>
             <label className="grid gap-1.5">
-              <span className="text-small font-medium text-slate-200">{role === "parent" ? "Child's" : role === "child" ? "Parent's" : "Second parent's"} account email</span>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={field} />
+              <span className="text-small font-medium text-slate-200">{role === "kid" ? "Kid's name" : `${role === "parent" ? "Child's" : role === "child" ? "Parent's" : "Second parent's"} account email`}</span>
+              <input type={role === "kid" ? "text" : "email"} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={field} />
             </label>
             <label className="flex items-start gap-2.5 text-small text-slate-300">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-signal" />
-              {role === "second"
-                ? "Both parents asked for this. The second parent is linked to every kid this account has, sees their progress, practice and classes, and can change their class times. This account keeps paying the bills."
+              {role === "kid"
+                ? "The parent asked for this. The kid gets their own profile with their own lessons, practice and classes, and no email or password: this account opens it from the profile menu and manages it."
+                : role === "second"
+                ? "Both parents asked for this. The second parent is linked to every kid this account has, sees their progress, practice and classes, and can change their class times. This account keeps paying the bills. If the email has no account yet, they are emailed the steps to make one and accept."
                 : "Both people asked for this. The parent will see the child's progress, practice and classes, and can change their class times."}
             </label>
             <button
               type="button"
               disabled={busy !== null || !agreed || !email.trim()}
-              onClick={() => void run("link", () => (role === "second" ? addCoParentAction(userId, email, notify) : linkParentAction(userId, email, role, notify)), async () => {
+              onClick={() => void run("link", () => (role === "kid" ? addKidByNameAction(userId, email, notify) : role === "second" ? addCoParentAction(userId, email, notify) : linkParentAction(userId, email, role, notify)), async () => {
                 setEmail("");
                 setAgreed(false);
                 await load();
@@ -320,7 +325,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
               className={buttonVariants({ variant: "primary", size: "sm", className: "justify-self-start" })}
             >
               {busy === "link" && <MorphingSquare size={14} className="mr-1.5 shrink-0" />}
-              Link them
+              {role === "kid" ? "Add kid" : "Link them"}
             </button>
           </div>
         </div>

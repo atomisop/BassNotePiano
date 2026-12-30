@@ -126,9 +126,55 @@ describe("a second parent", () => {
     expect(await adminAddCoParent(admin.id, parent.id, second.email)).toEqual({ name: "Studio Added", linked: 2 });
     for (const kid of children) await assertParentOf(second.id, kid.id);
     await expect(adminAddCoParent(admin.id, parent.id, second.email)).rejects.toThrow(/no kid a second parent can be added to/);
-    await expect(adminAddCoParent(admin.id, parent.id, "nobody@example.com")).rejects.toThrow(/No account/);
+    await expect(adminAddCoParent(admin.id, parent.id, "nobody@example.com")).rejects.toThrow(/no kid a second parent can be added to/);
     // The first parent can remove someone the studio added.
     await removeCoParent(parent.id, second.id);
     await expect(assertParentOf(second.id, children[0].id)).rejects.toThrow();
   });
+
+  it("the studio adds a kid by first name, with no email, under an account that already exists", async () => {
+    const { adminAddKidByName, KidLoginError } = await import("@/lib/kidLogin");
+    const { isManagedChildEmail } = await import("@/lib/planOfferRules");
+    const owner = await person("ko", "Owner Person");
+    const dad = await person("kd", "Dad Person");
+    const kid = await adminAddKidByName(owner.id, dad.id, "  Yosef ");
+    ids.push(kid.id);
+    expect(kid.name).toBe("Yosef");
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: kid.id } });
+    expect(isManagedChildEmail(row.email)).toBe(true);
+    expect(row.passwordHash).toBeNull();
+    // The dad manages the kid at once; nobody else does.
+    await expect(assertParentOf(dad.id, kid.id)).resolves.toBeUndefined();
+    expect((await managedChildrenOf(dad.id)).map((c) => c.id)).toEqual([kid.id]);
+    // Not twice under one parent, not without a name, and never under a kid's own profile.
+    await expect(adminAddKidByName(owner.id, dad.id, "yosef")).rejects.toBeInstanceOf(KidLoginError);
+    await expect(adminAddKidByName(owner.id, dad.id, " 12 ")).rejects.toBeInstanceOf(KidLoginError);
+    await expect(adminAddKidByName(owner.id, kid.id, "Baby")).rejects.toBeInstanceOf(KidLoginError);
+  });
+
+  it("the studio's second parent with no account is emailed the steps, and becomes a parent once they sign up and accept", async () => {
+    const { coParentInviteEmail } = await import("@/lib/coParents");
+    const { parent, children } = await family("n", 2);
+    const owner = await person("no", "Owner Person");
+    const email = `${tag}newdad@example.com`;
+    const res = await adminAddCoParent(owner.id, parent.id, email.toUpperCase());
+    expect(res).toMatchObject({ invited: true, linked: 0 });
+    // Nothing is shared yet: only a waiting request.
+    expect(await prisma.coParentInvite.count({ where: { parentId: parent.id, email, status: "PENDING" } })).toBe(1);
+    expect(await prisma.parentLink.count({ where: { childId: { in: children.map((c) => c.id) } } })).toBe(2);
+    // The account they make with that email finds the request and accepts it.
+    const dad = await prisma.user.create({ data: { email, name: "New Dad", emailVerified: new Date(), onboardedAt: new Date() } });
+    ids.push(dad.id);
+    const requests = await listCoParentRequests(dad.id);
+    expect(requests).toHaveLength(1);
+    await respondToCoParentInvite(dad.id, requests[0].inviteId, true);
+    for (const kid of children) await expect(assertParentOf(dad.id, kid.id)).resolves.toBeUndefined();
+
+    const text = coParentInviteEmail("Pat Parent", 2);
+    expect(text.subject).toBe("Pat Parent added you as a parent at Bass Note Piano");
+    expect(text.body).toContain("1. Tap the link below");
+    expect(text.body).toContain("Tap Accept");
+    expect(text.body).not.toMatch(/Kid0|Kid1|\u2014/);
+  });
 });
+

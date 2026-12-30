@@ -86,18 +86,21 @@ export function AdminReservations({
   const key = (h: ReservableHour) => `${h.scheduleId}:${h.chunkIndex}`;
 
   const offDay = Boolean(date && dayHours.length === 0);
+  // "Another time…" on a teaching day: a start time that is not one of the day's hours, kept without adding a weekly time first.
+  const [another, setAnother] = useState(false);
+  const typedOnDay = !offDay && !whole && another;
 
   async function reserve(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
     if (!date) return setFormError("Pick a day.");
-    if (offDay && !offTime) return setFormError("Type a start time.");
+    if ((offDay || typedOnDay) && !offTime) return setFormError("Type a start time.");
     setBusy(true);
     // Runs at once, with no undo wait: Release on the new row is the way back, and the answer shows straight away (T36).
     const result = await reserveForCustomerAction({
       date,
-      hours: offDay || whole ? null : dayHours.filter((h) => picked.has(key(h))).map((h) => ({ scheduleId: h.scheduleId, chunkIndex: h.chunkIndex })),
-      ...(offDay ? { time: offTime } : {}),
+      hours: offDay || typedOnDay || whole ? null : dayHours.filter((h) => picked.has(key(h))).map((h) => ({ scheduleId: h.scheduleId, chunkIndex: h.chunkIndex })),
+      ...(offDay || typedOnDay ? { time: offTime } : {}),
       name,
       email,
       phone,
@@ -110,6 +113,7 @@ export function AdminReservations({
     else toast.warning("Reserved, but the email could not be sent. Tell the customer yourself.");
     setDate("");
     setPicked(new Set());
+    setAnother(false);
     setName("");
     setEmail("");
     setPhone("");
@@ -182,6 +186,7 @@ export function AdminReservations({
                           onClick={() =>
                             setPicked((prev) => {
                               const next = new Set(prev);
+                              setAnother(false);
                               if (on) next.delete(key(h));
                               else next.add(key(h));
                               return next;
@@ -193,7 +198,20 @@ export function AdminReservations({
                         </button>
                       );
                     })}
+                    <button type="button" aria-pressed={another} onClick={() => {
+                        setPicked(new Set());
+                        setAnother((v) => !v);
+                      }} className={`tap rounded-full px-3.5 py-1.5 text-small transition ${another ? "bg-signal text-slate-950" : "bg-slate-50/6 text-slate-300 hover:text-slate-50"}`}>
+                      Another time…
+                    </button>
                   </div>
+                )}
+                {!whole && another && (
+                  <label className="mt-3 block text-small text-slate-400">
+                    Starts at
+                    <input type="time" step={300} value={offTime} onChange={(e) => setOffTime(e.target.value)} className={`${field} mt-1.5`} />
+                    <span className="mt-0.5 block text-caption text-slate-500">Kept for 45 minutes on this day only. Nothing is added to your weekly times.</span>
+                  </label>
                 )}
               </>
             )}

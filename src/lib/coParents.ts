@@ -3,6 +3,7 @@ import { createNotification } from "@/lib/notifications";
 import { consumeRateLimit, RateLimitError } from "@/lib/rateLimit";
 import { sendRegisterInvite } from "@/lib/registerInvite";
 import { logAudit } from "@/lib/audit";
+import { getAppUrl, sendPersonalEmail } from "@/lib/email";
 import { isManagedChildEmail } from "@/lib/planOfferRules";
 import { MAX_LINKED_CHILDREN } from "@/lib/parentLinks";
 
@@ -229,19 +230,59 @@ export async function removeCoParent(userId: string, otherParentId: string): Pro
   await logAudit({ actorId: userId, action: "parent.co-remove", targetType: "User", targetId: leaving, detail: `Second parent removed (${a?.email ?? leaving})` }).catch(() => undefined);
 }
 
+/** The steps a second parent with no account yet is emailed (pure, so the wording is tested). No kid is named: the address was typed by hand. */
+export function coParentInviteEmail(firstParentName: string, kids: number): { subject: string; body: string; label: string } {
+  const who = kids === 1 ? "their kid" : `their ${kids} kids`;
+  return {
+    subject: `${firstParentName} added you as a parent at Bass Note Piano`,
+    label: "Create your account",
+    body: [
+      `${firstParentName} asked us to add you as a second parent for ${who} at Bass Note Piano. You will be able to see their lessons, practice and classes, and book or move a class when plans change. ${firstParentName} keeps paying the bills.`,
+      "It takes about two minutes:",
+      "1. Tap the link below and create your account with this email address.\n2. Type the 6-digit code we email you to confirm it is you.\n3. Parent mode opens with the request waiting. Tap Accept.\n4. That is it. Tap your profile picture any time to open a kid's profile.",
+      "If you were not expecting this, you can ignore this email and nothing is shared.",
+    ].join("\n\n"),
+  };
+}
+
+/**
+ * The studio's second parent has no account yet: the request is saved as if the first parent had asked (it waits 30 days on the new
+ * account's Parent mode page, and only an account that confirms THIS email can accept it), and they are emailed the steps.
+ */
+async function inviteNewCoParent(adminId: string, first: { id: string; name: string | null; email: string }, email: string): Promise<{ name: string; linked: number; invited: true }> {
+  if (!EMAIL.test(email) || email.length > 254 || isManagedChildEmail(email)) throw new CoParentError("That does not look like an email yet.");
+  const kids = await kidsToShare(first.id);
+  if (kids.length === 0) throw new CoParentError(`${nameOf(first)} has no kid a second parent can be added to (a kid can have up to ${MAX_PARENTS_PER_CHILD} parents).`);
+  const invite = await prisma.coParentInvite.upsert({
+    where: { parentId_email: { parentId: first.id, email } },
+    create: { parentId: first.id, email },
+    update: { status: "PENDING", createdAt: new Date(), respondedAt: null, acceptedById: null },
+  });
+  const text = coParentInviteEmail(nameOf(first), kids.length);
+  try {
+    await sendPersonalEmail(email, text.subject, text.body, { link: { label: text.label, url: getAppUrl(`/register?email=${encodeURIComponent(email)}&callbackUrl=${encodeURIComponent("/parent")}`) } });
+  } catch (err) {
+    await prisma.coParentInvite.deleteMany({ where: { id: invite.id, status: "PENDING" } });
+    console.error("Second parent invitation email failed:", err);
+    throw new CoParentError("The invitation email could not be sent. Check the address and try again.");
+  }
+  await logAudit({ actorId: adminId, action: "parent.co-invite", targetType: "CoParentInvite", targetId: invite.id, detail: `The studio invited ${email} (no account yet) to be a second parent for ${first.email}` }).catch(() => undefined);
+  return { name: email, linked: 0, invited: true };
+}
+
 /**
  * The studio adds a second parent directly (Parent links on the first parent's page): the account with this email is linked, already
  * accepted, to every kid the first parent has that has room. Both are told. Recorded like an accepted request, so the first parent
  * can remove them later.
  */
-export async function adminAddCoParent(adminId: string, parentId: string, rawEmail: string): Promise<{ name: string; linked: number }> {
+export async function adminAddCoParent(adminId: string, parentId: string, rawEmail: string): Promise<{ name: string; linked: number; invited?: boolean }> {
   const email = String(rawEmail ?? "").trim().toLowerCase();
   const [first, second] = await Promise.all([
     prisma.user.findUnique({ where: { id: parentId }, select: { id: true, name: true, email: true } }),
     prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true, name: true, email: true, role: true, bannedAt: true } }),
   ]);
   if (!first) throw new CoParentError("That account no longer exists.");
-  if (!second) throw new CoParentError("No account with that email. Ask them to sign up first, or have the parent invite them from Parent mode.");
+  if (!second) return inviteNewCoParent(adminId, first, email);
   if (second.id === first.id) throw new CoParentError("That is this same account.");
   if (second.role !== "STUDENT" || second.bannedAt) throw new CoParentError(`${second.email} cannot be a parent.`);
   if (await isChildAccount(second.id)) throw new CoParentError(`${nameOf(second)}'s own account is managed by a parent, so it cannot be a parent.`);

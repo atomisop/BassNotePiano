@@ -42,12 +42,13 @@ export function TopBar({ isAdmin, isOwner, alertCards = [] }: { isAdmin: boolean
           {isOwner && (
             <>
               <div className="toolbar-notes"><StudentNotesPanel /></div>
-              <div className="toolbar-notes"><AdminAttendanceQuickPanel initialToMark={toMark} /></div>
             </>
           )}
           {isAdmin && <div hidden><FriendsTopLink /><AdminTopLink /></div>}
           <div className="toolbar-bell"><NotificationBell /></div>
           {isAdmin && <div className="toolbar-alerts"><AdminAlertsButton cards={alertCards} /></div>}
+          {/* Attendance sits beside the switch at every width, phones included: it is the owner's most used tool between classes. */}
+          {isOwner && <div className="toolbar-attendance"><AdminAttendanceQuickPanel initialToMark={toMark} /></div>}
           {isOwner && <AdminViewSwitch />}
           <DockProfile isAdmin={isAdmin} placement="down" />
         </div>

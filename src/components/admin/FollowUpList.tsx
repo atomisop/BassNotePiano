@@ -6,8 +6,18 @@ import { RemindButton } from "@/components/admin/RemindButton";
 import { BulkConfirmButton } from "@/components/admin/BulkConfirmButton";
 import { sendAllFollowUpRemindersAction } from "@/app/(dashboard)/admin/followup-actions";
 import { ChevronRight } from "@/components/ui/appIcons";
+import { buttonVariants } from "@/components/ui/button";
+import { personActionHref, type PersonActionId } from "@/lib/commandRecents";
 
 /** Rows shown per reason before "Show N more" (DESIGN.md, Hierarchy rule 9: show a few, fold the rest). */
+/** The job that clears each reason, one tap from the row (it opens the person's page with that job ready). */
+const JOB: Partial<Record<string, { label: string; action: PersonActionId }>> = {
+  makeup: { label: "Book", action: "book" },
+  unbooked: { label: "Book", action: "book" },
+  outOfCredits: { label: "Add credits", action: "credits" },
+  noSchedule: { label: "Plan", action: "plan" },
+};
+
 const FIRST = 3;
 
 /**
@@ -39,6 +49,11 @@ export function FollowUpList({ followUps, className }: { followUps: FollowUp[]; 
                 </span>
                 <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-slate-400" />
               </Link>
+              {JOB[f.key] && (
+                <Link href={personActionHref(p.id, JOB[f.key]!.action)} className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0" })}>
+                  {JOB[f.key]!.label}
+                </Link>
+              )}
               {canRemind && <RemindButton kind={f.key} userId={p.id} name={p.payer?.name ?? p.name} />}
             </li>
           );

@@ -17,6 +17,7 @@ import { formatEtShort } from "@/lib/classScheduleLabels";
 import { newIdempotencyKey } from "@/lib/idempotencyClient";
 import { typedTimeFacts, typedTimeLabel } from "@/lib/adminBookingRules";
 import { cn } from "@/lib/utils";
+import { personActionHref } from "@/lib/commandRecents";
 import type { NextScaleInfo } from "@/lib/nextScaleSummary";
 import {
   adminCancelBookingAction,
@@ -203,9 +204,45 @@ function RescheduleDialog({ row, open, onClose, notify, onDone }: { row: ClassAc
   );
 }
 
+/**
+ * Who is canceling a class: the studio, or the student who called out (counted, and followed up until the makeup is booked,
+ * callOuts.ts). Shown in every cancel dialog so a call-out is recorded the same way from any screen.
+ */
+export function CancelWhoChoice({ calledOut, onChange }: { calledOut: boolean; onChange: (calledOut: boolean) => void }) {
+  return (
+    <>
+      <div role="radiogroup" aria-label="Who is canceling" className="mb-3 flex flex-wrap gap-2">
+        {[
+          { value: false, label: "I am canceling" },
+          { value: true, label: "They called out" },
+        ].map((o) => (
+          <button
+            key={o.label}
+            type="button"
+            role="radio"
+            aria-checked={calledOut === o.value}
+            onClick={() => onChange(o.value)}
+            className={buttonVariants({ variant: calledOut === o.value ? "secondary" : "ghost", size: "sm", className: calledOut === o.value ? "text-signal-fg hover:text-signal-fg" : "" })}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="mb-3 text-small text-slate-400">
+        {calledOut
+          ? "Counted as a call-out. Their credit is kept as a makeup that does not expire, they stay on your Follow up list until they book it, and they are reminded after 3 and 10 days."
+          : "Their credit is kept as a makeup that does not expire, and they stay on your Follow up list until they book it."}
+      </p>
+    </>
+  );
+}
+
 /** Cancel one class (refunded), with an optional reason the student sees. */
 function CancelDialog({ row, open, onClose, notify, onDone }: { row: ClassActionRow; open: boolean; onClose: () => void; notify: boolean; onDone: () => void }) {
+  const router = useRouter();
   const [reason, setReason] = useState("");
+  // Who is canceling: the student who called out (counted, and followed up until they book the makeup), or the studio.
+  const [calledOut, setCalledOut] = useState(false);
 
   // The dialog closes at once; the Undo toast carries the rest (a result or an error arrives as its own toast).
   async function cancel() {
@@ -214,10 +251,11 @@ function CancelDialog({ row, open, onClose, notify, onDone }: { row: ClassAction
     onClose();
     const first = row.name.split(" ")[0];
     try {
-      const hold = await toast.held(`Canceling ${first}'s class`, () => adminCancelBookingAction(row.bookingId, why, notify), { mail: notify });
+      const hold = await toast.held(`Canceling ${first}'s class`, () => adminCancelBookingAction(row.bookingId, why, notify, calledOut), { mail: notify });
       if (hold.undone) return;
       if (!hold.value.ok) return void toast.error(hold.value.error);
-      toast.success(`${first}'s class canceled. 1 credit back.`);
+      if (calledOut) toast.success(`${first} called out. Their makeup is on your Follow up list.`, { action: { label: "Book the makeup", onClick: () => router.push(personActionHref(row.studentId, "book")) } });
+      else toast.success(`${first}'s class canceled. 1 credit back.`);
       onDone();
     } catch {
       toast.error("Could not cancel the class. Try again.");
@@ -246,6 +284,7 @@ function CancelDialog({ row, open, onClose, notify, onDone }: { row: ClassAction
         </div>
       }
     >
+      <CancelWhoChoice calledOut={calledOut} onChange={setCalledOut} />
       {/* A reason only means something when the student is told. */}
       {notify ? (
         <input
