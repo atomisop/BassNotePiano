@@ -60,6 +60,7 @@ import { Laptop as PLaptop } from "@phosphor-icons/react/dist/ssr/Laptop";
 import { Lifebuoy as PLifebuoy } from "@phosphor-icons/react/dist/ssr/Lifebuoy";
 import { Lightbulb as PLightbulb } from "@phosphor-icons/react/dist/ssr/Lightbulb";
 import { LinkBreak as PLinkBreak } from "@phosphor-icons/react/dist/ssr/LinkBreak";
+import { LinkSimple as PLinkSimple } from "@phosphor-icons/react/dist/ssr/LinkSimple";
 import { List as PList } from "@phosphor-icons/react/dist/ssr/List";
 import { ListChecks as PListChecks } from "@phosphor-icons/react/dist/ssr/ListChecks";
 import { Lock as PLock } from "@phosphor-icons/react/dist/ssr/Lock";
@@ -205,6 +206,8 @@ export const LayoutGrid = soft(PGridFour, "LayoutGrid");
 export const LifeBuoy = soft(PLifebuoy, "LifeBuoy");
 export const Lightbulb = soft(PLightbulb, "Lightbulb");
 export const Link2Off = soft(PLinkBreak, "Link2Off");
+/** A chain link: people joined as one family on the People list. */
+export const Link2 = soft(PLinkSimple, "Link2");
 export const List = soft(PList, "List");
 export const ListChecks = soft(PListChecks, "ListChecks");
 export const LoaderIcon = soft(PCircleNotch, "LoaderIcon");
