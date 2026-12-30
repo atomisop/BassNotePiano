@@ -217,6 +217,8 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"parent" | "child" | "second" | "kid">("parent");
   const [agreed, setAgreed] = useState(false);
+  // "Transfer history" on Add a kid by name: this account's plan, credits, classes and lessons become the kid's.
+  const [transfer, setTransfer] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [notify, setNotify] = useNotifyStudent("student-changes");
   const { busy, run } = useRun();
@@ -230,6 +232,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
     setLinks(null);
     setEmail("");
     setAgreed(false);
+    setTransfer(false);
     setRemoving(null);
     void load();
   }
@@ -306,9 +309,32 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
               <span className="text-small font-medium text-slate-200">{role === "kid" ? "Kid's name" : `${role === "parent" ? "Child's" : role === "child" ? "Parent's" : "Second parent's"} account email`}</span>
               <input type={role === "kid" ? "text" : "email"} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={field} />
             </label>
+            {role === "kid" && (
+              <div className="rounded-xl bg-neu-base p-3.5 shadow-pressed-low">
+                <label className="flex items-start gap-2.5 text-body font-medium text-slate-100">
+                  <input
+                    type="checkbox"
+                    checked={transfer}
+                    onChange={(e) => {
+                      setTransfer(e.target.checked);
+                      setAgreed(false);
+                    }}
+                    className="mt-1 h-4 w-4 accent-signal"
+                  />
+                  Transfer history
+                </label>
+                <p className="mt-1.5 pl-[1.625rem] text-small text-slate-400">
+                  {transfer
+                    ? "Everything on this account moves to the kid: the plan, credits, booked classes, lessons, practice and payment history. The parent keeps the same email and password, pays the plan from now on, and opens the kid from their profile menu. This cannot be undone with a button. With Notify on, the parent is told what changed and how to open the kid's profile."
+                    : "Tick this when the kid has been learning on this account all along. Left off, the kid starts with an empty profile."}
+                </p>
+              </div>
+            )}
             <label className="flex items-start gap-2.5 text-small text-slate-300">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-signal" />
-              {role === "kid"
+              {role === "kid" && transfer
+                ? "The parent asked for this. I understand this account becomes the kid's profile and the parent gets a new account on the same email and password. The parent is signed out once and signs back in."
+                : role === "kid"
                 ? "The parent asked for this. The kid gets their own profile with their own lessons, practice and classes, and no email or password: this account opens it from the profile menu and manages it."
                 : role === "second"
                 ? "Both parents asked for this. The second parent is linked to every kid this account has, sees their progress, practice and classes, and can change their class times. This account keeps paying the bills. If the email has no account yet, they are emailed the steps to make one and accept."
@@ -317,7 +343,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
             <button
               type="button"
               disabled={busy !== null || !agreed || !email.trim()}
-              onClick={() => void run("link", () => (role === "kid" ? addKidByNameAction(userId, email, notify) : role === "second" ? addCoParentAction(userId, email, notify) : linkParentAction(userId, email, role, notify)), async () => {
+              onClick={() => void run("link", () => (role === "kid" ? addKidByNameAction(userId, email, notify, transfer) : role === "second" ? addCoParentAction(userId, email, notify) : linkParentAction(userId, email, role, notify)), async () => {
                 setEmail("");
                 setAgreed(false);
                 await load();
@@ -325,7 +351,7 @@ export function AdminParentLinksButton({ userId }: { userId: string }) {
               className={buttonVariants({ variant: "primary", size: "sm", className: "justify-self-start" })}
             >
               {busy === "link" && <MorphingSquare size={14} className="mr-1.5 shrink-0" />}
-              {role === "kid" ? "Add kid" : "Link them"}
+              {role === "kid" ? (transfer ? "Add kid and transfer history" : "Add kid") : "Link them"}
             </button>
           </div>
         </div>

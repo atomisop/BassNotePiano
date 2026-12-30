@@ -15,6 +15,7 @@ import { restartPlan, setPlanLength, setPlanPrice, setPlanProgress, setSharedCla
 import type { PaymentPlanTerm } from "@prisma/client";
 import { adminAddCoParent, CoParentError } from "@/lib/coParents";
 import { adminAddKidByName, KidLoginError } from "@/lib/kidLogin";
+import { AccountSplitError, makeAccountTheKids } from "@/lib/accountSplit";
 import { adminLinkParent, adminUnlinkParent, changeGroupPayer, getGroupView, listLinksFor, separateFromGroup, type AdminLinkRow, type GroupView } from "@/lib/adminGroupTools";
 import { getWeeklyTimeChoices, moveWeeklyTime, type WeeklyTimeChoice } from "@/lib/adminWeeklyTime";
 import { applyPlanBuilder, getPlanBuilderContext, previewPlanBuilder, type PlanBuilderContext, type PlanBuilderInput, type PlanBuilderPreview, type PlanBuilderResult } from "@/lib/planBuilder";
@@ -413,15 +414,22 @@ export async function addCoParentAction(userId: string, email: string, notify = 
 }
 
 /** Owner only: a kid with no email, made by name under this (parent's) account. Answers with the kid's page so the owner can go on there. */
-export async function addKidByNameAction(userId: string, name: string, notify = true): Promise<PlanToolResult & { kidId?: string }> {
+export async function addKidByNameAction(userId: string, name: string, notify = true, transferHistory = false): Promise<PlanToolResult & { kidId?: string }> {
   let kidId: string | undefined;
   const result = await ownerPlanTool(notify, async (adminId) => {
     try {
+      // "Transfer history": this account has really been the kid's, so it BECOMES the kid's profile (accountSplit.ts).
+      if (transferHistory === true) {
+        const done = await makeAccountTheKids(adminId, String(userId), String(name));
+        kidId = done.kidId;
+        const plan = done.planMoved ? ` ${done.parentName} pays the plan from now on.` : done.planWaiting ? " The plan still waiting for its first payment was left as it is." : "";
+        return `This page is now ${done.kidName}'s profile, with everything that was on it. ${done.parentName} signs in with the same email and password and opens ${done.kidName} from the profile menu.${plan}`;
+      }
       const kid = await adminAddKidByName(adminId, String(userId), String(name));
       kidId = kid.id;
       return `${kid.name} added as ${kid.parentName}'s kid`;
     } catch (err) {
-      if (err instanceof KidLoginError) throw new PaymentPlanError(err.message);
+      if (err instanceof KidLoginError || err instanceof AccountSplitError) throw new PaymentPlanError(err.message);
       throw err;
     }
   });
