@@ -374,6 +374,44 @@ async function retentionFigures(): Promise<{ ended: number; medianDays: number }
   return { ended: days.length, medianDays: days.length ? days[Math.floor((days.length - 1) / 2)] : 0 };
 }
 
+const LEAVING_LABEL: Record<string, string> = {
+  TOO_EXPENSIVE: "Too expensive",
+  NOT_ENOUGH_TIME: "Not enough time",
+  SCHEDULE_CONFLICT: "Schedule conflict",
+  TAKING_A_BREAK: "Taking a break",
+  SWITCHING_TEACHER: "Switching teacher",
+  NOT_SATISFIED: "Not satisfied",
+  GOALS_ACHIEVED: "Goals achieved",
+  TECHNICAL_ISSUES: "Technical issues",
+  OTHER: "Another reason",
+};
+
+/** The reasons students picked when ending their own plan in the last 180 days (a plan ended for non-payment has no reason of theirs). */
+async function leavingReasons(): Promise<{ label: string; count: number }[]> {
+  const rows = await prisma.paymentPlan.groupBy({
+    by: ["cancellationReason"],
+    where: { status: "CANCELED", canceledAt: { gte: new Date(Date.now() - 180 * DAY) }, cancellationReason: { not: null, notIn: ["NON_PAYMENT"] } },
+    _count: { _all: true },
+  });
+  return rows.map((r) => ({ label: LEAVING_LABEL[r.cancellationReason ?? ""] ?? "Another reason", count: r._count._all }));
+}
+
+/** Invitations in the last year: sign-ups from an invite, how many earned the reward (a paid plan), and the person who invited the most. */
+async function referralFigures(): Promise<{ invited: number; rewarded: number; top: { name: string; count: number } | null }> {
+  const rows = await prisma.referral.findMany({
+    where: { createdAt: { gte: new Date(Date.now() - 365 * DAY) } },
+    select: { referrerId: true, rewardedAt: true, referrer: { select: { name: true, email: true } } },
+  });
+  const by = new Map<string, { name: string; count: number }>();
+  for (const r of rows) {
+    const seen = by.get(r.referrerId) ?? { name: (r.referrer.name ?? r.referrer.email).split(" ")[0], count: 0 };
+    seen.count += 1;
+    by.set(r.referrerId, seen);
+  }
+  const top = [...by.values()].sort((a, b) => b.count - a.count)[0] ?? null;
+  return { invited: rows.length, rewarded: rows.filter((r) => r.rewardedAt).length, top };
+}
+
 export async function getInsightInputs(report: ScaleReport): Promise<InsightInputs> {
   const since30 = new Date(Date.now() - 30 * DAY);
   const since90 = new Date(Date.now() - 90 * DAY);
@@ -438,6 +476,8 @@ export async function getInsightInputs(report: ScaleReport): Promise<InsightInpu
     },
     hours: await busiestHours(),
     retention: await retentionFigures(),
+    leaving: await leavingReasons(),
+    referrals: await referralFigures(),
     plans: {
       active: activePlans.length,
       // The same rule as Billing > Plans' Overdue and the follow-ups (T4): a renewal bill (one already paid), with money in it, past its date.

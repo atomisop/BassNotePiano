@@ -9,6 +9,7 @@ import { heldCreditsByUser } from "@/lib/creditHeld";
 import { getOverdueBill } from "@/lib/overdueBill";
 import { overdueLabel, type OverdueBill } from "@/lib/overdueBillRules";
 import { isOwnerEmail } from "@/lib/adminNotifications";
+import { CALLED_OUT_REASON } from "@/lib/callOuts";
 
 export interface PersonPeek {
   id: string;
@@ -26,6 +27,8 @@ export interface PersonPeek {
   plan: { id: string; paused: boolean; until: string | null } | null;
   /** No plan yet (or one still waiting for its first payment): the owner can enroll them from the sheet. */
   canEnroll: boolean;
+  /** Their classes so far: taken, missed without notice, and call-outs in the last 60 days. */
+  history: { taken: number; noShows: number; calledOut60: number; since: string | null };
 }
 
 const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
@@ -35,12 +38,16 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
   const session = await getServerAuthSession();
   if (!session?.user || session.user.role !== "ADMIN") return null;
   if (typeof userId !== "string" || userId.length > 64) return null;
-  const [user, plan, next, held, overdue] = await Promise.all([
+  const [user, plan, next, held, overdue, taken, noShows, calledOut60, firstClass] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, bannedAt: true, classCredits: true, currentStreak: true, discordId: true, lastActivityDate: true } }),
     prisma.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, pausedAt: true, pauseUntil: true, familyGroupId: true, installmentsPaid: true } }),
     prisma.classBooking.findFirst({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { id: true, scheduledAt: true } }),
     heldCreditsByUser([userId]),
     getOverdueBill(userId),
+    prisma.classBooking.count({ where: { studentId: userId, attendance: "PRESENT" } }),
+    prisma.classBooking.count({ where: { studentId: userId, attendance: "NO_SHOW" } }),
+    prisma.classBooking.count({ where: { studentId: userId, status: "CANCELED", canceledReason: { startsWith: CALLED_OUT_REASON }, scheduledAt: { gte: new Date(Date.now() - 60 * 86_400_000) } } }),
+    prisma.classBooking.findFirst({ where: { studentId: userId, attendance: "PRESENT" }, orderBy: { scheduledAt: "asc" }, select: { scheduledAt: true } }),
   ]);
   if (!user) return null;
   return {
@@ -65,5 +72,11 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
     plan: plan ? { id: plan.id, paused: isPausedNow(plan, new Date()), until: plan.pauseUntil && !isIndefinitePause(plan) ? plan.pauseUntil.toISOString() : null } : null,
     canEnroll: isOwnerEmail(session.user.email) && (!plan || (!plan.familyGroupId && plan.installmentsPaid === 0)),
     nextClass: next ? { bookingId: next.id, scheduledAt: next.scheduledAt.toISOString() } : null,
+    history: {
+      taken,
+      noShows,
+      calledOut60,
+      since: firstClass ? firstClass.scheduledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", year: "numeric" }) : null,
+    },
   };
 }

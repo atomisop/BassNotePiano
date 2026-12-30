@@ -105,5 +105,22 @@ describe("buildInsights", () => {
     expect(long.tone).toBe("good");
     expect(long.title).toBe("Students who leave stay about 6 cycles");
   });
-});
 
+  it("names the reason students give most for leaving, once three have left", () => {
+    expect(buildInsights({ ...quiet, leaving: [{ label: "Too expensive", count: 2 }] }).some((f) => f.id === "leaving:reason")).toBe(false);
+    const found = buildInsights({ ...quiet, leaving: [{ label: "Taking a break", count: 1 }, { label: "Too expensive", count: 3 }] }).find((f) => f.id === "leaving:reason")!;
+    expect(found.title).toBe("The reason students give most for leaving: too expensive");
+    expect(found.evidence).toContain("3 of 4 students");
+    expect(found.evidence).toContain("Next: taking a break (1).");
+  });
+
+  it("says who invites the most, without naming anyone for a single invitation", () => {
+    expect(buildInsights({ ...quiet, referrals: { invited: 2, rewarded: 1, top: { name: "Sam", count: 2 } } }).some((f) => f.id === "referrals:top")).toBe(false);
+    const one = buildInsights({ ...quiet, referrals: { invited: 3, rewarded: 1, top: { name: "Sam", count: 1 } } }).find((f) => f.id === "referrals:top")!;
+    expect(one.title).toBe("Students are inviting friends");
+    expect(one.tryThis).toBeUndefined();
+    const many = buildInsights({ ...quiet, referrals: { invited: 5, rewarded: 2, top: { name: "Sam", count: 3 } } }).find((f) => f.id === "referrals:top")!;
+    expect(many.title).toBe("Sam has invited the most students");
+    expect(many.evidence).toContain("2 went on to a paid plan");
+  });
+});

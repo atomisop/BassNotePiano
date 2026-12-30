@@ -261,3 +261,32 @@ describe("Remind all", () => {
   });
 });
 
+describe("stuck on a scale", () => {
+  it("lists a paying student whose open scale is 21 days old, not a finished, fresh or paused one", async () => {
+    const scale = await prisma.scaleGroup.create({ data: { code: "Scale FU", slug: `${tag}-scale`, title: "Follow up test", order: 2000000 + Math.floor(Math.random() * 1000000), formula: "1-3-5" } });
+    const open = (userId: string, days: number, status: "IN_PROGRESS" | "COMPLETED" = "IN_PROGRESS") =>
+      prisma.scaleProgress.create({ data: { userId, scaleGroupId: scale.id, status, unlockedAt: new Date(Date.now() - days * day) } });
+    const paid = { nextDueDate: new Date(Date.now() + 10 * day) };
+
+    const stuck = await makeUser(tag, "Stuck Student");
+    await prisma.paymentPlan.create({ data: planData(stuck.id, paid) });
+    await open(stuck.id, 30);
+    const fresh = await makeUser(tag, "Fresh Student");
+    await prisma.paymentPlan.create({ data: planData(fresh.id, paid) });
+    await open(fresh.id, 5);
+    const done = await makeUser(tag, "Done Student");
+    await prisma.paymentPlan.create({ data: planData(done.id, paid) });
+    await open(done.id, 40, "COMPLETED");
+    const paused = await makeUser(tag, "Paused Student");
+    await prisma.paymentPlan.create({ data: planData(paused.id, { ...paid, pausedAt: new Date(), pauseUntil: new Date(Date.now() + 14 * day) }) });
+    await open(paused.id, 30);
+    const noPlan = await makeUser(tag, "No Plan Student");
+    await open(noPlan.id, 30);
+
+    const list = await getFollowUpPeople("stuck");
+    expect(list.find((p) => p.id === stuck.id)?.note).toBe(`${scale.code} open 30 days`);
+    for (const other of [fresh, done, paused, noPlan]) expect(list.some((p) => p.id === other.id)).toBe(false);
+    expect((await getFollowUps()).map((f) => f.key)).toContain("stuck");
+    await prisma.scaleGroup.delete({ where: { id: scale.id } });
+  });
+});

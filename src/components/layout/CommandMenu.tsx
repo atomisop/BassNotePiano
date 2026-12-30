@@ -226,6 +226,12 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               <CommandItem value="who is ready for the next scale approve release" onSelect={() => go("/admin/users?filter=approval", "Who is ready for the next scale")}>
                 Who is ready for the next scale
               </CommandItem>
+              <CommandItem value="who is stuck on a scale not moving stalled progress" onSelect={() => go("/admin", "Who is stuck on a scale")}>
+                Who is stuck on a scale
+              </CommandItem>
+              <CommandItem value="income this year money earned revenue by month accountant taxes export download" onSelect={() => go("/admin/security?section=data&tab=income", "Income this year")}>
+                Income this year
+              </CommandItem>
               <CommandItem value="today classes who do I teach next up schedule day" onSelect={() => go("/admin/schedule?view=TODAY", "Today's classes")}>
                 Today&apos;s classes
               </CommandItem>

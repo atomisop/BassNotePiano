@@ -43,6 +43,10 @@ export interface InsightInputs {
   hours?: { label: string; classes: number }[];
   /** How long students stay: plans that ended, and the middle length in days from first payment to the end. */
   retention?: { ended: number; medianDays: number };
+  /** Why students ended their own plan in the last 180 days, by the reason they picked. */
+  leaving?: { label: string; count: number }[];
+  /** Invitations in the last 365 days: people who signed up from an invite, how many went on to a paid plan, and who invited the most. */
+  referrals?: { invited: number; rewarded: number; top: { name: string; count: number } | null };
 }
 
 export type InsightTone = "fix" | "watch" | "good";
@@ -272,6 +276,32 @@ export function buildInsights(input: InsightInputs): Insight[] {
       evidence: `Of ${stay.ended} plans that ended, half lasted ${stay.medianDays} days or less from the first payment.`,
       tryThis: stay.medianDays < 56 ? "Check in before the second bill: a short message after the third class is when most decide to stay." : undefined,
       link: { href: "/admin/payment-plans", label: "View plans" },
+    });
+  }
+
+  // Why students leave, from the reason each picked when ending their own plan.
+  const reasons = (input.leaving ?? []).filter((r) => r.count > 0).sort((a, b) => b.count - a.count);
+  const left = reasons.reduce((n, r) => n + r.count, 0);
+  if (left >= MIN_SAMPLE) {
+    const main = reasons[0];
+    out.push({
+      id: "leaving:reason",
+      tone: "watch",
+      title: `The reason students give most for leaving: ${main.label.toLowerCase()}`,
+      evidence: `${main.count} of ${left} students who ended their plan in the last 180 days picked it (${pct(main.count, left)}%).${reasons[1] ? ` Next: ${reasons[1].label.toLowerCase()} (${reasons[1].count}).` : ""}`,
+      link: { href: "/admin/payment-plans?status=CANCELED", label: "View ended plans" },
+    });
+  }
+
+  // Who brings new students.
+  const invites = input.referrals;
+  if (invites && invites.invited >= MIN_SAMPLE) {
+    out.push({
+      id: "referrals:top",
+      tone: "good",
+      title: invites.top && invites.top.count > 1 ? `${invites.top.name} has invited the most students` : "Students are inviting friends",
+      evidence: `${invites.invited} people signed up from an invitation in the last year, and ${invites.rewarded} went on to a paid plan.${invites.top && invites.top.count > 1 ? ` ${invites.top.name} invited ${invites.top.count} of them.` : ""}`,
+      tryThis: invites.top && invites.top.count > 1 ? `A thank-you to ${invites.top.name} costs nothing and keeps the invitations coming.` : undefined,
     });
   }
 

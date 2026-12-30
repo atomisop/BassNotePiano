@@ -30,7 +30,7 @@ export interface FollowUp {
 }
 
 /** The reasons to follow up on, each naming its people. */
-export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "discord" | "noSchedule";
+export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "stuck" | "discord" | "noSchedule";
 
 /** The Accounts list filters that show exactly one follow-up reason's people (`/admin/users?filter=...`). */
 export const ACCOUNT_FOLLOW_UP_FILTERS = ["trial", "credits", "discord"] as const;
@@ -123,6 +123,8 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
         .filter((r) => r.free >= CREDITS_PER_CLASS)
         .map((r) => ({ ...person(r.u), note: `${creditsLabelFromStored(r.free)} free` }));
     }
+    case "stuck":
+      return listStuckPeople(now);
     case "outOfCredits": {
       // Paying per class (no running plan), took a class lately, and now has no credit left and nothing booked: time to buy more.
       const users = await prisma.user.findMany({
@@ -165,6 +167,31 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
   }
 }
 
+/** A scale open this long and not finished counts as stuck (the same 21 days the Data page uses). */
+export const STUCK_DAYS = 21;
+
+/**
+ * Paying students whose newest open scale has been open STUCK_DAYS or more without being finished, longest first. Someone on a
+ * paused plan is left out: they are not expected to move.
+ */
+export async function listStuckPeople(now = new Date()): Promise<FollowUpPerson[]> {
+  const rows = await prisma.scaleProgress.findMany({
+    where: {
+      status: { not: "COMPLETED" },
+      unlockedAt: { not: null, lt: new Date(now.getTime() - STUCK_DAYS * DAY) },
+      user: { role: { not: "ADMIN" }, bannedAt: null, paymentPlans: { some: { status: "ACTIVE", installmentsPaid: { gt: 0 }, OR: [{ pauseUntil: null }, { pauseUntil: { lt: now } }] } } },
+    },
+    orderBy: { unlockedAt: "desc" },
+    select: { unlockedAt: true, scaleGroup: { select: { code: true } }, user: { select: { id: true, name: true, email: true } } },
+  });
+  // One row per person: their most recently opened unfinished scale is the one they are on.
+  const newest = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) if (!newest.has(r.user.id)) newest.set(r.user.id, r);
+  return [...newest.values()]
+    .sort((a, b) => a.unlockedAt!.getTime() - b.unlockedAt!.getTime())
+    .map((r) => ({ ...person(r.user), note: `${r.scaleGroup.code} open ${Math.floor((now.getTime() - r.unlockedAt!.getTime()) / DAY)} days` }));
+}
+
 const REASONS: { key: FollowUpPeopleKind; title: string; hint: string; href: string }[] = [
   { key: "overdue", title: "Payment overdue", hint: "Their next bill date has passed. A group's bill reminder goes to the person who pays it.", href: "/admin/payment-plans?status=OVERDUE" },
   { key: "atRisk", title: "Not practicing", hint: "Paying, but no full practice day in 7 days. A short check-in helps.", href: "/admin/users?filter=idle" },
@@ -173,6 +200,7 @@ const REASONS: { key: FollowUpPeopleKind; title: string; hint: string; href: str
   { key: "makeup", title: "Makeup to book", hint: "A class was canceled or they called out, and the makeup is not booked yet. They are reminded after 3 and 10 days.", href: "/admin/users" },
   { key: "unbooked", title: "Credits but no class booked", hint: "They have credits they could use and no class coming up.", href: "/admin/users" },
   { key: "outOfCredits", title: "Out of credits", hint: "No plan, took a class in the last 45 days, and has no credit left and nothing booked.", href: "/admin/users" },
+  { key: "stuck", title: "Stuck on a scale", hint: "Paying, with the same scale open 21 days or more and not finished. A note on what to practice, or releasing the next scale, gets them moving.", href: "/admin/security?section=data&tab=scales" },
   { key: "discord", title: "Discord not connected", hint: "Paying, but not linked to Discord, where classes are held.", href: "/admin/users?filter=discord" },
   { key: "noSchedule", title: "Child has no weekly class", hint: "On a group or parent plan their parent manages, but no weekly time is set, so no class is ever booked for them. Set it with Weekly time.", href: "/admin/users" },
 ];

@@ -9,6 +9,8 @@ import { getFollowUps } from "../../src/lib/adminFollowUps";
 import { countUnmatchedReceipts, getPaymentPipelineHealth } from "../../src/lib/paymentPipelineStatus";
 import { getPaymentDigestFacts } from "../../src/lib/paymentDigest";
 import { REJECTED_EMAIL_MARKER } from "../../src/lib/paymentEmail";
+import { countCallOutsOn } from "../../src/lib/callOuts";
+import { daySummaryLine } from "../../src/lib/teachingDayRules";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -76,6 +78,19 @@ export const runAdminDailySummary = () =>
         .join(", ")}.`
     : null;
 
+  // Yesterday in one line (the same words as the top of Today): who came, who was absent, who called out, what is still unmarked.
+  const yesterdayStart = new Date(today.start.getTime() - 24 * HOUR_MS);
+  const [yesterdayRows, yesterdayCallOuts] = await Promise.all([
+    prisma.classBooking.findMany({ where: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: yesterdayStart, lt: today.start } }, select: { attendance: true, scheduledAt: true } }),
+    countCallOutsOn(yesterdayStart, today.start),
+  ]).catch(() => [[], 0] as const);
+  const yesterday = daySummaryLine(
+    yesterdayRows.map((r) => ({ attendance: r.attendance === "PRESENT" || r.attendance === "NO_SHOW" ? r.attendance : null, startsAt: r.scheduledAt })),
+    yesterdayCallOuts,
+    new Date(now),
+  );
+  const yesterdayLine = yesterday ? `Yesterday: ${yesterday}.` : null;
+
   const item = (n: number, one: string, many: string, path: string): TodoEmailItem | null =>
     n > 0 ? { text: `${n} ${n === 1 ? one : many}`, url: getAppUrl(path) } : null;
   const parts = [
@@ -135,7 +150,7 @@ export const runAdminDailySummary = () =>
     return { statusCode: 200 };
   }
 
-  await sendTodoListEmail(OWNER_EMAIL, "Today's to-do", [classLine, digest].filter(Boolean).join(" ") || null, parts);
+  await sendTodoListEmail(OWNER_EMAIL, "Today's to-do", [classLine, yesterdayLine, digest].filter(Boolean).join(" ") || null, parts);
   console.log(`Admin daily summary: sent (${parts.length} items, ${classesToday.length} classes)`);
   return { statusCode: 200 };
 });

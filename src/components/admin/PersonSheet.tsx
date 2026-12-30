@@ -1,5 +1,6 @@
 "use client";
 
+import { FavoriteStar } from "@/components/admin/RecentPeople";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,6 +57,18 @@ export function PersonLink({ id, className, children }: { id: string; className?
 }
 
 const etWhen = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
+
+/** "42 classes taken since Mar 2026 · 1 no-show · called out twice in 60 days", leaving out what is zero. */
+export function historyLine(h: PersonPeek["history"]): string {
+  if (h.taken === 0 && h.noShows === 0 && h.calledOut60 === 0) return "No classes taken yet";
+  return [
+    `${h.taken} ${h.taken === 1 ? "class" : "classes"} taken${h.since ? ` since ${h.since}` : ""}`,
+    h.noShows > 0 ? `${h.noShows} ${h.noShows === 1 ? "no-show" : "no-shows"}` : null,
+    h.calledOut60 > 0 ? `called out ${h.calledOut60 === 1 ? "once" : `${h.calledOut60} times`} in 60 days` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** Mounted once in the admin layout; every PersonLink opens this one sheet. */
 export function PersonSheetHost() {
@@ -161,6 +174,10 @@ export function PersonSheetHost() {
         ) : (
           <div className="grid gap-4">
             {data.banned && <StatusDot tone="danger">Banned</StatusDot>}
+            <div className="-mb-2 -mt-1 flex items-center justify-between gap-2">
+              <p className="text-small text-slate-400">{historyLine(data.history)}</p>
+              <FavoriteStar id={data.id} name={data.name ?? data.email} />
+            </div>
             <Facts columns={2}>
               {data.facts.slice(0, 6).map((f) => (
                 <Fact key={f.label} label={f.label} value={f.value} tone={f.label === "Bill" && data.overdue ? "danger" : f.warn ? "warning" : "default"} />
@@ -249,6 +266,10 @@ export function PersonSheetHost() {
               <Link href={personActionHref(data.id, "payments")} onClick={close} className={job}>
                 <CreditCard aria-hidden className="h-4 w-4" />
                 Payments
+              </Link>
+              <Link href={`/billing/statement?user=${data.id}`} onClick={close} className={job}>
+                <CreditCard aria-hidden className="h-4 w-4" />
+                Year statement
               </Link>
             </div>
             <QuickMessageButton userId={data.id} name={data.name ?? data.email} />

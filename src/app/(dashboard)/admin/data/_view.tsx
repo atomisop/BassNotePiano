@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { easternDay, monthsOfYear } from "@/lib/incomeYear";
+import { getStudioPaidRows } from "@/lib/incomeYearData";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
 import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/button";
 import { StudentReport } from "@/components/admin/StudentReport";
-import { ChevronLeft, ChevronRight, Layers, Lightbulb, Music2, Search, Users } from "@/components/ui/appIcons";
+import { ChevronLeft, ChevronRight, CreditCard, Download, Layers, Lightbulb, Music2, Search, Users } from "@/components/ui/appIcons";
 import { getCollectedInventory, getInsightInputs, getPeoplePage, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
 import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/adminInsightsRules";
 import { Fact, Facts } from "@/components/ui/CardKit";
@@ -18,6 +20,7 @@ export const TABS = [
   { value: "people", label: "Students", icon: <Users /> },
   { value: "collected", label: "Collected", icon: <Layers /> },
   { value: "insights", label: "Insights", icon: <Lightbulb /> },
+  { value: "income", label: "Income", icon: <CreditCard /> },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 
@@ -29,7 +32,7 @@ export function dataTabOf(raw: string | undefined): Tab {
   return TABS.some((t) => t.value === raw) ? (raw as Tab) : "scales";
 }
 
-export async function DataView(props: { searchParams: Promise<{ tab?: string; q?: string; page?: string }> }) {
+export async function DataView(props: { searchParams: Promise<{ tab?: string; q?: string; page?: string; year?: string }> }) {
   const sp = await props.searchParams;
   const session = await getServerAuthSession();
   if (!isOwnerEmail(session?.user.email)) {
@@ -52,6 +55,7 @@ export async function DataView(props: { searchParams: Promise<{ tab?: string; q?
         {tab === "people" && <PeopleView q={q} pageParam={sp.page} />}
         {tab === "collected" && <CollectedView />}
         {tab === "insights" && <InsightsView />}
+        {tab === "income" && <IncomeView yearParam={sp.year} />}
       </div>
     </div>
   );
@@ -325,6 +329,9 @@ async function PeopleView({ q, pageParam }: { q: string; pageParam?: string }) {
         <button type="submit" className={buttonVariants({ variant: "secondary", size: "icon", className: "h-11 w-11" })} aria-label="Search">
           <Search aria-hidden className="h-5 w-5" />
         </button>
+        <a href="/api/admin/students-export" download className={buttonVariants({ variant: "secondary", size: "icon", className: "h-11 w-11 shrink-0" })} aria-label="Download the student list" title="Download the student list">
+          <Download aria-hidden className="h-5 w-5" />
+        </a>
       </form>
       <div className="flex items-center justify-between gap-3 text-small text-slate-400">
         <p role="status">
@@ -480,6 +487,83 @@ async function InsightsView() {
           <li>Running plans with an overdue bill</li>
         </ul>
       </details>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Income: a year of approved payments by month, and the file for the accountant
+// ---------------------------------------------------------------------------
+
+const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+async function IncomeView({ yearParam }: { yearParam?: string }) {
+  const thisYear = Number(easternDay(new Date()).slice(0, 4));
+  const asked = Number(yearParam);
+  const year = Number.isInteger(asked) && asked >= 2020 && asked <= thisYear ? asked : thisYear;
+  const rows = await getStudioPaidRows(year);
+  const months = monthsOfYear(rows, year);
+  const total = months.reduce((n, m) => n + m.cents, 0);
+  const count = months.reduce((n, m) => n + m.count, 0);
+  const top = Math.max(1, ...months.map((m) => m.cents));
+  const best = months.reduce((a, b) => (b.cents > a.cents ? b : a), months[0]);
+
+  return (
+    <div className="grid max-w-3xl grid-cols-1 gap-6">
+      <nav aria-label="Year" className="flex gap-2">
+        {[thisYear, thisYear - 1, thisYear - 2].map((y) => (
+          <Link
+            key={y}
+            href={`/admin/security?section=data&tab=income&year=${y}`}
+            aria-current={y === year ? "page" : undefined}
+            className={`tap inline-flex items-center rounded-full px-3.5 py-1.5 text-small font-medium ${y === year ? "bg-slate-50/12 text-slate-50" : "text-slate-400 hover:text-slate-200"}`}
+          >
+            {y}
+          </Link>
+        ))}
+      </nav>
+
+      <Card>
+        <p className="text-figure font-semibold tabular-nums leading-none text-slate-50">{usd(total)}</p>
+        <p className="mt-2 text-small text-slate-400">
+          Approved payments in {year}
+          {count > 0 ? `: ${count} ${count === 1 ? "payment" : "payments"}, best month ${best.label} (${usd(best.cents)})` : ""}
+        </p>
+
+        {/* The same twelve figures as a table, so the bars are not the only way to read them. */}
+        <table className="mt-6 w-full text-small">
+          <caption className="sr-only">Income by month in {year}</caption>
+          <thead className="sr-only">
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Share of the best month</th>
+              <th scope="col">Income</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((m) => (
+              <tr key={m.label}>
+                <th scope="row" className="w-10 py-1.5 text-left font-medium text-slate-400">{m.label}</th>
+                <td className="py-1.5 pr-3">
+                  <span aria-hidden className="block h-2 rounded-full bg-slate-50/8">
+                    <span className="block h-2 rounded-full bg-signal" style={{ width: `${m.cents > 0 ? Math.max(2, Math.round((m.cents / top) * 100)) : 0}%` }} />
+                  </span>
+                  <span className="sr-only">{Math.round((m.cents / top) * 100)}%</span>
+                </td>
+                <td className="w-24 py-1.5 text-right tabular-nums text-slate-50">{m.cents > 0 ? usd(m.cents) : <span className="text-slate-500">$0</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {count > 0 && (
+          <a href={`/api/admin/income-export?year=${year}`} download className={`${buttonVariants({ variant: "secondary" })} mt-6`}>
+            <Download aria-hidden className="mr-1.5 h-4 w-4" />
+            Download {year} for your accountant
+          </a>
+        )}
+      </Card>
+      <p className="text-small text-slate-400">Each payment counts on the day it was approved, Eastern time. Refunded payments are left out.</p>
     </div>
   );
 }
