@@ -1016,3 +1016,12 @@ The owner asked for all 100 ideas from the admin audit, built in batches ("build
 - **Insight: new accounts to paying students** (`leads:funnel`, 90 days: class forms, new accounts, accounts with a paid bill).
 - **Income** also shows the year before's total, **Who paid the most** (`topPayers`, one line per account) and a **classes download** for the year (`/api/admin/classes-export`, owner only, 404 otherwise, audited `data.export-classes`).
 - The name sheet's history adds "8 in a row" once there has been a miss to count from and the run is 3 or more.
+
+## Batch 8 of the admin ideas (added 2026-12-31)
+
+- **Week** is a view of Schedule (`?view=WEEK&week=N`, `getWeekClasses`, pure `groupWeek` / `weekOffset` in `teachingDayRules.ts`, tested): seven Eastern days from today, free days included, every class a name that opens the sheet, "Open day" into Today for that day, Earlier and Later up to 8 weeks either way.
+- **Next up** at the top of the attendance window (`nextUpAction`, `pickNextUp`): the first unmarked student today whose class is not more than 50 minutes past its start, with first class, in person, scale, practice out of 7, credits, Discord, the newest note (cut at 220 characters) and "Assign an exercise".
+- **Family** in the name sheet (`family` on `personPeekAction`): each linked parent or kid is a chip that opens that person's sheet.
+- **Songs you have learned** on the student's own Profile (first twelve, then a count).
+- **Missing classes** is a follow-up reason (`missing`): a running plan and two or more no-shows in 30 days; the row opens Message.
+- Two more message templates: Welcome, Progress report.

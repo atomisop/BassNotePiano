@@ -120,3 +120,59 @@ export function daySummaryLine(students: { attendance: "PRESENT" | "NO_SHOW" | n
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
+
+export interface WeekClass {
+  bookingId: string;
+  studentId: string;
+  name: string;
+  scheduledAt: Date;
+  attendance: "PRESENT" | "NO_SHOW" | null;
+}
+
+export interface WeekDay {
+  /** "2026-12-31" */
+  key: string;
+  /** "Thu, Dec 31" */
+  label: string;
+  isToday: boolean;
+  classes: WeekClass[];
+}
+
+/**
+ * Seven Eastern days from `start`, each with its classes in time order (2026-12-31, the week at a glance). A day with no class
+ * is still a row, so a free day reads as free. `today` marks today's row.
+ */
+export function groupWeek(start: string, today: string, classes: readonly WeekClass[]): WeekDay[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const key = shiftDay(start, i);
+    const [y, m, d] = key.split("-").map(Number);
+    return {
+      key,
+      label: new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }),
+      isToday: key === today,
+      classes: classes.filter((c) => easternDay(c.scheduledAt) === key).sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime() || a.name.localeCompare(b.name)),
+    };
+  });
+}
+
+/** Which week to show: 0 is the seven days from today, 1 the seven after, and so on up to 8 weeks out; -1 to -8 look back. */
+export function weekOffset(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= -8 && n <= 8 ? n : 0;
+}
+
+/** A class counts as "next up" from before it starts until this long after its start (a 45 minute class, with a little grace). */
+export const NEXT_UP_GRACE_MS = 50 * 60_000;
+
+/**
+ * The student to get ready for: the first one today, in time order, who is not marked yet and whose class has not been over for
+ * long. Null when the day is done.
+ */
+export function pickNextUp<S extends { attendance: unknown }>(slots: readonly { startsAt: Date; students: readonly S[] }[], now: Date): { startsAt: Date; student: S } | null {
+  for (const slot of [...slots].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) {
+    if (slot.startsAt.getTime() < now.getTime() - NEXT_UP_GRACE_MS) continue;
+    const student = slot.students.find((s) => s.attendance === null);
+    if (student) return { startsAt: slot.startsAt, student };
+  }
+  return null;
+}

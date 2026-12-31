@@ -5,7 +5,7 @@ import { etDayKey } from "@/lib/fingerPractice";
 import { getDoneLast7ByUser } from "@/lib/practiceActivity";
 import { discordLinkState } from "@/lib/discordLinkState";
 import { getNextScales, type NextScaleInfo } from "@/lib/nextScaleSummary";
-import { easternDayStart, easternDayWindow, shiftDay, teachingWeek } from "@/lib/teachingDayRules";
+import { easternDayStart, easternDayWindow, groupWeek, shiftDay, teachingWeek, type WeekDay } from "@/lib/teachingDayRules";
 import { labelForDay } from "@/lib/classScheduleLabels";
 
 export interface TodayStudent {
@@ -169,4 +169,20 @@ export async function getWeekSchedule(now: Date = new Date()) {
     select: { scheduledAt: true },
   });
   return teachingWeek(today, bookings);
+}
+
+/** Seven days of classes, by day, starting `offset` weeks from today (Eastern). */
+export async function getWeekClasses(offset = 0, now: Date = new Date()): Promise<WeekDay[]> {
+  const today = etDayKey(now);
+  const start = shiftDay(today, offset * 7);
+  const rows = await prisma.classBooking.findMany({
+    where: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: easternDayStart(start), lt: easternDayStart(shiftDay(start, 7)) } },
+    orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
+    select: { id: true, scheduledAt: true, attendance: true, student: { select: { id: true, name: true, email: true } } },
+  });
+  return groupWeek(
+    start,
+    today,
+    rows.map((b) => ({ bookingId: b.id, studentId: b.student.id, name: b.student.name ?? b.student.email, scheduledAt: b.scheduledAt, attendance: b.attendance })),
+  );
 }

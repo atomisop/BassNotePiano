@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { listRepertoire } from "@/lib/repertoire";
 import { getServerAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { INSTRUMENT_LABEL, SKILL_LABEL } from "@/lib/classRegistrationLabels";
@@ -21,7 +22,7 @@ export default async function ProfilePage() {
   const session = await getServerAuthSession();
   if (!session?.user) redirect("/login?callbackUrl=/profile");
 
-  const [user, badgeRows, practice] = await Promise.all([
+  const [user, badgeRows, practice, songs] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
       select: {
@@ -36,6 +37,7 @@ export default async function ProfilePage() {
     }),
     prisma.userBadge.findMany({ where: { userId: session.user.id }, select: { code: true } }),
     getFingerPracticeStatus(session.user.id),
+    listRepertoire(session.user.id),
   ]);
   if (!user) redirect("/login");
 
@@ -106,6 +108,23 @@ export default async function ProfilePage() {
         This month&apos;s progress report
         <ChevronRight aria-hidden className="h-4 w-4" />
       </Link>
+
+      {songs.length > 0 && (
+        <section aria-label="Songs you have learned" className="rounded-card bg-neu-base p-5 shadow-raised-low sm:p-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-small font-semibold uppercase tracking-caps text-slate-400">Songs you have learned</h2>
+            <p className="text-small tabular-nums text-slate-500">{songs.length}</p>
+          </div>
+          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+            {songs.slice(0, 12).map((s) => (
+              <li key={s.id} className="truncate text-body text-slate-50">
+                {s.title}
+              </li>
+            ))}
+          </ul>
+          {songs.length > 12 && <p className="mt-2 text-small text-slate-400">And {songs.length - 12} more.</p>}
+        </section>
+      )}
 
       <section aria-label="Badges" className="rounded-card bg-neu-base p-5 shadow-raised-low sm:p-6">
         <div className="flex items-baseline justify-between gap-3">

@@ -183,6 +183,17 @@ export function PersonSheetHost() {
               <p className="text-small text-slate-400">{historyLine(data.history)}</p>
               <FavoriteStar id={data.id} name={data.name ?? data.email} />
             </div>
+            {data.family.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Family">
+                <span className="text-small text-slate-500">Family</span>
+                {data.family.map((f) => (
+                  <button key={f.id} type="button" onClick={() => openPersonSheet(f.id)} className="tap inline-flex items-center rounded-full bg-slate-50/8 px-3 py-1 text-small text-slate-100 hover:bg-slate-50/12">
+                    {f.name}
+                    <span className="ml-1.5 text-slate-400">{f.relation}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <Facts columns={2}>
               {data.facts.slice(0, 6).map((f) => (
                 <Fact key={f.label} label={f.label} value={f.value} tone={f.label === "Bill" && data.overdue ? "danger" : f.warn ? "warning" : "default"} />

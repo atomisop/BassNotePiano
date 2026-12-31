@@ -13,11 +13,12 @@ import { MorphingSquare } from "@/components/ui/morphing-square";
 import { toast } from "@/components/ui/Toaster";
 import { useNotifyStudent } from "@/components/admin/NotifyToggle";
 import { RescheduleDialog } from "@/components/admin/ClassRowActions";
-import { openPersonSheet } from "@/components/admin/PersonSheet";
+import { PersonLink, openPersonSheet } from "@/components/admin/PersonSheet";
 import { MakeupOffer } from "@/components/admin/MakeupOffer";
 import { StudentNotesEditor } from "@/components/admin/StudentNotesEditor";
 import { personActionHref } from "@/lib/commandRecents";
-import { adminCancelBookingAction, getBookingFeedAction, markAttendanceAction, undoAttendanceAction } from "@/app/(dashboard)/admin/schedule/actions";
+import { adminCancelBookingAction, getBookingFeedAction, markAttendanceAction, nextUpAction, undoAttendanceAction, type NextUp } from "@/app/(dashboard)/admin/schedule/actions";
+import { assignmentInbox } from "@/lib/assignmentCatalog";
 
 interface Row {
   bookingId: string;
@@ -60,6 +61,8 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
   const [noting, setNoting] = useState<Row | null>(null);
   const [allBusy, setAllBusy] = useState(false);
   const [notify] = useNotifyStudent("attendance");
+  // Who to get ready for, with their scale, practice and last note.
+  const [nextUp, setNextUp] = useState<NextUp | null>(null);
   // "I am running late": asked, sending, sent (for this opening of the window).
   const [lateAsk, setLateAsk] = useState(false);
   const [lateBusy, setLateBusy] = useState(false);
@@ -86,6 +89,10 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
     if (!open) return;
     setRows(null);
     void load();
+    setNextUp(null);
+    nextUpAction()
+      .then(setNextUp)
+      .catch(() => undefined);
   }, [open, load]);
 
   function startMove(row: Row) {
@@ -345,6 +352,34 @@ export function AdminAttendanceQuickPanel({ initialToMark = 0 }: { initialToMark
                     <MakeupOffer studentId={r.studentId} first={r.name.split(" ")[0]} notify={notify} />
                   </div>
                 ))}
+              </section>
+            )}
+            {nextUp && !calledOut.has(later.find((r) => r.studentId === nextUp.studentId)?.bookingId ?? "") && (
+              <section aria-label="Next up" className="rounded-xl bg-neu-base p-3.5">
+                <p className="text-small text-slate-400">
+                  Next up, {new Date(nextUp.startsAt).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET
+                </p>
+                <p className="text-body font-semibold text-slate-50">
+                  <PersonLink id={nextUp.studentId} className="hover:underline hover:underline-offset-4">
+                    {nextUp.name}
+                  </PersonLink>
+                </p>
+                <p className="mt-0.5 text-small text-slate-300">
+                  {[
+                    nextUp.firstClass ? "First class" : null,
+                    nextUp.inPerson ? "In person" : null,
+                    nextUp.scale,
+                    nextUp.practicedDaysLast7 === null ? null : `practiced ${nextUp.practicedDaysLast7} of 7 days`,
+                    nextUp.credits,
+                    nextUp.discordConnected || nextUp.inPerson ? null : "Discord not linked",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {nextUp.note && <p className="mt-1.5 whitespace-pre-line text-small text-slate-400">Last note: {nextUp.note}</p>}
+                <Link href={`${assignmentInbox}&student=${encodeURIComponent(nextUp.studentId)}&new=1`} onClick={() => setOpen(false)} className="tap mt-1.5 inline-flex items-center text-small font-medium text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
+                  Assign an exercise
+                </Link>
               </section>
             )}
             {later.length > 0 && (

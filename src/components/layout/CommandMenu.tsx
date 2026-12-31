@@ -238,6 +238,9 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               <CommandItem value="income this year money earned revenue by month accountant taxes export download" onSelect={() => go("/admin/security?section=data&tab=income", "Income this year")}>
                 Income this year
               </CommandItem>
+              <CommandItem value="this week classes calendar seven days at a glance next week" onSelect={() => go("/admin/schedule?view=WEEK", "This week's classes")}>
+                This week&apos;s classes
+              </CommandItem>
               <CommandItem value="today classes who do I teach next up schedule day" onSelect={() => go("/admin/schedule?view=TODAY", "Today's classes")}>
                 Today&apos;s classes
               </CommandItem>
