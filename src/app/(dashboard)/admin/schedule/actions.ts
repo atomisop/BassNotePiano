@@ -1,5 +1,7 @@
 "use server";
 
+import { getTeachingDay } from "@/lib/teachingToday";
+import { pickNextUp } from "@/lib/teachingDayRules";
 import { knownOrReported } from "@/lib/actionErrors";
 import { withStudentNotice } from "@/lib/notifyScope";
 import { revalidatePath } from "next/cache";
@@ -95,6 +97,43 @@ export async function undoAttendanceAction(bookingId: string, notify = true) {
       return { ok: false as const, error: knownOrReported(err, err instanceof ClassBookingError, "undoAttendanceAction", "That didn't go through. Try again in a moment.") };
     }
   });
+}
+
+export interface NextUp {
+  studentId: string;
+  name: string;
+  /** ISO */
+  startsAt: string;
+  firstClass: boolean;
+  scale: string | null;
+  practicedDaysLast7: number | null;
+  credits: string;
+  discordConnected: boolean;
+  inPerson: boolean;
+  /** The newest note on them, cut short. */
+  note: string | null;
+}
+
+/** The student to get ready for, with what a teacher wants to know before the class starts. Admin only. */
+export async function nextUpAction(): Promise<NextUp | null> {
+  await requireAdmin();
+  const now = new Date();
+  const { slots } = await getTeachingDay(now);
+  const next = pickNextUp(slots, now);
+  if (!next) return null;
+  const s = next.student;
+  return {
+    studentId: s.studentId,
+    name: s.name,
+    startsAt: next.startsAt.toISOString(),
+    firstClass: s.firstClass,
+    scale: s.scale,
+    practicedDaysLast7: s.practicedDaysLast7,
+    credits: s.credits,
+    discordConnected: s.discord.connected,
+    inPerson: s.inPerson,
+    note: s.note ? (s.note.body.length > 220 ? `${s.note.body.slice(0, 220).trimEnd()}…` : s.note.body) : null,
+  };
 }
 
 /** Feeds the TopBar's class-bookings panel: every active booking, soonest first. */

@@ -30,7 +30,7 @@ export interface FollowUp {
 }
 
 /** The reasons to follow up on, each naming its people. */
-export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "quiet" | "stuck" | "discord" | "noSchedule";
+export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "quiet" | "missing" | "stuck" | "discord" | "noSchedule";
 
 /** The Accounts list filters that show exactly one follow-up reason's people (`/admin/users?filter=...`). */
 export const ACCOUNT_FOLLOW_UP_FILTERS = ["trial", "credits", "discord"] as const;
@@ -127,6 +127,19 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
     }
     case "stuck":
       return listStuckPeople(now);
+    case "missing": {
+      // Two or more classes missed without a word in the last 30 days, by someone still paying: worth a conversation.
+      const rows = await prisma.classBooking.groupBy({
+        by: ["studentId"],
+        where: { attendance: "NO_SHOW", scheduledAt: { gt: new Date(t - 30 * DAY), lt: now }, student: { role: "STUDENT", bannedAt: null, paymentPlans: { some: { status: "ACTIVE" } } } },
+        _count: { _all: true },
+      });
+      const repeat = rows.filter((r) => r._count._all >= 2).sort((a, b) => b._count._all - a._count._all);
+      if (repeat.length === 0) return [];
+      const users = await prisma.user.findMany({ where: { id: { in: repeat.map((r) => r.studentId) } }, select: { id: true, name: true, email: true } });
+      const byId = new Map(users.map((u) => [u.id, u]));
+      return repeat.filter((r) => byId.has(r.studentId)).map((r) => ({ ...person(byId.get(r.studentId)!), note: `${r._count._all} no-shows in 30 days` }));
+    }
     case "quiet": {
       // Came to class, then stopped: no running plan, nothing booked, and their last class was 45 to 180 days ago. Sooner than
       // that they are under "Out of credits"; later than that they have left.
@@ -222,6 +235,7 @@ const REASONS: { key: FollowUpPeopleKind; title: string; hint: string; href: str
   { key: "makeup", title: "Makeup to book", hint: "A class was canceled or they called out, and the makeup is not booked yet. They are reminded after 3 and 10 days.", href: "/admin/users" },
   { key: "unbooked", title: "Credits but no class booked", hint: "They have credits they could use and no class coming up.", href: "/admin/users" },
   { key: "outOfCredits", title: "Out of credits", hint: "No plan, took a class in the last 45 days, and has no credit left and nothing booked.", href: "/admin/users" },
+  { key: "missing", title: "Missing classes", hint: "On a running plan, with two or more no-shows in the last 30 days.", href: "/admin/schedule?view=ATTENDANCE" },
   { key: "quiet", title: "Went quiet", hint: "Took classes, then stopped: no plan, nothing booked, and the last class was 45 to 180 days ago. A short message is how most come back.", href: "/admin/users" },
   { key: "stuck", title: "Stuck on a scale", hint: "Paying, with the same scale open 21 days or more and not finished. A note on what to practice, or releasing the next scale, gets them moving.", href: "/admin/security?section=data&tab=scales" },
   { key: "discord", title: "Discord not connected", hint: "Paying, but not linked to Discord, where classes are held.", href: "/admin/users?filter=discord" },

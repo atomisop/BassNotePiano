@@ -25,12 +25,15 @@ import {
 } from "./actions";
 import { buttonVariants } from "@/components/ui/button";
 import { AdminFilterTabs } from "@/components/admin/AdminFilterTabs";
-import { CalendarCheck, CalendarClock, CalendarPlus, ClipboardCheck, Inbox, Lock } from "@/components/ui/appIcons";
+import { CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, ClipboardCheck, Inbox, Lock } from "@/components/ui/appIcons";
+import { PersonLink } from "@/components/admin/PersonSheet";
+import { getWeekClasses } from "@/lib/teachingToday";
+import { weekOffset } from "@/lib/teachingDayRules";
 import { AdminReservations } from "@/components/admin/AdminReservations";
 import { AdminCloseDay } from "@/components/admin/AdminClassTools";
 import { getReservableHours, listOwnerReservations } from "@/lib/ownerReservationsAdmin";
 
-type ViewValue = "TODAY" | "WINDOWS" | "REQUESTS" | "ATTENDANCE" | "RESERVED";
+type ViewValue = "TODAY" | "WEEK" | "WINDOWS" | "REQUESTS" | "ATTENDANCE" | "RESERVED";
 
 // Bookings and attendance used to be one combined view here (and, before
 // that, their own top-level /admin/bookings tab), split into their own
@@ -40,6 +43,7 @@ type ViewValue = "TODAY" | "WINDOWS" | "REQUESTS" | "ATTENDANCE" | "RESERVED";
 // reach the booking tool (or vice versa) got in the way of both.
 const VIEWS: { label: string; value: ViewValue }[] = [
   { label: "Today", value: "TODAY" },
+  { label: "Week", value: "WEEK" },
   { label: "Times", value: "WINDOWS" },
   { label: "Requests", value: "REQUESTS" },
   { label: "Attendance", value: "ATTENDANCE" },
@@ -48,7 +52,7 @@ const VIEWS: { label: string; value: ViewValue }[] = [
 
 export const metadata = { title: "Admin: Schedule" };
 
-export default async function AdminSchedulePage(props: { searchParams: Promise<{ view?: string; name?: string; email?: string; phone?: string; day?: string | string[] }> }) {
+export default async function AdminSchedulePage(props: { searchParams: Promise<{ view?: string; name?: string; email?: string; phone?: string; day?: string | string[]; week?: string }> }) {
   const searchParams = await props.searchParams;
   const requested = searchParams.view?.toUpperCase();
   const activeView = VIEWS.find((v) => v.value === requested)?.value ?? "WINDOWS";
@@ -56,6 +60,7 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
   // The views are icons (2026-11-10, the owner), the chosen one with its name, so all five fit across a phone.
   const VIEW_ICONS: Record<ViewValue, React.ReactNode> = {
     TODAY: <CalendarCheck />,
+    WEEK: <CalendarDays />,
     WINDOWS: <CalendarClock />,
     REQUESTS: <Inbox />,
     ATTENDANCE: <ClipboardCheck />,
@@ -82,6 +87,76 @@ export default async function AdminSchedulePage(props: { searchParams: Promise<{
       <div>
         {viewSwitcher}
         <TodayView searchParams={Promise.resolve(searchParams)} />
+      </div>
+    );
+  }
+
+  // The week at a glance (2026-12-31): seven days, every class a name that opens its sheet, every day a way into that day.
+  if (activeView === "WEEK") {
+    const offset = weekOffset(searchParams.week);
+    const days = await getWeekClasses(offset);
+    const total = days.reduce((n, d) => n + d.classes.length, 0);
+    const time = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+    const step = buttonVariants({ variant: "secondary", size: "sm" });
+    return (
+      <div>
+        <h1 className="admin-page-title text-hero">Class schedule</h1>
+
+        {viewSwitcher}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-small text-slate-400">
+            {days[0].label} to {days[6].label}: {total} {total === 1 ? "class" : "classes"}. Times are Eastern.
+          </p>
+          <nav aria-label="Week" className="flex gap-2">
+            {offset > -8 && (
+              <Link href={`/admin/schedule?view=WEEK&week=${offset - 1}`} className={step}>
+                Earlier
+              </Link>
+            )}
+            {offset !== 0 && (
+              <Link href="/admin/schedule?view=WEEK" className={step}>
+                This week
+              </Link>
+            )}
+            {offset < 8 && (
+              <Link href={`/admin/schedule?view=WEEK&week=${offset + 1}`} className={step}>
+                Later
+              </Link>
+            )}
+          </nav>
+        </div>
+
+        <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
+          {days.map((d) => (
+            <li key={d.key} className={`rounded-card p-4 ${d.isToday ? "clean-highlight" : "bg-neu-base"}`}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-body font-semibold text-slate-50">
+                  {d.label}
+                  {d.isToday && <span className="ml-2 text-small font-medium text-slate-300">Today</span>}
+                </h2>
+                <Link href={`/admin/schedule?view=TODAY&day=${d.key}`} className="tap inline-flex items-center text-small font-medium text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
+                  Open day
+                </Link>
+              </div>
+              {d.classes.length === 0 ? (
+                <p className="mt-2 text-small text-slate-500">No classes.</p>
+              ) : (
+                <ul className="mt-2 grid gap-1">
+                  {d.classes.map((c) => (
+                    <li key={c.bookingId} className="flex items-baseline gap-3">
+                      <span className="w-18 shrink-0 text-small tabular-nums text-slate-400">{time(c.scheduledAt)}</span>
+                      <PersonLink id={c.studentId} className="tap inline-flex min-w-0 items-center truncate text-body text-slate-50 hover:underline hover:underline-offset-4">
+                        {c.name}
+                      </PersonLink>
+                      {c.attendance && <span className={`ml-auto shrink-0 text-small ${c.attendance === "NO_SHOW" ? "text-red-300" : "text-slate-400"}`}>{c.attendance === "PRESENT" ? "Came" : "Absent"}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }

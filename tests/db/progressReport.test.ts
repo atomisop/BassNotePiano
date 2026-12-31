@@ -126,3 +126,35 @@ describe("went quiet", () => {
     await prisma.paymentPlan.deleteMany({ where: { userId: onPlan.id } });
   });
 });
+
+describe("missing classes", () => {
+  it("lists a paying student with two no-shows in 30 days, not one with a single miss or no plan", async () => {
+    const s = await schedule();
+    let n = 0;
+    const miss = (studentId: string, daysAgo: number) => {
+      const at = new Date(Date.now() - daysAgo * day - ++n * 60_000);
+      return prisma.classBooking.create({ data: { studentId, scheduleId: s.id, occurrenceDate: new Date(Date.UTC(2020, 0, n)), scheduledAt: at, creditsSpent: 2, status: "COMPLETED", attendance: "NO_SHOW" } });
+    };
+    const plan = (userId: string) =>
+      prisma.paymentPlan.create({
+        data: { userId, cadence: "MIN_60_WEEKLY", term: "MONTHLY", installmentAmountCents: 24000, creditsPerInstallment: 8, termMonths: 1, installmentsPaid: 1, nextDueDate: new Date(Date.now() + 9 * day), status: "ACTIVE" },
+      });
+    const twice = await makeUser(tag, "Missed Twice");
+    await plan(twice.id);
+    await miss(twice.id, 3);
+    await miss(twice.id, 10);
+    const once = await makeUser(tag, "Missed Once");
+    await plan(once.id);
+    await miss(once.id, 3);
+    await miss(once.id, 50);
+    const noPlan = await makeUser(tag, "Missed No Plan");
+    await miss(noPlan.id, 3);
+    await miss(noPlan.id, 10);
+
+    const list = await getFollowUpPeople("missing");
+    expect(list.find((p) => p.id === twice.id)?.note).toBe("2 no-shows in 30 days");
+    expect(list.some((p) => p.id === once.id)).toBe(false);
+    expect(list.some((p) => p.id === noPlan.id)).toBe(false);
+    await prisma.paymentPlan.deleteMany({ where: { userId: { in: [twice.id, once.id] } } });
+  });
+});

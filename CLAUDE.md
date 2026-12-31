@@ -1016,3 +1016,21 @@ The owner asked for all 100 ideas from the admin audit, built in batches ("build
 - **Insight: new accounts to paying students** (`leads:funnel`, 90 days: class forms, new accounts, accounts with a paid bill).
 - **Income** also shows the year before's total, **Who paid the most** (`topPayers`, one line per account) and a **classes download** for the year (`/api/admin/classes-export`, owner only, 404 otherwise, audited `data.export-classes`).
 - The name sheet's history adds "8 in a row" once there has been a miss to count from and the run is 3 or more.
+
+## Batch 8 of the admin ideas (added 2026-12-31)
+
+- **Week** is a view of Schedule (`?view=WEEK&week=N`, `getWeekClasses`, pure `groupWeek` / `weekOffset` in `teachingDayRules.ts`, tested): seven Eastern days from today, free days included, every class a name that opens the sheet, "Open day" into Today for that day, Earlier and Later up to 8 weeks either way.
+- **Next up** at the top of the attendance window (`nextUpAction`, `pickNextUp`): the first unmarked student today whose class is not more than 50 minutes past its start, with first class, in person, scale, practice out of 7, credits, Discord, the newest note (cut at 220 characters) and "Assign an exercise".
+- **Family** in the name sheet (`family` on `personPeekAction`): each linked parent or kid is a chip that opens that person's sheet.
+- **Songs you have learned** on the student's own Profile (first twelve, then a count).
+- **Missing classes** is a follow-up reason (`missing`): a running plan and two or more no-shows in 30 days; the row opens Message.
+- Two more message templates: Welcome, Progress report.
+
+## Owner switches added with batch 8 (2026-12-31, all OFF by default)
+
+The owner asked for the rest of the list; the ones that are a rule or send something by themselves ship as settings that do nothing until turned on (tests: `tests/db/ownerSwitches.test.ts`):
+- **Parents read your notes** (`parents.seeTeacherNotes`, Settings > Studio > Progress reports): on, a parent's copy of the progress report carries the teacher's notes that are not hidden. Hidden notes never leave the studio. This replaces "a parent's copy carries no teacher notes" in the batch 7 section for a studio that turned it on.
+- **Most classes in a day** (`booking.maxClassesPerDay`, 0 is no limit; `assertDayNotFull` in `bookClass`): a student's own booking is refused on an Eastern day that already holds that many classes ("That day is full."). The studio's bookings (`isAdminAssisted`) and a plan's weekly classes are never refused by it.
+- **Messages sent for you** (`messages.autoWelcome`, `messages.autoMissYou`, Settings > Reminders; `sendAutoMessages` in `src/lib/autoMessages.ts`, run by the daily `credit-expiry` job): the Welcome template once when a first plan bill was approved in the last three days, and the We miss you template once to someone on the Went quiet list. Sent in the owner's name through `sendAdminMessage` (Mail, bell and email, the person's own switch respected), once per person by a marker row (`auto-welcome:` / `auto-miss-you:`), at most 20 of each per run.
+
+Not built, on purpose (told to the owner the same day): the big rebuilds of money screens (one Change class flow, one Start someone flow, a Money inbox, drag and drop on a grid), late fees, loyalty and sibling discounts, gift cards, promo codes, partial payments and split bills (each changes what people are charged and needs its numbers and rules from the owner), text messages (a paid provider), kids' birthdays and emergency contacts (new personal data on minors, with a privacy policy change), a second teacher, swapping two students' weekly times, merging duplicate accounts, turning a kid's profile into an adult account, and marking attendance from Discord.

@@ -4,7 +4,7 @@ import { NOTE_STARTERS, addNoteStarter, messageTemplates } from "@/lib/messageTe
 describe("message templates", () => {
   it("fill in the first name, fit the message sheet, and carry no em dash", () => {
     const list = messageTemplates(" Yosef ");
-    expect(list.map((t) => t.id)).toEqual(["late", "soon", "makeup", "great", "miss", "review", "practice"]);
+    expect(list.map((t) => t.id)).toEqual(["late", "soon", "makeup", "great", "welcome", "report", "miss", "review", "practice"]);
     for (const t of list) {
       expect(t.body.startsWith("Hi Yosef,")).toBe(true);
       expect(t.title.length).toBeLessThanOrEqual(120);

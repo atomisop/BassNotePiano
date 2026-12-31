@@ -1,4 +1,5 @@
 import { noticeBookingConfirmed } from "@/lib/studentNotices";
+import { easternDayStart } from "@/lib/teachingDayRules";
 import { planHoldsOccurrence } from "@/lib/planHold";
 import { livePaymentPlanConditions } from "@/lib/planLive";
 import { loadSeatLoad } from "@/lib/seatLoad";
@@ -693,6 +694,21 @@ async function assertWithinSubscriberWeeklyLimit(
  * loser with a serialization failure, surfaced here as a friendly "just
  * booked" error rather than a crash).
  */
+/**
+ * "Most classes in a day" (owner setting `booking.maxClassesPerDay`, 0 is no limit): a student cannot add a class to an Eastern
+ * day that already holds that many. The studio's own bookings and a plan's weekly classes are never refused by it.
+ */
+async function assertDayNotFull(scheduledAt: Date): Promise<void> {
+  const most = await getNumberSetting("booking.maxClassesPerDay");
+  if (!most || most <= 0) return;
+  const key = scheduledAt.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const start = easternDayStart(key);
+  const [y, m, d] = key.split("-").map(Number);
+  const end = easternDayStart(new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10));
+  const booked = await prisma.classBooking.count({ where: { status: { in: ["SCHEDULED", "COMPLETED"] }, scheduledAt: { gte: start, lt: end } } });
+  if (booked >= most) throw new ClassBookingError("That day is full. Please pick another day.");
+}
+
 export async function bookClass(
   studentId: string,
   scheduleId: string,
@@ -736,6 +752,7 @@ export async function bookClass(
     throw new ClassBookingError("That class has already started or passed.");
   }
   if (!options.isAdminAssisted) await assertBookingAllowed(scheduledAt);
+  if (!options.isAdminAssisted) await assertDayNotFull(scheduledAt);
   // Payment Plan subscribers can book here too: their weekly class is
   // auto-booked and paid by the plan, and this is where they book EXTRA
   // sessions on top of it, with credits bought at $40 each (see

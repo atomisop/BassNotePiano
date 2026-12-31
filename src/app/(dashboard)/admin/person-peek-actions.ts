@@ -28,6 +28,8 @@ export interface PersonPeek {
   /** No plan yet (or one still waiting for its first payment): the owner can enroll them from the sheet. */
   canEnroll: boolean;
   /** Their classes so far: taken, missed without notice, and call-outs in the last 60 days. */
+  /** The people they are linked to as parent or kid, so the sheet can jump between a family. */
+  family: { id: string; name: string; relation: "Parent" | "Kid" }[];
   history: { taken: number; noShows: number; calledOut60: number; since: string | null; inARow: number };
 }
 
@@ -38,7 +40,7 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
   const session = await getServerAuthSession();
   if (!session?.user || session.user.role !== "ADMIN") return null;
   if (typeof userId !== "string" || userId.length > 64) return null;
-  const [user, plan, next, held, overdue, taken, noShows, calledOut60, firstClass, lastMarked] = await Promise.all([
+  const [user, plan, next, held, overdue, taken, noShows, calledOut60, firstClass, lastMarked, links] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, bannedAt: true, classCredits: true, currentStreak: true, discordId: true, lastActivityDate: true } }),
     prisma.paymentPlan.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { createdAt: "desc" }, select: { id: true, cadence: true, term: true, nextDueDate: true, pausedAt: true, pauseUntil: true, familyGroupId: true, installmentsPaid: true } }),
     prisma.classBooking.findFirst({ where: { studentId: userId, status: "SCHEDULED", scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: "asc" }, select: { id: true, scheduledAt: true } }),
@@ -50,6 +52,10 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
     prisma.classBooking.findFirst({ where: { studentId: userId, attendance: "PRESENT" }, orderBy: { scheduledAt: "asc" }, select: { scheduledAt: true } }),
     // The newest marked classes, to count how many they have come to in a row.
     prisma.classBooking.findMany({ where: { studentId: userId, attendance: { not: null } }, orderBy: { scheduledAt: "desc" }, take: 60, select: { attendance: true } }),
+    prisma.parentLink.findMany({
+      where: { status: "ACCEPTED", OR: [{ parentId: userId }, { childId: userId }] },
+      select: { parentId: true, parent: { select: { id: true, name: true, email: true } }, child: { select: { id: true, name: true, email: true } } },
+    }),
   ]);
   const firstMiss = lastMarked.findIndex((b) => b.attendance !== "PRESENT");
   if (!user) return null;
@@ -75,6 +81,9 @@ export async function personPeekAction(userId: string): Promise<PersonPeek | nul
     plan: plan ? { id: plan.id, paused: isPausedNow(plan, new Date()), until: plan.pauseUntil && !isIndefinitePause(plan) ? plan.pauseUntil.toISOString() : null } : null,
     canEnroll: isOwnerEmail(session.user.email) && (!plan || (!plan.familyGroupId && plan.installmentsPaid === 0)),
     nextClass: next ? { bookingId: next.id, scheduledAt: next.scheduledAt.toISOString() } : null,
+    family: links
+      .map((l) => (l.parentId === userId ? { id: l.child.id, name: (l.child.name ?? "Kid").split(" ")[0], relation: "Kid" as const } : { id: l.parent.id, name: (l.parent.name ?? l.parent.email).split(" ")[0], relation: "Parent" as const }))
+      .sort((a, b) => a.relation.localeCompare(b.relation) || a.name.localeCompare(b.name)),
     history: {
       taken,
       noShows,
