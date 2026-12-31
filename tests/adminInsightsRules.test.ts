@@ -123,4 +123,14 @@ describe("buildInsights", () => {
     expect(many.title).toBe("Sam has invited the most students");
     expect(many.evidence).toContain("2 went on to a paid plan");
   });
+
+  it("says how many new accounts become paying students, and warns under one in five", () => {
+    expect(buildInsights({ ...quiet, leads: { forms: 5, accounts: 2, paying: 1 } }).some((f) => f.id === "leads:funnel")).toBe(false);
+    const low = buildInsights({ ...quiet, leads: { forms: 6, accounts: 10, paying: 1 } }).find((f) => f.id === "leads:funnel")!;
+    expect(low.tone).toBe("watch");
+    expect(low.evidence).toBe("In the last 90 days: 6 class forms, 10 new accounts, 1 on a paid plan (10%).");
+    const fine = buildInsights({ ...quiet, leads: { forms: 1, accounts: 4, paying: 2 } }).find((f) => f.id === "leads:funnel")!;
+    expect(fine.title).toBe("50% of new accounts become paying students");
+    expect(fine.tryThis).toBeUndefined();
+  });
 });

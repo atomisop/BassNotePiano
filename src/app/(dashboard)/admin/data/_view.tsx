@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { easternDay, monthsOfYear } from "@/lib/incomeYear";
+import { easternDay, hourGrid, hourLabel, monthsOfYear, topPayers } from "@/lib/incomeYear";
 import { getStudioPaidRows } from "@/lib/incomeYearData";
 import { getServerAuthSession } from "@/lib/auth";
 import { isOwnerEmail } from "@/lib/adminNotifications";
@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/button";
 import { StudentReport } from "@/components/admin/StudentReport";
 import { ChevronLeft, ChevronRight, CreditCard, Download, Layers, Lightbulb, Music2, Search, Users } from "@/components/ui/appIcons";
-import { getCollectedInventory, getInsightInputs, getPeoplePage, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
+import { classTimesHeld, getCollectedInventory, getInsightInputs, getPeoplePage, getScaleReport, type CellState, type PersonRow, type ScaleReportRow } from "@/lib/adminData";
 import { buildInsights, MIN_SAMPLE, STALL_DAYS, type Insight } from "@/lib/adminInsightsRules";
 import { Fact, Facts } from "@/components/ui/CardKit";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -419,6 +419,7 @@ const TONE_DOT: Record<Insight["tone"], "danger" | "warning" | "success"> = { fi
 async function InsightsView() {
   const report = await getScaleReport();
   const insights = buildInsights(await getInsightInputs(report));
+  const grid = hourGrid(await classTimesHeld());
   const groups = (["fix", "watch", "good"] as const).map((tone) => ({ tone, items: insights.filter((i) => i.tone === tone) })).filter((g) => g.items.length > 0);
 
   return (
@@ -471,6 +472,38 @@ async function InsightsView() {
         ))
       )}
 
+      {/* When classes happen: every cell carries its number, the tint only repeats it. */}
+      {grid.total >= 8 && (
+        <section aria-labelledby="busy-hours" className="grid max-w-2xl grid-cols-1 gap-3">
+          <h2 id="busy-hours" className="text-title font-semibold text-slate-50">When your classes happen</h2>
+          <Card className="overflow-x-auto">
+            <table className="w-full border-separate border-spacing-1 text-small tabular-nums">
+              <caption className="pb-2 text-left text-small text-slate-400">{grid.total} classes attended in the last 8 weeks, by day and starting hour (Eastern time).</caption>
+              <thead>
+                <tr>
+                  <td />
+                  {grid.hours.map((h) => (
+                    <th key={h} scope="col" className="px-1 pb-1 text-center font-medium text-slate-400">{hourLabel(h)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {grid.days.map((d) => (
+                  <tr key={d.label}>
+                    <th scope="row" className="pr-2 text-left font-medium text-slate-400">{d.label}</th>
+                    {d.counts.map((n, i) => (
+                      <td key={grid.hours[i]} className="h-9 min-w-10 rounded-md text-center text-slate-50" style={{ backgroundColor: n > 0 ? `rgb(var(--signal) / ${(0.12 + (n / grid.top) * 0.48).toFixed(2)})` : undefined }}>
+                        {n > 0 ? n : <span className="text-slate-600">0</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </section>
+      )}
+
       <details className="group max-w-2xl">
         <summary className="tap flex cursor-pointer list-none items-center gap-1.5 text-small font-medium text-slate-300 hover:text-slate-100 [&::-webkit-details-marker]:hidden">
           <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90" />
@@ -501,8 +534,10 @@ async function IncomeView({ yearParam }: { yearParam?: string }) {
   const thisYear = Number(easternDay(new Date()).slice(0, 4));
   const asked = Number(yearParam);
   const year = Number.isInteger(asked) && asked >= 2020 && asked <= thisYear ? asked : thisYear;
-  const rows = await getStudioPaidRows(year);
+  const [rows, before] = await Promise.all([getStudioPaidRows(year), getStudioPaidRows(year - 1)]);
   const months = monthsOfYear(rows, year);
+  const lastYear = monthsOfYear(before, year - 1).reduce((n, m) => n + m.cents, 0);
+  const payers = topPayers(rows, year);
   const total = months.reduce((n, m) => n + m.cents, 0);
   const count = months.reduce((n, m) => n + m.count, 0);
   const top = Math.max(1, ...months.map((m) => m.cents));
@@ -528,6 +563,7 @@ async function IncomeView({ yearParam }: { yearParam?: string }) {
         <p className="mt-2 text-small text-slate-400">
           Approved payments in {year}
           {count > 0 ? `: ${count} ${count === 1 ? "payment" : "payments"}, best month ${best.label} (${usd(best.cents)})` : ""}
+          {lastYear > 0 ? `. All of ${year - 1}: ${usd(lastYear)}` : ""}
         </p>
 
         {/* The same twelve figures as a table, so the bars are not the only way to read them. */}
@@ -556,13 +592,35 @@ async function IncomeView({ yearParam }: { yearParam?: string }) {
           </tbody>
         </table>
 
-        {count > 0 && (
-          <a href={`/api/admin/income-export?year=${year}`} download className={`${buttonVariants({ variant: "secondary" })} mt-6`}>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {count > 0 && (
+            <a href={`/api/admin/income-export?year=${year}`} download className={buttonVariants({ variant: "secondary" })}>
+              <Download aria-hidden className="mr-1.5 h-4 w-4" />
+              Download {year} for your accountant
+            </a>
+          )}
+          <a href={`/api/admin/classes-export?year=${year}`} download className={buttonVariants({ variant: "ghost" })}>
             <Download aria-hidden className="mr-1.5 h-4 w-4" />
-            Download {year} for your accountant
+            {year} classes
           </a>
-        )}
+        </div>
       </Card>
+
+      {payers.length > 1 && (
+        <Card>
+          <h2 className="text-small font-semibold uppercase tracking-caps text-slate-400">Who paid the most in {year}</h2>
+          <ol className="mt-2">
+            {payers.map((p) => (
+              <li key={p.who + p.cents} className="flex items-baseline justify-between gap-3 border-t border-slate-50/8 py-2 first:border-t-0">
+                <span className="min-w-0 truncate text-body text-slate-50">{p.who}</span>
+                <span className="shrink-0 text-small tabular-nums text-slate-300">
+                  {usd(p.cents)} <span className="text-slate-500">in {p.count}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
       <p className="text-small text-slate-400">Each payment counts on the day it was approved, Eastern time. Refunded payments are left out.</p>
     </div>
   );

@@ -82,6 +82,8 @@ const LABELS: Record<string, string> = {
   "pricing.update": "Changed plan prices",
   "data.export-students": "Downloaded the student list",
   "data.export-income": "Downloaded a year of payments",
+  "data.export-classes": "Downloaded a year of classes",
+  "repertoire.add": "Added a song a student learned",
   "roadmap.create": "Added a roadmap",
   "roadmap.update": "Changed a roadmap",
   "roadmap.move": "Moved a roadmap",
