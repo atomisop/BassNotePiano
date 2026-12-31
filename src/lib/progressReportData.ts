@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { CALLED_OUT_REASON } from "@/lib/callOuts";
 import { easternDay } from "@/lib/incomeYear";
 import { isParentOf } from "@/lib/parentLinks";
+import { getBoolSetting } from "@/lib/siteSettings";
 import { classOutcome, reportSummary, type ClassOutcome, type ReportMonth } from "@/lib/progressReport";
 
 export interface ProgressReport {
@@ -26,8 +27,8 @@ export async function reportViewer(viewer: { id: string; role: string }, student
 }
 
 /**
- * One student's month. Notes go to the student and the studio only: whether a parent reads the teacher's notes is the owner's
- * decision and has not been made, so a parent's copy has none.
+ * One student's month. Notes go to the student and the studio; a parent's copy has them only when the owner turned on
+ * "Parents read your notes" (`parents.seeTeacherNotes`, off by default). Hidden notes never leave the studio.
  */
 export async function getProgressReport(studentId: string, month: ReportMonth, viewer: "self" | "studio" | "parent", now = new Date()): Promise<ProgressReport | null> {
   const [y, m] = month.key.split("-").map(Number);
@@ -41,7 +42,7 @@ export async function getProgressReport(studentId: string, month: ReportMonth, v
     prisma.scaleProgress.findMany({ where: { userId: studentId, unlockedAt: { not: null } }, orderBy: { unlockedAt: "desc" }, select: { status: true, completedAt: true, scaleGroup: { select: { code: true, title: true } } } }),
     prisma.repertoireItem.findMany({ where: { studentId, learnedOn: span }, orderBy: { learnedOn: "asc" }, select: { id: true, title: true, learnedOn: true } }),
     prisma.repertoireItem.count({ where: { studentId } }),
-    viewer === "parent"
+    viewer === "parent" && !(await getBoolSetting("parents.seeTeacherNotes"))
       ? Promise.resolve(null)
       : prisma.studentNote.findMany({ where: { studentId, hiddenFromStudent: false, createdAt: span }, orderBy: { createdAt: "asc" }, select: { id: true, body: true, createdAt: true } }),
   ]);

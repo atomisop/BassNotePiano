@@ -18,7 +18,7 @@ export const SETTING_NAV: { name: string; areas: SettingCategory[] }[] = [
 export const SETTING_SECTIONS: Record<SettingCategory, Section[]> = {
   booking: [
     { title: "New bookings", keys: ["booking.paused", "booking.requestMode", "booking.allowFamily"] },
-    { title: "Booking window", keys: ["booking.minNoticeHours", "booking.horizonWeeks", "booking.allowSameDay"], pair: true },
+    { title: "Booking window", keys: ["booking.minNoticeHours", "booking.horizonWeeks", "booking.allowSameDay", "booking.maxClassesPerDay"], pair: true },
     { title: "Booking alerts", keys: ["booking.emailOwnerOnRequest", "booking.notifyAdminOnBooking"], folded: true },
     { title: "Pause message & booking limit", keys: ["booking.pausedMessage", "booking.perHourLimit"], folded: true },
   ],
@@ -54,12 +54,14 @@ export const SETTING_SECTIONS: Record<SettingCategory, Section[]> = {
     { title: "Class reminders", keys: ["reminders.classDayBefore", "reminders.classHourBefore", "reminders.creditExpiryWarningDays"] },
     { title: "Practice", keys: ["reminders.practiceEnabled", "reminders.practiceDays"] },
     { title: "Your email", keys: ["reminders.adminDailySummary"] },
+    { title: "Messages sent for you", keys: ["messages.autoWelcome", "messages.autoMissYou"] },
     { title: "Practice banner", keys: ["practice.promptSeconds", "practice.promptRepeatMinutes"], folded: true },
   ],
   teacher: [
     { title: "About you", keys: ["teacher.name", "teacher.introduction", "teacher.performance"] },
     { title: "Visibility", keys: ["teacher.visible"] },
     { title: "Next scale", keys: ["scales.autoApprove"] },
+    { title: "Progress reports", keys: ["parents.seeTeacherNotes"] },
   ],
   atom: [
     { title: "Student chat", keys: ["atom.enabled", "atom.handoffEnabled", "atom.maxConversationMessages"] },

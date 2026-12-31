@@ -12,6 +12,7 @@ import { hasQueuedEmails, sendQueuedEmails } from "../../src/lib/emailOutbox";
 import { sendTrialNotices } from "../../src/lib/trialNotices";
 import { sendMakeupNudges } from "../../src/lib/callOuts";
 import { autoApproveReadyScales } from "../../src/lib/scaleApproval";
+import { sendAutoMessages } from "../../src/lib/autoMessages";
 import { CREDITS_PER_CLASS, creditsLabelFromStored } from "../../src/lib/classCreditPricing";
 
 // Runs daily at 09:00 UTC, off-hours, and deliberately ahead of
@@ -95,6 +96,13 @@ export const runCreditExpiry = () =>
     return 0;
   });
   console.log(`Makeup reminders sent: ${makeupNudges}.`);
+
+  // Messages the owner asked to have sent for them (both off unless turned on): a welcome, and one "we miss you".
+  const auto = await sendAutoMessages(now).catch((err) => {
+    console.error("Automatic messages failed:", err);
+    return { welcomed: 0, missed: 0 };
+  });
+  console.log(`Automatic messages: ${auto.welcomed} welcomed, ${auto.missed} we miss you.`);
 
   // "Open the next scale by itself" (off unless the owner turned it on): students who are ready get their next scale.
   const scalesOpened = await autoApproveReadyScales().catch((err) => {

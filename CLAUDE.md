@@ -1025,3 +1025,12 @@ The owner asked for all 100 ideas from the admin audit, built in batches ("build
 - **Songs you have learned** on the student's own Profile (first twelve, then a count).
 - **Missing classes** is a follow-up reason (`missing`): a running plan and two or more no-shows in 30 days; the row opens Message.
 - Two more message templates: Welcome, Progress report.
+
+## Owner switches added with batch 8 (2026-12-31, all OFF by default)
+
+The owner asked for the rest of the list; the ones that are a rule or send something by themselves ship as settings that do nothing until turned on (tests: `tests/db/ownerSwitches.test.ts`):
+- **Parents read your notes** (`parents.seeTeacherNotes`, Settings > Studio > Progress reports): on, a parent's copy of the progress report carries the teacher's notes that are not hidden. Hidden notes never leave the studio. This replaces "a parent's copy carries no teacher notes" in the batch 7 section for a studio that turned it on.
+- **Most classes in a day** (`booking.maxClassesPerDay`, 0 is no limit; `assertDayNotFull` in `bookClass`): a student's own booking is refused on an Eastern day that already holds that many classes ("That day is full."). The studio's bookings (`isAdminAssisted`) and a plan's weekly classes are never refused by it.
+- **Messages sent for you** (`messages.autoWelcome`, `messages.autoMissYou`, Settings > Reminders; `sendAutoMessages` in `src/lib/autoMessages.ts`, run by the daily `credit-expiry` job): the Welcome template once when a first plan bill was approved in the last three days, and the We miss you template once to someone on the Went quiet list. Sent in the owner's name through `sendAdminMessage` (Mail, bell and email, the person's own switch respected), once per person by a marker row (`auto-welcome:` / `auto-miss-you:`), at most 20 of each per run.
+
+Not built, on purpose (told to the owner the same day): the big rebuilds of money screens (one Change class flow, one Start someone flow, a Money inbox, drag and drop on a grid), late fees, loyalty and sibling discounts, gift cards, promo codes, partial payments and split bills (each changes what people are charged and needs its numbers and rules from the owner), text messages (a paid provider), kids' birthdays and emergency contacts (new personal data on minors, with a privacy policy change), a second teacher, swapping two students' weekly times, merging duplicate accounts, turning a kid's profile into an adult account, and marking attendance from Discord.
