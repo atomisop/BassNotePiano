@@ -30,7 +30,7 @@ export interface FollowUp {
 }
 
 /** The reasons to follow up on, each naming its people. */
-export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "stuck" | "discord" | "noSchedule";
+export type FollowUpPeopleKind = "overdue" | "atRisk" | "trial" | "makeup" | "credits" | "unbooked" | "outOfCredits" | "quiet" | "stuck" | "discord" | "noSchedule";
 
 /** The Accounts list filters that show exactly one follow-up reason's people (`/admin/users?filter=...`). */
 export const ACCOUNT_FOLLOW_UP_FILTERS = ["trial", "credits", "discord"] as const;
@@ -39,6 +39,8 @@ export type AccountFollowUpFilter = (typeof ACCOUNT_FOLLOW_UP_FILTERS)[number];
 const DAY = 86_400_000;
 /** "Out of credits" is for people who took a class this recently: someone who left months ago is not a follow-up. */
 const RECENT_CLASS_DAYS = 45;
+/** "Went quiet" stops here: someone whose last class is older than this has left, and is not a follow-up. */
+const QUIET_MAX_DAYS = 180;
 const SHOWN = 5;
 const MORE_CAP = 200;
 
@@ -125,6 +127,26 @@ export async function getFollowUpPeople(kind: FollowUpPeopleKind, now = new Date
     }
     case "stuck":
       return listStuckPeople(now);
+    case "quiet": {
+      // Came to class, then stopped: no running plan, nothing booked, and their last class was 45 to 180 days ago. Sooner than
+      // that they are under "Out of credits"; later than that they have left.
+      const users = await prisma.user.findMany({
+        where: {
+          role: "STUDENT",
+          bannedAt: null,
+          paymentPlans: { none: { status: "ACTIVE" } },
+          AND: [
+            { classBookings: { some: { attendance: "PRESENT", scheduledAt: { gt: new Date(t - QUIET_MAX_DAYS * DAY) } } } },
+            { classBookings: { none: { status: { not: "CANCELED" }, scheduledAt: { gt: new Date(t - RECENT_CLASS_DAYS * DAY) } } } },
+          ],
+        },
+        select: { id: true, name: true, email: true, classBookings: { where: { attendance: "PRESENT" }, orderBy: { scheduledAt: "desc" }, take: 1, select: { scheduledAt: true } } },
+      });
+      return users
+        .filter((u) => u.classBookings[0])
+        .sort((a, b) => b.classBookings[0].scheduledAt.getTime() - a.classBookings[0].scheduledAt.getTime())
+        .map((u) => ({ ...person(u), note: `Last class ${u.classBookings[0].scheduledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })}` }));
+    }
     case "outOfCredits": {
       // Paying per class (no running plan), took a class lately, and now has no credit left and nothing booked: time to buy more.
       const users = await prisma.user.findMany({
@@ -200,6 +222,7 @@ const REASONS: { key: FollowUpPeopleKind; title: string; hint: string; href: str
   { key: "makeup", title: "Makeup to book", hint: "A class was canceled or they called out, and the makeup is not booked yet. They are reminded after 3 and 10 days.", href: "/admin/users" },
   { key: "unbooked", title: "Credits but no class booked", hint: "They have credits they could use and no class coming up.", href: "/admin/users" },
   { key: "outOfCredits", title: "Out of credits", hint: "No plan, took a class in the last 45 days, and has no credit left and nothing booked.", href: "/admin/users" },
+  { key: "quiet", title: "Went quiet", hint: "Took classes, then stopped: no plan, nothing booked, and the last class was 45 to 180 days ago. A short message is how most come back.", href: "/admin/users" },
   { key: "stuck", title: "Stuck on a scale", hint: "Paying, with the same scale open 21 days or more and not finished. A note on what to practice, or releasing the next scale, gets them moving.", href: "/admin/security?section=data&tab=scales" },
   { key: "discord", title: "Discord not connected", hint: "Paying, but not linked to Discord, where classes are held.", href: "/admin/users?filter=discord" },
   { key: "noSchedule", title: "Child has no weekly class", hint: "On a group or parent plan their parent manages, but no weekly time is set, so no class is ever booked for them. Set it with Weekly time.", href: "/admin/users" },

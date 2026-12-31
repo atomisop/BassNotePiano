@@ -10,6 +10,8 @@ import { getFingerPracticeStatus } from "@/lib/fingerPractice";
 import { ProfileEditButton } from "./ProfileEditButton";
 import { WideLayout } from "@/components/layout/PageLayouts";
 import { PageBack } from "@/components/ui/BackLink";
+import Link from "next/link";
+import { ChevronRight } from "@/components/ui/appIcons";
 import { HeroBand } from "@/components/ui/HeroBand";
 import { Meta } from "@/components/ui/CardKit";
 
@@ -100,6 +102,10 @@ export default async function ProfilePage() {
         </div>
       </HeroBand>
 
+      <Link href="/progress" className="tap inline-flex w-fit items-center gap-1 text-small font-medium text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
+        This month&apos;s progress report
+        <ChevronRight aria-hidden className="h-4 w-4" />
+      </Link>
 
       <section aria-label="Badges" className="rounded-card bg-neu-base p-5 shadow-raised-low sm:p-6">
         <div className="flex items-baseline justify-between gap-3">

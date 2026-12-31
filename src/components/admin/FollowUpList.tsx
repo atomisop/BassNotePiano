@@ -16,6 +16,7 @@ const JOB: Partial<Record<string, { label: string; action: PersonActionId }>> = 
   makeup: { label: "Book", action: "book" },
   unbooked: { label: "Book", action: "book" },
   outOfCredits: { label: "Add credits", action: "credits" },
+  quiet: { label: "Message", action: "message" },
   stuck: { label: "Scale", action: "scale" },
   noSchedule: { label: "Plan", action: "plan" },
 };

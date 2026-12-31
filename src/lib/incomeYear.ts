@@ -88,3 +88,65 @@ export function studentsCsv(rows: StudentExportRow[]): string {
     lines.push([r.name, r.email, r.phone, easternDay(r.joined), r.plan, r.nextBill ? easternDay(r.nextBill) : "", r.credits, r.classesTaken].map(csvCell).join(","));
   return `${lines.join("\r\n")}\r\n`;
 }
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export interface HourGrid {
+  /** The hours that have any class, as 24-hour numbers, earliest first. */
+  hours: number[];
+  /** One row per weekday that has any class, Monday first: its label and a count per hour of `hours`. */
+  days: { label: string; counts: number[] }[];
+  /** The busiest cell, for scaling the tint. */
+  top: number;
+  total: number;
+}
+
+/** "5 PM" */
+export function hourLabel(hour: number): string {
+  return `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+/** Classes by Eastern weekday and starting hour, leaving out the days and hours with none. */
+export function hourGrid(times: Date[]): HourGrid {
+  const cells = new Map<string, number>();
+  for (const at of times) {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hourCycle: "h23" }).formatToParts(at);
+    const dow = WEEKDAYS.indexOf(parts.find((p) => p.type === "weekday")?.value ?? "");
+    const hour = Number(parts.find((p) => p.type === "hour")?.value);
+    if (dow < 0 || !Number.isInteger(hour)) continue;
+    cells.set(`${dow}:${hour}`, (cells.get(`${dow}:${hour}`) ?? 0) + 1);
+  }
+  const hours = [...new Set([...cells.keys()].map((k) => Number(k.split(":")[1])))].sort((a, b) => a - b);
+  // Monday first, Sunday last.
+  const order = [1, 2, 3, 4, 5, 6, 0].filter((d) => hours.some((h) => cells.has(`${d}:${h}`)));
+  const days = order.map((d) => ({ label: WEEKDAYS[d], counts: hours.map((h) => cells.get(`${d}:${h}`) ?? 0) }));
+  return { hours, days, top: Math.max(0, ...cells.values()), total: times.length };
+}
+
+export interface ClassExportRow {
+  at: Date;
+  student: string;
+  /** "Came", "Absent", "Called out", "Canceled", "Booked" or "Not marked". */
+  outcome: string;
+}
+
+/** A year of classes as a file, oldest first. */
+export function classesCsv(rows: ClassExportRow[], year: number): string {
+  const lines = [["Date", "Time (ET)", "Student", "Outcome"].join(",")];
+  for (const r of rowsOfYear(rows, year))
+    lines.push([easternDay(r.at), r.at.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }), r.student, r.outcome].map(csvCell).join(","));
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+/** The accounts that paid the most in `year`, biggest first. */
+export function topPayers(rows: PaidRow[], year: number, take = 5): { who: string; cents: number; count: number }[] {
+  const by = new Map<string, { who: string; cents: number; count: number }>();
+  for (const r of rowsOfYear(rows, year)) {
+    const key = r.email || r.who;
+    const seen = by.get(key) ?? { who: r.who, cents: 0, count: 0 };
+    seen.cents += r.amountCents;
+    seen.count += 1;
+    by.set(key, seen);
+  }
+  return [...by.values()].sort((a, b) => b.cents - a.cents).slice(0, take);
+}

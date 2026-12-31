@@ -1055,6 +1055,8 @@ model User {
   zellePayments    ZellePayment[]  @relation("PaymentSubmitter")
   payerAliases     PayerAlias[]
   teacherNotes     StudentNote[]   @relation("StudentNoteStudent")
+  repertoire       RepertoireItem[] @relation("RepertoireStudent")
+  repertoireAdded  RepertoireItem[] @relation("RepertoireAddedBy")
   authoredNotes    StudentNote[]   @relation("StudentNoteAuthor")
   practiceWork     PracticeAssignment[] @relation("AssignmentStudent")
   assignedWork     PracticeAssignment[] @relation("AssignmentTeacher")
@@ -2198,6 +2200,21 @@ model StudentNote {
   updatedAt         DateTime @updatedAt
 
   @@index([studentId, createdAt])
+}
+
+// A piece a student has learned, added by the teacher (2026-12-31). The student and their parent see the list on the
+// progress report; it is part of the student's own data.
+model RepertoireItem {
+  id        String   @id @default(cuid())
+  studentId String
+  student   User     @relation("RepertoireStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  title     String
+  learnedOn DateTime @default(now())
+  addedById String?
+  addedBy   User?    @relation("RepertoireAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([studentId, learnedOn])
 }
 
 // ---------------------------------------------------------------------------

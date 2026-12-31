@@ -229,6 +229,12 @@ export function CommandMenu({ isAdmin, isOwner = false }: { isAdmin: boolean; is
               <CommandItem value="who is stuck on a scale not moving stalled progress" onSelect={() => go("/admin", "Who is stuck on a scale")}>
                 Who is stuck on a scale
               </CommandItem>
+              <CommandItem value="who went quiet stopped coming left we miss you win back" onSelect={() => go("/admin", "Who went quiet")}>
+                Who went quiet
+              </CommandItem>
+              <CommandItem value="busy hours busiest quietest times when classes happen heat map" onSelect={() => go("/admin/security?section=data&tab=insights", "Busy hours")}>
+                Busy hours
+              </CommandItem>
               <CommandItem value="income this year money earned revenue by month accountant taxes export download" onSelect={() => go("/admin/security?section=data&tab=income", "Income this year")}>
                 Income this year
               </CommandItem>

@@ -46,6 +46,9 @@ export default async function ParentChildPage({ params, searchParams }: { params
           <h1 className="font-hero text-hero font-bold text-balance text-slate-50">{view.name}</h1>
           <ChildSwitcher currentId={childId} kids={kids} />
         </div>
+        <Link href={`/progress?user=${encodeURIComponent(childId)}`} className="tap mt-1 inline-flex w-fit items-center text-small font-medium text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
+          This month&apos;s progress report
+        </Link>
       </div>
       <ChildView
         view={view}

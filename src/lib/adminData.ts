@@ -364,6 +364,26 @@ async function busiestHours(): Promise<{ label: string; classes: number }[]> {
   return [...counts.entries()].map(([label, classes]) => ({ label, classes }));
 }
 
+/** When every class attended in the last 8 weeks started, for the busy-hours grid. */
+export async function classTimesHeld(): Promise<Date[]> {
+  const rows = await prisma.classBooking.findMany({
+    where: { status: "COMPLETED", attendance: "PRESENT", scheduledAt: { gte: new Date(Date.now() - 56 * DAY) } },
+    select: { scheduledAt: true },
+  });
+  return rows.map((r) => r.scheduledAt);
+}
+
+/** New people in the last 90 days: class forms sent, accounts made, and how many of those accounts have paid for a plan. */
+async function leadFigures(): Promise<{ forms: number; accounts: number; paying: number }> {
+  const since = new Date(Date.now() - 90 * DAY);
+  const [forms, accounts, paying] = await Promise.all([
+    prisma.classRegistration.count({ where: { createdAt: { gte: since } } }),
+    prisma.user.count({ where: { ...STUDENT, createdAt: { gte: since } } }),
+    prisma.user.count({ where: { ...STUDENT, createdAt: { gte: since }, paymentPlans: { some: { installmentsPaid: { gt: 0 } } } } }),
+  ]);
+  return { forms, accounts, paying };
+}
+
 /** How long plans that ended had run, in days from their first approved payment (the middle one of them all). */
 async function retentionFigures(): Promise<{ ended: number; medianDays: number }> {
   const plans = await prisma.paymentPlan.findMany({
@@ -478,6 +498,7 @@ export async function getInsightInputs(report: ScaleReport): Promise<InsightInpu
     retention: await retentionFigures(),
     leaving: await leavingReasons(),
     referrals: await referralFigures(),
+    leads: await leadFigures(),
     plans: {
       active: activePlans.length,
       // The same rule as Billing > Plans' Overdue and the follow-ups (T4): a renewal bill (one already paid), with money in it, past its date.

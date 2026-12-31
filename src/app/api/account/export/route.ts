@@ -15,7 +15,7 @@ export async function GET() {
   if (!session?.user?.id) return new NextResponse("Not signed in", { status: 401 });
   const userId = session.user.id;
 
-  const [account, bookings, payments, plans, quizAttempts, lessonProgress, badges, notes, supportThreads, atomChats, practiceDays, pianoResults, assignments, scaleKeys, notifications, friendRequestRows, bookTogetherAsks] = await Promise.all([
+  const [account, bookings, payments, plans, quizAttempts, lessonProgress, badges, notes, supportThreads, atomChats, practiceDays, pianoResults, assignments, scaleKeys, notifications, friendRequestRows, bookTogetherAsks, songs] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -56,13 +56,14 @@ export async function GET() {
     prisma.notification.findMany({ where: { userId }, select: { type: true, title: true, body: true, readAt: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 500 }),
     prisma.friendRequest.findMany({ where: { OR: [{ senderId: userId }, { receiverId: userId }] }, select: { id: true, status: true, createdAt: true, sender: { select: { username: true } }, receiver: { select: { username: true } } } }),
     prisma.friendEmailAsk.findMany({ where: { senderId: userId }, select: { email: true, createdAt: true, requestId: true }, orderBy: { createdAt: "desc" } }),
+    prisma.repertoireItem.findMany({ where: { studentId: userId }, select: { title: true, learnedOn: true }, orderBy: { learnedOn: "desc" } }),
   ]);
   // A request that an "ask to book together" by email made is theirs only as the email they typed, until the other person accepts it
   // (the same as the Friends page), so the export never says whose account an email belongs to.
   const askMade = new Set(bookTogetherAsks.map((a) => a.requestId).filter((id): id is string => Boolean(id)));
   const friendRequests = friendRequestRows.filter((r) => !askMade.has(r.id) || r.status === "ACCEPTED").map(({ id: _id, ...rest }) => rest);
 
-  const file = { exportedAt: new Date().toISOString(), account, classBookings: bookings, payments, paymentPlans: plans, quizAttempts, lessonProgress, badges, notesFromYourTeacher: notes, supportConversations: supportThreads, atomChats, practiceDays, pianoResults, assignments, scaleKeys, notifications, friends: friendRequests, askedToBookTogether: bookTogetherAsks.map(({ email, createdAt }) => ({ email, createdAt })) };
+  const file = { exportedAt: new Date().toISOString(), account, classBookings: bookings, payments, paymentPlans: plans, quizAttempts, lessonProgress, badges, notesFromYourTeacher: notes, songsLearned: songs, supportConversations: supportThreads, atomChats, practiceDays, pianoResults, assignments, scaleKeys, notifications, friends: friendRequests, askedToBookTogether: bookTogetherAsks.map(({ email, createdAt }) => ({ email, createdAt })) };
   return new NextResponse(JSON.stringify(file, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",

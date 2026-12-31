@@ -47,6 +47,8 @@ export interface InsightInputs {
   leaving?: { label: string; count: number }[];
   /** Invitations in the last 365 days: people who signed up from an invite, how many went on to a paid plan, and who invited the most. */
   referrals?: { invited: number; rewarded: number; top: { name: string; count: number } | null };
+  /** New people in the last 90 days: class forms sent, accounts made, and accounts that have paid for a plan. */
+  leads?: { forms: number; accounts: number; paying: number };
 }
 
 export type InsightTone = "fix" | "watch" | "good";
@@ -259,7 +261,7 @@ export function buildInsights(input: InsightInputs): Insight[] {
       id: "hours:busiest",
       tone: "good",
       title: `Your busiest time is ${busiest.label}`,
-      evidence: `${busiest.classes} classes there in the last 8 weeks, against ${quietest.classes} on ${quietest.label}, your quietest time with any class.`,
+      evidence: `${busiest.classes} ${busiest.classes === 1 ? "class" : "classes"} there in the last 8 weeks, against ${quietest.classes} on ${quietest.label}, your quietest time with any class.`,
       tryThis: busiest.classes >= quietest.classes * 3 ? `Offer new students ${quietest.label} first, so the busy time keeps room for makeups.` : undefined,
       link: { href: "/admin/schedule?view=TIMES", label: "View weekly times" },
     });
@@ -290,6 +292,20 @@ export function buildInsights(input: InsightInputs): Insight[] {
       title: `The reason students give most for leaving: ${main.label.toLowerCase()}`,
       evidence: `${main.count} of ${left} students who ended their plan in the last 180 days picked it (${pct(main.count, left)}%).${reasons[1] ? ` Next: ${reasons[1].label.toLowerCase()} (${reasons[1].count}).` : ""}`,
       link: { href: "/admin/payment-plans?status=CANCELED", label: "View ended plans" },
+    });
+  }
+
+  // From a new account to a paying student.
+  const leads = input.leads;
+  if (leads && leads.accounts >= MIN_SAMPLE) {
+    const rate = leads.paying / leads.accounts;
+    out.push({
+      id: "leads:funnel",
+      tone: rate < 0.2 ? "watch" : "good",
+      title: rate < 0.2 ? "Few new accounts become paying students" : `${pct(leads.paying, leads.accounts)}% of new accounts become paying students`,
+      evidence: `In the last 90 days: ${leads.forms} class ${leads.forms === 1 ? "form" : "forms"}, ${leads.accounts} new accounts, ${leads.paying} on a paid plan (${pct(leads.paying, leads.accounts)}%).`,
+      tryThis: rate < 0.2 ? "Reach out in the first three days, while the free trial is open: a plan link with a time already picked is one tap to accept." : undefined,
+      link: { href: "/admin/users", label: "View people" },
     });
   }
 

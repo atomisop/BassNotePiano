@@ -1,10 +1,11 @@
 "use client";
 
+import { SongsEditor } from "@/components/admin/SongsEditor";
 import { FavoriteStar } from "@/components/admin/RecentPeople";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRightLeft, CalendarPlus, Coins, CreditCard, NotebookPen, Wrench, X } from "@/components/ui/appIcons";
+import { ArrowRightLeft, CalendarPlus, Coins, CreditCard, Music2, NotebookPen, Wrench, X } from "@/components/ui/appIcons";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Fact, Facts } from "@/components/ui/CardKit";
@@ -63,6 +64,8 @@ export function historyLine(h: PersonPeek["history"]): string {
   if (h.taken === 0 && h.noShows === 0 && h.calledOut60 === 0) return "No classes taken yet";
   return [
     `${h.taken} ${h.taken === 1 ? "class" : "classes"} taken${h.since ? ` since ${h.since}` : ""}`,
+    // Worth saying only when there has been a miss to count from, and the run is a real one.
+    h.noShows > 0 && h.inARow >= 3 ? `${h.inARow} in a row` : null,
     h.noShows > 0 ? `${h.noShows} ${h.noShows === 1 ? "no-show" : "no-shows"}` : null,
     h.calledOut60 > 0 ? `called out ${h.calledOut60 === 1 ? "once" : `${h.calledOut60} times`} in 60 days` : null,
   ]
@@ -76,7 +79,7 @@ export function PersonSheetHost() {
   const [userId, setUserId] = useState<string | null>(null);
   const [data, setData] = useState<PersonPeek | null>(null);
   const [failed, setFailed] = useState(false);
-  const [view, setView] = useState<"main" | "note">("main");
+  const [view, setView] = useState<"main" | "note" | "songs">("main");
   const [moving, setMoving] = useState(false);
   const [asking, setAsking] = useState<"callout" | "credit" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -144,10 +147,10 @@ export function PersonSheetHost() {
       <Dialog
         open={userId !== null && !moving}
         onOpenChange={(next) => !next && close()}
-        title={view === "note" ? `Notes on ${data?.name ?? "them"}` : data ? (data.name ?? data.email) : "Loading…"}
-        description={view === "note" ? "Saved to their account. Hide one to keep it from the student." : data?.name && !isManagedChildEmail(data.email) ? shownEmail(data.email) : undefined}
+        title={view === "note" ? `Notes on ${data?.name ?? "them"}` : view === "songs" ? `Songs ${first} has learned` : data ? (data.name ?? data.email) : "Loading…"}
+        description={view === "note" ? "Saved to their account. Hide one to keep it from the student." : view === "songs" ? "They see this list on their progress report." : data?.name && !isManagedChildEmail(data.email) ? shownEmail(data.email) : undefined}
         footer={
-          view === "note" ? (
+          view !== "main" ? (
             <button type="button" onClick={() => setView("main")} className={buttonVariants({ variant: "secondary", size: "sm" })}>
               Back
             </button>
@@ -171,6 +174,8 @@ export function PersonSheetHost() {
           </div>
         ) : view === "note" ? (
           <StudentNotesEditor studentId={data.id} />
+        ) : view === "songs" ? (
+          <SongsEditor studentId={data.id} />
         ) : (
           <div className="grid gap-4">
             {data.banned && <StatusDot tone="danger">Banned</StatusDot>}
@@ -266,6 +271,14 @@ export function PersonSheetHost() {
               <Link href={personActionHref(data.id, "payments")} onClick={close} className={job}>
                 <CreditCard aria-hidden className="h-4 w-4" />
                 Payments
+              </Link>
+              <button type="button" onClick={() => setView("songs")} className={job}>
+                <Music2 aria-hidden className="h-4 w-4" />
+                Songs
+              </button>
+              <Link href={`/progress?user=${data.id}`} onClick={close} className={job}>
+                <NotebookPen aria-hidden className="h-4 w-4" />
+                Progress report
               </Link>
               <Link href={`/billing/statement?user=${data.id}`} onClick={close} className={job}>
                 <CreditCard aria-hidden className="h-4 w-4" />
